@@ -170,11 +170,18 @@ const statCap=(q=C)=>100+10*mastery(q)+2*scoreRanks(q)+4*Math.min(3,q.offDone||0
 const heat=(q=C)=>Object.values(q.crowns||{}).filter(Boolean).length; // hardened versions unlocked
 // an extreme version opens above the hardened one, after enough hardened match wins
 const EXWINS=3,exOpen=(id,q=C)=>(q.hwins?.[id]|0)>=EXWINS;
-const hardLv=(q=C)=>q.hard?q.extreme?2:1:0,VERSION=['',', hardened',', extreme'];
+// which version of a discipline you shoot isn't a choice: it follows what you've done in it
+const hardLv=(q=C)=>exOpen(q.cls,q)?2:q.crowns?.[q.cls]?1:0,VERSION=['',', hardened',', extreme'];
+/* The evolving ecosystem. The sport gets a step better every season, and every five to ten seasons a generation
+   retires and some of that falls away. The same career always sees the same history */
+function ecoOf(q=C){
+ const season=q.season|0,r=rng(((q.nm?.s>>>0)||7)+911),gap=()=>5+Math.floor(r()*6);let v=0,next=1+gap(),dip=false,last=0;
+ for(let s=2;s<=season;s++){dip=s===next;if(dip){v*=.65;next+=gap();last=s}else v+=1}
+ return {level:+Math.min(20,v).toFixed(2),dip,last,next}}
 // what prizes and buy-ins are multiplied by
-const payX=(q=C)=>+(1+.25*heat(q)+.02*mastery(q)+[0,.25,.6][hardLv(q)]+.2*(q.scene||0)+([0,0,.2,.4][q.pace]||0)).toFixed(2);
+const payX=(q=C)=>+(1+.25*heat(q)+.02*mastery(q)+[0,.25,.6][hardLv(q)]+.2*(q.scene||0)+.08*rankOf(q.cls,q)).toFixed(2);
 // the difficulty multiplier also climbs with each step up the ladder. It lifts the field and shrinks what your stats are worth
-const diffX=(q=C)=>+(payX(q)+.2*(q.tier||0)+[0,.1,.4][hardLv(q)]).toFixed(2);
+const diffX=(q=C)=>{const e=ecoOf(q);return +Math.max(1,payX(q)+.2*(q.tier||0)+[0,.1,.4][hardLv(q)]+.04*e.level-(e.dip?.2:0)).toFixed(2)};
 const worth=(q=C)=>+clamp(1/(1+.22*(diffX(q)-1)),.6,1).toFixed(3); // the share of your stats that counts on the line
 const edge=(q=C)=>Math.min(2.2,1+.35*(diffX(q)-1));             // how much timing matters
 const lineStat=(k,q=C)=>effStat(k,q)*worth(q);

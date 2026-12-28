@@ -105,7 +105,7 @@ function rivalsFor(id){
   const ids=id==='ar10'&&!taken.has(NAMES[C.rival])?[C.rival,pool[0],pool[1]]:pool.slice(0,3);
   C.rivals[id]=ids.map((i,j)=>{const kind=['even','sport','schemer'][j];return {i,kind,f:clamp(relTarget(kind)+gauss()*8,-90,90),heat:0,lv:0,sw:0,sl:0,form:[],w:0,l:0,up:0,down:0,asked:0}})}
  return C.rivals[id]}
-const classRivals=(id=C.cls)=>rivalsFor(id).filter(r=>!(C.squad||[]).some(m=>m.n===NAMES[r.i]));
+const classRivals=(id=C.cls)=>isLocked('rivals')?[]:rivalsFor(id).filter(r=>!(C.squad||[]).some(m=>m.n===NAMES[r.i]));
 const turnsUp=r=>(r.i*37+weekKey()*31)%100<82; // they follow most of the matches you do
 const rivalsHere=()=>classRivals().filter(r=>turnsUp(r)&&!(C.sabWeek?.k===weekKey()&&C.sabWeek.out===r.i));
 const driftRivals=()=>allRivals().forEach(r=>{feelUp(r,(relTarget(r.kind)-r.f)*.08);r.heat=Math.max(0,r.heat-1)});
@@ -153,6 +153,7 @@ const STAKES=()=>{const b=[20,60,150,400][C.tier];return [0,b,b*3]};
 const CHARM_MATE=30,CHARM_RIVAL=45;
 let rivTab=0;
 function rivalsDlg(tab=rivTab){
+ if(isLocked('rivals'))return lockedDlg('rivals');
  rivTab=tab;const charm=Math.floor(soc('charm')),done=C.dueled===weekKey(),need=tab?CHARM_MATE:CHARM_RIVAL,list=competed();
  const btn=(attr,who,busy)=>{const why=charm<need?`Needs Charm ${need}`:!list.length?'Shoot a match first':done?'One 1v1 a week':!freeDays()?'No free day':busy?'Asked this week':'';return `<footer><span>${why}</span><button class="${why?'alt':'go'}" ${attr} aria-label="Challenge ${who}"${why?' disabled':''}>Challenge</button></footer>`};
  let body='';

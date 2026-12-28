@@ -66,6 +66,7 @@ function book(m){
  playSound('bolt');saveC()}
 let worldTab=0,pickReg=null;
 function worldDlg(tab=worldTab){
+ if(isLocked('world'))return lockedDlg('world');
  worldTab=tab;const plan=C.move||{scene:C.scene,reg:C.reg,sub:C.sub};let body='';
  if(!tab){const r=pickReg??plan.reg,when=settled()?'at once':'when next season starts';
   body=`${C.move?`<p class="news">Booked for next season: ${CIRCUIT[C.move.scene].name}, ${REGIONS[C.move.reg].subs[C.move.sub].name}. <button class="alt small" id="unbook">Cancel the move</button></p>`:''}

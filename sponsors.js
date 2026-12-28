@@ -12,6 +12,7 @@ const sponsorSlots=()=>SLOTCHARM.filter(v=>soc('charm')>=v).length+SLOTSTARS.fil
 const sponsorPay=()=>C.sponsors.reduce((a,s)=>a+s.pay,0);
 
 function makeDeal(){
+ if(isLocked('sponsors'))return null;
  const taken=new Set([...C.sponsors,...C.deals].map(s=>s.n)),c=soc('charm'),open=SPONSORLEVEL.map((q,i)=>i).filter(i=>c>=SPONSORLEVEL[i].charm&&(i<3||C.medals.some(Boolean))&&BRANDS[i].some(n=>!taken.has(n)));
  if(!open.length||C.deals.length>=MAXDEALS)return null;
  // the best you can attract turns up most often
@@ -35,6 +36,7 @@ function sponsorResult(place){
 /* ---------- The page ---------- */
 const dealTerms=d=>[`${cash(d.pay)} a week for ${plural(d.left,'week')}`,d.sign&&`${cash(d.sign)} on signing`,d.bonus&&`${cash(d.bonus)} for every podium`].filter(Boolean).join(', ');
 function sponsorDlg(){
+ if(isLocked('sponsors'))return lockedDlg('sponsors');
  const slots=sponsorSlots(),held=C.sponsors.length,c=soc('charm'),stars=mastery(),days=daysOf(actOf('pitch'),1),lock=actOf('pitch').lock()||(days>freeDays()?`You need ${plural(days,'free day')} to go looking.`:'');
  const offers=C.deals.map((d,i)=>`<div><div><b>${d.n}</b><span>${SPONSORLEVEL[d.lv].name}, open for ${plural(d.open,'more week')}</span></div><div><span>${dealTerms(d)}</span></div><div class="pair"><button class="${held<slots?'go':'alt'}" data-sign="${i}" aria-label="Sign with ${d.n}"${held<slots?'':' disabled'}>Sign</button><button class="alt" data-pass="${i}" aria-label="Turn down ${d.n}">Pass</button></div></div>`).join('');
  const mine=C.sponsors.map((s,i)=>`<div><div><b>${s.n}</b><span>${SPONSORLEVEL[s.lv].name}</span></div><div><span>${cash(s.pay)} a week, ${plural(s.left,'week')} left${s.bonus?`, ${cash(s.bonus)} for every podium`:''}</span></div><div class="pair"><button class="alt" data-drop="${i}" aria-label="End the deal with ${s.n}">End</button></div></div>`).join('');

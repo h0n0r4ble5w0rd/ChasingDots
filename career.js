@@ -111,7 +111,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
  const nm=namesOf(o);o=migrateClubs(o,OLDNAMES);const people=peopleOf(o);const k=o.look||{},s=o.stats||{},g=o.gear||{},int=(v,a,b)=>Math.round(num(v,a,b));
  let leagues=(Array.isArray(o.leagues)?o.leagues:[]).slice(0,3).map(q=>{const seven=(L,a,b,f)=>Array.from({length:7},(_,i)=>f(L?.[i],a,b));return {id:String(q?.id),who:seven(q?.who,0,NAMES.length-1,int),av:seven(q?.av,6,10.6,num),pts:seven(q?.pts,0,99,int),me:int(q?.me,0,99)}});
  const time=timeOf(o,leagues);leagues=time.leagues;
- const out={v:1,nm,pace:o.pace==null?1:int(o.pace,0,3),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),name:o.name.slice(0,18),look:lookOf(k),
+ const out={v:1,nm,...extrasOf(o),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),name:o.name.slice(0,18),look:lookOf(k),
   kid:o.kid==null?null:int(o.kid,0,4),marks:(Array.isArray(o.marks)?o.marks:[]).slice(0,4).map(x=>num(x,0,1)),
   age:int(o.age,16,99),season:int(o.season,1,99),week:weekOf(time.day),day:time.day,cal:time.cal,done:time.done,intensity:int(o.intensity??1,0,2),leagues,reg:o.reg==null?null:int(o.reg,0,4),sub:int(o.sub,0,3),coach:COACHES.some(q=>q.id===o.coach)&&!(Array.isArray(o.staff)&&o.staff.includes(o.coach))?o.coach:null,staff:COACHES.map(q=>q.id).filter(id=>Array.isArray(o.staff)&&o.staff.includes(id)),life:lifeOf(o),inv:!!o.inv,titles:int(o.titles,0,999),tier:int(o.tier,0,3),money:int(o.money,0,1e6),fresh:int(o.fresh,0,100),
   stats:Object.fromEntries(Object.keys(STAT).map(i=>[i,num(s[i],1,MAXSTAT,20)])),gear:Object.fromEntries(KIT.map(q=>[q.id,int(g[q.id],0,q.ups.length)])),
@@ -192,13 +192,13 @@ function codeDlg(){
  on('cload',()=>{let o=null;try{o=tidy(JSON.parse(decodeURIComponent(escape(atob($('cin').value.trim())))))}catch{}if(!o){$('cmsg').textContent='That code can’t be read. Check that you copied all of it.';return}C=o;saveC();title()})}
 
 /* ---------- Making the kid ---------- */
-let draft={...lookDef,pace:1};
+let draft={...lookDef};
 function make(){
  shut();stage=null;run=null;mood='morning';go('make');
- $('make').innerHTML=`<div class="figbox" id="mfig">${figure(draft,{},true)}</div><form class="paper big" id="mform"><h2>Who’s this?</h2><label for="mname">Name</label><input id="mname" maxlength="18" autocomplete="off" value="${esc(draft.name||'')}" placeholder="Robin">${faceSwatches(draft,true)}${swatch('pace',PACE.map(p=>p.name),'How hard rivals push',draft.pace)}<p class="nums" id="pacenote">${PACE[draft.pace].about}. You can change it later under Stats.</p><div class="acts"><button class="go">Out to the back yard</button><button class="alt" type="button" id="mback">Back</button></div></form>`;
+ $('make').innerHTML=`<div class="figbox" id="mfig">${figure(draft,{},true)}</div><form class="paper big" id="mform"><h2>Who’s this?</h2><label for="mname">Name</label><input id="mname" maxlength="18" autocomplete="off" value="${esc(draft.name||'')}" placeholder="Robin">${faceSwatches(draft,true)}<div class="acts"><button class="go">Out to the back yard</button><button class="alt" type="button" id="mback">Back</button></div></form>`;
  $('mname').oninput=e=>draft.name=e.target.value;$('mback').onclick=title;
- $('mform').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;draft[b.dataset.k]=+b.dataset.i;$('mfig').innerHTML=figure(draft,{},true);$('pacenote').textContent=PACE[draft.pace].about+'. You can change it later under Stats.';$('mform').querySelectorAll(`[data-k=${b.dataset.k}]`).forEach(x=>x.setAttribute('aria-pressed',x===b))};
- $('mform').onsubmit=e=>{e.preventDefault();audio();const {name,pace,...look}=draft;regionDlg(0,(reg,sub)=>{C=tidy({name:(name||'').trim()||'Robin',look,reg,sub,kid:0,rival:Math.floor(Math.random()*PER),age:16,pace:draft.pace??1});saveC();kidHub()},shut)};
+ $('mform').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;draft[b.dataset.k]=+b.dataset.i;$('mfig').innerHTML=figure(draft,{},true);$('mform').querySelectorAll(`[data-k=${b.dataset.k}]`).forEach(x=>x.setAttribute('aria-pressed',x===b))};
+ $('mform').onsubmit=e=>{e.preventDefault();audio();const {name,...look}=draft;regionDlg(0,(reg,sub)=>{C=tidy({name:(name||'').trim()||'Robin',look,reg,sub,kid:0,intro:{},tut:{on:1},rival:Math.floor(Math.random()*PER),age:16});saveC();kidHub()},shut)};
  layout();
 }
 
@@ -222,6 +222,7 @@ function kidHub(){
  on('kgo',()=>{if(fin){ORDER.forEach((q,j)=>C.stats[q]=START(C.marks[j]));Object.assign(C,{skill:skillSeed(C.stats),kid:null,mark:null,age:16,season:1,week:1,day:1,cal:baseCal(),done:{},tier:0,money:120,fresh:100,news:'Your aunt: “The village hall open starts on day 18. Go and see what a real match feels like.”'});saveC();hub();return}
   const st={...DRILL[k].kid,quit:kidHub,quitText:'Back to your aunt',done:r=>{C.marks[i]=clamp(DRILL[k].mark(r,true),0,1);C.kid=i+1;saveC();kidHub()}};st.opt={F:F_KID,pressure:DRILL[k].press||0};begin(st,st.opt);if(k==='s')say('Your cousins: “Five cans! Go!”',2.4)});
  layout();$('make').scrollTop=0;
+ if(C.tut.on&&!C.tut.range)rangeTour();
 }
 
 /* ---------- The season ---------- */
@@ -311,7 +312,7 @@ function kit(){
 const OFFER=['','Your home club has a locker with your name on it, and other teams will take you too. They pay $40 a week and their coach will run your training.','The national squad called. $120 a week, squad coaching, and no entry fees at standard difficulty.','You’re on the world circuit. $260 a week, and the best ranges there are.'];
 function seasonEnd(){
  const L=C.log.filter(q=>q.s===C.season),up=C.up&&C.tier<3,last=C.tier,wrap=seasonWrap();
- const moved=applyMove();C.season++;C.age++;(C.squad||[]).forEach(m=>m.k=clamp(m.k+3,30,98));C.week=1;C.day=1;C.done={};C.cal=baseCal();C.leagues=[];C.fresh=100;C.up=false;C.brk=true;if(up)C.tier++;C.news=[up?OFFER[C.tier]:`Season ${C.season}. ${tier().goal}`,moved].filter(Boolean).join(' ');ensureClub();saveC();
+ const moved=applyMove();C.season++;C.age++;(C.squad||[]).forEach(m=>m.k=clamp(m.k+3,30,98));C.week=1;C.day=1;C.done={};C.cal=baseCal();C.leagues=[];C.fresh=100;C.up=false;C.brk=true;if(up)C.tier++;C.news=[up?OFFER[C.tier]:`Season ${C.season}. ${tier().goal}`,ecoOf().dip?'A generation of top shooters has retired. Fields are noticeably softer this season, and it’s a good one to take your chance.':C.season===2?'The sport keeps moving on: every season, the field gets a little better.':'',moved].filter(Boolean).join(' ');ensureClub();saveC();
  go('hub');mood=tier().mood;layout();
  openDlg(`<h2 id="dt">Season ${C.season-1} is over</h2>${wrap}${L.length?`<ul class="log">${L.map(q=>`<li><b>${esc(q.e)}</b><span>${q.p?ordinal(q.p):`Club ${ordinal(q.tp)}`}, ${q.cls==='bia'?raceTime(q.a)+' a loop':q.a.toFixed(2)+' a shot'}</span></li>`).join('')}</ul>`:'<p>You didn’t shoot a match this season.</p>'}${moved?`<p><b>${moved}</b></p>`:''}<p>${up?OFFER[C.tier]:last===3?C.champ?`World champion, ${plural(C.champ,'time')} over. They’ll all be coming for you next year.`:'The title is still out there.':`You stay ${last?'at the same level':'independent'} for now. ${TIERS[last].goal}`}</p>${acts([['go','Plan the break']])}`,'go',true);on('go',hub);
 }

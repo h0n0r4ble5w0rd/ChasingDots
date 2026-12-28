@@ -22,7 +22,7 @@ const fieldLift=()=>Math.min(16,3+6*(diffX()-1));
 const spreadX=()=>1+(hardLv()===2?XSPREAD[C.cls]||0:0);
 const oppAvg=a=>clamp(10.9-(10.9-(a+cls().shift))*spreadX(),5,10.75);
 function simulate(avg,ev,mate){ // opponents rise with your mastery, world titles and the difficulty, teammates with your mastery
- const lv=mastery()+(mate?0:3*heat()+fieldLift()),push=paceEdge(toughen(ev.avg,lv))*(mate?.6:1),a=Math.min(10.72,toughen(avg,lv)+push);
+ const eco=ecoOf(),lv=Math.max(0,mastery()+(mate?.3:.5)*eco.level-(eco.dip?2:0)+(mate?0:3*heat()+fieldLift())),push=paceEdge(toughen(ev.avg,lv))*(mate?.6:1),a=Math.min(10.72,toughen(avg,lv)+push);
  if(!isBia()){const q=Array.from({length:shotsFor(ev)},()=>oppShot({avg:oppAvg(a)}));return {a,q,v:r1(sum(q))}}
  const z=clamp(avg-ev.avg,-.8,.8)+lv*.02+(mate?0:.06*(C.scene||0))+paceK()*clamp((effStat('ski')-[22,40,60,76][C.tier])/60,0,1.2)*(mate?.6:1),ski=[22,40,60,76][C.tier]+z*40+gauss()*5,pp=clamp(.76+.05*C.tier+z*.25,.45,.97),ps=clamp(.56+.07*C.tier+z*.3,.3,.93),q=[];
  for(let i=0;i<=ev.bouts;i++){q.push(loopTime(ski)*(1+gauss()*.015));if(i<ev.bouts){let m=0;for(let j=0;j<5;j++)if(Math.random()>(i%2?ps:pp))m++;q.push(m*pen()+28+Math.random()*16)}}
@@ -91,7 +91,7 @@ function qualified(){
  C.high=Math.max(C.high,Math.max(...S.map(s=>s.score)));
  M.table=order([...M.field.map(o=>({n:o.n,v:o.v,a:o.a,mate:o.mate})),{n:C.name,v:M.mine,me:1}]);const rank=M.table.findIndex(q=>q.me)+1;
  if(!(ev.final&&rank<=8)){finishEvent(ev.kind==='team'?0:rank);return}
- openDlg(`<h2 id="dt">You’re in the final</h2><div class="res"><canvas id="plot"></canvas><div><div class="big">${M.mine.toFixed(1)}</div><div>${ordinal(rank)} of ${M.table.length} in qualifying</div></div></div><p>${M.note}</p><p>Scores go back to zero. After two shots the lowest shooter goes home, and then one more after every shot. You have ${C.hard?17:25} seconds for each${C.cls==='p3'?', all standing':''}.</p>${acts([['go','Walk out for the final']])}`,'go');
+ openDlg(`<h2 id="dt">You’re in the final</h2><div class="res"><canvas id="plot"></canvas><div><div class="big">${M.mine.toFixed(1)}</div><div>${ordinal(rank)} of ${M.table.length} in qualifying</div></div></div><p>${M.note}</p><p>Scores go back to zero. After two shots the lowest shooter goes home, and then one more after every shot. You have ${FINALPER[hardLv()]} seconds for each${C.cls==='p3'?', all standing':''}.</p>${acts([['go','Walk out for the final']])}`,'go');
  drawMini($('plot'),g,S);on('go',final)}
 function final(){
  const ev=M.ev,opp=M.table.filter(q=>!q.me).slice(0,7).map(o=>({name:o.n,avg:clamp(oppAvg(o.a)-.04*ev.press,5,10.75),v:0,last:0}));
@@ -188,8 +188,8 @@ function finishEvent(place){
  if(!quit&&!auto&&(ev.kind==='team'?tp:place)===1&&lvWas){const W=lvWas===2?C.xwins:C.hwins;W[C.cls]=(W[C.cls]|0)+1;if(world&&lvWas===1)C.hwins[C.cls]=Math.max(C.hwins[C.cls],EXWINS)}
  const newGifts=earned().filter(g=>!hadGifts.includes(g.key)),giftHtml=newGifts.length?`<div class="gift"><b>Milestone gear</b>${newGifts.map(g=>`<p><i style="--g:${GCOLOR[g.id]}"></i>${g.name}: ${giftText(g.fx)}. ${MILES[g.i][1]} in ${CLASSES[g.id].name.toLowerCase()}.</p>`).join('')}</div>`:'';
  const scored=[peakRank(C.cls)>peakWas&&`best match ${peakRank(C.cls)}`,formRank(C.cls)>formWas&&`form ${formRank(C.cls)}`].filter(Boolean),scoreHtml=scored.length?`<p><b>${cls().name}: ${scored.join(' and ')} of 5 reached. Your stats can now reach ${statCap()}${statCap()>capWas?`, up ${statCap()-capWas}`:''}.</b></p>`:'';
- const opened=exOpen(C.cls)&&!exWas?`<p><b>Extreme ${cls().name} is open from next season.</b></p>`:'';
- const risen=(rankOf(C.cls)>rankWas?`<p><b>${cls().name} mastery ${rankOf(C.cls)}. Your stats can now reach ${statCap()}, and your opponents have got better.</b></p>`:'')+(heat()>heatWas?`<p><b>Hardened ${cls().name} opens next season, and every discipline is now tougher.</b></p>`:'')+opened;
+ const opened=exOpen(C.cls)&&!exWas?`<p><b>${cls().name} is extreme from your next match on.</b> ${EXTREME[C.cls]}</p>`:'';
+ const risen=(rankOf(C.cls)>rankWas?`<p><b>${cls().name} mastery ${rankOf(C.cls)}. Your stats can now reach ${statCap()}, and your opponents have got better.</b></p>`:'')+(heat()>heatWas?`<p><b>${cls().name} is hardened from your next match on, and every discipline is now tougher.</b> ${HARD[C.cls]}</p>`:'')+opened;
  if(!quit&&place>0&&place<=3&&ev.kind!=='open')scoutNotice(place);
  const patrons=!quit&&!auto&&place>0&&place<=3&&ev.kind!=='open'?sponsorResult(place):'';
  const passHtml=ev.kind==='away'&&!quit?stampPassport(ev,place):'';

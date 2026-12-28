@@ -62,16 +62,13 @@ function renameOld(q){const to=n=>{const i=OLDCLUBS.indexOf(n);return i<0?n:CLUB
  const local=shuffled(blockOf(order_[0]),Math.random);q.squad.forEach((m,i)=>m.n=NAMES[local[i]])}
 
 /* ---------- How hard the field pushes back ---------- */
-const PACE=[{name:'Relaxed',k:0,about:'Fields stay at their set level, however good you get'},
- {name:'Keeps pace',k:.7,about:'Rivals close part of the gap as you improve'},
- {name:'Hard',k:.88,about:'Rivals close most of the gap. Prizes up 20%'},
- {name:'Relentless',k:1.05,about:'The field shoots right with you. Prizes up 40%'}];
 // your standard on the ten meter scale: what you have been scoring, backed by what you are built to score
 function playerLevel(){
  const stats=mean(ORDER,k=>effStat(k)),skills=mean(Object.keys(SKILL),k=>effStat(k)),kit=KIT.reduce((a,q)=>a+(C.gear[q.id]|0),0)/KIT.reduce((a,q)=>a+q.ups.length,0),p=stats*.55+skills*.2+kit*25;
  const built=8.7+1.75*clamp(p/100,0,1)+.2*clamp((p-100)/100,0,1)+(modOn('release')?.1:0);
  const R=isBia()?[]:C.life.recent[C.cls]||[];
  return R.length>=3?.75*(mean(R,v=>v)-cls().shift)+.25*built:built-.15}
-const paceK=()=>PACE[C.pace].k*[.5,.85,1,1][C.tier];
+// rivals close more of the gap to you the further you've got in the discipline
+const paceK=()=>[.6,.7,.8,.88,.95,1.02][rankOf(C.cls)]*[.5,.85,1,1][C.tier];
 // what every rival gains on top of their own standard. base: what the meet's field would average anyway
 const paceEdge=base=>Math.max(0,paceK()*(Math.min(10.65,playerLevel())-.08-base));

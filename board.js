@@ -16,7 +16,7 @@ function playerClean(x){const n=(v,a,b)=>{const q=+v;return Number.isFinite(q)?M
   st:Array.isArray(x?.st)?[0,1,2,3].map(j=>i(x.st[j],0,999)):null,mx:x?.mx==null?null:i(x.mx,0,25),sp:x?.sp==null?null:i(x.sp,0,10),
   // a discipline each: matches, average, best, last ten, wins, stars, what's been beaten, swing. Scores are in hundredths
   d:x?.d&&typeof x.d==='object'?Object.fromEntries(Object.keys(CLASSES).filter(k=>Array.isArray(x.d[k])).map(k=>[k,[99999,SCOREMAX(k),SCOREMAX(k),SCOREMAX(k),9999,15,7,9999].map((top,j)=>i(x.d[k][j],0,top))])):null,
-  hb:Array.isArray(x?.hb)?[1e7,100,100,100].map((top,j)=>i(x.hb[j],0,top)):null,dx:x?.dx==null?null:i(x.dx,100,2000)}}
+  hb:Array.isArray(x?.hb)?[1e7,100,100,100].map((top,j)=>i(x.hb[j],0,top)):null,dx:x?.dx==null?null:i(x.dx,100,2000),pt:x?.pt==null?null:i(x.pt,0,1e7)}}
 function myRecord(c){return Object.fromEntries(Object.keys(CLASSES).flatMap(id=>{const T=c.life.tally[id],R=c.life.recent[id]||[],wins=c.wins[id]||0;if(!T.n&&!wins&&!c.life.best[id])return [];
   const form=R.length?R.reduce((a,v)=>a+v,0)/R.length:0,sd=R.length>1?Math.sqrt(R.reduce((a,v)=>a+(v-form)**2,0)/R.length):0,h=v=>Math.round(v*100);
   return [[id,[T.n,h(T.n?T.a/T.n:0),h(c.life.best[id]||0),h(form),wins,rankOf(id,c)+peakRank(id,c)+formRank(id,c),(c.crowns[id]?1:0)|(c.hwins[id]?2:0)|(c.xwins[id]?4:0),h(sd)]]]}))}
@@ -26,7 +26,7 @@ function myRow(){const c=career();if(!c)return null;
  return playerClean({name:c.name,tier:c.tier,age:c.age,season:c.season,ovr:Math.floor(rating()),avg:c.life.best.ar10||0,g:c.medals[0],s:c.medals[1],b:c.medals[2],
   worlds:c.champ,titles:c.belts.length,cold:Object.values(best).reduce((a,q)=>a+(q?.m|0),0),
   reg:c.reg,sub:c.sub,cls:c.cls,club:onTeam()?c.club:'',look:c.look,st:ORDER.map(k=>c.stats[k]),mx:mastery(),sp:c.sponsors.length,
-  d:myRecord(c),hb:myHabits(c),dx:Math.round(diffX()*100)})}
+  d:myRecord(c),hb:myHabits(c),dx:Math.round(diffX()*100),pt:Math.floor((c.secs||0)/60)})}
 
 /* ---------- Reading a row ---------- */
 // one discipline off a card. A card from an older version of the game only knows its best 10 m match
@@ -47,19 +47,19 @@ function styleOf(r){const L=[],H=r.hb,D=Object.keys(CLASSES).map(id=>[id,discOf(
  return L}
 
 /* ---------- The board ---------- */
-const SORTS={all:[['ovr','Overall rating'],['medals','Medals'],['worlds','World titles'],['dx','Difficulty'],['cold','Cold bore']],
+const SORTS={all:[['ovr','Overall rating'],['medals','Medals'],['worlds','World titles'],['dx','Difficulty'],['cold','Cold bore'],['pt','Time played']],
  one:[['avg','Average'],['best','Best match'],['form','Last ten'],['wins','Match wins']]};
 const kindOf=()=>BD.tab==='all'?'all':'one';
 function bdRows(){
  const me=myRow(),rows=[...(me?[{...me,you:true,live:LIVE.on&&!!LIVE.uid&&LIVE.joined}]:[]),...liveRows()],name=(a,b)=>a.name.localeCompare(b.name);
- if(BD.tab==='all'){const by={ovr:r=>r.ovr,medals:r=>r.g*1e6+r.s*1e3+r.b,worlds:r=>r.worlds,dx:r=>r.dx||0,cold:r=>r.cold}[BD.sort.all];
+ if(BD.tab==='all'){const by={ovr:r=>r.ovr,medals:r=>r.g*1e6+r.s*1e3+r.b,worlds:r=>r.worlds,dx:r=>r.dx||0,cold:r=>r.cold,pt:r=>r.pt||0}[BD.sort.all];
   return rows.map(r=>({r,ranked:true})).sort((a,b)=>by(b.r)-by(a.r)||name(a.r,b.r))}
  const id=BD.tab,k=BD.sort.one,low=id==='bia'&&k!=='wins';
  const none={n:0,avg:0,best:0,form:0,wins:0,stars:0,flags:0,sd:0};
  return rows.map(r=>{const d=discOf(r,id)||(r.you?none:null);if(!d)return null;const v=d[k],ranked=k==='wins'||(!!v&&(k==='best'||d.n>=RANKED));return {r,d,v,ranked}}).filter(Boolean)
   .sort((a,b)=>b.ranked-a.ranked||(!a.v-!b.v)||(low?a.v-b.v:b.v-a.v)||b.d.n-a.d.n||name(a.r,b.r))}
 const bdScore=({r,d,v})=>{const k=BD.sort[kindOf()];
- if(BD.tab==='all')return k==='ovr'?r.ovr:k==='cold'?plural(r.cold,'medal'):k==='worlds'?r.worlds:k==='dx'?r.dx?`×${(r.dx/100).toFixed(2)}`:'Unknown':`${r.g}-${r.s}-${r.b}`;
+ if(BD.tab==='all')return k==='ovr'?r.ovr:k==='cold'?plural(r.cold,'medal'):k==='worlds'?r.worlds:k==='dx'?r.dx?`×${(r.dx/100).toFixed(2)}`:'Unknown':k==='pt'?r.pt==null?'Unknown':playTime(r.pt):`${r.g}-${r.s}-${r.b}`;
  return k==='wins'?v:scoreOf(BD.tab,v)};
 const bdSample=({d,ranked})=>!d?'':d.old?'Older version of the game':!ranked&&d.n<RANKED&&BD.sort.one!=='best'?`Provisional, ${d.n} of ${RANKED} matches`:`${d.n} ${d.n===1?'match':'matches'}`;
 const bdAbout=r=>`${TIERS[r.tier].name}, age ${r.age}, season ${r.season}${r.worlds?`, ${plural(r.worlds,'world title')}`:''}${r.titles?`, holds ${plural(r.titles,'title')}`:''}`;

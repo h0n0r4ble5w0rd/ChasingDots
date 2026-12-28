@@ -138,7 +138,7 @@ function profileDlg(r,back,you){
  if(!r)return;
  const sub=REGIONS[r.reg]?.subs[r.sub],club=MP.members.find(m=>m.user_id===(you?LIVE.uid:r.key)),name=club&&clubRow(club.club_id)?clubName(clubRow(club.club_id)):r.club;
  const facts=[['Level',TIERS[r.tier].name],['Age',r.age],['Season',r.season],sub&&['Home',sub.name],r.cls&&['Shoots',CLASSES[r.cls].short],['Club',name||'Independent']].filter(Boolean);
- const records=[['Medals, gold, silver, bronze',`${r.g}, ${r.s}, ${r.b}`],['World titles',r.worlds],['Titles held',r.titles],r.mx!=null&&['Mastery stars',r.mx],r.sp!=null&&['Sponsors',r.sp],['Cold bore medals',r.cold],r.dx&&['Difficulty they shoot at',`×${(r.dx/100).toFixed(2)}`]].filter(Boolean);
+ const records=[['Medals, gold, silver, bronze',`${r.g}, ${r.s}, ${r.b}`],['World titles',r.worlds],['Titles held',r.titles],r.mx!=null&&['Mastery stars',r.mx],r.sp!=null&&['Sponsors',r.sp],['Cold bore medals',r.cold],r.dx&&['Difficulty they shoot at',`×${(r.dx/100).toFixed(2)}`],r.pt!=null&&['Time played',playTime(r.pt)]].filter(Boolean);
  const rows=L=>`<dl class="facts">${L.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
  openDlg(`<h2 id="dt">${esc(r.name)}${you?' (you)':''}</h2><p>${esc(you?(LIVE.on&&LIVE.uid?'This is what other players see.':'Only you can see this until you join the leaderboard.'):r.live?liveStatus(r.act):liveSeen(r.seen))}</p>
  <div class="profile">${r.look?`<div class="figbox">${figure(lookOf(r.look),{rifle:2,sights:2,jacket:2,trousers:2,boots:1,glove:1})}</div>`:''}<div><div class="rating"><i${r.ovr>99?' class="three"':''}>${r.ovr}</i><div><b>Overall</b></div></div>${rows(facts)}</div></div>
@@ -146,20 +146,23 @@ function profileDlg(r,back,you){
  $('no').dataset.esc=1;on('no',back)}
 
 /* ---------- Warnings before an update, for players who've joined ---------- */
-const NOTE={cur:null,seen:'',loaded:null,stale:false,checked:0,read:0};
+const NOTE={cur:null,file:null,seen:'',loaded:null,stale:false,checked:0,read:0};
 try{NOTE.seen=localStorage.getItem('chasingdots.notice')||''}catch{}
 async function noticeRead(){
  NOTE.read=Date.now();
  const {data,error}=await LIVE.client.from('notices').select('id,message,due').order('created_at',{ascending:false}).limit(1);
  if(!error)NOTE.cur=data?.[0]||null;noticePaint()}
-// the file changes with every release, so a different number means a newer game than the one that's open
+// two small files that ship with the game. version.json changes with every release, so a different number means
+// a newer game than the one that's open. notice.json is filled in as soon as work on the next release starts
+const stillOn=n=>!!n&&typeof n.message==='string'&&n.message.length>0&&!(Date.parse(n.until)<Date.now());
 function versionRead(){
  NOTE.checked=Date.now();
- fetch('version.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(q=>{if(!q?.v)return;if(NOTE.loaded==null)NOTE.loaded=q.v;else if(q.v!==NOTE.loaded)NOTE.stale=true;noticePaint()}).catch(()=>{})}
+ fetch(`notice.json?t=${NOTE.checked}`,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(n=>{NOTE.file=stillOn(n)?{id:'f'+n.id,message:String(n.message).slice(0,200),due:n.due}:null;noticePaint()}).catch(()=>{});
+ fetch(`version.json?t=${NOTE.checked}`,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(q=>{if(!q?.v)return;if(NOTE.loaded==null)NOTE.loaded=q.v;else if(q.v!==NOTE.loaded)NOTE.stale=true;noticePaint()}).catch(()=>{})}
 const dueText=at=>{const d=new Date(at);return !at||Number.isNaN(+d)?'':+d<=Date.now()?' any moment now':` on ${d.toLocaleString('en-US',{weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}`};
 function noticePaint(){
  let el=$('notice');if(!el){el=document.createElement('aside');el.id='notice';el.setAttribute('role','status');el.hidden=true;document.body.appendChild(el)}
- const n=NOTE.cur,show=LIVE.on&&scr!=='play'&&(NOTE.stale||n&&String(n.id)!==NOTE.seen);
+ const n=NOTE.file&&NOTE.file.id!==NOTE.seen?NOTE.file:NOTE.cur,show=LIVE.on&&scr!=='play'&&(NOTE.stale||n&&String(n.id)!==NOTE.seen);
  const html=!show?'':NOTE.stale?'<p><b>The game has been updated.</b> Reload to get the new version. Your career is saved.</p><button type="button" class="go" id="nreload">Reload</button>'
   :`<p><b>Update coming${dueText(n.due)}.</b> ${esc(n.message)} <small>For a backup, copy your save code from the title screen first.</small></p><button type="button" class="go" id="nok">Got it</button>`;
  el.hidden=!show;if(el.dataset.html===html)return;el.dataset.html=html;el.innerHTML=html;
@@ -169,7 +172,7 @@ function onlineTick(){
  noticePaint();
  if(!LIVE.on||!LIVE.uid||LIVE.state!=='ready'||scr==='play')return;
  if(Date.now()-NOTE.read>60000)noticeRead();
- if(Date.now()-NOTE.checked>300000)versionRead();
+ if(Date.now()-NOTE.checked>60000)versionRead();
  if((career()?.team==='mp'||$('mpclubs'))&&Date.now()-MP.at>45000&&MP.state!=='off'){MP.at=Date.now();mpRead().then(()=>mpPaint())}}
 setInterval(onlineTick,2000);
 setTimeout(versionRead,0);

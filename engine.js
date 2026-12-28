@@ -290,7 +290,7 @@ cv.addEventListener('pointerdown',e=>{if(scr!=='play'||paused)return;audio();
  if(e.pointerType==='touch'){drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
  e.preventDefault();document.activeElement?.blur?.();aimAt(e);buttons(e)});
 addEventListener('pointermove',e=>{buttons(e);if(scr!=='play'||paused)return;
- if(e.pointerType==='touch'){if(!drag||drag.id!==e.pointerId)return;const s=spanOf(),k=fieldOf()/run.zoom*.75/scope.r;inp.mx=clamp(inp.mx-(e.clientX-drag.x)*k/s[0],-1.3,1.3);inp.my=clamp(inp.my-(e.clientY-drag.y)*k/s[1],-1.3,1.3);drag.x=e.clientX;drag.y=e.clientY}
+ if(e.pointerType==='touch'){if(!drag||drag.id!==e.pointerId)return;const s=spanOf(),k=fieldOf()/run.zoom*.75/scope.r;inp.mx=clamp(inp.mx+(e.clientX-drag.x)*k/s[0],-1.3,1.3);inp.my=clamp(inp.my+(e.clientY-drag.y)*k/s[1],-1.3,1.3);drag.x=e.clientX;drag.y=e.clientY}
  else if(e.target===cv)aimAt(e)});
 const up=e=>{if(drag&&drag.id===e.pointerId)drag=null;buttons(e)};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);

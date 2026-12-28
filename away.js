@@ -24,10 +24,11 @@ function abroad(id,F){const c=id&&COND[CONDOF[id]],k=c?condK(id,F):0;if(!k)retur
 const condHTML=id=>{const c=COND[CONDOF[id]],f=farness(id);return !f?'<span>Home. Nothing catches you out here.</span>':`<span><b>${c.name}.</b> ${c.text}. You’d feel ${Math.round(condK(id,feel())*100)}% of it.</span>`};
 
 /* ---------- Away meets ---------- */
-const FARE=[60,110,220,420],HOP=[.4,1,2.2];
+// a squad shooter clears roughly $4,000 a season and a world circuit one $10,000: abroad is about a quarter of that
+const FARE=[60,110,500,1300],HOP=[.3,1,2.2];
 const travelFee=p=>buyIn(round5(FARE[C.tier]*HOP[farness(p.id)*2]));
 const jetLag=p=>Math.round(farness(p.id)*26*(1-adaptCut()));
-function awayEvent(p){const base=tier().ev[12],lv=(p.lv-3)*.11,far=farness(p.id),top=base.prize[0]*(.55+.12*p.lv+.2*far);
+function awayEvent(p){const base=tier().ev[12],lv=(p.lv-3)*.11,far=farness(p.id),top=base.prize[0]*(.55+.12*p.lv+.4*far);
  return {kind:'away',place:p.id,land:p.id,name:`${p.name} open`,n:8,field:14+2*C.tier,bouts:2,len:p.lv>=4?3:2,trip:farness(p.id)?1:0,avg:tier().ev[9].avg+lv+sceneEdge(),press:.42+.09*C.tier+.03*(p.lv-3),venue:['hall','club','arena','world'][Math.min(3,Math.max(C.tier,p.lv>3?1:0))],
   fee:travelFee(p),lag:jetLag(p),prize:[1,.6,.35].map(x=>pays(round5(top*x))),host:`${p.name}, ${p.region}`}}
 const stamps=(q=C)=>Object.keys(q.pass||{}).length,medalsAway=(q=C)=>Object.values(q.pass||{}).filter(v=>v>0&&v<=3).length;
@@ -45,6 +46,7 @@ function stampPassport(ev,place){const was=C.pass[ev.place];C.pass[ev.place]=was
 
 let awayReg=null;
 function travelDlg(reg=awayReg??C.reg??0){
+ if(isLocked('travel'))return lockedDlg('travel');
  awayReg=reg;const free=freeDays(),list=places().filter(p=>p.reg===reg);
  openDlg(`<h2 id="dt">Away meets</h2><p class="purse">You have <b>${cash(C.money)}</b></p><p>A meet takes two or three days, plus a day’s travel each way to another range. You have ${plural(free,'free day')}. Abroad, the conditions work against you until your Adaptability catches up.</p>
  <fieldset aria-label="Region">${REGIONS.map((q,i)=>`<button type="button" class="word" data-reg="${i}" aria-pressed="${i===reg}">${q.name}</button>`).join('')}</fieldset>
