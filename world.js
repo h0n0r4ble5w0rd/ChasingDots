@@ -54,7 +54,7 @@ const circuitOpen=i=>C.tier>=CIRCUIT[i].tier&&rating()>=CIRCUIT[i].need;
 const circuitPerks=i=>[`Club upgrades up to level ${i+1}`,i&&`${cash(CIRCUIT[i].grant)} a week from your club`,i&&`Chemistry builds ${10*i}% faster`,i&&`Team prizes ${25*i}% bigger`,i>1&&'One more sighter from the team analyst',i&&'Stronger opponents, with bigger prizes and buy-ins'].filter(Boolean);
 const grant=()=>onTeam()?CIRCUIT[C.scene].grant:0;
 const MOVE_COST=()=>[0,150,400,900][C.tier];
-const settled=()=>C.day===1&&!Object.keys(C.done).length; // nothing shot yet, so a move can happen at once
+const settled=()=>C.day===1&&!C.cal.some(e=>!optional(e)&&e.d in C.done); // nothing shot yet, so a move can happen at once
 function applyMove(){const m=C.move;if(!m)return'';C.move=null;const moved=m.reg!==C.reg||m.sub!==C.sub,was=C.scene;C.scene=m.scene;C.reg=m.reg;C.sub=m.sub;
  if(moved&&C.team==='home'){C.club=clubOf('home').name.slice(0,40);newSquad(clubOf('home'));C.chem=40}
  return [moved&&`You now shoot out of ${homeSub().name}.`,was!==m.scene&&`You have joined the ${CIRCUIT[m.scene].name.toLowerCase()}.`].filter(Boolean).join(' ')}

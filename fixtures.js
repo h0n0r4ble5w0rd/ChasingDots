@@ -9,7 +9,7 @@ const fixtures=()=>FIXDAYS.map(([d,k])=>({d,k}));
 const OPENNAMES=['Saturday open','Village postal match','Church hall open','Riverside open','Lantern open'];
 const spanFix=e=>[e.d,e.d+FIX[e.k][2]-1];
 // a league round or a championship takes the date: whatever optional thing sat there is off
-const makeRoom=(cal,d,len)=>cal.filter(e=>{if(!optional(e)||e.d in C.done)return true;const [a,b]=spanFix(e);return b<d-1||a>d+len});
+const makeRoom=(cal,d,len)=>cal.filter(e=>{if(!optional(e)||e.d in C.done&&e.d<C.day)return true;const [a,b]=spanFix(e),keep=b<d-1||a>d+len;if(!keep)delete C.done[e.d];return keep});
 function sweepFix(){if(!C?.cal||C.off)return;for(const e of C.cal)if(optional(e)&&!(e.d in C.done)&&e.d<C.day)C.done[e.d]=0}
 // the next optional date still ahead of today
 const nextFix=()=>C.off?null:C.cal.find(e=>optional(e)&&!(e.d in C.done)&&e.d>C.day);

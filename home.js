@@ -28,6 +28,29 @@ const exitDlg=()=>$('dlg').querySelector('[data-esc]')?.click();
 function ruler(){
  const at=d=>`${clamp((d-1)/(SEASON-1),0,1)*100}%`,list=C.off?[]:C.cal.map(x=>{const e=evAt(x),p=C.done[x.d];return {x,e,p,label:`Day ${x.d}: ${e.name}${p?`, ${ordinal(p)}`:p===0?', skipped':''}`}});
  return `<div class="ruler" role="img" aria-label="Day ${C.day} of ${SEASON}.${list.map(q=>` ${q.label}.`).join('')}"><u style="width:${at(C.day)}"></u>${list.map(q=>`<i class="${q.e.kind}${q.p!=null?' past':''}${q.p&&q.p<=3?` m${4-q.p}`:''}" style="left:${at(q.x.d)}" title="${esc(q.label)}"></i>`).join('')}<b style="left:${at(C.day)}"></b></div>`}
+/* ---------- The calendar: the next ten days on the front page, the whole season a tap away ---------- */
+const lastDay=e=>e.day+(e.kind==='fix'?e.days:e.len)-1+(e.trip||0);
+const listed=()=>C.cal.map(x=>({x,e:evAt(x),p:C.done[x.d]}));
+function weekHTML(){
+ const ahead=listed().filter(q=>q.p==null),cells=[];
+ for(let d=C.day;d<C.day+10;d++){
+  const q=ahead.find(({e})=>d>=e.day-(e.trip||0)&&d<=lastDay(e)),road=q&&(d<q.e.day||d>lastDay(q.e)-(q.e.trip||0));
+  cells.push(`<i class="${d>SEASON?'none':q?road?'road':q.e.kind:''}${d===C.day?' now':''}" title="Day ${d}${q?`: ${road?'travel for the ':''}${esc(q.e.name)}`:d>SEASON?'':': free'}">${d>SEASON?'':d}</i>`)}
+ const n=ahead.find(q=>q.e.day>=C.day);
+ return `<button type="button" class="week" id="hcal" aria-label="Open the season calendar.${n?` Next: ${esc(n.e.name)}, day ${n.e.day}.`:''}"><span>${cells.join('')}</span><b>Calendar</b></button>`}
+function calendarDlg(){
+ if(C.off)return;
+ const all=listed(),ahead=all.filter(q=>q.p==null||q.p===0&&q.x.k>=31&&q.e.day>=C.day),behind=all.filter(q=>!ahead.includes(q));
+ const row=({x,e,p},can)=>`<li class="${e.kind}${p===0?' skipped':''}"><i></i><div><b>${esc(e.name)}</b><span>Day ${e.day}${lastDay(e)>e.day?` to ${lastDay(e)}`:''}. ${kindName(e)}${e.host?` in ${e.host}`:''}.</span></div>${can?`<button type="button" class="alt" data-cal="${x.d}" aria-label="${p===0?'Put back':'Skip'} ${esc(e.name)} on day ${e.day}">${p===0?'Put back':'Skip'}</button>`:`<em>${p?ordinal(p):p===0?'Skipped':e.day<=C.day?'Today':`In ${plural(e.day-C.day,'day')}`}</em>`}</li>`;
+ let free=C.day;const out=[];
+ for(const q of ahead){const on=q.p==null,first=q.e.day-(q.e.trip||0);
+  if(on&&first>free)out.push(`<li class="gap">${plural(first-free,'free day')}</li>`);
+  out.push(row(q,q.x.k>=31&&q.e.day>=C.day));if(on)free=Math.max(free,lastDay(q.e)+1)}
+ if(SEASON>=free)out.push(`<li class="gap">${plural(SEASON+1-free,'free day')} to finish the season</li>`);
+ openDlg(`<h2 id="dt">Season ${C.season} calendar</h2><p>Day ${Math.min(C.day,SEASON)} of ${SEASON}. Skip the optional dates you don’t want, and resting or routines will run straight past them.</p><ul class="agenda">${out.join('')}</ul>${behind.length?`<h3>Behind you</h3><ul class="agenda">${behind.reverse().map(q=>row(q)).join('')}</ul>`:''}${acts([['no','Back to the season']])}`,'no',true);
+ $('no').dataset.esc=1;on('no',hub);
+ $('dlg').querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{audio();const d=+b.dataset.cal;if(C.done[d]===0)delete C.done[d];else C.done[d]=0;saveC();playSound('click');keepScroll(calendarDlg)})}
+
 const kindName=ev=>ev.kind==='fix'?'Season activity':ev.kind==='open'?'Open match':ev.kind==='team'?'Team championship':ev.kind==='league'?'Private league':'Season tour';
 
 /* ---------- The competition ahead, or the one you're at ---------- */
@@ -69,14 +92,14 @@ function hub(){
  $('hbar').innerHTML=`${MARK}${crest(onTeam()?teamOf().col:[TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}</b><span>Age ${C.age}, ${tier().name.toLowerCase()}</span></div><div><b>${cash(C.money)}</b><span>${net?`${money(net)} a week`:C.off?'No income':'No sponsor'}</span></div>${hs?`<div class="where"><b>${hs.name}</b><span>${C.scene?CIRCUIT[C.scene].name:REGIONS[C.reg].name}</span></div>`:''}<button id="hmenu">Menu</button>`;
  $('hnav').innerHTML=Object.entries(GROUPS).map(([id,g])=>`<button data-g="${id}">${ic(g.icon)}<span>${g.name}</span>${!C.off&&(id==='world'&&C.challenge||id==='people'&&(C.offer||dealsHTML()))?'<em aria-label="Something new">1</em>':''}${id==='world'?'<em class="on" hidden></em>':''}</button>`).join('');
  const tt=tourTable(),ct=clubTable();
- $('hday').innerHTML=`<div class="daynum"><h2>Day <b>${Math.min(C.day,SEASON)}</b></h2><p>of ${SEASON}, season ${C.season}${C.off?', year off':''}</p></div>${ruler()}<p class="goal">${C.off?'A year off. Titles and standings start again when you come back.':[goalText(),posOf(tt)?`Season tour: ${ordinal(posOf(tt))}.`:'',onTeam()&&posOf(ct)?`Club league: ${ordinal(posOf(ct))}.`:''].filter(Boolean).join(' ')}</p>`;
+ $('hday').innerHTML=`<div class="daynum"><h2>Day <b>${Math.min(C.day,SEASON)}</b></h2><p>of ${SEASON}, season ${C.season}${C.off?', year off':''}</p></div>${C.off?'':weekHTML()}${ruler()}<p class="goal">${C.off?'A year off. Titles and standings start again when you come back.':[goalText(),posOf(tt)?`Season tour: ${ordinal(posOf(tt))}.`:'',onTeam()&&posOf(ct)?`Club league: ${ordinal(posOf(ct))}.`:''].filter(Boolean).join(' ')}</p>`;
  $('halerts').innerHTML=(C.off?'':challengeHTML()+offerHTML()+dealsHTML())+(C.news?`<p class="news">${esc(C.news)}</p>`:'');
  $('hnext').innerHTML=C.off?offCardHTML():ev?eventHTML(ev):`<div class="event soon"><p class="when">Next up</p><h2>Season ${C.season+1}</h2><p>No competitions left this season. It ends after day ${SEASON}.</p></div>`;
  $('htime').innerHTML=timeHTML();
  drawRoom();
  $('hstats').innerHTML=`<div class="rating"><i${score>99?' class="three"':''}>${score}</i><div><b>Overall</b>${mastery()?`<span>Mastery ${mastery()}, stats up to ${statCap()}</span>`:''}<span>${onTeam()?esc(C.club):'Independent'}, ${cls().short}${C.medals.some(Boolean)?`<em>${C.medals.map((n,i)=>n?`<i class="medal m${3-i}"></i>${n}`:'').join(' ')}</em>`:''}</span></div></div>
  <div class="fresh"><b>Freshness</b><i>${C.fresh}</i><span><u class="${tired?'lowbar':''}" style="width:${C.fresh}%"></u></span><small>${tired?'Too tired to learn much. Rest a while.':`+${weekFresh()} comes back every 7 days`}</small></div>${chemBar()}${radar()}`;
- on('hmenu',title);$('hnav').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{audio();openGroup(b.dataset.g)});liveBadge();
+ on('hmenu',title);on('hcal',calendarDlg);$('hnav').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{audio();openGroup(b.dataset.g)});liveBadge();
  bindTime();bindOffer();on('dnow',startDefence);on('seedeals',sponsorDlg);
  if(evNow()){if(ev.kind==='fix'){$('hnext').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{audio();takeFix(ev,+b.dataset.fx)});on('hskip',()=>skipFix(ev))}
   else{on('henter',()=>enter(ev));on('hrig',()=>rigMatch(ev));on('hauto',()=>autoRound(ev));on('hskip',()=>ev.kind==='open'?skipFix(ev):sitOut(ev))}}
