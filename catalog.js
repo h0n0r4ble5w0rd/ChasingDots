@@ -176,7 +176,7 @@ const hardLv=(q=C)=>exOpen(q.cls,q)?2:q.crowns?.[q.cls]?1:0,VERSION=['',', harde
    retires and some of that falls away. The same career always sees the same history */
 function ecoOf(q=C){
  const season=q.season|0,r=rng(((q.nm?.s>>>0)||7)+911),gap=()=>5+Math.floor(r()*6);let v=0,next=1+gap(),dip=false,last=0;
- for(let s=2;s<=season;s++){dip=s===next;if(dip){v*=.65;next+=gap();last=s}else v+=1}
+ for(let s=2;s<=season;s++){dip=s===next;if(dip){v*=.75;next+=gap();last=s}else v+=1}
  return {level:+Math.min(20,v).toFixed(2),dip,last,next}}
 // what prizes and buy-ins are multiplied by
 const payX=(q=C)=>+(1+.25*heat(q)+.02*mastery(q)+[0,.25,.6][hardLv(q)]+.2*(q.scene||0)+.08*rankOf(q.cls,q)).toFixed(2);
