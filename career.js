@@ -107,7 +107,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
   cpts:Object.fromEntries(Object.entries(o.cpts||{}).slice(0,24).map(([k,v])=>[String(k).slice(0,40),int(v,0,999)])),
   champs:(Array.isArray(o.champs)?o.champs:[]).slice(0,3).map(r=>({t:int(r.t,0,2),c:r.c in CLASSES?r.c:'ar10',L:(Array.isArray(r.L)?r.L:[]).slice(0,12).map(q=>[String(q?.[0]).slice(0,40),num(q?.[1],0,99999,0),q?.[2]?1:0])})),
   offer:o.offer&&TEAMS.some(t=>t.id===o.offer.id)?{id:o.offer.id,bonus:int(o.offer.bonus,0,5000),left:int(o.offer.left,1,5)}:null,
-  sponsor:o.sponsor?{n:String(o.sponsor.n).slice(0,30),pay:int(o.sponsor.pay,0,500),left:int(o.sponsor.left,0,12)}:null,
+  ...sponsorsOf(o),vouchers:int(o.vouchers,0,30),brk:!!o.brk,rested:int(o.rested,0,99),
   hist:(Array.isArray(o.hist)?o.hist:[]).slice(-12).map(h=>({s:int(h.s,1,99),tour:int(h.tour,0,99),club:int(h.club,0,99)})),
   tourTitles:int(o.tourTitles,0,999),clubTitles:int(o.clubTitles,0,999),lastEvent:String(o.lastEvent||'').slice(0,12),bump:o.bump?1:0,hype:o.hype?1:0,
   club:String(o.club||'').slice(0,40),squad:(Array.isArray(o.squad)?o.squad:[]).slice(0,3).map(m=>({n:String(m?.n||'Teammate').slice(0,28),k:num(m?.k,20,100,50)})),
@@ -273,20 +273,23 @@ function shopCard(q){
  return `<article class="card item${nx?'':' mine'}" data-card="${q.id}"><div class="who"><h3>${q.name}</h3><span>${levelName(q,lv)}</span></div>
  <div class="swap">${gearPic(q.id,lv,C.gear)}${nx?`<i aria-hidden="true">›</i>${gearPic(q.id,lv+1,C.gear)}`:''}</div>
  <div class="pips" aria-label="Level ${lv} of ${max}">${Array.from({length:max},(_,j)=>`<u class="${j<lv?'on':''}${j===max-1?' top':''}"></u>`).join('')}</div><p class="nums">${now?`Now: ${now}`:'Now: no effect'}</p>
- ${nx?`<p class="perk"><b>${nx[0]}</b> ${itemFx(q,lv+1)}</p>${lock?`<p class="lock">${lock}</p>`:''}<footer><span>${cash(nx[1])}</span><button class="${can?'go':'alt'}" data-b="${q.id}" aria-label="Buy ${nx[0]} for ${cash(nx[1])}"${can?'':' disabled'}>${lock?'Locked':'Buy'}</button></footer>`:'<p class="perk">Best there is.</p>'}
+ ${nx?`<p class="perk"><b>${nx[0]}</b> ${itemFx(q,lv+1)}</p>${lock?`<p class="lock">${lock}</p>`:''}<footer><span>${cash(nx[1])}</span>${freeable(q)?`<button class="go" data-v="${q.id}" aria-label="Use a free upgrade on ${nx[0]}">Free</button>`:''}<button class="${can?'go':'alt'}" data-b="${q.id}" aria-label="Buy ${nx[0]} for ${cash(nx[1])}"${can?'':' disabled'}>${lock?'Locked':'Buy'}</button></footer>`:'<p class="perk">Best there is.</p>'}
  ${lv<max-1?`<p class="last">Last level: ${q.ups[max-1][0]}, for ${trophyText(q)}</p>`:''}</article>`}
+// a free upgrade covers anything personal you could buy today, short of the trophy level
+const freeable=q=>C.vouchers>0&&q.shelf!=='Team'&&C.gear[q.id]<q.ups.length-1&&!lockOn(q);
 function kit(){
  const [have,all]=ownedOf(KIT),list=KIT.filter(q=>q.shelf===SHELVES[shelf]);
- openDlg(`<h2 id="dt">Shop</h2><p class="purse">You have <b>${cash(C.money)}</b></p><div class="progress"><span>${have} of ${all} upgrades owned</span><div><u style="width:${100*have/all}%"></u></div></div>${bulkHTML()}${tabsHTML(SHELVES.map(s=>{const [a,b]=ownedOf(KIT.filter(q=>q.shelf===s));return `${s} <small>${a}/${b}</small>`}),shelf)}<div class="cards">${list.map(shopCard).join('')}</div>${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('kit');
+ openDlg(`<h2 id="dt">Shop</h2><p class="purse">You have <b>${cash(C.money)}</b></p>${C.vouchers?`<p class="free"><b>${plural(C.vouchers,'free upgrade')}</b> to spend on your own equipment. Trophy items and club buildings don’t count.</p>`:''}<div class="progress"><span>${have} of ${all} upgrades owned</span><div><u style="width:${100*have/all}%"></u></div></div>${bulkHTML()}${tabsHTML(SHELVES.map(s=>{const [a,b]=ownedOf(KIT.filter(q=>q.shelf===s));return `${s} <small>${a}/${b}</small>`}),shelf)}<div class="cards">${list.map(shopCard).join('')}</div>${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('kit');
  on('no',hub);on('bulk',bulkBuy);bindTabs(i=>{shelf=i;kit()});
+ $('dlg').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const q=KIT.find(x=>x.id===b.dataset.v);if(!q||!freeable(q))return;C.vouchers--;C.gear[q.id]++;justBought=q.id;roomSide=BAY.some(s=>s===q.id)?0:roomSide;playSound('cheer');saveC();keepScroll(kit)});
  $('dlg').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const q=KIT.find(x=>x.id===b.dataset.b),nx=q.ups[C.gear[q.id]];if(!nx||lockOn(q)||C.money<nx[1])return;C.money-=nx[1];C.gear[q.id]++;justBought=q.id;roomSide=BAY.some(s=>s[0]===q.id)||RIFLEPARTS.includes(q.id)||q.id==='mat'?0:1;playSound('bolt');saveC();keepScroll(kit)})}
 
 const OFFER=['','Your home club has a locker with your name on it, and other teams will take you too. They pay $40 a week and their coach will run your training.','The national squad called. $120 a week, squad coaching, and no entry fees at standard difficulty.','You’re on the world circuit. $260 a week, and the best ranges there are.'];
 function seasonEnd(){
  const L=C.log.filter(q=>q.s===C.season),up=C.up&&C.tier<3,last=C.tier,wrap=seasonWrap();
- const moved=applyMove();C.season++;C.age++;(C.squad||[]).forEach(m=>m.k=clamp(m.k+3,30,98));C.week=1;C.day=1;C.done={};C.cal=baseCal();C.leagues=[];C.fresh=100;C.up=false;if(up)C.tier++;C.news=[up?OFFER[C.tier]:`Season ${C.season}. ${tier().goal}`,moved].filter(Boolean).join(' ');ensureClub();saveC();
+ const moved=applyMove();C.season++;C.age++;(C.squad||[]).forEach(m=>m.k=clamp(m.k+3,30,98));C.week=1;C.day=1;C.done={};C.cal=baseCal();C.leagues=[];C.fresh=100;C.up=false;C.brk=true;if(up)C.tier++;C.news=[up?OFFER[C.tier]:`Season ${C.season}. ${tier().goal}`,moved].filter(Boolean).join(' ');ensureClub();saveC();
  go('hub');mood=tier().mood;layout();
- openDlg(`<h2 id="dt">Season ${C.season-1} is over</h2>${wrap}${L.length?`<ul class="log">${L.map(q=>`<li><b>${esc(q.e)}</b><span>${q.p?ordinal(q.p):`Club ${ordinal(q.tp)}`}, ${q.cls==='bia'?raceTime(q.a)+' a loop':q.a.toFixed(2)+' a shot'}</span></li>`).join('')}</ul>`:'<p>You didn’t shoot a match this season.</p>'}${moved?`<p><b>${moved}</b></p>`:''}<p>${up?OFFER[C.tier]:last===3?C.champ?`World champion, ${plural(C.champ,'time')} over. They’ll all be coming for you next year.`:'The title is still out there.':`You stay ${last?'at the same level':'independent'} for now. ${TIERS[last].goal}`}</p>${acts([['go',`Start season ${C.season}`]])}`,'go',true);on('go',hub);
+ openDlg(`<h2 id="dt">Season ${C.season-1} is over</h2>${wrap}${L.length?`<ul class="log">${L.map(q=>`<li><b>${esc(q.e)}</b><span>${q.p?ordinal(q.p):`Club ${ordinal(q.tp)}`}, ${q.cls==='bia'?raceTime(q.a)+' a loop':q.a.toFixed(2)+' a shot'}</span></li>`).join('')}</ul>`:'<p>You didn’t shoot a match this season.</p>'}${moved?`<p><b>${moved}</b></p>`:''}<p>${up?OFFER[C.tier]:last===3?C.champ?`World champion, ${plural(C.champ,'time')} over. They’ll all be coming for you next year.`:'The title is still out there.':`You stay ${last?'at the same level':'independent'} for now. ${TIERS[last].goal}`}</p>${acts([['go','Plan the break']])}`,'go',true);on('go',hub);
 }
 
 /* ---------- Advanced proficiencies and squad sessions ---------- */

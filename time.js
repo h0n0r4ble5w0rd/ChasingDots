@@ -43,7 +43,7 @@ function weekTick(){ // what settles every seventh day
  if(co&&C.coach){const was=C.bond;C.bond=clamp(C.bond+1,0,12);if(was<12&&C.bond===12)lines.push(`You and ${co.name} are fully bonded. You can keep them for good under People.`)}else C.bond=0;
  if(onTeam()){const t=teamOf();if(t.dues>0&&C.money<duesOf(t)){lines.push(`You couldn’t cover the dues at ${C.club}, so you’re back at your home club.`);joinTeam(TEAMS[0])}else C.money-=duesOf(t);
   if(tu('troom')<2&&C.trained!==C.week-1&&C.chem>40&&!(soc('charm')>=60&&C.week%2))C.chem--}
- if(C.sponsor){C.money+=C.sponsor.pay;if(--C.sponsor.left<=0){lines.push(`Your ${C.sponsor.n} sponsorship has ended.`);C.sponsor=null}}
+ sponsorTick(lines);
  if(C.offer&&--C.offer.left<=0)C.offer=null;
  synergyTick();weeklyClub();lines.push(challengeTick());
  C.fresh=clamp(C.fresh+weekFresh(),0,100);driftRivals();
@@ -98,6 +98,9 @@ function actOf(id){
  if(id==='camp')return {id,name:'Training camp',icon:'peak',days:5,tire:28,doName:'Go to camp',value:()=>`${cash(CAMP[C.tier])}, everything moves`,
   text:`Five days on all four proficiencies and your two weakest skills. It costs ${cash(CAMP[C.tier])} and a lot of freshness.`,lock:()=>C.money<CAMP[C.tier]?`You need ${cash(CAMP[C.tier])}.`:'',
   run:()=>{C.money-=CAMP[C.tier];for(const k of ORDER)C.stats[k]=clamp(C.stats[k]+gainOf(k,.33),1,statCap());for(const k of Object.keys(SKILL).sort((a,b)=>C.skill[a]-C.skill[b]).slice(0,2))trainSkill(k,gainSkill(k,.36))}};
+ if(id==='pitch'){if(C.off)return null;let got=0;return {id,name:'Seek sponsors',icon:'charm',days:2,tire:6,doName:'Do the rounds',value:()=>`${C.sponsors.length} of ${plural(sponsorSlots(),'slot')} filled`,
+  text:'Two days of calls, visits and handshakes. The higher your Charm, the more people you meet and the bigger they are.',
+  lock:()=>C.deals.length>=MAXDEALS?'Answer the offers you already have first.':'',news:()=>got?`You came back with ${plural(got,'sponsorship offer')}.`:'Nobody bit this time.',run:()=>{got=findDeals(1+(soc('charm')>=50?1:0)+(Math.random()<soc('charm')/200?1:0))}}}
  if(id==='work')return {id,name:'Extra shifts',icon:'work',days:3,tire:12,repeat:true,doName:'Work the shifts',value:()=>`Earns ${cash(workPay())}`,
   text:`Three days of shifts. You earn ${cash(workPay())}.`,run:()=>{C.money+=workPay()}};
  if(id==='rest')return {id,name:'Rest',icon:'rest',days:1,tire:0,repeat:true,doName:'Rest for a day',value:()=>`+${REST} freshness`,
@@ -118,7 +121,7 @@ function spendOn(a,i,m){
  offStreak=C.off&&C.off.last===a.id&&a.id!=='rest'&&a.id!=='work'?Math.min(2,C.off.streak+1):0;
  a.run(m,shareOf(a,i));C.fresh=clamp(C.fresh-cost,0,100);
  if(C.off){C.off.streak=offStreak;C.off.last=a.id}offStreak=0;
- const L=changes(was).filter(q=>q[0]!=='Freshness'),news=`${plural(days,'day')} later: ${L.map(([n,d,money])=>`${n} ${d>0?'+':'−'}${money?cash(Math.abs(d)):+Math.abs(d).toFixed(1)}`).join(', ')||(a.id==='rest'?'freshness back':'a little practice')}.`;
+ const L=changes(was).filter(q=>q[0]!=='Freshness'),news=a.news?a.news():`${plural(days,'day')} later: ${L.map(([n,d,money])=>`${n} ${d>0?'+':'−'}${money?cash(Math.abs(d)):+Math.abs(d).toFixed(1)}`).join(', ')||(a.id==='rest'?'freshness back':'a little practice')}.`;
  C.day+=days;saveC();return {was,news}}
 
 function sessionDlg(id,level){

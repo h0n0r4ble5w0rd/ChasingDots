@@ -171,4 +171,3 @@ const TEAMROUNDS=[
  {name:'Postal team qualifier',title:'Postal',field:8,press:.4,need:4,goal:'The top four clubs go to the regionals.'},
  {name:'Regional team championship',title:'Regional',field:10,press:.55,need:3,goal:'The top three clubs go to the nationals.'},
  {name:'National team championship',title:'National',field:12,press:.72,need:1,goal:'Win it and the national title is yours.'}];
-const SPONSORS=['Glacier Pellets','Ridgeline Outfitters','Brass & Birch Optics','Northwind Ski Wax','Fernhill Bakery','Kestrel Triggers'];

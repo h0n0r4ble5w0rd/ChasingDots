@@ -425,6 +425,12 @@ button.small{min-height:36px;font-size:14px;padding:0 10px}
 #dlg #lfig{top:-14px}
 .levels button{flex:1 1 90px}#dlg .levels button{width:auto;height:auto;min-height:58px;padding:6px 10px;line-height:1.25}.levels b,.levels span{display:block}.levels span{font-size:14px;font-weight:600}
 #dlg .take{margin-top:12px}
+.slots{display:flex;gap:5px;margin-top:10px;max-width:420px}.slots i{flex:1;height:12px;border-radius:2px;background:#fff;border:2px solid var(--ink)}.slots i.on{background:var(--yellow)}.slots i.shut{border-color:var(--line);background:#e6ecef}
+.kit .pair{display:flex;gap:4px;justify-content:flex-end}.kit.deals>div{grid-template-columns:1fr 1.5fr auto}.kit.deals .pair button{min-width:64px}
+@media(max-width:520px){.kit.deals>div{grid-template-columns:1fr}.kit.deals .pair{justify-content:flex-start;margin-top:6px}}
+.cards.breaks{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.breaks .card footer button{width:100%}.breaks .card{grid-template-rows:auto auto auto 1fr}
+.free{margin-top:8px;background:var(--yellow);border-radius:4px;padding:8px 12px}
+.card footer:has([data-v]){flex-wrap:wrap;gap:6px}.card footer:has([data-v])>span{flex-basis:100%}.card footer:has([data-v]) button{flex:1}
 #hnext .event .alt.small{margin-top:4px}#hnext .event p:has(>.small){margin-top:14px}
 </style>
 <div id="veil" hidden><span class="vmark l" aria-hidden="true">exit</span><span class="vmark r" aria-hidden="true">exit</span><button id="vexit" type="button">Exit</button><div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dt"></div></div>
@@ -471,6 +477,8 @@ button.small{min-height:36px;font-size:14px;padding:0 10px}
 <script src="year.js"></script>
 <script src="time.js"></script>
 <script src="home.js"></script>
+<script src="sponsors.js"></script>
+<script src="offseason.js"></script>
 <script src="config.js"></script>
 <script src="board.js"></script>
 <script src="live.js"></script>
