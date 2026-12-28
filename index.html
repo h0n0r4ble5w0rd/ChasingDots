@@ -35,24 +35,7 @@ input,textarea{font:inherit;color:inherit;width:100%;border:2px solid var(--ink)
  <radialGradient id="ground"><stop offset="0" stop-color="#14213d" stop-opacity=".38"/><stop offset="1" stop-color="#14213d" stop-opacity="0"/></radialGradient>
  <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#14213d" stop-opacity=".18"/></linearGradient>
  <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#14213d" stop-opacity=".16"/></linearGradient>
- <filter id="part" x="-45%" y="-25%" width="190%" height="150%" color-interpolation-filters="sRGB">
-  <feOffset in="SourceAlpha" dx="-3.5" dy="-3.5" result="o1"/><feComposite in="SourceAlpha" in2="o1" operator="out"/><feGaussianBlur stdDeviation="1.4"/><feComposite in2="SourceAlpha" operator="in" result="e1"/><feFlood flood-color="#08102a" flood-opacity=".5"/><feComposite in2="e1" operator="in" result="dark"/>
-  <feOffset in="SourceAlpha" dx="2.5" dy="2.5" result="o2"/><feComposite in="SourceAlpha" in2="o2" operator="out"/><feGaussianBlur stdDeviation="1"/><feComposite in2="SourceAlpha" operator="in" result="e2"/><feFlood flood-color="#fff" flood-opacity=".55"/><feComposite in2="e2" operator="in" result="light"/>
-  <feOffset in="SourceAlpha" dx="4" dy="3" result="o3"/><feGaussianBlur in="o3" stdDeviation="3"/><feComponentTransfer result="cast"><feFuncA type="linear" slope=".26"/></feComponentTransfer>
-  <feMerge><feMergeNode in="cast"/><feMergeNode in="SourceGraphic"/><feMergeNode in="dark"/><feMergeNode in="light"/></feMerge></filter>
- <filter id="thin" x="-12%" y="-30%" width="128%" height="170%" color-interpolation-filters="sRGB">
-  <feOffset in="SourceAlpha" dx="3" dy="5"/><feGaussianBlur stdDeviation="3"/><feComponentTransfer result="cast"><feFuncA type="linear" slope=".28"/></feComponentTransfer>
-  <feMerge><feMergeNode in="cast"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
- <filter id="icon" filterUnits="userSpaceOnUse" x="-12" y="-12" width="128" height="128" color-interpolation-filters="sRGB">
-  <feOffset in="SourceAlpha" dx="-2.6" dy="-2.6" result="o1"/><feComposite in="SourceAlpha" in2="o1" operator="out"/><feGaussianBlur stdDeviation="1"/><feComposite in2="SourceAlpha" operator="in" result="e1"/><feFlood flood-color="#08102a" flood-opacity=".48"/><feComposite in2="e1" operator="in" result="dark"/>
-  <feOffset in="SourceAlpha" dx="1.8" dy="1.8" result="o2"/><feComposite in="SourceAlpha" in2="o2" operator="out"/><feGaussianBlur stdDeviation=".7"/><feComposite in2="SourceAlpha" operator="in" result="e2"/><feFlood flood-color="#fff" flood-opacity=".55"/><feComposite in2="e2" operator="in" result="light"/>
-  <feOffset in="SourceAlpha" dx="4" dy="4" result="o3"/><feGaussianBlur in="o3" stdDeviation="2.4"/><feComponentTransfer result="cast"><feFuncA type="linear" slope=".26"/></feComponentTransfer>
-  <feMerge><feMergeNode in="cast"/><feMergeNode in="SourceGraphic"/><feMergeNode in="dark"/><feMergeNode in="light"/></feMerge></filter>
- <filter id="rig" filterUnits="userSpaceOnUse" x="-10" y="-20" width="470" height="180" color-interpolation-filters="sRGB">
-  <feOffset in="SourceAlpha" dx="-2.6" dy="-2.6" result="o1"/><feComposite in="SourceAlpha" in2="o1" operator="out"/><feGaussianBlur stdDeviation="1"/><feComposite in2="SourceAlpha" operator="in" result="e1"/><feFlood flood-color="#08102a" flood-opacity=".48"/><feComposite in2="e1" operator="in" result="dark"/>
-  <feOffset in="SourceAlpha" dx="1.8" dy="1.8" result="o2"/><feComposite in="SourceAlpha" in2="o2" operator="out"/><feGaussianBlur stdDeviation=".7"/><feComposite in2="SourceAlpha" operator="in" result="e2"/><feFlood flood-color="#fff" flood-opacity=".55"/><feComposite in2="e2" operator="in" result="light"/>
-  <feOffset in="SourceAlpha" dx="4" dy="4" result="o3"/><feGaussianBlur in="o3" stdDeviation="2.4"/><feComponentTransfer result="cast"><feFuncA type="linear" slope=".26"/></feComponentTransfer>
-  <feMerge><feMergeNode in="cast"/><feMergeNode in="SourceGraphic"/><feMergeNode in="dark"/><feMergeNode in="light"/></feMerge></filter>
+ <pattern id="weave" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#2a303a"/><path d="M0 0h3v3H0zM3 3h3v3H3z" fill="#48515e"/></pattern>
 </defs></svg>
 <canvas id="view" aria-label="Shooting view"></canvas>
 <style>
@@ -62,22 +45,34 @@ body[data-screen=play] #view{cursor:none}
 
 <style>
 #title,#make,#hub,#menu{position:fixed;inset:0;overflow-y:auto}
-#title{display:grid;grid-template:"head fig" minmax(0,1fr) "band band" auto / minmax(0,1.1fr) minmax(0,1fr)}
-#title header{grid-area:head;padding:clamp(20px,6vh,64px) 0 20px max(5vw,16px);color:#fff}
-#title h1{font-size:clamp(46px,8.4vw,112px);font-weight:900;font-stretch:125%;line-height:.88;letter-spacing:-.035em;margin-left:-.04em}
-#title p{font-size:18px;font-weight:500;max-width:30em;margin-top:18px;color:#fff}
-#tfig{grid-area:fig;display:flex;align-items:flex-end;justify-content:center;min-height:0;position:relative}
-#tfig svg{height:min(68vh,100%);width:100%;position:absolute;bottom:-6px}
-#tband{grid-area:band;background:var(--snow);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);position:relative}
-#tband button{background:none;border:0;border-left:1px solid var(--line);text-align:left;padding:18px max(1.6vw,14px) 22px;min-height:104px}
-#tband button:first-child{border-left:0;padding-left:max(5vw,16px)}
-#tband b{display:block;font-size:21px;font-weight:800;line-height:1.2}#tband span{color:var(--mute);font-size:15px;line-height:1.3;display:block;margin-top:3px}
-#tband button:hover{background:#e3edf2}#tband .lead{background:var(--red);color:#fff}#tband .lead span{color:#fff}#tband .lead:hover{background:#ad1521}
-@media(max-width:760px){#title{grid-template:"head" auto "fig" minmax(200px,1fr) "band" auto / 1fr}#title header{padding-right:16px;padding-bottom:0}#tfig svg{height:108%}#tband{grid-auto-flow:row;grid-template-columns:1fr 1fr}#tband button,#tband button:first-child{padding:14px 16px;min-height:88px;border-left:0;border-top:1px solid var(--line)}#tband button:nth-child(even){border-left:1px solid var(--line)}}
+/* start screen: a match card on paper, with your shooter aiming into a giant 10 m target */
+#title{display:grid;grid-template:"head art" minmax(0,1fr) "band art" auto / minmax(330px,5fr) minmax(0,7fr);background:#f3f0e8;overflow-x:hidden}
+#title header{grid-area:head;padding:clamp(18px,7vh,76px) 16px 16px max(5vw,16px);align-self:start}
+#title h1{font-size:clamp(52px,min(8vw,15vh),124px);font-weight:900;font-stretch:125%;line-height:.86;letter-spacing:-.04em;margin-left:-.04em}
+#title h1 span{display:block}
+#title header p{font-size:18px;font-weight:500;max-width:24em;margin-top:clamp(10px,2.4vh,22px);color:var(--mute)}
+#tart{grid-area:art;position:relative;min-height:0;overflow:hidden}
+#chase{position:absolute;right:-22%;top:-4%;width:min(104vh,108%);aspect-ratio:1}#chase svg{display:block;width:100%;height:100%}
+#tline{position:absolute;left:0;right:0;bottom:0;height:9%;background:var(--ink);border-top:7px solid var(--red)}
+#tfig{position:absolute;left:2%;right:14%;bottom:4.5%;height:min(84vh,88%);display:flex;justify-content:center}
+#tfig svg{height:100%;width:100%;overflow:visible}
+#tband{grid-area:band;display:flex;flex-direction:column;padding:0 0 clamp(14px,5vh,56px) max(5vw,16px);max-width:calc(440px + 5vw)}
+#tband button{background:none;border:0;border-top:2px solid var(--ink);text-align:left;padding:clamp(7px,1.3vh,13px) 14px;display:flex;flex-direction:column}
+#tband button:last-child{border-bottom:2px solid var(--ink)}
+#tband b{font-size:clamp(18px,2.6vh,23px);font-weight:800;font-stretch:112%;line-height:1.2}#tband span{color:var(--mute);font-size:14px;line-height:1.3}
+#tband button:hover{background:#14213d12}#tband .lead{background:var(--red);border-color:var(--red);color:#fff}#tband .lead span{color:#fff}#tband .lead:hover{background:#ad1521}
+@media(max-width:760px){#title{grid-template:"head" auto "art" minmax(250px,1fr) "band" auto / 1fr}
+ #title header{padding:18px 16px 0;position:relative;z-index:1;pointer-events:none}#title h1{font-size:clamp(44px,15vw,76px)}#title header p{font-size:15px;max-width:17em;margin-top:8px}
+ #chase{right:-46%;top:-30%;width:118%}#tfig{left:0;right:0;height:96%;bottom:3%}
+ #tband{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;padding:8px 16px 14px;max-width:none}
+ #tband button:last-child:nth-child(even){grid-column:1/-1}
+ #tband button{padding:8px 6px;min-height:60px}#tband .lead{grid-column:1/-1;padding:10px 12px}#tband button:last-child{border-bottom:0}#tband b{font-size:17px}#tband span{font-size:13px}}
+@media(max-width:760px) and (max-height:700px){#title header p{display:none}#title{grid-template:"head" auto "art" minmax(220px,1fr) "band" auto / 1fr}#tband span{display:none}#tband .lead span{display:block}#tband button{min-height:48px}}
+@media(max-height:600px) and (min-width:761px){#title header p{display:none}#tband span{display:none}#tband .lead span{display:block}}
 </style>
 <section id="title">
-  <header><h1>Chasing Dots</h1><div id="chase" aria-hidden="true"></div><p>From cans on the back fence to the world final. Raise a shooter who can breathe, hold still and keep their nerve.</p></header>
-  <div id="tfig"></div>
+  <header><h1><span>Chasing</span> <span>Dots</span></h1><p>From cans on the back fence to the world final. Raise a shooter who can breathe, hold still and keep their nerve.</p></header>
+  <div id="tart" aria-hidden="true"><div id="chase"></div><div id="tline"></div><div id="tfig"></div></div>
   <nav id="tband" aria-label="Main menu"></nav>
 </section>
 
@@ -253,6 +248,8 @@ body.touch #touch{display:grid}
  #panel{display:contents}#dials{grid-area:left;align-self:end}#dials:has(~#card:not([hidden])){margin-bottom:226px}#card{grid-area:left;align-self:end}#board{grid-area:right;align-self:end;margin-bottom:300px}#dials.nodial:not(:has(#meters:not([hidden]))){display:none}#string{grid-area:right;align-self:end}
  #touch{grid-area:right;align-self:start}}
 #dials.nodial:has(#meters[hidden]){visibility:hidden}
+#call:not(:empty){width:fit-content;max-width:100%;margin:0 auto;padding:6px 12px;border-radius:3px;background:var(--paper,#f3f0e8);color:var(--ink);font-weight:700;text-align:center}
+@media(max-width:759px){#call:not(:empty){position:absolute;left:0;right:0;bottom:2px;max-width:calc(100% - 16px)}}
 </style>
 <section id="hud" hidden>
   <div id="info"><b id="iname"></b><span id="istat"></span></div>
@@ -318,15 +315,12 @@ body.touch #touch{display:grid}
 .card .dots{grid-column:1/-1}.card .who .dots{margin-top:4px}
 button.small{min-height:36px;font-size:14px;padding:0 10px}
 
-/* title: three sighters walk into the center */
-#chase{margin-top:14px;max-width:560px}#chase svg{display:block;width:100%;height:auto;overflow:visible}
+/* start screen: the shots walk into the center, one after another */
 #chase .hole{animation:land .42s cubic-bezier(.2,1.7,.4,1) both;transform-box:fill-box;transform-origin:center}
-#chase .ring{animation:ripple 1s ease-out 1.55s both;transform-box:fill-box;transform-origin:center}
+#chase .ring{animation:ripple 1s ease-out 1.75s both;transform-box:fill-box;transform-origin:center}
 @keyframes land{from{transform:scale(3);opacity:0}to{transform:none;opacity:1}}
-@keyframes ripple{from{transform:scale(.3);opacity:1}to{transform:scale(2.4);opacity:0}}
-#title header p{margin-top:10px}
-@media(max-height:620px){#chase{max-width:360px}}
-@media(max-width:760px){#chase{max-width:230px;margin-top:4px}#tfig svg{height:100%}#title header{position:relative;z-index:1}}
+@keyframes ripple{from{transform:scale(.3);opacity:1}to{transform:scale(3);opacity:0}}
+@media(prefers-reduced-motion:reduce){#chase .hole{animation:none}#chase .ring{display:none}}
 @media(min-width:561px){.cards:has(>.circuit){grid-template-columns:1fr 1fr}}
 
 /* club house */
@@ -480,6 +474,8 @@ button.link{background:none;border:0;padding:0;font:inherit;color:inherit;font-w
 <script src="engine.js"></script>
 <script src="lands.js"></script>
 <script src="catalog.js"></script>
+<script src="kit.js"></script>
+<script src="shooter.js"></script>
 <script src="gear.js"></script>
 <script src="match.js"></script>
 <script src="season.js"></script>

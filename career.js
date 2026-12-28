@@ -178,12 +178,12 @@ const bars=(st,gain)=>`<div class="stats">${ORDER.map(k=>`<div data-k="${k}"><b>
 function title(){
  shut();stage=null;run=null;mood=C&&C.kid==null?TIERS[C.tier].mood:'morning';go('title');
  const on=C&&C.kid==null,med=Object.values(best).filter(b=>b&&b.m).length;
- $('tfig').innerHTML=on?figure(C.look,shown()):figure({skin:2,hair:0,top:0,cut:1},{rifle:2,sights:2,jacket:2,trousers:2,boots:1,glove:1});
- $('tband').innerHTML=(C?`<button class="lead" data-a="cont"><b>Continue</b><span>${esc(C.name)}, ${on?`age ${C.age}, ${TIERS[C.tier].name.toLowerCase()}`:'age 10, in the back yard'}</span></button>`:'')
-  +`<button data-a="new"${C?'':' class="lead"'}><b>New career</b><span>Start as a kid with an airsoft rifle</span></button><button data-a="cold"><b>Cold bore</b><span>The mountain mini game${med?`, ${plural(med,'medal')}`:''}</span></button><button data-a="code"><b>Save code</b><span>Move a career to another device</span></button>`;
+ $('tfig').innerHTML=on?figure(C.look,shown()):figure({skin:2,hair:0,top:0,cut:1},{rifle:3,sights:3,butt:2,jacket:2,trousers:2,boots:2,glove:2});
+ $('tband').innerHTML=(C?`<button class="lead" data-a="cont"><b>Continue</b><span>${esc(C.name)}, ${on?`age ${C.age}, ${TIERS[C.tier].name.toLowerCase()}`:'age 10, in the back yard'}. ${playTime(Math.floor((C.secs||0)/60))} played</span></button>`:'')
+  +`<button data-a="new"${C?'':' class="lead"'}><b>New career</b><span>Start as a kid with an airsoft rifle</span></button><button data-a="how"><b>How to play</b><span>Aim, breathe, squeeze: the four basics</span></button><button data-a="cold"><b>Cold bore</b><span>The mountain mini game${med?`, ${plural(med,'medal')}`:''}</span></button><button data-a="code"><b>Save code</b><span>Move a career to another device</span></button>`;
  chase();layout();
 }
-$('tband').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;audio();if(a==='cont')C.kid==null?hub():kidHub();if(a==='cold'){cbCareer=false;menu()}if(a==='code')codeDlg();
+$('tband').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;audio();if(a==='cont')C.kid==null?hub():kidHub();if(a==='cold'){cbCareer=false;menu()}if(a==='code')codeDlg();if(a==='how')howToPlay();
  if(a==='new'){if(C){openDlg(`<h2 id="dt">Start over?</h2><p>${esc(C.name)}’s career will be replaced as soon as the new shooter picks up the airsoft rifle. Copy a save code first if you want to keep it.</p>${acts([['yes','Start a new career'],['no','Keep this one']])}`,'no');on('yes',make);on('no',title)}else make()}};
 const packed=()=>btoa(unescape(encodeURIComponent(JSON.stringify(C))));
 function codeDlg(){

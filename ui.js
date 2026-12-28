@@ -51,12 +51,14 @@ function drawBezel(c){ // the sight housing, its click marks, and the clock for 
  if(per){c.strokeStyle=run.per<4?'#cf1f2b':'#ffd45e';c.lineWidth=R*.022;c.lineCap='round';c.beginPath();c.arc(S.x,S.y,R*1.085,-Math.PI/2,-Math.PI/2+TAU*per);c.stroke();c.lineCap='butt'}}
 
 /* ---------- Title: sighters walking into the center ---------- */
-function chase(){
- const holes=[[14,66,5],[62,50,6],[122,60,7],[182,38,8],[252,46,9],[318,28,10],[388,32,11]];
- $('chase').innerHTML=`<svg viewBox="0 0 520 78"><path d="M14 66Q100 40 182 46T320 30 462 36" fill="none" stroke="#fbfaf4" stroke-width="2" stroke-dasharray="2 9" stroke-linecap="round" opacity=".7"/>
- <g><circle cx="462" cy="36" r="36" fill="#fbfaf4"/><circle cx="462" cy="36" r="24" fill="#14213d"/><circle cx="462" cy="36" r="15" fill="none" stroke="#fbfaf4" stroke-width="2"/></g>
- ${holes.map(([x,y,r],i)=>`<circle class="hole" style="animation-delay:${(.15+i*.16).toFixed(2)}s" cx="${x}" cy="${y}" r="${r}" fill="#ffd45e" stroke="#14213d" stroke-width="2.5"/>`).join('')}
- <circle class="ring" cx="462" cy="36" r="17" fill="none" stroke="#ffd45e" stroke-width="3" opacity="0"/><circle class="hole" style="animation-delay:1.45s" cx="462" cy="36" r="9" fill="#cf1f2b" stroke="#fbfaf4" stroke-width="2.5"/></svg>`}
+function chase(){ // a 10 m target as big as the page, and a string of shots closing on the ten
+ const holes=[[118,292],[279,296],[284,143],[143,150],[164,238],[238,172],[184,186]],ink='#14213d',paper='#f3f0e8';
+ const num=(r,n,c)=>[[0,-1],[1,0],[0,1],[-1,0]].map(([x,y])=>`<text x="${200+x*r}" y="${200+y*r+4}" fill="${c}">${n}</text>`).join('');
+ $('chase').innerHTML=`<svg viewBox="0 0 400 400" font-family="Archivo,Arial" font-size="11" font-weight="700" text-anchor="middle">
+ ${[196,174,152].map(r=>`<circle cx="200" cy="200" r="${r}" fill="none" stroke="${ink}" stroke-width="1.4"/>`).join('')}${num(185,1,ink)}${num(163,2,ink)}${num(141,3,ink)}
+ <circle cx="200" cy="200" r="130" fill="${ink}"/>${[108,86,64,42,20].map(r=>`<circle cx="200" cy="200" r="${r}" fill="none" stroke="${paper}" stroke-width="1.2"/>`).join('')}${[119,97,75,53,31].map((r,i)=>num(r,4+i,paper)).join('')}
+ ${holes.map(([x,y],i)=>`<circle class="hole" style="animation-delay:${(.2+i*.19).toFixed(2)}s" cx="${x}" cy="${y}" r="7" fill="#ffd45e" stroke="${ink}" stroke-width="2"/>`).join('')}
+ <circle class="ring" cx="200" cy="200" r="10" fill="none" stroke="#ffd45e" stroke-width="2.5" opacity="0"/><circle class="hole" style="animation-delay:1.62s" cx="200" cy="200" r="9" fill="#cf1f2b" stroke="${paper}" stroke-width="2.5"/></svg>`}
 
 /* ---------- Who is on the line, and who finished on the podium ---------- */
 const faceFor=q=>q.me?myFace():shooterFace(NAMES.indexOf(q.n)>=0?NAMES.indexOf(q.n):q.n.length*7);
@@ -71,8 +73,8 @@ function podiumHTML(L){
 
 /* ---------- Depth for the places you shoot ---------- */
 function clouds(c,p,W,hy,s){const r=rng(23);c.fillStyle=p.snow[0];
- for(let i=0;i<6;i++){const x=r()*W,y=hy*(.08+r()*.3),k=s*(.018+r()*.022);c.globalAlpha=.34+r()*.3;c.beginPath();
-  for(const [dx,dy,q] of [[-2.1,.3,.8],[-1,-.2,1.15],[.3,-.55,1.4],[1.6,-.05,1.05],[2.6,.35,.7]]){c.moveTo(x+dx*k+q*k,y+dy*k);c.arc(x+dx*k,y+dy*k,q*k,0,TAU)}c.rect(x-2.5*k,y+.2*k,5.4*k,.85*k);c.fill()}
+ for(let i=0;i<5;i++){const x=r()*W,y=hy*(.07+r()*.3),w=s*(.16+r()*.22),h=s*(.006+r()*.006);c.globalAlpha=.26+r()*.26;c.beginPath();
+  for(const [dx,dy,q] of [[0,0,1],[.18,-1.5,.56],[-.22,1.5,.66]])c.roundRect(x+dx*w-w*q/2,y+dy*h,w*q,h,h/2);c.fill()}
  c.globalAlpha=1}
 function venueDress(c,v,{cx,cy,bw,bh,T,L,R,W,H,y,r}){
  const lit=v.screen; // arenas get spotlights, smaller halls get hanging lamps

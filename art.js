@@ -171,94 +171,7 @@ function peepSight(c,S,dy,u,lvl){const x=S.x,y=S.y+dy,R=S.r,T=R*.7,e=2.02*u,w=[.
 /* ---------- The shooter: grows up, and wears what you buy ---------- */
 const SKIN=[['#f6d3b3','#dfae8a'],['#e8b88c','#c9926a'],['#c68a5b','#a56d43'],['#8f5a37','#734527'],['#5f3a25','#472a1a'],['#fbe3d0','#e8c1a5'],['#d9a066','#ba814c'],['#3f261a','#2c1a11']];
 const HAIR=['#1d1a22','#5a3420','#b9652f','#e2b04a','#b8bcc4','#8a2f1c','#efe0b0','#1c74b0','#c9467f','#6b4a9c'],TOP=[['#cf1f2b','#a3172a'],['#1c74b0','#14598a'],['#2f7550','#225a3d'],['#e8a21c','#c17f10'],['#6b4a9c','#523779'],['#2b3852','#1b2438'],['#17808c','#0f5f68'],['#c9467f','#9c3060'],['#e8731c','#b4540d'],['#7a8089','#5d6470'],['#8a5530','#683f22'],['#63b4e0','#4292bd']],CUT=['Short','Ponytail','Curly','Buzz','Long','Bun','Braids','Swept','Shaved'],EXTRA=['None','Glasses','Freckles','Headband','Earring','Head wrap'];
-/* Depth comes from three things: each part is filtered for a lit edge and a shaded edge, round parts carry a
-   light-to-dark wash, and folds and highlights are drawn on top. The filters live in index.html. */
-const part=(body,f='part')=>body?`<g filter="url(#${f})">${body}</g>`:'';
-const wash=(d,k='vol')=>`<path d="${d}" fill="url(#${k})"/>`;
-const shape=(d,f,w)=>`<path d="${d}" fill="${f}"/>`+(w===false?'':wash(d,w||'vol'));
-const line=(d,c,w,o=1,more='')=>`<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${o}" fill="none" stroke-linecap="round" stroke-linejoin="round"${more}/>`;
-function figure(k,g={},kid=false){
- const sk=SKIN[k.skin]||SKIN[1],hr=HAIR[k.hair]||HAIR[0],tp=TOP[k.top]||TOP[0],J=kid?0:Math.min(2,g.jacket|0),P=kid?0:Math.min(2,g.trousers|0),Ri=g.rifle|0;
- const worn=id=>kitColor(k,id==='cap'||id==='visor'||id==='ears'?'hat':id)||paint(id,g[id]|0),own=id=>!kid&&kitColor(k,id);
- const jk=own('jacket')||(J===2?worn('jacket'):[tp,['#d2ae72','#b28c52']][J]),tr=own('trousers')||(P===2?worn('trousers'):[['#3b5b8c','#2c4670'],['#c4a06a','#a5814e']][P]),arm=J===2?tp:jk;
- const INKS='#14213d',limb=(d,w,c,dk)=>line(d,dk,w+3)+line(d,c,w)+line(d,'#ffffff',w*.16,.2,` transform="translate(${-w*.2} ${-w*.22})"`);
- const bt=!kid&&g.boots,shoe=own('boots')||(bt?worn('boots'):['#eef1f3','#b8c2cc']),bh=bt?40:24,sole=bt?'#14213d':'#8896ad';
- const foot=(x,w)=>shape(`M${x} ${578-bh}h${w}v${bh*.45}l${bt?15:18} ${bh*.25}q9 4 8 ${bh*.3}h-${w+22}q-4-4-3-10z`,shoe[0])
-  +`<path d="M${x-2} 578h${w+27}v7q0 4-5 4h-${w+18}q-5 0-4-5z" fill="${sole}"/>`+(bt?line(`M${x+w-8} ${583-bh}l14 4M${x+w-8} ${593-bh}l18 4M${x+w-8} ${603-bh}l20 3`,INKS,2.4,.8)+line(`M${x+4} ${582-bh}v${bh*.6}`,shoe[1],4):line(`M${x+w-6} 558l13 5M${x+w-4} 564l13 4`,'#8896ad',2.2));
- // legs: a back one in shadow, a front one with a knee
- const back='M146 336h54l-7 110-4 34-12 96h-40l5-94 1-40z',front='M190 335h56l5 108 3 36 5 98h-40l-8-98-6-36z';
- const legs=kid?shape('M146 330h97l5 112h-42l-8-60-10 60h-48z',tr[0])+shape('M152 440h38l-4 130h-26zM210 440h36l4 130h-26z',sk[0])
-   :part(shape(back,tr[1])+line('M150 452q14 8 36 2M158 468q8 4 20 0',INKS,2,.28)+line('M172 345l-10 110',INKS,2,.2))
-   +part(shape(front,tr[0])+line('M204 446q20 10 44 0M212 464q14 6 28-1M208 350q10 18 30 14',INKS,2,.3)+line('M222 368l8 70 6 36 6 92',INKS,2,.22)+line('M196 345q-2 40 6 90','#ffffff',5,.14))
-   +(P===2?line('M148 345l-6 105-10 122M240 340l8 115 8 118',tp[0],7)+line('M151 345l-6 105-10 122M237 340l8 115 8 118','#fbfaf4',2,.8):P===1?`<path d="M143 448h48l-3 30h-46zM208 448h44l1 30h-42z" fill="#8a6a3a"/>`+line('M147 453h40M212 453h36','#c4a06a',2,.9,' stroke-dasharray="4 3"'):'')
-   +`<path d="M146 332h100l1 15H145z" fill="${INKS}"/><rect x="214" y="333" width="16" height="13" rx="2" fill="#c3cbd2"/><rect x="218" y="337" width="8" height="5" fill="${INKS}"/>`;
- const feet=part(foot(132,38))+part(foot(211,38));
- // the trigger arm goes behind the body
- const farArm=part(limb('M140 196L90 258',33,arm[1],INKS+'55')+limb('M90 258L204 192',27,arm[1],INKS+'55')+line('M84 250q10 14 22 18',INKS,2,.35));
- const torsoD='M148 346Q136 262 112 208 110 172 140 166l30-4q20 6 42 0 26 8 26 38 4 70 6 146z';
- const torso=part(shape(torsoD,jk[0])+(J===2?'':shape('M206 164q30 8 32 36 4 70 6 146h-28q2-112-12-180z',jk[1],false))
-  +line('M128 216q18 20 16 58M150 296q22 12 54 6M152 322q26 8 62 0M196 236q14 20 36 24',INKS,2.2,.22)+line('M132 184q18-14 44-12','#ffffff',6,.22)
-  +(J===0?`<path d="M158 168q22 30 56-2l8 10q-30 34-68 4z" fill="${tp[1]}"/>`+line('M186 190l-3 34M200 190l5 30','#fbfaf4',2.6)+`<path d="M166 288h58l8 42h-74z" fill="${tp[1]}" opacity=".55"/>`+line('M150 342h94','#14213d',6,.2)
-   :J===1?line('M176 172L190 344','#8a6a3a',3)+line('M182 172l14 172','#fbfaf4',1.6,.5,' stroke-dasharray="5 4"')+[212,250,288,326].map(y=>line(`M164 ${y}q18 3 38 0`,'#6b3b22',7)+`<rect x="188" y="${y-6}" width="11" height="12" rx="2" fill="#d5dbe0" stroke="#14213d" stroke-width="1.2"/>`).join('')+`<path d="M148 262q22-6 34 8l-4 34q-16 6-28-4z" fill="#c29a5e" opacity=".8"/>`
-   :shape('M112 208Q110 172 140 166l24-2q8 90 20 182h-36q-10-90-36-138z',tp[0],false)+`<path d="M212 164q24 8 26 36 4 70 6 146h-22q0-100-10-182z" fill="${INKS}"/>`+line('M170 168l12 176M214 168q18 60 12 174','#fbfaf4',2,.6,' stroke-dasharray="5 4"')+[214,252,290,328].map(y=>line(`M174 ${y}q18 3 38 0`,INKS,8)+`<circle cx="208" cy="${y}" r="3" fill="#d5dbe0"/>`).join(''))
-  +(!kid&&J>0?`<circle cx="212" cy="232" r="11" fill="${tp[0]}" stroke="#fbfaf4" stroke-width="2.5"/><circle cx="212" cy="232" r="4" fill="#fbfaf4"/>`:''));
- const badge=kid||!k.emblem?'':`<g transform="translate(196 244)"><circle r="13" fill="#fbfaf4" stroke="#14213d" stroke-width="2"/>${['',
-  '<circle r="8" fill="#14213d"/><circle r="3.5" fill="#cf1f2b"/>','<path d="M0-9l2.6 6 6.4.6-5 4.2 1.6 6.2L0 4.6-5.6 8l1.6-6.2-5-4.2 6.4-.6z" fill="#f2b824" stroke="#a87a06"/>',
-  '<path d="M-10 7L-2-7l4 7 3-4 6 11z" fill="#1c74b0"/>','<path d="M2-10l-8 12h5l-2 8 9-12h-5z" fill="#e8731c"/>','<path d="M0 8c-6-4-9-7-9-11a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 4-3 7-9 11z" fill="#cf1f2b"/>'][k.emblem]}</g>`;
- // head and face, looking down the sights
- const hair=[`<path d="M167 118Q152 64 208 62q36 2 34 34-20-10-36-2-6 14-14 12-6 16-14 22-8-4-11-10z" fill="${hr}"/>`,
-  `<path d="M172 90Q128 96 134 172q14 14 24-4-2-36 24-48z" fill="${hr}"/><path d="M167 116Q154 64 208 62q36 2 34 34-20-10-36-2-8 12-16 10-4 16-14 24z" fill="${hr}"/><circle cx="166" cy="98" r="7" fill="${tp[0]}"/>`,
-  `<g fill="${hr}">${[[172,112,14],[166,94,16],[174,76,17],[194,66,17],[214,66,16],[231,76,14],[238,90,9],[184,96,14],[182,118,10]].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="${q[2]}"/>`).join('')}</g>`,
-  `<path d="M169 116Q158 68 206 68q34 2 34 26-18-6-34 0-8 12-14 12-6 10-12 16z" fill="${hr}" opacity=".66"/>`,
-  `<path d="M167 120Q150 62 208 62q36 2 34 34-20-12-36-2-12 12-14 34l-2 66q-22 14-44 2 14-34 15-80z" fill="${hr}"/>`+line('M172 120q-8 40-14 66M184 130q-2 34-6 58','#000',2,.22),
-  `<circle cx="164" cy="84" r="18" fill="${hr}"/><path d="M167 118Q152 64 208 62q36 2 34 34-20-10-36-2-6 14-14 12-6 16-14 22-8-4-11-10z" fill="${hr}"/><circle cx="174" cy="92" r="5" fill="${tp[0]}"/>`,
-  `<path d="M167 116Q154 64 208 62q36 2 34 34-20-10-36-2-8 12-16 10-4 16-14 24z" fill="${hr}"/>`+[[174,132],[169,146],[165,160],[162,174],[160,188]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y}" rx="${10-i*.8}" ry="9" fill="${hr}" stroke="#00000040" stroke-width="1.5"/>`).join('')+`<circle cx="159" cy="200" r="5" fill="${tp[0]}"/>`,
-  `<path d="M168 116Q146 60 204 50q48-4 56 40-24-20-50-10-6 14-22 14-6 18-20 22z" fill="${hr}"/>`,
-  `<path d="M172 108Q168 72 205 72q30 0 33 22-20-12-36-4-14 4-30 18z" fill="${hr}" opacity=".28"/>`][k.cut]||'';
- const scarf=(k.extra|0)===5?`<path d="M166 122Q150 58 210 60q38 4 32 36-22-14-40-4-10 14-10 40l8 34q-22 12-40-2 8-20 6-42z" fill="${tp[0]}"/>`+line('M176 92q22-22 56-10',tp[1],3)+line('M174 130q4 20-4 40',tp[1],2.5):'';
- const chin=kid?'':['',`<path d="M194 138q12 8 30 6l14 2q2 12-4 16-10 6-22 4-14-4-18-28z" fill="${hr}" opacity=".3"/>`,
-  `<path d="M192 130q8 12 28 10l18 3q3 4 0 7l1 6q-2 12-18 15-18 3-28-5-9-12-9-32z" fill="${hr}"/>`+line('M239 144q-6 2-12 0','#8a3a34',2.4,.8),
-  `<path d="M224 138q10-8 22-1-4 7-12 2-4 3-10-1z" fill="${hr}"/>`][k.beard|0]||'';
- const neck=shape('M175 176l2-40h30l1 34q-14 10-33 6z',sk[1],false)+`<path d="M177 140q16 12 30 10v-14z" fill="#00000026"/>`;
- const head=part(shape('M170 118Q164 72 205 72q34 2 34 30l2 8 8 14-9 3q1 7-3 9l1 6q-1 12-18 14-18 3-30-4-18-10-20-34z',sk[0],'round')
-  +`<path d="M192 147q22 6 38-4-4 12-20 13-10 1-18-9z" fill="${sk[1]}" opacity=".7"/>`
-  +line('M238 143q-5 2-10 0','#8a3a34',2.4,.75)+line('M245 123q-4 3-8 1',sk[1],2.4)
-  +`<ellipse cx="224" cy="108" rx="6.5" ry="4.2" fill="#fbfaf4"/><circle cx="226.5" cy="108" r="3.4" fill="${(EYES[k.eyes]||EYES[0])[0]}"/><circle cx="227.3" cy="108" r="1.7" fill="${INKS}"/><circle cx="225.6" cy="106.6" r="1" fill="#fff"/>`
-  +line('M217 106q7-6 14-1','#14213d',2.6,.85)+line('M215 96q10-6 22-1',hr,4.2)+`<ellipse cx="214" cy="126" rx="10" ry="6" fill="#e0685a" opacity=".22"/>`
-  +chin+(scarf||hair+line('M180 84q14-14 36-12','#ffffff',3,.28))
-  +`<ellipse cx="192" cy="116" rx="7.5" ry="11" fill="${sk[0]}" stroke="${sk[1]}" stroke-width="2"/>`+line('M191 110q6 4 1 11',sk[1],2))
-  +(kid?`<path d="M196 98h44q8 0 7 10t-10 10h-14q-8 0-9-9z" fill="#bfe3f4" opacity=".72" stroke="#14213d" stroke-width="3"/>`+line('M169 104l40 1','#ff7a1a',5)+line('M204 102q8-3 16 0','#fff',2,.8):'')
-  +(['',`<circle cx="228" cy="108" r="11" fill="#bfe3f4" fill-opacity=".35" stroke="#14213d" stroke-width="2.6"/>`+line('M217 106L193 109',INKS,2.6)+line('M222 102q4-3 9-2','#fff',2,.9),'<g fill="#8a4a2a" opacity=".55"><circle cx="212" cy="124" r="1.6"/><circle cx="219" cy="128" r="1.6"/><circle cx="225" cy="123" r="1.6"/><circle cx="231" cy="127" r="1.6"/><circle cx="206" cy="129" r="1.6"/></g>',line('M169 102Q200 80 240 92',tp[1],9)+line('M172 98q28-18 62-8','#fff',2,.35),'<circle cx="193" cy="129" r="4" fill="none" stroke="#f2b824" stroke-width="2.4"/>'][k.extra|0]||'')
-  +(!kid&&g.glasses&&(k.extra|0)!==1?`<circle cx="228" cy="108" r="11" fill="${worn('glasses')[0]}" fill-opacity=".4" stroke="#14213d" stroke-width="2.6"/>`+line('M217 106L193 109',INKS,2.6)+line('M222 102q4-3 9-2','#fff',2,.9):'')
-  +(!kid&&g.cap&&!g.visor?part(shape('M167 96q4-32 39-32 31 2 35 26z',worn('cap')[0],'round')+`<path d="M236 82q20 0 30 10l-30 0z" fill="#14213d"/>`+line('M204 66q-6 14-6 30',INKS,1.6,.4)+`<circle cx="205" cy="65" r="3.5" fill="#14213d"/>`):'')
-  +(!kid&&g.visor?part(shape('M166 98q2-34 41-34 32 2 36 28z',worn('visor')[0],'round')+`<path d="M236 84q22 2 30 12l-30-2z" fill="${worn('visor')[1]}"/><path d="M198 96h13v27h-13z" fill="#14213d"/>`+line('M174 88q22-18 54-10','#fff',3,.4)):'');
- // the rifle
- const glint=(d,w=2,o=.55)=>line(d,'#ffffff',w,o),metal=(x,y,w,h,f,r=2)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="url(#tube)"/>`;
- const finish=own('rifle'),rc=finish||worn('rifle'),wood=finish||(Ri?['#b56a35','#7d4520']:['#8a5530','#5a3420']);
- const gun=kid?shape('M130 152l74-10 22 6 72-2v16l-46 4-6 26-18-2-2-22-28 2-62 26q-8 0-8-10z','#2b3852','tube')+metal(226,134,92,12,'#14213d')+metal(318,136,34,8,'#2b3852')+metal(350,134,16,12,'#ff7a1a')+`<path d="M250 116h8v18h-8zM334 122h6v14h-6zM262 166h18l4 30h-18z" fill="#14213d"/>`+glint('M230 137h84')
-  :Ri<2?shape('M128 146l72-9q14 0 22 8l114-5 4 15-90 13q-10 18-22 20l-12-4q-4-12-16-12l-68 27q-6 0-6-8z',wood[0],'tube')+line('M140 156q40-12 84-6 50-2 106-8M142 170q30-12 62-10M236 160q40-2 88-10',wood[1],1.8,.75)+glint('M136 150l64-8q12 0 20 7l112-5',2,.35)
-    +`<rect x="121" y="143" width="9" height="56" rx="4" fill="#14213d"/>`+metal(212,124,74,16,'#2b3852',4)+metal(280,126,168,9,Ri?'#4b5876':'#3a3f4d')+metal(284,138,Ri?126:96,9,Ri?'#c3cbd2':'#6b7488',4)+(Ri?`<path d="M160 128h46v10l-46 5z" fill="#14213d"/>`:line('M150 158l30-6M300 146l22-2',wood[1],3))
-    +line('M236 142v12q0 8 10 8h10q8 0 8-8v-12M250 144q-6 8 2 12',INKS,3)+line('M236 118l10-5h14',INKS,4)+`<circle cx="262" cy="113" r="4" fill="#c3cbd2"/>`
-  :`<path d="M118 138q-8 30 4 70h12v-70z" fill="#14213d"/>`+line('M121 146q-3 24 3 54','#8896ad',3)+metal(134,151,206,14,'#c3cbd2',3)+`<path d="M160 132h52q6 0 6 6v10h-58z" fill="${rc[0]}"/>`+wash('M160 132h52q6 0 6 6v10h-58z','round')
-    +shape('M230 162h20l-5 36q-10 6-20 0z','#a9592a','round')+line('M231 174h15M229 182h15M228 190h14','#5a2f18',2)+shape('M262 163h78v14l-12 6h-58z',rc[0],'tube')+metal(212,124,76,19,'#2b3852',4)+metal(286,125,166,10,'#14213d')+[300,306,312].map(x=>`<rect x="${x}" y="127" width="2.5" height="6" fill="#4b5876"/>`).join('')
-    +metal(286,138,140,13,'#e3e8ec',6)+`<circle cx="426" cy="145" r="6.5" fill="${tp[1]}"/><circle cx="426" cy="145" r="3.5" fill="#fbfaf4"/>`+line('M426 145l2-2.5',INKS,1.2)
-    +line('M236 144v12q0 8 10 8h8q10 0 10-10v-10M250 145q-6 8 2 12',INKS,3)+line('M236 118l10-6h16',INKS,4)+`<circle cx="264" cy="112" r="4.5" fill="#c3cbd2"/>`+glint('M216 128h66M290 127.5h156M164 135h44');
- const sg=Math.min(2,g.sights|0),ep=g.ears|0;
- const ears=kid||!ep?'':ep<2?`<circle cx="192" cy="116" r="6" fill="#ff7a1a"/><circle cx="190" cy="114" r="2" fill="#fff" opacity=".6"/>`:line('M186 106Q182 68 210 66',INKS,6)+part(`<rect x="180" y="101" width="24" height="32" rx="11" fill="${worn('ears')[0]}" stroke="#14213d" stroke-width="2.6"/>`+wash('M191 101a11 11 0 0 1 13 11v10a11 11 0 0 1-24 0v-10a11 11 0 0 1 11-11z','round')+line('M186 110q2-6 8-6','#fff',3,.6));
- const sights=kid?'':metal(246,102-sg*2,10+sg*5,24,'#14213d',3)+`<circle cx="247" cy="109" r="${5+sg*2.5}" fill="#14213d"/><circle cx="245.5" cy="107.5" r="${2+sg}" fill="#4a78b8" opacity=".8"/>`+metal(432,108-sg,12+sg*3,18,'#14213d')+`<path d="M246 126h12v3h-12zM432 126h14v3h-14z" fill="#14213d"/>`;
- const glove=!kid&&g.glove,hand=glove?worn('glove'):sk;
- const extras=kid?'':(g.barrel?metal(Ri<2?434:440,Ri<2?124:132,8+Math.min(3,g.barrel)*6,Ri<2?13:16,worn('barrel')[0],3)+line(`M${Ri<2?439:445} ${Ri<2?125:133}v${Ri<2?11:14}M${Ri<2?445:451} ${Ri<2?125:133}v${Ri<2?11:14}`,INKS,1.6):'')+(g.sights?`<path d="M250 ${102-sg*2}h${6+sg*5}v5h-${6+sg*5}zM434 ${108-sg}h${8+sg*3}v5h-${8+sg*3}z" fill="${worn('sights')[0]}"/>`:'');
- const sling=!kid&&g.sling?line('M330 172Q300 252 248 300',g.sling===2?'#5a3420':worn('sling')[1],9)+line('M330 172Q300 252 248 300',g.sling===2?'#8a5a30':worn('sling')[0],6)+line('M326 176q-28 72-72 116','#fbfaf4',1.4,.45,' stroke-dasharray="4 4"'):'';
- // the support arm: elbow to hip, hand under the fore-end
- const nearArm=part(limb('M212 192L248 298',35,arm[0],INKS+'40')+limb('M248 298L282 196',28,arm[0],INKS+'40')+line('M232 236q14 8 26 2M236 284q12 12 28 4',INKS,2.2,.3)+(J?line('M214 194l30 92','#fbfaf4',1.6,.45,' stroke-dasharray="5 4"'):`<path d="M268 224l14 6-5 12-14-5z" fill="${tp[1]}"/>`)
-   +(J===1?`<circle cx="248" cy="297" r="15" fill="#8a6a3a"/>`:J===2?`<circle cx="248" cy="297" r="15" fill="${tp[1]}"/>`:''));
- const grip=part(`<ellipse cx="226" cy="181" rx="13" ry="15" fill="${glove&&kid?hand[0]:sk[0]}"/>`+line('M230 172q10 2 12 10M230 182q9 2 10 9',sk[1],2.2));
- const support=part(shape(`M${kid?262:266} 164q2-14 14-14h${glove?18:12}q12 6 4 20l-8 18q-14 8-22-4z`,hand[0],'round')+line(`M${glove?290:284} 156q8 4 3 12M${glove?286:280} 166q8 3 3 10M282 175q6 3 2 8`,glove?hand[1]:sk[1],2.2)+(glove?line('M264 188q12 6 22-2',INKS,5,.7):''));
- return `<svg viewBox="${kid?'56 150 316 446':'56 42 404 556'}" role="img" aria-label="${kid?'A child in safety glasses aiming an airsoft rifle':'Your shooter standing at the line'}"><ellipse cx="200" cy="589" rx="124" ry="10" fill="url(#ground)"/><ellipse cx="152" cy="589" rx="36" ry="4" fill="#14213d" opacity=".3"/><ellipse cx="236" cy="589" rx="40" ry="4" fill="#14213d" opacity=".3"/><g transform="${k.hand?`translate(${kid?428:516} 0) scale(-1 1) `:''}translate(0 589) scale(1 ${[1,1.03,.95][k.height|0]||1}) translate(0 -589)"><g${kid?' transform="translate(68 206) scale(.655)"':''}>
- ${legs}${feet}${farArm}${torso}${badge}${kid?`<g transform="translate(204 152) scale(1.3) translate(-204 -152)">${neck}${head}</g>`:neck+head+ears}${part(sights+gun+extras,'thin')}${grip}${sling}${nearArm}${support}</g></g></svg>`;
-}
-
-/* ---------- Line icons, club crests and coach portraits ---------- */
+/* ---------- Line icons and club crests; the people are drawn in shooter.js ---------- */
 const ICON={
  world:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3q5 4 5 9t-5 9q-5-4-5-9t5-9',
  bench:'M4 7h16M4 17h16M8 4v6M15 14v6',vs:'M4 4l7 8-7 8M20 4l-7 8 7 8',intel:'M12 3a6 6 0 0 0-3 11v3h6v-3a6 6 0 0 0-3-11M9 20h6',charm:'M12 20C5 15 3 12 3 9a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 3-2 6-9 11z',
@@ -277,4 +190,3 @@ const ICON={
  work:'M3 8h18v12H3zM9 8V4h6v4M3 13h18',rest:'M19 15A8 8 0 0 1 9 5a8 8 0 1 0 10 10z',peak:'M2 20L9 7l4 7 3-4 6 10z',lesson:'M4 4h16v12H4zM8 20l4-4 4 4M8 9h8M8 12h5'};
 const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]||''}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const crest=([a,b],mark)=>`<svg class="crest" viewBox="0 0 48 56" aria-hidden="true"><path d="M3 3h42v26q0 17-21 24Q3 46 3 29z" fill="${a}"/><path d="M3 34L17 18l7 9 6-7 15 16q-6 12-21 17Q9 48 3 34z" fill="${b}"/><circle cx="24" cy="12" r="5" fill="#fbfaf4"/><path d="M3 3h42v26q0 17-21 24Q3 46 3 29z" fill="none" stroke="#14213d" stroke-width="3"/></svg>`;
-const portrait=([skin,hair,top,style])=>{const sk=SKIN[skin],hr=HAIR[hair],tp=TOP[top];return `<svg class="face" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="3" fill="#bfe0f0"/><rect width="64" height="64" rx="3" fill="url(#sheen)"/><path d="M0 44L18 26l12 12 12-16 22 22v20H0z" fill="#8dbcda"/><path d="M10 64q2-20 22-20t22 20z" fill="${tp[0]}"/><path d="M27 36h10v12H27z" fill="${sk[1]}"/>${style===1?`<path d="M17 28q0-20 15-20t15 20v16H17z" fill="${hr}"/>`:''}<ellipse cx="32" cy="29" rx="12" ry="14" fill="${sk[0]}"/><path d="${style===2?'M20 24q1-13 12-13t12 13q-12-7-24 0z':style===1?'M20 26q2-14 12-14t12 14q-8-2-12-8-4 7-12 8z':'M19 27q-1-17 14-17 12 1 12 15-6-6-14-6-7 0-12 8z'}" fill="${hr}"/><circle cx="27" cy="29" r="1.7" fill="#14213d"/><circle cx="37" cy="29" r="1.7" fill="#14213d"/><path d="M27 36q5 3 10 0" stroke="#14213d" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`};
