@@ -111,7 +111,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
  const nm=namesOf(o);o=migrateClubs(o,OLDNAMES);const people=peopleOf(o);const k=o.look||{},s=o.stats||{},g=o.gear||{},int=(v,a,b)=>Math.round(num(v,a,b));
  let leagues=(Array.isArray(o.leagues)?o.leagues:[]).slice(0,3).map(q=>{const seven=(L,a,b,f)=>Array.from({length:7},(_,i)=>f(L?.[i],a,b));return {id:String(q?.id),who:seven(q?.who,0,NAMES.length-1,int),av:seven(q?.av,6,10.6,num),pts:seven(q?.pts,0,99,int),me:int(q?.me,0,99)}});
  const time=timeOf(o,leagues);leagues=time.leagues;
- const out={v:1,nm,...extrasOf(o),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),name:o.name.slice(0,18),look:lookOf(k),
+ const out={v:1,nm,cid:cidOf(o,nm),...extrasOf(o),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),name:o.name.slice(0,18),look:lookOf(k),
   kid:o.kid==null?null:int(o.kid,0,4),marks:(Array.isArray(o.marks)?o.marks:[]).slice(0,4).map(x=>num(x,0,1)),
   age:int(o.age,16,99),season:int(o.season,1,99),week:weekOf(time.day),day:time.day,cal:time.cal,done:time.done,intensity:int(o.intensity??1,0,2),leagues,reg:o.reg==null?null:int(o.reg,0,4),sub:int(o.sub,0,3),coach:COACHES.some(q=>q.id===o.coach)&&!(Array.isArray(o.staff)&&o.staff.includes(o.coach))?o.coach:null,staff:COACHES.map(q=>q.id).filter(id=>Array.isArray(o.staff)&&o.staff.includes(id)),life:lifeOf(o),inv:!!o.inv,titles:int(o.titles,0,999),tier:int(o.tier,0,3),money:int(o.money,0,1e6),fresh:int(o.fresh,0,100),
   stats:Object.fromEntries(Object.keys(STAT).map(i=>[i,num(s[i],1,MAXSTAT,20)])),gear:Object.fromEntries(KIT.map(q=>[q.id,int(g[q.id],0,q.ups.length)])),
@@ -179,10 +179,10 @@ function title(){
  const on=C&&C.kid==null,med=Object.values(best).filter(b=>b&&b.m).length;
  $('tfig').innerHTML=on?figure(C.look,shown()):figure({skin:2,hair:0,top:0,cut:1},{rifle:3,sights:3,butt:2,jacket:2,trousers:2,boots:2,glove:2});
  $('tband').innerHTML=(C?`<button class="lead" data-a="cont"><b>Continue</b><span>${esc(C.name)}, ${on?`age ${C.age}, ${TIERS[C.tier].name.toLowerCase()}`:'age 10, in the back yard'}. ${playTime(Math.floor((C.secs||0)/60))} played</span></button>`:'')
-  +`<button data-a="new"${C?'':' class="lead"'}><b>New career</b><span>Start as a kid with an airsoft rifle</span></button><button data-a="how"><b>How to play</b><span>Aim, breathe, squeeze: the four basics</span></button><button data-a="cold"><b>Cold bore</b><span>The mountain mini game${med?`, ${plural(med,'medal')}`:''}</span></button><button data-a="code"><b>Save code</b><span>${!C&&stored(SAVE)?'Your saved career couldn’t be read. It’s kept here':'Move a career to another device'}</span></button>`;
+  +`<button data-a="new"${C?'':' class="lead"'}><b>New career</b><span>Start as a kid with an airsoft rifle</span></button><button data-a="how"><b>How to play</b><span>Aim, breathe, squeeze: the four basics</span></button><button data-a="cold"><b>Cold bore</b><span>The mountain mini game${med?`, ${plural(med,'medal')}`:''}</span></button>${liveSet()?`<button data-a="acct"><b>Cloud saves</b><span id="acctline">${esc(cloudLine())}</span></button>`:''}<button data-a="code"><b>Save code</b><span>${!C&&stored(SAVE)?'Your saved career couldn’t be read. It’s kept here':'Move a career to another device'}</span></button>`;
  chase();layout();
 }
-$('tband').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;audio();if(a==='cont')C.kid==null?hub():kidHub();if(a==='cold'){cbCareer=false;menu()}if(a==='code')codeDlg();if(a==='how')howToPlay();
+$('tband').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;audio();if(a==='cont')C.kid==null?hub():kidHub();if(a==='cold'){cbCareer=false;menu()}if(a==='code')codeDlg();if(a==='how')howToPlay();if(a==='acct')cloudDlg();
  if(a==='new'){if(C||stored(SAVE)){openDlg(`<h2 id="dt">Start over?</h2><p>${C?esc(C.name)+'’s':'Your saved'} career will be replaced as soon as the new shooter picks up the airsoft rifle. Copy a save code first if you want to keep it.</p>${acts([['yes','Start a new career'],['no','Keep this one']])}`,'no');on('yes',make);on('no',title)}else make()}};
 const packed=()=>btoa(unescape(encodeURIComponent(JSON.stringify(C))));
 function earlier(){

@@ -1,0 +1,43 @@
+// Every save any version has written must still load when the page opens, and lose nothing on the way.
+// When the save gains or changes a field, add a file from the version before to tests/saves/.
+const {fs,ROOT,chromium,fixtures,device,check,finish}=require('./lib.cjs');
+const DROPPED=['plan','pace','sponsor']; // weekly calendar, rival pace setting, single sponsor (now sponsors) // fields a newer version replaced on purpose
+(async()=>{
+ const browser=await chromium.launch({args:['--no-sandbox']});
+ for(const [name,save] of fixtures()){
+  const was=JSON.parse(save),{context,page,errors}=await device(browser,{save});
+  const got=await page.evaluate(()=>C&&{name:C.name,season:C.season,keys:Object.keys(C),cid:C.cid});
+  check(got,`${name} loads when the page opens`);
+  if(got){
+   check(got.name===was.name&&got.season===was.season,`${name} is the same career`);
+   const lost=Object.keys(was).filter(k=>!got.keys.includes(k)&&!DROPPED.includes(k));
+   check(!lost.length,`${name} keeps every field`,lost.join());
+   // continue into the game, save, and open the page again: it must read back exactly
+   await page.click('#tband [data-a=cont]');await page.waitForTimeout(300);
+   const one=await page.evaluate(()=>{saveC();return JSON.stringify({...C,secs:0})});
+   await page.reload();await page.waitForTimeout(300);
+   const two=await page.evaluate(()=>C&&JSON.stringify({...C,secs:0}));
+   const A=JSON.parse(one),B=two?JSON.parse(two):{},differ=Object.keys({...A,...B}).filter(k=>JSON.stringify(A[k])!==JSON.stringify(B[k]));
+   check(!differ.length,`${name} reads back as saved`,differ.map(k=>`${k}: ${JSON.stringify(A[k]).slice(0,160)} -> ${JSON.stringify(B[k]).slice(0,160)}`).join('\n   '));
+   check(await page.evaluate(c=>C.cid===c,got.cid),`${name} keeps its career id`);
+  }
+  check(!errors.length,`${name} has no errors`,errors.slice(0,2).join(' | '));
+  await context.close()}
+
+ // replacing a career keeps the old one, and a save that can't be read is left alone
+ {const [,save]=fixtures().find(([n])=>n==='profiles-720b1f4'),{context,page,errors}=await device(browser,{save,width:390,height:760});
+  await page.click('#tband [data-a=new]');await page.click('#yes');await page.fill('#mname','Second');await page.click('#mform .go');await page.waitForTimeout(200);
+  await page.click('#dlg [data-s="0"]');await page.waitForTimeout(200);await page.reload();await page.waitForTimeout(300);
+  await page.click('#tband [data-a=code]');await page.click('[data-back]');await page.waitForTimeout(200);
+  check(await page.evaluate(n=>C.name===n,JSON.parse(save).name),'a replaced career can be brought back');
+  check(!errors.length,'bringing one back has no errors',errors.join(' | '));await context.close()}
+ {const junk='{"name":"Broken",',{context,page}=await device(browser,{save:junk});
+  await page.click('#tband [data-a=how]');await page.evaluate(()=>{for(let i=0;i<8;i++)if(!$('veil').hidden)$('go')?.click();saveC()});
+  check(await page.evaluate(j=>localStorage.getItem('innerten.career')===j,junk),'an unreadable save is never overwritten or removed');
+  await context.close()}
+
+ const {context,page}=await device(browser),v=JSON.parse(fs.readFileSync(ROOT+'/version.json','utf8')).v;
+ const [build,domain]=await page.evaluate(()=>[BUILD,ACCOUNT_DOMAIN]),m=/^(\d{4})-(\d\d)-(\d\d)\.(\d+)$/.exec(v);
+ check(m&&build===+`${m[1]}${m[2]}${m[3]}${m[4].padStart(2,'0')}`,'BUILD in cloud.js matches version.json',`${build} and ${v}`);
+ check(domain==='h0n0r4ble5w0rd.github.io','ACCOUNT_DOMAIN is unchanged, or every account stops working');
+ await context.close();await browser.close();finish('old saves')})().catch(e=>{console.log(e);process.exit(1)});
