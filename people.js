@@ -1,0 +1,276 @@
+// People and know-how: Intel, Charm, the setup bench, auto sight-in, rivals, 1v1s and sabotage
+const SOC={intel:'Intel',charm:'Charm'},SOCNOTE={intel:'reads your sights, fine-tunes the kit',charm:'sponsors, squad and rivals'};
+const soc=k=>effStat(k);
+const gainSoc=(k,n)=>{const v=C.soc[k],g=n*(1-v/110)*offBoost();C.soc[k]=clamp(v+g,0,100);return g};
+const charmX=()=>clamp(1+(soc('charm')-40)/150,.75,1.4); // team chemistry rises faster and falls slower
+const weekKey=()=>C.season*100+C.week;
+const socBars=gain=>`<div class="stats soc">${Object.keys(SOC).map(k=>`<div data-k="${k}"><b>${ic(k)}${SOC[k]}</b><i>${Math.floor(soc(k))}${gain?.[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${soc(k)}%"></u></span><small>${SOCNOTE[k]}</small></div>`).join('')}</div>`;
+
+/* ---------- What just changed, up and down ---------- */
+const snap=()=>({stats:{...C.stats},adv:{...C.adv},soc:{...C.soc},fresh:C.fresh,chem:C.chem,money:C.money,feel:Object.fromEntries(allRivals().map(r=>[r.i,r.f])),mates:Object.fromEntries((C.squad||[]).map(m=>[m.n,m.k]))});
+function changes(was,skip={}){
+ const L=[],add=(name,d,money)=>{if(Math.abs(d)>=.05)L.push([name,d,money])};
+ if(!skip.train){for(const k of ORDER)add(STAT[k],C.stats[k]-was.stats[k]);for(const k in ADV)add(ADV[k],C.adv[k]-was.adv[k])}
+ if(!skip.soc)for(const k in SOC)add(SOC[k],C.soc[k]-was.soc[k]);
+ add('Freshness',C.fresh-was.fresh);if(onTeam())add('Team chemistry',C.chem-was.chem);add('Money',C.money-was.money,1);
+ for(const r of allRivals())if(r.i in was.feel)add(`${NAMES[r.i]}’s regard for you`,r.f-was.feel[r.i]);
+ for(const m of C.squad||[])if(m.n in was.mates)add(`${m.n}’s level`,m.k-was.mates[m.n]);
+ return L}
+const changesHTML=L=>L.length?`<ul class="chg">${L.map(([n,d,money])=>`<li class="${d>0?'up':'down'}"><span>${esc(n)}</span><b>${d>0?'+':'−'}${money?cash(Math.abs(d)):+Math.abs(d).toFixed(1)}</b></li>`).join('')}</ul>`:'';
+function reportDlg(title,text,was,then){const L=changes(was);saveC();if(!L.length){then();return}
+ openDlg(`<h2 id="dt">${title}</h2>${text?`<p>${text}</p>`:''}${changesHTML(L)}${acts([['go','Continue']])}`,'go');on('go',then)}
+
+/* ---------- Sighting in by hand: the sights were off, and your dialing brought them home ---------- */
+const handSighted=S=>{const L=S.filter(s=>!s.miss);if(stage.autosight||!L.length)return false;const off=f=>Math.abs(mean(L,f));
+ return (off(s=>s.dx-s.w)>1.5||off(s=>s.dy-s.e)>1.5)&&off(s=>s.dx)<=1.5&&off(s=>s.dy)<=1.5};
+
+/* ---------- Two questions before a competition and two after. The best reply comes first ---------- */
+const TALK={
+ before:[
+  ['The shooter on the next lane says they barely slept.','“Take it one shot at a time. You’ve done this before.”','“Good luck.”','“Great, one less to worry about.”'],
+  ['A range officer asks you to shift your kit a little.','Move it and thank them','Move it without a word','Sigh and ask why it’s always you'],
+  ['A junior wants a photo while you’re setting up.','Take a quick one and wish them well','Ask them to come back afterwards','Wave them off'],
+  ['A rival asks how your week has been.','“Not bad. How about yours?”','“Fine.”','“Why, worried?”'],
+  ['An organiser is short one volunteer to hand out cards.','Hand out a few before you settle','Point them to someone free','Pretend to check your sights'],
+  ['Someone has taken your usual spot in the prep area.','Say hello and set up beside them','Find another corner in silence','Tell them that’s your place'],
+  ['A sponsor’s rep stops by to ask if you’re ready.','“Ready enough. Thanks for coming.”','“We’ll see.”','“Not now.”'],
+  ['A newcomer can’t work out where to check in.','Walk them to the desk','Point across the hall','Say you have your own match to worry about']],
+ good:[
+  ['A reporter asks how it felt out there.','Credit the field for pushing you','“Good.”','“I never doubted it.”'],
+  ['The shooter you just beat offers a handshake.','Take it and praise their best shot','Take it and move on','Tell them where they went wrong'],
+  ['A junior asks to see your medal.','Let them hold it','Show it from a distance','Keep packing'],
+  ['The organisers ask you to say a few words.','Thank the volunteers first','Keep it to one short thank you','Complain about the lighting'],
+  ['A rival says you got lucky.','“Maybe. Come and test it next time.”','Shrug','“Luck? Check the scoreboard.”']],
+ rest:[
+  ['The winner is celebrating beside you.','Congratulate them and mean it','Give a nod','Mutter that the draw helped them'],
+  ['A supporter says they thought you’d do better.','“So did I. Next time.”','“It happens.”','“Then you shoot it.”'],
+  ['A range officer is stacking chairs alone.','Stay and help for a few minutes','Say goodnight as you pass','Slip out quietly'],
+  ['A shooter asks what went wrong for you.','Tell them honestly and ask about theirs','“Just one of those days.”','Blame the range'],
+  ['A reporter catches you at the door.','Praise the podium and stop for a moment','“No comment.”','Say the scoring was off']]};
+function charmTalk(set,label,then){
+ const two=TALK[set].slice().sort(()=>Math.random()-.5).slice(0,2),title=set==='before'?'Before the match':'After the match',was=snap();let n=0;
+ const step=()=>{const [q,...a]=two[n],opts=a.map((t,i)=>({t,v:[.6,.15,-.8][i]})).sort(()=>Math.random()-.5);
+  openDlg(`<h2 id="dt">${title}</h2><p class="said">${q}</p><p>Question ${n+1} of 2</p><div class="paces">${opts.map((o,i)=>choiceBtn(i,`<b>${o.t}</b>`)).join('')}</div>`,'dt');
+  $('dlg').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{audio();gainSoc('charm',opts[+b.dataset.a].v);playSound('click');if(++n<2){step();return}
+   saveC();const L=changes(was);openDlg(`<h2 id="dt">${title}</h2>${L.length?changesHTML(L):'<p>Your Charm holds steady.</p>'}${acts([['go',label]])}`,'go');on('go',then)})};
+ step()}
+
+/* ---------- What Intel does on the line ---------- */
+const OPTIC_AT=30;
+const intelAdvice=()=>soc('intel')>=70?2:soc('intel')>=40?1:0;
+const intelSighter=()=>soc('intel')>=55?1:0;
+const knockEase=()=>1-Math.min(.6,soc('intel')/150);
+const opticNow=(q=C)=>q.optic!=null&&effStat('intel',q)>=OPTIC_AT?Math.min(q.optic,q.gear.sights):q.gear.sights;
+const shown=()=>({...C.gear,sights:opticNow()}); // what you look through. Effects always use the best you own
+
+const AUTOREQ=[['Shop upgrades owned',()=>ownedOf(KIT)[0],90],['Sights level',()=>C.gear.sights,4],['Proficiency average',()=>Math.floor(rating()),75],['Intel',()=>Math.floor(soc('intel')),70]];
+const autoOpen=()=>AUTOREQ.every(([,have,need])=>have()>=need),autoOn=()=>C.auto&&autoOpen();
+
+/* ---------- Fine tuning: each dial is a trade, and more Intel shrinks the price ---------- */
+const TUNE=[
+ {id:'trig',name:'Trigger weight',need:20,opts:['Light','Standard','Heavy'],about:['Shorter squeeze, more flinch','Less flinch, longer squeeze'],fx:(v,p)=>v<0?{squeeze:.82,flinch:1+.12*p}:{flinch:.85,squeeze:1+.18*p}},
+ {id:'cheek',name:'Cheekpiece',need:30,opts:['Low','Standard','High'],about:['Sights settle faster, a little more sway','Less sway, slower to settle'],fx:(v,p)=>v<0?{settle:.82,sway:1+.06*p}:{sway:.93,settle:1+.2*p}},
+ {id:'sling',name:'Sling tension',need:45,opts:['Loose','Standard','Tight'],about:['Arms last longer, a little more sway','Less sway, arms tire faster'],fx:(v,p)=>v<0?{drain:.82,sway:1+.06*p}:{sway:.92,drain:1+.18*p}},
+ {id:'bal',name:'Balance weights',need:60,opts:['Rear','Standard','Front'],about:['Arms recover faster, a little more wobble','Steadier between breaths, arms tire faster'],fx:(v,p)=>v<0?{recover:1.2,wobble:1+.07*p}:{wobble:.9,drain:1+.14*p}},
+ {id:'eye',name:'Eye relief',need:75,opts:['Close','Standard','Long'],about:['Longer steady breath, slower to settle','Sights settle fast, shorter steady breath'],fx:(v,p)=>v<0?{window:1.09,settle:1+.15*p}:{settle:.85,window:1-.07*p}}];
+function applyFx(f,m){const o={...f};for(const k in m){if(k==='sway'){o.wobble*=m[k];o.held*=m[k]}else if(k==='squeeze')o.squeeze=o.squeeze.map(x=>x*m[k]);else o[k]*=m[k]}return o}
+function tuned(f,q=C){const intel=effStat('intel',q);return TUNE.reduce((o,t)=>{const v=q.tune?.[t.id]|0;return v&&intel>=t.need?applyFx(o,t.fx(v,clamp(1-(intel-t.need)/100,.35,1))):o},f)}
+
+function setupDlg(){
+ const intel=Math.floor(soc('intel')),open=autoOpen(),sel=(attr,v,on,label,off)=>`<button type="button" class="word" ${attr} data-v="${v}" aria-pressed="${on}"${off?' disabled':''}>${label}</button>`;
+ const sights=KIT.find(q=>q.id==='sights'),now=opticNow();
+ openDlg(`<h2 id="dt">Setup bench</h2><p>Your Intel is ${intel}. It opens more adjustments, helps you read your sights, and is one of the keys to auto sight-in. Raise it with Range homework on your week, or by dialing your sights in by hand when they’re off.</p>
+ <h3>Auto sight-in${open?'':', locked'}</h3><p>Your rig sets the sights before you start and corrects them after every shot. You skip the sighting stage and go straight to shots for score. It learns from the sighters you would have fired, so coaches, chemistry, Intel and club perks that add sighters make it sharper.</p><p><b>${rigText(autoRig(sighterCount(3)))}</b></p>
+ <ul class="fxlist">${AUTOREQ.map(([n,have,need])=>`<li class="${have()>=need?'':'off'}">${n}: <b>${have()} of ${need}</b></li>`).join('')}</ul>
+ ${open?`<fieldset aria-label="Auto sight-in">${sel('data-au','1',C.auto,'On')}${sel('data-au','0',!C.auto,'Off')}</fieldset>`:''}
+ ${modsHTML()}
+ <h3>Optic on the rifle</h3>${intel<OPTIC_AT?`<p>Choosing which of your optics you look through opens at Intel ${OPTIC_AT}.</p>`:!C.gear.sights?'<p>You only have the plain ring. Buy sights in the shop to have a choice.</p>':`<p>Pick the sight picture and color you like. You keep the effects of your best optic.</p><div class="swap">${gearPic('sights',now,C.gear)}</div><fieldset aria-label="Optic">${Array.from({length:C.gear.sights+1},(_,i)=>sel('data-op',i,i===now,levelName(sights,i))).join('')}</fieldset>`}
+ <h3>Fine tuning</h3>${TUNE.map(t=>{const locked=intel<t.need,v=locked?0:C.tune[t.id]|0;return `<fieldset><legend>${t.name}</legend>${t.opts.map((o,i)=>sel(`data-tu="${t.id}"`,i-1,v===i-1,o,locked&&i!==1)).join('')}</fieldset><p class="nums">${locked?`Opens at Intel ${t.need}.`:v?`${t.about[v<0?0:1]}.`:'Standard setting.'}</p>`}).join('')}
+ <h3>Reading your sights</h3><ul class="fxlist">${[[40,'After each shot you’re told which way your sights are off'],[55,'One more sighter, once you have sighters at all'],[70,'You’re told the exact clicks']].map(([n,t])=>`<li class="${intel>=n?'':'off'}">${t}${intel>=n?'':` <b>at Intel ${n}</b>`}</li>`).join('')}<li>Knocks to your rifle are ${Math.round((1-knockEase())*100)}% smaller</li></ul>${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;on('no',hub);
+ const set=f=>b=>b.onclick=()=>{audio();f(b);playSound('click');saveC();keepScroll(setupDlg)};
+ bindMods();
+ $('dlg').querySelectorAll('[data-au]').forEach(set(b=>C.auto=b.dataset.v==='1'));
+ $('dlg').querySelectorAll('[data-op]').forEach(set(b=>C.optic=+b.dataset.v>=C.gear.sights?null:+b.dataset.v));
+ $('dlg').querySelectorAll('[data-tu]').forEach(set(b=>C.tune[b.dataset.tu]=+b.dataset.v))}
+
+/* ---------- Rivals: the same faces in your class, week after week ---------- */
+const relTarget=kind=>clamp((soc('charm')-50)*1.3+(kind==='schemer'?-45:kind==='sport'?25:0),-90,90);
+const feelUp=(r,n)=>r.f=clamp(r.f+n,-100,100);
+const moodOf=r=>r.f<=-35?'Hostile':r.f<-5?'Cold':r.f<35?'Civil':'Respects you';
+const allRivals=()=>Object.values(C.rivals).flat();
+const competed=()=>Object.keys(CLASSES).filter(id=>C.life.best[id]>0||C.log.some(q=>q.cls===id));
+function rivalsFor(id){
+ if(!C.rivals[id]){const taken=new Set([...(C.squad||[]).map(m=>m.n),...allRivals().map(r=>NAMES[r.i])]),pool=pickShooters(homeLand(),6,new Set([...taken,NAMES[C.rival]])).sort(()=>Math.random()-.5);
+  const ids=id==='ar10'&&!taken.has(NAMES[C.rival])?[C.rival,pool[0],pool[1]]:pool.slice(0,3);
+  C.rivals[id]=ids.map((i,j)=>{const kind=['even','sport','schemer'][j];return {i,kind,f:clamp(relTarget(kind)+gauss()*8,-90,90),heat:0,lv:0,sw:0,sl:0,form:[],w:0,l:0,up:0,down:0,asked:0}})}
+ return C.rivals[id]}
+const classRivals=(id=C.cls)=>rivalsFor(id).filter(r=>!(C.squad||[]).some(m=>m.n===NAMES[r.i]));
+const turnsUp=r=>(r.i*37+weekKey()*31)%100<82; // they follow most of the matches you do
+const rivalsHere=()=>classRivals().filter(r=>turnsUp(r)&&!(C.sabWeek?.k===weekKey()&&C.sabWeek.out===r.i));
+const driftRivals=()=>allRivals().forEach(r=>{feelUp(r,(relTarget(r.kind)-r.f)*.08);r.heat=Math.max(0,r.heat-1)});
+const NEMPAY=[30,70,160,400],SERIESPAY=[60,150,350,900];
+const nemesis=(id=C.cls)=>rivalsFor(id).filter(r=>r.heat>=50).sort((a,b)=>b.heat-a.heat)[0];
+const nemesisHere=()=>{const n=nemesis();return !!n&&rivalsHere().includes(n)};
+const rivalEdge=i=>.025*(classRivals().find(r=>r.i===i)?.lv|0); // the ones who keep at it get better
+const partner=()=>classRivals().filter(r=>r.f>=45).sort((a,b)=>b.f-a.f)[0];
+function meet(r,won,close){r[won?'sw':'sl']++;r.form=[...r.form,won?1:0].slice(-5);r.heat=clamp(r.heat+(close?12:5)+(r.kind==='schemer'?3:0),0,100)}
+function seriesWrap(){ // settled at the end of each season
+ const out=[];for(const r of allRivals()){if(r.sw+r.sl>=3){const n=NAMES[r.i];
+   if(r.sw>r.sl){const v=pays(SERIESPAY[C.tier]);C.money+=v;C.life.prize+=v;C.series++;gainSoc(r.kind==='schemer'?'intel':'charm',1.5);r.lv=Math.min(8,r.lv+1);out.push(`You took the season series with ${n}, ${r.sw} to ${r.sl}. That’s worth ${cash(v)}, and they’ll train harder for it.`)}
+   else if(r.sl>r.sw){r.heat=clamp(r.heat+15,0,100);out.push(`${n} took the season series, ${r.sl} to ${r.sw}.`)}}
+  if(C.season%2===0)r.lv=Math.min(8,r.lv+1);r.sw=r.sl=0}
+ return out.length?`<h3>Rivalries</h3>${out.map(t=>`<p>${t}</p>`).join('')}`:''}
+function partnerTrain(){const r=partner(),n=NAMES[r.i],weak=weakest(2);
+ openDlg(`<h2 id="dt">Train with ${n}</h2><div class="lead-row">${shooterFace(r.i)}<p>You’ve shot against each other long enough to be honest. ${n} watches your ${weak.map(k=>STAT[k].toLowerCase()).join(' and ')}, and you learn how they set up.</p></div>${acts([['go','Spend the session'],['no','Back']])}`,'go');$('no').dataset.esc=1;
+ on('no',hub);on('go',()=>{const gain={};for(const k of weak){const g=gainOf(k,.6)*(1+.05*r.lv);C.stats[k]=clamp(C.stats[k]+g,1,statCap());gain[k]=g}gainSoc('intel',1.5);feelUp(r,5);r.heat=Math.max(0,r.heat-10);spend('intel',16);
+  openDlg(`<h2 id="dt">Train with ${n}</h2><p>A good session.</p>${bars(C.stats,gain)}${acts([['go','On to next week']])}`,'go');on('go',()=>endWeek(`A session with ${n}.`))})}
+function afterRivals(list,order0,place){ // who beat whom, and how they took it
+ const said=[],nem=nemesis();let extra='';for(const r of list){const p=order0.findIndex(q=>q.n===NAMES[r.i])+1;if(!p)continue;said.push(`${NAMES[r.i]} ${ordinal(p)}`);
+  meet(r,p>place,Math.abs(p-place)<=2);if(r===nem&&p>place){const v=pays(NEMPAY[C.tier]);C.money+=v;C.life.prize+=v;gainSoc('charm',1);extra=` You beat your nemesis, and local backers pay a ${cash(v)} bonus.`}
+  if(p<place){r.down++;feelUp(r,1.5)}else{r.up++;feelUp(r,soc('charm')>=65?1:-4*(1-soc('charm')/130))}}
+ return said.length?` Your rivals: ${said.join(', ')}.${extra}`:''}
+
+/* ---------- Sabotage ---------- */
+const SAB={
+ sights:{for:['ar10','r50','r300','p3'],t:'Your sights had been knocked out of true.',near:'bent over your rear sight'},
+ air:{for:['ar10','p3'],fx:{spread:1.7,flinch:1.6},t:'Your air cylinder had been bled down.',near:'with a hand on your air cylinder'},
+ ammo:{for:['r50','r300','bia'],fx:{spread:1.7},t:'Your match ammunition had been swapped for a bad lot.',near:'going through your ammunition box'},
+ trigger:{for:['ar10','r50','r300','p3','bia'],fx:{squeeze:1.7,flinch:1.25},t:'Your trigger had been wound heavy.',near:'fiddling with your trigger'},
+ sling:{for:['ar10','r50','r300','p3','bia'],fx:{sway:1.22,drain:1.3},t:'A stitch had been cut in your sling.',near:'handling your sling'},
+ wax:{for:['bia'],t:'Someone had got at the wax on your skis.',near:'in your wax box'}};
+const sabNow=()=>M?.sab?.kind||null;
+const sabFeel=f=>{const k=sabNow(),m=k&&SAB[k].fx;return m?applyFx(f,m):f};
+function rollSabotage(){ // one roll a week, so backing out and coming in again changes nothing
+ if(C.sabWeek?.k===weekKey())return C.sabWeek;
+ const intel=soc('intel'),wary=1-Math.min(.6,intel*.006);let out={k:weekKey(),kind:null,by:0,caught:0,out:-1};
+ if(C.season>1)for(const r of rivalsHere()){const base=r.kind==='schemer'?.15:r.f<=-35?.24:0;
+  if(base&&Math.random()<base*wary){out={...out,kind:anyOf(Object.keys(SAB).filter(k=>SAB[k].for.includes(C.cls))),by:r.i,caught:Math.random()<clamp((intel-20)/100,0,.75)?1:0};break}}
+ C.sabWeek=out;saveC();return out}
+function caughtDlg(sab,then){
+ const n=NAMES[sab.by],r=allRivals().find(r=>r.i===sab.by),done=(title,was)=>{sab.kind=null;sab.caught=0;reportDlg(title,'',was,then)};
+ openDlg(`<h2 id="dt">You catch ${n}</h2><p>You find ${n} ${SAB[sab.kind].near}. You got there in time, so your kit is fine.</p><div class="acts"><button class="go" id="go">Let it slide</button><button class="alt" id="alt1">Tell the officials</button></div><p class="hint">Letting it go wins them over a little. Reporting them puts them out of this match, and they won’t forgive it.</p>`,'go');
+ on('go',()=>{const was=snap();if(r)feelUp(r,24);gainSoc('charm',2);done('You let it slide',was)});on('alt1',()=>{const was=snap();if(r)feelUp(r,-20);sab.out=sab.by;gainSoc('intel',1);done('You told the officials',was)})}
+
+/* ---------- 1v1 ---------- */
+const STAKES=()=>{const b=[20,60,150,400][C.tier];return [0,b,b*3]};
+const CHARM_MATE=30,CHARM_RIVAL=45;
+let rivTab=0;
+function rivalsDlg(tab=rivTab){
+ rivTab=tab;const charm=Math.floor(soc('charm')),done=C.dueled===weekKey(),need=tab?CHARM_MATE:CHARM_RIVAL,list=competed();
+ const btn=(attr,who,busy)=>{const why=charm<need?`Needs Charm ${need}`:!list.length?'Shoot a match first':done?'One 1v1 a week':busy?'Asked this week':'';return `<footer><span>${why}</span><button class="${why?'alt':'go'}" ${attr} aria-label="Challenge ${who}"${why?' disabled':''}>Challenge</button></footer>`};
+ let body='';
+ if(!tab){const ids=[...new Set([C.cls,...list])];
+  body=ids.map(id=>`<h3>${CLASSES[id].name}</h3><div class="cards">${classRivals(id).map(r=>`<article class="card${nemesis(id)===r?' nemesis':''}">${shooterFace(r.i)}<div class="who"><h3>${NAMES[r.i]}</h3><span class="mood m-${r.f<=-35?'bad':r.f>=35?'good':'mid'}">${moodOf(r)}</span></div><div class="tracks"><div><b>Heat</b>${dots(Math.round(r.heat/20),5)}<span>${nemesis(id)===r?'Your nemesis':r.f>=45?'Training partner':r.heat>=50?'Fierce':r.heat>=20?'Simmering':'Quiet'}</span></div><div><b>Form</b>${dots(r.lv,8)}<span>${r.lv?`Improved ${plural(r.lv,'step')}`:'As you met them'}</span></div></div><p class="nums">This season: you ${r.sw}, them ${r.sl}${r.form.length?`. Last ${r.form.length}: ${r.form.map(v=>v?'W':'L').join(' ')}`:''}. All time ${r.up+r.w} to ${r.down+r.l}.</p>${btn(`data-ri="${id}:${r.i}"`,NAMES[r.i],r.asked===weekKey())}</article>`).join('')}</div>`).join('');
+  body=`<p>Rivals shoot your class and turn up to most of your matches. Close finishes raise the heat, and the hottest becomes your nemesis: more pressure, and a bonus when you beat them. Win a season series, three meetings or more, for a payout. A rival who respects you will train with you. Higher Charm earns that respect. At low Charm more of them turn hostile and may tamper with your kit, and Intel makes that harder. You have won ${C.series} season series.</p>${body}`}
+ else body=!onTeam()?'<p>Join a team to challenge a teammate.</p>':`<p>A friendly 1v1 within the squad. At Charm 50 or more it brings you closer whoever wins. Below that, beating a teammate can sting.</p><div class="cards">${C.squad.map((m,i)=>`<article class="card">${portrait([(i*2+1)%5,(i+m.n.length)%5,i%6,i%4])}<div class="who"><h3>${esc(m.n)}</h3><span>Level ${Math.round(m.k)}</span></div>${btn(`data-ma="${i}"`,esc(m.n))}</article>`).join('')}</div>`;
+ openDlg(`<h2 id="dt">Rivals and 1v1s</h2><p class="purse">Charm <b>${charm}</b>. Your 1v1 record is ${C.duels.w} won, ${C.duels.l} lost.</p>${tabsHTML(['Rivals','Teammates'],tab)}${body}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;on('no',hub);bindTabs(rivalsDlg);saveC();
+ $('dlg').querySelectorAll('[data-ri]').forEach(b=>b.onclick=()=>{audio();const [id,i]=b.dataset.ri.split(':'),r=rivalsFor(id).find(r=>r.i===+i);challengeDlg({name:NAMES[r.i],r,cls:list.includes(id)?id:list[0]})});
+ $('dlg').querySelectorAll('[data-ma]').forEach(b=>b.onclick=()=>{audio();const m=C.squad[+b.dataset.ma];challengeDlg({name:m.n,mate:m,cls:list.includes(C.cls)?C.cls:list[0]})})}
+function challengeDlg(d,stakeAt=1){
+ const S=STAKES(),at=C.money>=S[stakeAt]?stakeAt:0,sel=(attr,v,on,label,off)=>`<button type="button" class="word" ${attr}="${v}" aria-pressed="${on}"${off?' disabled':''}>${label}</button>`;
+ openDlg(`<h2 id="dt">Challenge ${esc(d.name)}</h2><p>${d.cls==='bia'?'One ski loop, then five targets prone. Fastest time wins.':`${d.cls==='p3'?'Six shots, two in each position':'Five shots'}, shot for shot. Highest total wins.`} It costs a little freshness but not your week.</p><fieldset><legend>Class</legend>${competed().map(id=>sel('data-cl',id,id===d.cls,CLASSES[id].short)).join('')}</fieldset><fieldset><legend>Stake</legend>${S.map((v,i)=>sel('data-st',i,i===at,v?cash(v):'Friendly',C.money<v)).join('')}</fieldset>${acts([['go','Send the challenge'],['no','Back']])}`,'go');$('no').dataset.esc=1;
+ on('no',rivalsDlg);$('dlg').querySelectorAll('[data-cl]').forEach(b=>b.onclick=()=>{audio();challengeDlg({...d,cls:b.dataset.cl},at)});$('dlg').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{audio();challengeDlg(d,+b.dataset.st)});
+ on('go',()=>{const stake=S[at];
+  if(d.r){const worth=.45+[-.15,0,.2][at]+(C.medals[0]?.15:0)+(d.r.f<=-35?.25:d.r.f>=35?.15:0)+C.tier*.05;d.r.asked=weekKey();
+   if(Math.random()>clamp(worth,.2,.95)){saveC();openDlg(`<h2 id="dt">Turned down</h2><p>${d.name} doesn’t think it’s worth their time this week. A bigger stake or a few gold medals would change their mind.</p>${acts([['go','Back to rivals']])}`,'go');on('go',rivalsDlg);return}}
+  startDuel({...d,stake,back:()=>{hub();rivalsDlg()}})})}
+function rivalCalls(then){ // now and then a rival decides you're worth their time
+ if(PILOT||C.dueled===weekKey()||C.season<2&&C.week<4||Math.random()>.12||!(C.medals.some(Boolean)||rating()>=45))return false;
+ const L=competed().flatMap(id=>classRivals(id).map(r=>({r,id})));if(!L.length)return false;
+ const {r,id}=anyOf(L),n=NAMES[r.i],stake=C.money>=STAKES()[1]?STAKES()[1]:0;
+ openDlg(`<h2 id="dt">${n} calls you out</h2><p>${r.f<=-35?'“Let’s see if you’re any good without your friends around.”':r.f>=35?'“I’ve been wanting to shoot against you properly.”':'“Fancy a 1v1 after training?”'} ${CLASSES[id].name}, ${stake?`${cash(stake)} to the winner`:'for pride'}.</p><div class="acts"><button class="go" id="go">Accept</button><button class="alt" id="alt1">Decline</button></div>`,'go');
+ on('go',()=>startDuel({name:n,r,cls:id,stake,back:then}));on('alt1',()=>{const was=snap();feelUp(r,soc('charm')>=55?-2:-10);C.dueled=weekKey();reportDlg('You declined','',was,then)});return true}
+function startDuel(d){
+ if(C.money<d.stake)return;
+ const was={cls:C.cls,hard:C.hard};C.cls=d.cls;C.hard=false;skiFloor(); // nothing is saved until the class is put back
+ const ev={kind:'duel',name:`1v1 with ${esc(d.name)}`,n:5,bouts:1,avg:tier().ev[6].avg+shift(homeSub())+sceneEdge(),press:.45+.08*C.tier,venue:venueFor()};
+ M={ev,field:[],mates:[],clubs:[],hits:0,off:{x:0,y:0}};
+ M.duel={...d,was,o:simulate(d.mate?tmAvg(d.mate.k):ev.avg+skill(d.r.i)+.1+.025*d.r.lv,ev,d.mate?1:0)};
+ if(isBia())return duelBia();
+ openDlg(`<h2 id="dt">${esc(CLASSES[d.cls].name)} 1v1</h2>${versus(C.name,d.name)}<p>${d.cls==='p3'?'Six shots, two in each position':'Five shots'}, shot for shot. ${d.stake?`${cash(d.stake)} rides on it.`:'Nothing but pride on it.'}</p>${acts([['go','Walk out'],['no','Concede']])}`,'go');
+ on('go',duelLine);on('no',()=>endDuel(null))}
+function duelLine(){
+ const ev=M.ev,n=shotsFor(ev),sg=sighters(2);
+ const st=lineStage({name:M.duel.title||`1v1 with ${M.duel.name}`,n,sight:sg,time:(n+sg)*(isOut()?30:24),board:duelBoard,onLand:duelBoard,quit:()=>{shut();endDuel(null)},quitText:'Concede',done:()=>{M.zeroed=handSighted(me());endDuel(r1(total()))}});
+ st.opt=sighted(st,{F:classFeel(),pressure:ev.press,arms:startArms(),off:M.off});begin(st,st.opt);shut()}
+function duelBoard(){const k=me().length,D=M.duel,L=order([{n:D.name,v:sum(D.o.q.slice(0,k))},{n:D.side||C.name,v:total()+(D.ally?sum(D.ally.q.slice(0,k)):0),me:1}]);
+ $('board').innerHTML=k?`<ol>${around(L)}</ol>`:`<p>${D.belt?'Title defence':'1v1'} against ${esc(D.name)}. Scores appear after your first shot.</p>`}
+function duelBia(){
+ const D=M.duel,base=loopTime(effStat('ski'))*(C.fresh<50?1.05:1);D.theirs=r1(D.o.q[0]+D.o.q[1]);
+ openDlg(`<h2 id="dt">${esc(D.title||`1v1 with ${D.name}`)}</h2>${versus(D.side||C.name,D.name,!!D.ally)}<p>One ski loop, then five targets prone. Every miss adds ${pen()} seconds. About ${raceTime(base)} for the loop.</p>${acts([['go','Ski in and shoot'],['no','Concede']])}`,'go');
+ on('no',()=>endDuel(null));on('go',()=>{const t=base*(1+gauss()*.008);
+  const st={...A10,venue:'snow',pal:'winter',air:0,field:7,name:D.title||`1v1 with ${D.name}`,tins:'disc',unit:'round',n:5,time:60,at:BIA_AT,span:[6,4],ring:ringNow(),career:1,sway:()=>.45,quit:()=>{shut();endDuel(null)},quitText:'Concede',
+   done:r=>endDuel(r1(t+60-r.clock+(5-r.plates.filter(q=>q.down).length)*pen()))};
+  st.opt={F:classFeel(),pressure:M.ev.press,arms:startArms(),puff:.4};begin(st,st.opt);shut()})}
+function endDuel(mine){
+ if(M.duel.belt){endDefence(mine==null?null:r1(mine+(M.duel.ally?(isBia()?M.duel.ally.q[0]+M.duel.ally.q[1]:M.duel.ally.v):0)));return}
+ const pre=snap(),D=M.duel,bia=isBia(),theirs=bia?D.theirs:r1(D.o.v),res=mine==null?-1:mine===theirs?0:(bia?mine<theirs:mine>theirs)?1:-1;
+ const show=v=>v==null?'conceded':bia?raceTime(v):v.toFixed(1),shot=CLASSES[D.cls].name;
+ C.cls=D.was.cls;C.hard=D.was.hard;C.dueled=weekKey();C.money=Math.max(0,C.money+res*D.stake);C.fresh=clamp(C.fresh-tire(8),0,100);
+ if(res>0){C.duels.w++;C.life.prize+=D.stake}else if(res<0){C.duels.l++;C.life.fees+=D.stake}
+ const before={...C.soc};if(mine!=null){gainSoc('charm',res>0?2:.8);gainSoc('intel',.8)}
+ const zeroed=M.zeroed&&mine!=null;if(zeroed)gainSoc('intel',1.2);
+ let after='';
+ if(D.mate){const was=C.chem;bond(soc('charm')>=50?3:res>0?-2:1);after=`Team chemistry ${was===C.chem?'stays at':C.chem>was?'rose to':'fell to'} ${C.chem}.`}
+ else{const r=D.r,warm=soc('charm')>=55;if(res)meet(r,res>0,true);
+  if(res>0){r.w++;feelUp(r,warm?9:-11);after=warm?`${D.name} shook your hand and meant it.`:`${D.name} didn’t take that well.`}
+  else if(res<0){r.l++;feelUp(r,4);after=`${D.name} enjoyed that.`}else{feelUp(r,4);after='A tie. You both want another go.'}}
+ saveC();M=null;
+ openDlg(`<h2 id="dt">${res>0?'You won the 1v1':res<0?'You lost the 1v1':'Dead heat'}</h2><div class="res"><div><div class="big">${show(mine)}</div><div>you, in ${shot}</div></div><div><div class="big">${show(theirs)}</div><div>${esc(D.name)}</div></div></div>${D.stake&&res?`<p>${res>0?'You collect':'You pay'} ${cash(D.stake)}.</p>`:''}<p>${after}</p>${zeroed?'<p>You sighted in by hand and got it right, which added to your Intel.</p>':''}${changesHTML(changes(pre,{soc:1}))}${socBars({intel:C.soc.intel-before.intel,charm:C.soc.charm-before.charm})}${acts([['go','Done']])}`,'go');
+ on('go',D.back)}
+
+/* ---------- Weeks spent on Intel or Charm ---------- */
+const choiceBtn=(i,html)=>`<button class="alt" data-a="${i}">${html}</button>`;
+const clickText=(x,y)=>[y&&`${Math.abs(y)} ${y>0?'up':'down'}`,x&&`${Math.abs(x)} ${x>0?'right':'left'}`].filter(Boolean).join(', ')||'leave them';
+const groupCard=(x,y)=>`<svg class="zero" viewBox="-60 -60 120 120" role="img" aria-label="A group ${[y&&`${Math.abs(y)} clicks ${y>0?'high':'low'}`,x&&`${Math.abs(x)} clicks ${x>0?'right':'left'}`].filter(Boolean).join(' and ')} of center"><rect x="-60" y="-60" width="120" height="120" fill="#fdf8e6"/>${[-48,-32,-16,16,32,48].map(v=>`<path d="M${v} -60V60M-60 ${v}H60" stroke="#c9d3d8" stroke-width="1"/>`).join('')}<path d="M0 -60V60M-60 0H60" stroke="#8896ad" stroke-width="1.5"/><circle r="11" fill="none" stroke="#14213d" stroke-width="2"/>${[[0,0],[3,-2],[-3,1],[1,3],[-1,-3]].map(([a,b])=>`<circle cx="${x*8+a}" cy="${-y*8+b}" r="2.6" fill="#cf1f2b"/>`).join('')}</svg>`;
+const weekDone=(k,g,text)=>endWeek(`${text} ${SOC[k]} +${g.toFixed(1)}.`);
+function spend(k,n){C.fresh=clamp(C.fresh-tire(n),0,100);saveC()}
+function homework(){
+ openDlg(`<h2 id="dt">Range homework</h2><p>Five groups, each off center. Each grid square is 2 clicks. Pick the dialing that brings the group home.</p>${acts([['go','Work through them'],['auto','Just read up'],['no','Back']])}`,'go');$('no').dataset.esc=1;
+ on('no',hub);on('auto',()=>{const g=gainSoc('intel',2);spend('intel',8);weekDone('intel',g,'A week with the manuals.')});
+ let n=0,right=0;const step=()=>{const pick=()=>anyOf([-6,-4,-2,0,2,4,6]);let x=pick(),y=pick();if(!x&&!y)y=4;
+  const good=clickText(-x,-y),set=new Set([good]);for(const [a,b] of [[x,y],[-x,y],[x,-y],[-y,-x],[-x-2,-y],[-x,-y+2]]){if(set.size>3)break;set.add(clickText(a,b))}
+  const opts=[...set].sort(()=>Math.random()-.5);
+  openDlg(`<h2 id="dt">Group ${n+1} of 5</h2>${groupCard(x,y)}<div class="paces">${opts.map((o,i)=>choiceBtn(i,`<b>Dial ${o}</b>`)).join('')}</div>`,'dt');
+  $('dlg').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{audio();const ok=opts[+b.dataset.a]===good;if(ok)right++;n++;playSound(ok?'click':'tin');
+   openDlg(`<h2 id="dt">${ok?'Right':'Not quite'}</h2>${groupCard(x,y)}<p>${ok?'That brings it home.':`It needed: dial ${good}.`} The dials move the shot, so you turn against the error.</p>${acts([['go',n<5?'Next group':'Finish']])}`,'go');
+   on('go',()=>{if(n<5){step();return}const g=gainSoc('intel',1.5+right*1.3);spend('intel',8);
+    openDlg(`<h2 id="dt">Range homework</h2><div class="res"><div><div class="big">${right} of 5</div></div><div>${socBars({intel:g})}</div></div>${acts([['go','On to next week']])}`,'go');on('go',()=>weekDone('intel',g,'Homework done.'))})})};
+ on('go',step)}
+const SCENES=[ // the best reply first
+ ['A junior asks how you stay calm.','Show them your breathing routine','“Practice, mostly.”','“Ask your coach.”'],
+ ['A rival had a bad match and is packing up quietly.','“Tough one today. You’ll get it back.”','Leave them to it','Tell them what you shot'],
+ ['The club secretary is stacking target frames alone.','Stay until they’re all in','Carry one on your way out','Slip out the side door'],
+ ['A reporter asks who you owe your season to.','Name your coach and your squad','“Hard work.”','“Nobody but me.”'],
+ ['A pellet rep asks what you think of their new lot.','Give an honest answer, kindly','“They’re fine.”','Complain about the price'],
+ ['A teammate is telling that story again.','Laugh at the good part anyway','Nod along','“We’ve heard this one.”'],
+ ['Someone borrowed your cleaning rod and bent it.','“It happens. Help me find another?”','“Be more careful next time.”','Demand a new one, loudly'],
+ ['The club raffle is short of a prize.','Offer an hour of coaching','Buy a few tickets','Pretend you didn’t hear'],
+ ['A newcomer is standing alone by the door.','Take them round and introduce them','Say hello on your way past','Check your phone']];
+function evening(){
+ openDlg(`<h2 id="dt">Clubhouse evening</h2><p>A few hours among the people you shoot with and against. How you handle them builds your Charm.</p>${acts([['go','Stay for the evening'],['auto','Just show your face'],['no','Back']])}`,'go');$('no').dataset.esc=1;
+ on('no',hub);on('auto',()=>{const g=gainSoc('charm',2);spend('charm',6);weekDone('charm',g,'You showed your face at the club.')});
+ const three=SCENES.slice().sort(()=>Math.random()-.5).slice(0,3);let n=0,score=0;
+ const step=()=>{const [q,...a]=three[n],opts=a.map((t,i)=>({t,v:2-i})).sort(()=>Math.random()-.5);
+  openDlg(`<h2 id="dt">Clubhouse evening</h2><p>${q}</p><div class="paces">${opts.map((o,i)=>choiceBtn(i,`<b>${o.t}</b>`)).join('')}</div>`,'dt');
+  $('dlg').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{audio();score+=opts[+b.dataset.a].v;playSound('click');if(++n<3){step();return}
+   const g=gainSoc('charm',1.5+score*1.05);spend('charm',6);
+   openDlg(`<h2 id="dt">Clubhouse evening</h2><p>${score>=5?'People were glad you stayed.':score>=3?'A decent evening. Nothing to lose sleep over.':'You left a few people unimpressed.'}</p>${socBars({charm:g})}${acts([['go','On to next week']])}`,'go');on('go',()=>weekDone('charm',g,'An evening at the clubhouse.'))})};
+ on('go',step)}
+
+/* ---------- Things that happen because of people ---------- */
+const rivalWith=f=>classRivals().filter(f);
+EVENTS.push(
+ {id:'borrow',w:5,when:()=>C.season>1&&classRivals().length>0,make(){const r=anyOf(classRivals()),n=NAMES[r.i];return [`${n} is short of pellets`,'Their tin went missing and the match is tomorrow. They’re asking around.',[['Lend them a tin',()=>{feelUp(r,14);gainSoc('charm',1.5);return `${n} won’t forget that.`}],['Say you need yours',()=>{feelUp(r,-12);return ''}]]]}},
+ {id:'talk',w:6,when:()=>C.season>1&&rivalWith(r=>r.f<-5).length>0,make(){const r=anyOf(rivalWith(r=>r.f<-5)),n=NAMES[r.i];return [`${n} has been talking`,'Word is they say your last result was luck.',[['Let your shooting answer',()=>{feelUp(r,6);gainSoc('charm',2);return 'You let it go, and people noticed.'}],['Say something back',()=>{feelUp(r,-16);bump('s',1.5);return `${n} heard about it. You feel surprisingly steady.`}]]]}},
+ {id:'note',w:5,when:()=>rivalWith(r=>r.f>=35).length>0,make(){const r=anyOf(rivalWith(r=>r.f>=35)),n=NAMES[r.i];return [`${n} shares their range notes`,'Years of wind and light, in small handwriting.',[['Thank them',()=>{gainSoc('intel',4);return `${n}’s notes taught you something.`}]]]}},
+ {id:'manual',w:4,make(){return ['A paper on sight geometry','It turns up in the club library and it is very long.',[['Read all of it',()=>{gainSoc('intel',3.5);tired(6);return 'You understand your sights better.'}],['Put it back',()=>'']]]}});
+
+/* ---------- Saves ---------- */
+function peopleOf(o){ // careers already underway start with a little of both
+ const int=(v,a,b,d=a)=>Math.round(num(v,a,b,d)),seen=o.kid==null?int(o.season,1,99)-1:0,s=o.soc||{},w=o.sabWeek;
+ return {soc:{intel:num(s.intel,0,100,Math.min(45,20+3*seen)),charm:num(s.charm,0,100,Math.min(45,25+3*seen))},
+  tune:Object.fromEntries(TUNE.map(t=>[t.id,int(o.tune?.[t.id],-1,1,0)])),optic:o.optic==null?null:int(o.optic,0,9),auto:o.auto!==false,
+  rivals:Object.fromEntries(Object.keys(CLASSES).filter(id=>Array.isArray(o.rivals?.[id])).map(id=>[id,o.rivals[id].slice(0,3).map(r=>({i:int(r?.i,0,NAMES.length-1),kind:['even','sport','schemer'].includes(r?.kind)?r.kind:'even',f:num(r?.f,-100,100,0),heat:int(r?.heat,0,100),lv:int(r?.lv,0,8),sw:int(r?.sw,0,999),sl:int(r?.sl,0,999),form:(Array.isArray(r?.form)?r.form:[]).slice(-5).map(v=>v?1:0),w:int(r?.w,0,9999),l:int(r?.l,0,9999),up:int(r?.up,0,9999),down:int(r?.down,0,9999),asked:int(r?.asked,0,1e6)}))])),
+  duels:{w:int(o.duels?.w,0,9999),l:int(o.duels?.l,0,9999)},dueled:int(o.dueled,0,1e6),
+  sabWeek:w?{k:int(w.k,0,1e6),kind:Object.hasOwn(SAB,w.kind)?w.kind:null,by:int(w.by,0,NAMES.length-1),caught:w.caught?1:0,out:int(w.out,-1,NAMES.length-1,-1)}:null}}

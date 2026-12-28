@@ -1,0 +1,320 @@
+// The shooting engine. One loop runs Cold bore, the back-yard exercises and 10 m air rifle.
+/* ---------- Feel. Everything a proficiency or a piece of kit can change is in here ---------- */
+const F0={breath:.85,   // how far a breath moves the sights, mils
+ window:5.5,cycle:4.4,  // steady seconds on a held breath; seconds per breath
+ wobble:.17,held:.045,  // sway while breathing, and while held
+ flinch:0,spread:.028,  // disturbance at the break; rifle and pellet spread
+ squeeze:[.38,.62],bolt:1.05,
+ nerve:0,pulse:.035,wind:1,    // how strongly pressure turns into heartbeat
+ drain:0,recover:6,settle:.3}; // arm strength per second up, back per second down, seconds to settle
+let W=0,H=0,D=1,scope={x:0,y:0,r:100},scr='title',stage=null,run=null,F=F0,paused=false,pan=null,closeCv=null,now=0,mood='morning';
+let best={};try{best=JSON.parse(localStorage.getItem('coldbore.best')||'{}')||{};sound=localStorage.getItem('coldbore.sound')!=='off'}catch{}
+const keep=()=>{try{localStorage.setItem('coldbore.best',JSON.stringify(best));localStorage.setItem('coldbore.sound',sound?'on':'off')}catch{}};
+const inp={mx:.35,my:-.25,hold:false,fire:false,keys:{}};
+
+const windAt=(t,lag=0)=>{const w=run.wind,u=t-lag;return clamp(w.base+w.vary*(.62*Math.sin(u/6.5+w.a)+.38*Math.sin(u/2.7+w.b)),-FULL_FLAG,FULL_FLAG)};
+const spanOf=()=>stage.span||(stage.steel?[11,6.5]:[5,4.2]), fieldOf=()=>stage.field||7, clickOf=()=>stage.click||.1;
+const knock=()=>stage.steel||stage.tins, carded=()=>!knock()&&!stage.track;
+
+/* ---------- Drawing a frame ---------- */
+const vc=$('view').getContext('2d');
+function draw(){
+ const c=vc;c.setTransform(D,0,0,D,0,0);if(!pan)return;c.drawImage(pan,0,0,W,H);
+ if(scr!=='play'){if(scr==='make')return;const w=2.6+1.2*Math.sin(now/5)+.5*Math.sin(now/1.9),k=clamp(W/1100,.55,1.1),x=W*(scr==='title'?.92:W<1000?.76:.8),y=H*(W<1000?.27:.1);if(scr==='menu'||W>=1000){pole(c,x,H*.64,y,6*k);pennant(c,x,y+17*k,150*k,34*k,w,calm.matches?0:now)}return}
+ c.fillStyle='#14213d26';c.fillRect(0,0,W,H);
+ const S=scope,R=S.r,room=S.x-R;
+ if(stage.wind&&room>70){const L=Math.min(104,room*.5),y=S.y-R*.55;for(const q of [-1,1]){const x=S.x+q*(R+Math.min(126,room*.56));pole(c,x,S.y+R*.5,y,5);pennant(c,x,y+13,L,L*.24,windAt(run.t,q>0?.5:0),now+q)}}
+ const ppm=R/fieldOf()*run.zoom,v=run.view,kick=run.kick,ox=S.x+kick*4,oy=S.y+kick*16;
+ c.save();c.beginPath();c.arc(S.x,S.y,R,0,TAU);c.clip();c.fillStyle='#0a1020';c.fillRect(S.x-R,S.y-R,R*2,R*2);
+ const sx=m=>ox+(m-v.x)*ppm,sy=m=>oy-(m-v.y)*ppm; // m.y up
+ if(closeCv)c.drawImage(closeCv,sx(-CB.x),sy(CB.y),CB.x*2*ppm,CB.y*2*ppm);
+ if(stage.steel)drawSteel(c,sx,sy,ppm);
+ else if(stage.tins)run.plates.forEach((q,i)=>{const t=q.down?run.t-q.down:0,lit=stage.order&&i===run.cur&&!run.over;if(stage.tins==='disc'){if(!i){c.fillStyle='#dfe5e8';c.fillRect(S.x-R,S.y-R,R*2,R*2);c.fillStyle='#fbfaf4';c.fillRect(sx(-8),sy(1.7),16*ppm,3.4*ppm);c.fillStyle='#14213d';c.fillRect(sx(-8),sy(-1.7),16*ppm,.2*ppm)}disc(c,sx(q.x),sy(q.y),ppm,lit,t)}else if(t<1.4)tin(c,sx(q.x),sy(q.y),ppm,i,lit,t)});
+ else if(stage.track==='balloon')balloon(c,sx(run.tgt.x),sy(run.tgt.y),ppm);
+ else if(stage.track||stage.air){
+  c.fillStyle='#26324d';c.fillRect(S.x-R,S.y-R,R*2,R*2);const b=4.7*ppm;c.fillStyle='#3a4a6e';c.fillRect(sx(0)-b,sy(0)-b,b*2,b*2);
+  const k=4.1*ppm,X=sx(stage.track?run.tgt.x:0),Y=sy(stage.track?run.tgt.y:0);if(stage.track){c.fillStyle='#fdf8e6';c.fillRect(S.x-R,S.y-R,R*2,R*2);c.fillStyle='#14213d';c.beginPath();c.arc(X,Y,1.52*ppm,0,TAU);c.fill();c.fillStyle='#fbfaf4';c.beginPath();c.arc(X,Y,.2*ppm,0,TAU);c.fill()}
+  else{c.fillStyle='#fdf8e6';c.fillRect(X-k,Y-k,k*2,k*2);card10(c,X,Y,ppm/10,run.shots.filter(s=>s.landed),true)}}
+ else if(stage.plate)plateTarget(c,sx(0),sy(0),half()*ppm,run.shots.filter(s=>s.landed));
+ else drawCards(c,sx,sy,ppm);
+ const b=run.bullet;if(b&&!stage.air){const f=clamp((run.t-b.t0)/b.tof,0,1),e=1-(1-f)*(1-f),x=lerp(b.from.x,b.to.x,e),y=lerp(b.from.y,b.to.y,e)+Math.sin(f*Math.PI)*.35;c.fillStyle=stage.venue?'#fff':'#ffffffb0';c.beginPath();c.arc(sx(x),sy(y),lerp(7,stage.venue?2.6:1.6,f),0,TAU);c.fill()}
+ const dy=run.low*R*1.25;
+ if(stage.sights==='open')openSight(c,S,dy);else if(stage.sights==='peep')peepSight(c,S,dy,ppm,stage.ring||0);else reticle(c,S,ppm);
+ if(stage.sights!=='open'&&stage.career&&C)kitMarks(c,S,dy,stage.sights==='peep');
+ if(run.low>.01){c.fillStyle=`rgba(10,16,32,${.5*run.low})`;c.fillRect(S.x-R,S.y-R,R*2,R*2)}
+ // the edge of the eye: it darkens, slides with the kick, and closes in under pressure
+ const st=run.stress*(.6+.4*run.beat),g=c.createRadialGradient(S.x-kick*10,S.y-kick*46,R*(.86-kick*.16-st*.24),S.x,S.y,R);g.addColorStop(0,'#0a102000');g.addColorStop(1,'#0a1020');c.fillStyle=g;c.fillRect(S.x-R,S.y-R,R*2,R*2);
+ drawImpact(c,sx,sy);
+ c.restore();
+ drawBezel(c);drawScore(c);
+ const arc=(a0,a1,col)=>{c.lineWidth=R*.026;c.strokeStyle=col;c.lineCap='round';c.beginPath();c.arc(S.x,S.y,R*1.03,a0,a1);c.stroke();c.lineCap='butt'};
+ if(run.held){const q=clamp(1-run.heldFor/run.window,0,1);if(q>0)arc(Math.PI-.7*q,Math.PI+.7*q,q>.35?'#fbfaf4':'#ffd45e');else arc(Math.PI-.7,Math.PI+.7,Math.sin(now*14)>0?'#cf1f2b':'#7a1019')}
+ if(run.pull>0)arc(-.7*run.pull,.7*run.pull,run.waiting?'#ffd45e':'#cf1f2b');
+ if(run.focus.t>0){const q=run.focus.t/F.focus.len;c.lineWidth=R*.018;c.strokeStyle='#ffd45e';c.beginPath();c.arc(S.x,S.y,R*1.085,-Math.PI/2,-Math.PI/2+TAU*q);c.stroke()}
+ if(stage.track&&run.on>.02)arc(-.9*run.on,.9*run.on,'#ffd45e');
+}
+function drawSteel(c,sx,sy,ppm){for(const q of run.plates){const x=sx(q.x),y=sy(q.y),R=q.r*ppm,f=q.down?clamp((run.t-q.down)*5,0,1):0,g=y+R*3.3;
+ c.fillStyle='#5a3a26';c.fillRect(x-R*.13,y,R*.26,g-y);c.fillStyle='#fbfaf4';c.fillRect(x-R*.95,g-R*1.2,R*1.9,R*.95);c.fillStyle='#14213d';c.font=`800 ${R*.8}px Archivo,Arial`;c.textAlign='center';c.textBaseline='middle';c.fillText(q.d,x,g-R*.69);
+ if(f<1){c.save();c.translate(x,y+R);c.scale(1,1-f*.92);c.beginPath();c.arc(0,-R,R,0,TAU);c.fillStyle=f?'#ffd45e':'#fbfaf4';c.fill();c.lineWidth=Math.max(1,R*.1);c.strokeStyle='#14213d';c.stroke();c.beginPath();c.arc(0,-R,R*.4,0,TAU);c.fillStyle='#cf1f2b';c.fill();c.restore()}
+ for(const s of q.near){c.fillStyle='#5a3a26cc';c.beginPath();c.arc(sx(s.x),sy(s.y),3.5,0,TAU);c.fill()}}}
+function drawCards(c,sx,sy,ppm){const h=half()*ppm,ln=lane(),S=scope;
+ for(let i=-2;i<3;i++){const x=sx(i*ln),y=sy(0),g=sy(-foot())+h*.12;if(Math.abs(x-S.x)>S.r+h*1.3)continue;
+  c.fillStyle='#8a5530';c.fillRect(x-h*.98,y,h*.13,g-y);c.fillRect(x+h*.85,y,h*.13,g-y);c.fillStyle='#5a3420';c.fillRect(x-h*1.2,y-h*1.2,h*2.4,h*2.4);target(c,x,y,h,i?null:run.shots.filter(s=>s.landed));
+  c.fillStyle=i?'#14213d':'#cf1f2b';c.fillRect(x-h*.24,y+h*1.24,h*.48,h*.36);c.fillStyle='#fff';c.font=`800 ${h*.3}px Archivo,Arial`;c.textAlign='center';c.textBaseline='middle';c.fillText(i+3,x,y+h*1.435)}
+ for(const q of [-1,1]){const x=sx(q*ln*.5),y=sy(half()*1.2+1.9);pole(c,x,sy(-foot()),y,Math.max(2,ppm*.07));pennant(c,x,y+ppm*.22,ppm*1.7,ppm*.42,windAt(run.t,.9+q*.3),now+q*2)}}
+function kitMarks(c,S,dy,peep){ // a coloured rim for your sights, and your barrel under the foresight
+ const g=shown(),R=S.r,x=S.x,y=S.y+dy,T=R*(peep?.7:.93);
+ if(g.sights){const [a,b]=paint('sights',g.sights);c.strokeStyle=a;c.lineWidth=R*.022;c.beginPath();c.arc(x,y,T+R*.045,0,TAU);c.stroke();
+  if(g.sights>=3){c.strokeStyle=b;c.lineWidth=R*.014;for(let i=0;i<4;i++){c.beginPath();c.arc(x,y,T+R*.08,i*Math.PI/2+.5,i*Math.PI/2+1.07);c.stroke()}}}
+ if(!peep)return;const top=y+T+R*.07;
+ if(g.rifle){const [a]=kitColor(C.look,'rifle')||paint('rifle',g.rifle);c.fillStyle=a;c.fillRect(x-R*.052,top+R*.2,R*.104,R*.05)}
+ if(g.barrel){const [a,b]=paint('barrel',g.barrel),w=R*(.07+.02*Math.min(g.barrel,3));c.fillStyle=a;c.fillRect(x-w,top+R*.05,w*2,R*.08);c.fillStyle=b;c.fillRect(x-w,top+R*.1,w*2,R*.03)}}
+function reticle(c,S,ppm){ // one mark per mil, half marks between
+ c.strokeStyle='#0a1020';c.fillStyle='#0a1020';c.lineWidth=1.3;c.beginPath();
+ c.moveTo(S.x-S.r,S.y);c.lineTo(S.x-5,S.y);c.moveTo(S.x+5,S.y);c.lineTo(S.x+S.r,S.y);c.moveTo(S.x,S.y-S.r);c.lineTo(S.x,S.y-5);c.moveTo(S.x,S.y+5);c.lineTo(S.x,S.y+S.r);
+ for(let i=.5;i<=9;i+=.5){const p=i*ppm,l=i%1?3:7;if(p>S.r*.9)break;for(const q of [-1,1]){c.moveTo(S.x+q*p,S.y-l);c.lineTo(S.x+q*p,S.y+l);c.moveTo(S.x-l,S.y+q*p);c.lineTo(S.x+l,S.y+q*p)}}c.stroke();
+ c.lineWidth=5;c.beginPath();const e=S.r*.92;c.moveTo(S.x-S.r,S.y);c.lineTo(S.x-e,S.y);c.moveTo(S.x+e,S.y);c.lineTo(S.x+S.r,S.y);c.moveTo(S.x,S.y+e);c.lineTo(S.x,S.y+S.r);c.stroke();
+ c.beginPath();c.arc(S.x,S.y,1.7,0,TAU);c.fillStyle='#cf1f2b';c.fill();
+ c.font='700 13px Archivo,Arial';c.textAlign='left';c.textBaseline='middle';for(const i of [2,4,6,8]){const p=i*ppm;if(p>S.r*.86)break;const t=i*10+'';c.lineWidth=3;c.strokeStyle='#fbfaf4cc';c.strokeText(t,S.x+11,S.y+p);c.fillStyle='#0a1020';c.fillText(t,S.x+11,S.y+p)}}
+const tc=$('trace').getContext('2d');let tw=0,th=0;
+function drawTrace(){
+ const c=tc,span=11;c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,tw,th);const y=b=>th-13-b*(th-24),x=t=>tw-46-(run.t-t)/span*(tw-120);
+ c.font='600 13px Archivo,Arial';c.textBaseline='middle';c.fillStyle='#4b5876';c.textAlign='left';c.fillText('Breath',10,th/2);
+ c.strokeStyle='#c9cfd6';c.lineWidth=1;c.setLineDash([3,4]);c.beginPath();c.moveTo(64,y(0));c.lineTo(tw-46,y(0));c.stroke();c.setLineDash([]);
+ c.lineJoin='round';let k=-1;const T=run.trace;
+ for(let i=0;i<T.length;i++){const q=T[i];if(q.k!==k){if(i)c.stroke();c.beginPath();c.strokeStyle=['#1c74b0','#14213d','#cf1f2b'][q.k];k=q.k;c.lineWidth=k?4:2.5;if(i)c.moveTo(x(T[i-1].t),y(T[i-1].b))}c.lineTo(x(q.t),y(q.b))}c.stroke();
+ c.textAlign='center';for(const s of run.shots){const u=x(s.t);if(u<70||s.miss)continue;c.fillStyle='#cf1f2b';c.fillRect(u-1,4,2,th-8);if(s.landed&&carded()){c.fillStyle='#fbfaf4';c.fillRect(u-15,3,30,16);c.fillStyle='#14213d';c.font='700 13px Archivo,Arial';c.fillText(s.score.toFixed(1),u,12)}}
+ const n=T[T.length-1];if(n){c.beginPath();c.arc(x(n.t),y(n.b),5,0,TAU);c.fillStyle=['#1c74b0','#14213d','#cf1f2b'][n.k];c.fill()}
+ c.textAlign='left';c.font='600 13px Archivo,Arial';c.fillStyle='#4b5876';if(n)c.fillText(n.k===2?'Breathe':n.k?'Held':n.b<.06?'Now':n.up?'In':'Out',tw-37,th/2);
+}
+function drawMini(cv=$('mini'),group,shots=run.shots){
+ const s=cv.clientWidth||150,c=cv.getContext('2d');cv.width=cv.height=s*D;c.setTransform(D,0,0,D,0,0);
+ if(stage.track)return;
+ if(knock()){const L=run.plates.slice().sort((a,b)=>stage.steel?a.d-b.d:0),n=L.length;L.forEach((q,i)=>{const x=s*(i%2?.74:.26),y=s*(.18+.32*(i>>1)),r=s*.13;c.beginPath();c.arc(n%2&&i===n-1?s/2:x,y,r,0,TAU);c.fillStyle=q.down?'#ffd45e':'#fff';c.fill();c.lineWidth=2;c.strokeStyle='#14213d';c.stroke();const X=n%2&&i===n-1?s/2:x;c.fillStyle='#14213d';c.font=`700 ${s*.095}px Archivo,Arial`;c.textAlign='center';c.textBaseline='middle';if(stage.steel)c.fillText(q.d,x,y);if(q.down){c.beginPath();c.moveTo(X-r*1.1,y);c.lineTo(X+r*1.1,y);c.strokeStyle='#cf1f2b';c.lineWidth=3;c.stroke()}});return}
+ const L=shots.filter(q=>q.landed);let h;
+ if(stage.air){const far=Math.max(0,...L.filter(q=>!q.miss).map(q=>Math.hypot(q.x,q.y)*25)),mm=s/2/clamp(far+4,11,27);h=25*mm;c.fillStyle='#fdf8e6';c.fillRect(0,0,s,s);card10(c,s/2,s/2,mm,L)}
+ else if(stage.plate){h=s/2/1.1;plateTarget(c,s/2,s/2,h,L)}
+ else{h=s/2/1.13;target(c,s/2,s/2,h,L,true)}
+ if(group){c.strokeStyle='#1c74b0';c.lineWidth=3;c.beginPath();c.arc(s/2+group.x*h,s/2-group.y*h,Math.max(8,group.r*h),0,TAU);c.stroke()}
+}
+
+/* ---------- Starting a stage ---------- */
+const perOf=i=>Array.isArray(stage.per)?stage.per[Math.min(i,stage.per.length-1)]:stage.per||0;
+function begin(st,opt={}){
+ stage=st;F=opt.F||F0;const sg=Math.random()<.5?-1:1,[a,b,vary]=st.wind||[0,0,0];
+ run={t:0,shots:[],left:st.n,sight:st.sight||0,e:opt.e||0,w:opt.w||0,zoom:1,aim:{x:0,y:0},view:{x:0,y:0},npa:{x:(Math.random()-.5)*1.2,y:(Math.random()-.5)*.9},
+  p:0,b:0,held:false,heldFor:0,window:1,debt:0,wob:F.wobble,pull:0,need:0,armed:true,kick:0,rec:0,bolt:0,bullet:null,trace:[],over:0,clock:st.time||0,go:st.time&&!st.air?3:0,
+  pressure:opt.pressure||0,stress:(opt.pressure||0)*F.nerve*.6+(opt.puff||0)*.6,puff:opt.puff||0,jolt:0,ph:0,beat:0,arms:opt.arms??100,cap:opt.arms??100,down:false,low:0,mount:1,off:opt.off||{x:0,y:0},cur:0,per:0,on:0,tgt:{x:0,y:0},
+  wind:{base:sg*lerp(a,b,Math.random()),vary,a:Math.random()*9,b:Math.random()*9},
+  plates:st.steel?PLATES.map(q=>({d:q[0],x:q[1],y:q[2],r:q[3]*1000/q[0]/2+.12,near:[]})):st.tins?st.at.map(q=>({d:st.d,x:q[0],y:q[1],near:[]})):null};
+ run.per=perOf(0);
+ run.focus={n:F.focus?.n||0,t:0};
+ if(st.career&&st.land){const o=abroad(st.land,F);F=o.F;run.wind.base*=o.wind;run.wind.vary*=o.wind}
+ if(opt.shots){run.shots=opt.shots;run.left=opt.left;run.sight=opt.sight;run.wind=opt.wind}
+ inp.mx=inp.my=0;inp.fire=false;go('play');setHold(false);
+ const cold=!st.venue;$('card').hidden=!cold;$('board').hidden=!st.board;$('wind').hidden=!cold;$('meters').hidden=!F.nerve&&!F.drain;$('dials').classList.toggle('nodial',!cold&&!st.air);$('string').hidden=!!st.track;
+ $('zoom').hidden=!cold;$('rest').hidden=!F.drain;$('trest').hidden=!F.drain;$('touch').classList.toggle('three',!!F.drain);$('tfire').hidden=!!st.track;$('clear').hidden=!st.free;
+ $('card').querySelectorAll('tbody tr').forEach(r=>r.classList.toggle('on',!st.steel&&+r.dataset.d===st.d));
+ say('');setZoom(1);focusBtns();if(st.board)st.board();layout();dials();status();
+}
+/* Focus: a few seconds of quiet, as often as your Focus skill allows */
+const focusBtns=()=>{const on_=!!F.focus&&(!stage.track||!!stage.career);for(const id of ['focusb','tfocus']){const b=$(id);b.hidden=!on_;if(on_){b.textContent=run.focus.t>0?'Focusing':`Focus ${run.focus.n}`;b.disabled=!run.focus.n||run.focus.t>0}}$('touch').classList.toggle('focus',!!on_)};
+function focus(){if(!run||paused||run.over||!F.focus||!run.focus.n||run.focus.t>0)return;run.focus.n--;run.focus.t=F.focus.len;playSound('click');focusBtns()}
+let callT=0;const say=(s,hold=4)=>{$('call').textContent=s;callT=hold};
+const dials=()=>{const a=stage.air;$('ev').textContent=run.e?Math.abs(run.e)+(run.e>0?' up':' down'):'0';$('wv').textContent=run.w?Math.abs(run.w)+(run.w<0?' left':' right'):'0'};
+const total=()=>run.shots.reduce((a,s)=>a+(s.sighter||!s.landed?0:s.score),0);
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`, mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+function statline(){const s=stage,n=run.left,t=Math.ceil(run.clock);
+ $('istat').textContent=(s.free?`${run.shots.length} fired`:s.track?`${t} s left`:s.air&&s.time?`${run.sight?plural(run.sight,'sighter')+', ':''}${n} to score, ${mmss(run.clock)}`:s.per?`${plural(n,s.tins==='tin'?'can':'shot')} left, ${Math.max(0,Math.ceil(run.per))} s`:knock()?`${plural(n,s.unit||(s.tins==='tin'?'BB':s.tins?'pellet':'round'))}, ${t} s`:run.sight?`${plural(run.sight,'sighter')}, ${n} to score`:`${plural(n,'shot')} left`)+(s.phase?' · '+s.phase(run):'')}
+function status(){
+ const s=stage;$('iname').innerHTML=esc(s.name)+(s.steel||s.venue?'':`<i>, ${s.d} m</i>`);statline();
+ const L=run.shots.filter(q=>q.landed);$('tally').textContent=knock()?`${run.plates.filter(q=>q.down).length} of ${run.plates.length} down`:s.free?(L.length?`Last ${L[L.length-1].score.toFixed(1)}`:'No shots yet'):L.some(q=>!q.sighter)?`${total().toFixed(1)} points`:L.length?'Sighting in':'No shots yet';
+ drawMini();shotStrip();
+}
+const turn=(k,n)=>{if(!run||paused||stage.venue&&!stage.air)return;if(k==='e')run.e=clamp(run.e+n,stage.air?-40:0,80);else run.w=clamp(run.w+n,-60,60);playSound('click');dials()};
+const where=(x,y)=>{const v=y>.04?'high':y<-.04?'low':'',h=x>.04?'right':x<-.04?'left':'';const a=Math.abs(x),b=Math.abs(y);return a>b*2.4?h:b>a*2.4?v:[v,h].filter(Boolean).join(' ')};
+const setRest=v=>{if(!run||!F.drain)return;run.down=v;if(!v)run.mount=1;else{setHold(false);run.pull=0}for(const i of ['rest','trest'])$(i).textContent=v?'Raise':'Rest'};
+
+/* ---------- The shot ---------- */
+function fire(){
+ const ck=clickOf(),miss=(q,d)=>{const r=row(d);return Math.hypot(run.view.x+(run.w+run.off.x)*ck-q.x,run.view.y+(run.e+run.off.y-r[1])*ck-q.y)};
+ const near=knock()?run.plates.filter(q=>!q.down).sort((a,b)=>miss(a,a.d)-miss(b,b.d))[0]||run.plates[0]:null;
+ const d=near?near.d:stage.d,r=row(d),w=stage.wind?windAt(run.t):0,fl=F.flinch*(1+run.stress*.8);
+ const dx=run.w+run.off.x+w*r[2]*(F.wind??1)*(1-(stage.autosight?.lead||0)),dy=run.e+run.off.y-r[1]; // sight error, in clicks
+ const fk=stage.release?.5:1,to={x:run.view.x+dx*ck+gauss()*F.spread+gauss()*fl*fk,y:run.view.y+dy*ck+gauss()*F.spread+gauss()*fl*fk};
+ const s={t:run.t,to,near,wind:w,dx,dy,held:run.held,over:run.held?run.heldFor-run.window:0,b:run.b,e:run.e,w:run.w,stress:run.stress,sighter:run.sight>0,x:0,y:0,score:0,landed:false};
+ run.shots.push(s);if(run.sight)run.sight--;else run.left--;
+ run.bullet={t0:run.t,tof:r[3],from:{x:run.view.x,y:run.view.y},to,s};
+ const k=stage.venue?(stage.air||stage.tins==='disc'?.22:.14):1;run.kick=k;run.rec=(calm.matches?.5:2.6)*k;run.bolt=F.bolt;run.pull=0;run.armed=false;run.npa.x=clamp(run.npa.x+(Math.random()-.5)*.7*(F.npa??1),-.8,.8);run.npa.y=clamp(run.npa.y+(Math.random()-.5)*.5*(F.npa??1),-.6,.6);
+ run.cap=Math.max(35,run.cap-F.drain*.45);run.mount=Math.max(run.mount,.6);
+ if(stage.venue)playSound(stage.air||stage.tins==='disc'?'air':'bb');else{playSound('shot');setTimeout(()=>playSound('bolt'),420)}
+ setHold(false);say('');status();
+}
+function land(s){
+ s.landed=true;
+ if(stage.steel){const q=run.plates.find(q=>!q.down&&Math.hypot(s.to.x-q.x,s.to.y-q.y)<=q.r);
+  if(q){q.down=run.t;s.score=1;setTimeout(()=>playSound('steel'),q.d*.9);say(`Hit, ${q.d} m`,2)}
+  else{const n=s.near;n.near.push(s.to);say(`Missed the ${n.d} ${where((s.to.x-n.x)/3,(s.to.y-n.y)/3)}`,2.6)}}
+ else if(stage.tins){const di=stage.tins==='disc',hit=(q,i)=>!q.down&&(!stage.order||i===run.cur)&&(di?Math.hypot(s.to.x-q.x,s.to.y-q.y)<.72:Math.abs(s.to.x-q.x)<.64&&Math.abs(s.to.y-q.y)<.87),i=run.plates.findIndex(hit);
+  if(i>=0){run.plates[i].down=run.t;s.score=1;playSound(di?'click':'tin');say(stage.order?`Got it with ${Math.max(0,run.per).toFixed(1)} s to spare`:'Hit',1.4);s.spare=run.per}
+  else{const n=stage.order?run.plates[run.cur]:s.near;say('Missed '+(n?where((s.to.x-n.x)/3,(s.to.y-n.y)/3):''),1.6);run.jolt+=.1}
+  if(stage.order)nextTin()}
+ else{const h=half();s.x=s.to.x/h;s.y=s.to.y/h;const ring=Math.hypot(s.x,s.y)*10,lane3=stage.venue?0:Math.round(s.to.x/lane()),other=!s.sighter&&Math.abs(lane3)>0&&Math.abs(s.to.x-lane3*lane())<h&&Math.abs(s.to.y)<h;
+  s.score=ring>10?0:Math.min(10.9,Math.floor((11-ring)*10+1e-6)/10);
+  let m=other?'That hit someone else’s target':s.score?`${s.sighter?'Sighter: ':''}${s.score.toFixed(1)}${s.score>=10.5?'':', '+where(s.x,s.y)}`:`${s.sighter?'Sighter: ':''}off the card, ${where(s.x/3,s.y/3)}`;
+  if(stage.autosight&&(Math.abs(s.dx)>=1||Math.abs(s.dy)>=1)){const k=stage.autosight.fix??1;run.w=clamp(run.w-Math.round(s.dx*k),-60,60);run.e=clamp(run.e-Math.round(s.dy*k),stage.air?-40:0,80);dials();m+='. Sights corrected'}
+  else if(stage.advice){ // the sighting device: level 1 gives the direction, level 2 the clicks
+   const exact=stage.advice>1,tip=(v,a,b)=>Math.abs(v)>=(exact?1:2)?(exact?Math.abs(v)+' ':'')+(v<0?a:b):'',t=[tip(s.dy,'up','down'),tip(s.dx,'right','left')].filter(Boolean).join(' and ');
+   if(t)m+=`. Your sights are off: dial ${t}`}
+  else if(stage.teach&&!stage.air&&s.score<9){if(Math.abs(s.dy)>=3)m+=`. You need ${Math.abs(s.dy)} ${s.dy<0?'more':'fewer'} clicks up`;else if(stage.called&&Math.abs(s.dx)>=2)m+=`. The wind moved it ${Math.abs(Math.round(s.dx))} clicks, so dial ${s.dx>0?'left':'right'}`;else if(!s.held)m+='. Hold your breath before you squeeze'}
+  if(stage.venue&&!s.sighter)run.jolt=clamp(run.jolt+(s.score<8.5?.16:s.score<9.5?.05:-.06)*(s.score<9.5?F.jolt??1:1),-.1,.45);
+  if(stage.air&&s.score>=10.5&&!s.sighter&&run.pressure>.4)playSound('cheer');
+  impact(s);say(m,6);if(stage.onLand)stage.onLand(s);run.per=perOf(run.shots.length)}
+ status();
+ if(!stage.order&&(knock()&&run.plates.every(q=>q.down)||!run.left)&&!run.over)run.over=1.5;
+}
+function nextTin(){run.cur++;run.left=stage.n-run.cur;run.per=perOf(run.cur);if(!run.left)run.over=1.4;status()}
+function tooSlow(){say('Too slow',1.6);run.jolt+=.12;run.pull=0;if(stage.order){nextTin();return}
+ const s={t:run.t,landed:true,miss:true,score:0,x:9,y:9,dx:0,dy:0,held:false,over:0,b:0,sighter:false,stress:run.stress};run.shots.push(s);run.left--;if(stage.onLand)stage.onLand(s);run.per=perOf(run.shots.length);status();if(!run.left)run.over=1.4}
+
+/* would this shot land near the middle? release assist waits until it would */
+function onTarget(){const r=row(stage.d),ck=clickOf(),w=stage.wind?windAt(run.t):0,x=run.view.x+(run.w+run.off.x+w*r[2]*(F.wind??1)*(1-(stage.autosight?.lead||0)))*ck,y=run.view.y+(run.e+run.off.y-r[1])*ck;return Math.hypot(x,y)<half()*stage.release}
+/* ---------- One tick ---------- */
+function step(dt){
+ run.t+=dt;const st=stage;
+ if(run.go>0){const a=Math.ceil(run.go);run.go-=dt;if(run.go<=0){playSound('beep');say('Go',1)}else if(Math.ceil(run.go)!==a||!$('call').textContent)say(`Stand by, ${Math.ceil(run.go)}`,2)}
+ else if(st.time&&!run.over){const a=Math.ceil(run.clock);run.clock=Math.max(0,run.clock-dt);if(Math.ceil(run.clock)!==a)statline();if(!run.clock){say('Time',2);run.over=1.2}}
+ if(st.per&&run.go<=0&&!run.over&&!run.bullet&&run.bolt<=0){const a=Math.ceil(run.per);run.per-=dt;if(Math.ceil(run.per)!==a){statline();if(run.per<4&&run.per>0)playSound('click')}if(run.per<=0)tooSlow()}
+ // nerves: pressure climbs over the last shots, bad shots add to it, resting takes it off
+ const last=st.n<99&&run.left<=3&&!run.sight?(4-run.left)*.07:0,closer=F.closer&&(st.final||last)?F.closer:1,goal=clamp((run.pressure*(run.sight?.5:1+last)+(run.pressure?run.jolt:0))*F.nerve*closer+run.puff,0,1.1)*(run.down?.7:1)*(run.focus.t>0?.55:1);
+ if(run.focus.t>0&&(run.focus.t-=dt)<=0){run.focus.t=0;focusBtns()}
+ if(st.autofocus&&run.held&&run.stress>.4&&run.focus.n&&!run.focus.t&&!run.over)focus();
+ run.puff*=Math.exp(-dt/(run.down?5:10));
+ run.stress=lerp(run.stress,goal,1-Math.exp(-dt/(run.focus.t>0?1:run.down?F.calm||2.5:4)));run.jolt*=Math.exp(-dt*.05);run.bpm=62+88*run.stress;
+ const ph=run.ph;run.ph=(ph+run.bpm/60*dt)%1;if(run.ph<ph&&run.stress>.3)playSound('heart');run.beat=Math.exp(-run.ph*9);
+ // arms: a rifle held up gets heavier
+ const up=!run.down&&run.bolt<.4;if(F.drain&&!run.over){if(up)run.arms=Math.max(0,run.arms-F.drain*dt);else run.arms=Math.min(run.cap,run.arms+F.recover*dt)}
+ run.low=lerp(run.low,run.down?1:0,1-Math.exp(-dt*9));run.mount*=Math.exp(-dt/F.settle);
+ // breathing: in, out, then a natural pause
+ const want=inp.hold&&!run.over&&!run.down;
+ if(want&&!run.held){run.held=true;run.heldFor=0;run.window=Math.max(1.1,F.window*(1-.6*run.b)*(1-.5*run.debt)*(1-.3*run.stress)*(1-.5*run.puff))}
+ if(!want&&run.held){run.held=false;run.debt=F.nodebt?0:clamp(run.debt+Math.max(0,run.heldFor-run.window*.6)*.16,0,1);if(run.b<.08)run.p=0}
+ if(run.held){run.heldFor+=dt;const o=run.heldFor-run.window;run.wob=lerp(run.wob,o>0?Math.min(.75,F.held+o*.17):F.held,1-Math.exp(-dt*6));if(o>4.5){setHold(false);say('Out of breath. Let it settle and try again',2.5)}}
+ else{run.debt=Math.max(0,run.debt-dt*.12);run.p=(run.p+dt/(F.cycle*(1-.45*run.debt)*(1-.35*run.stress)*(1-.45*run.puff)))%1;const p=run.p;run.b=p<.34?.5-.5*Math.cos(p/.34*Math.PI):p<.7?.5+.5*Math.cos((p-.34)/.36*Math.PI):0;run.wob=lerp(run.wob,F.wobble*(1+run.debt*.7),1-Math.exp(-dt*3))}
+ // aim eases to the pointer: a rifle has weight
+ const K=inp.keys,sp=spanOf(),nud=dt*1.6;inp.mx+=((K.d?1:0)-(K.a?1:0))*nud/sp[0];inp.my+=((K.s?1:0)-(K.w?1:0))*nud/sp[1];
+ const e=1-Math.exp(-dt*11);run.aim.x=lerp(run.aim.x,clamp(inp.mx,-1.3,1.3)*sp[0]+run.npa.x,e);run.aim.y=lerp(run.aim.y,-clamp(inp.my,-1.3,1.3)*sp[1]+run.npa.y,e);
+ run.rec*=Math.exp(-dt*6.5);run.kick*=Math.exp(-dt*8);if(run.kick<.004)run.kick=0;
+ const t=run.t,tired=1-run.arms/100,o=(1+run.puff*.8)*run.wob*(run.focus.t>0?F.focus.sway:1)*(1+.9*run.stress)*(1+(F.drain?1.1*tired*tired:0))*(1+1.5*run.mount)*(st.sway?st.sway(run):1);
+ run.view.x=run.aim.x+o*(.6*Math.sin(t*1.31+1)+.45*Math.sin(t*2.17)+.22*Math.sin(t*4.7+2));
+ run.view.y=run.aim.y+o*(.55*Math.sin(t*1.63)+.4*Math.sin(t*2.71+4)+.22*Math.sin(t*5.3))-run.b*F.breath*(1+run.debt*.4+run.puff*1.2)+F.pulse*(1+4.5*run.stress)*(run.focus.t>0?.35:1)*run.beat+run.rec;
+ if(st.track&&!run.over){const g=st.drift;run.tgt.x=g*(.95*Math.sin(t*.61)+.5*Math.sin(t*1.13+1));run.tgt.y=g*(.5*Math.sin(t*.83+2)+.35*Math.sin(t*1.47));if(run.go<=0){const q=Math.hypot(run.view.x-run.tgt.x,run.view.y-run.tgt.y);run.on+=clamp(1.25*(1-q/st.reach),0,1)*dt/st.time}}
+ // trigger: a steady squeeze that breaks when it breaks
+ run.bolt=Math.max(0,run.bolt-dt);
+ run.waiting=false;
+ if(inp.fire&&run.armed&&!run.bolt&&!run.over&&!run.down&&!st.track&&run.go<=0&&run.left>0){if(!run.pull)run.need=lerp(F.squeeze[0],F.squeeze[1],Math.random());run.pull+=dt/run.need;if(run.pull>=1){if(st.release&&!onTarget()){run.pull=1;run.waiting=true}else fire()}}
+ else if(!inp.fire){if(run.pull>.05&&run.shots.length<2)say('Keep squeezing until the shot breaks',2.5);run.pull=0;run.armed=true}
+ if(run.bullet&&run.t-run.bullet.t0>=run.bullet.tof){const s=run.bullet.s;run.bullet=null;land(s)}
+ run.trace.push({t:run.t,b:run.b,k:run.held?(run.heldFor>run.window?2:1):0,up:run.p<.34});while(run.trace[0].t<run.t-11.5)run.trace.shift();
+ if(callT>0&&(callT-=dt)<=0)$('call').textContent='';
+ if(st.wind){const w=windAt(run.t),read=st.career&&!st.called&&!st.free?Math.min(F.read||0,st.hard?1:2):0;$('wind').textContent=read===1&&st.wind[1]?`About ${Math.round(Math.abs(w))} m/s from the ${w>0?'left':'right'}`:st.called||st.free||read===2?(Math.abs(w)<.25?'No wind':`Wind ${Math.abs(w).toFixed(1)} m/s from the ${w>0?'left':'right'}`):st.wind[1]?'Read the flags':'No wind'}
+ $('mheart').textContent=Math.round(run.bpm);$('mheartb').style.width=clamp((run.bpm-50),0,100)+'%';$('marms').textContent=Math.round(run.arms);$('marmsb').style.width=run.arms+'%';$('marmsb').className=run.arms<40?'lowbar':'';$('armrow').hidden=!F.drain;
+ if(run.over&&!run.bullet&&(run.over-=dt)<=0)finish();
+}
+
+/* ---------- Dialogs ---------- */
+const openDlg=(html,focus,wide)=>{$('dlg').innerHTML=html.replace(/(\b[A-Z])\.\.(?!\.)/g,'$1.'); // "Mira T.." when a name ends a sentence
+ $('dlg').className=wide?'wide':'';$('veil').hidden=false;$('veil').scrollTop=0;paused=true;inp.fire=false;setHold(false);const f=$(focus);if(f)f.focus({preventScroll:true})};
+const shut=()=>{$('veil').hidden=true;paused=false;last=0};
+const on=(id,f)=>{const e=$(id);if(e)e.onclick=()=>{audio();f()}};
+const isTouch=()=>document.body.classList.contains('touch');
+const keysHelp=(o={})=>'<dl>'+[['Aim',isTouch()?'Drag on the round view':'Move the mouse'+(o.zoom?'. The wheel zooms':'')],['Hold breath',isTouch()?'Tap Hold breath, tap again to let go':'Right mouse button, or F'],!o.nofire&&['Squeeze',isTouch()?'Press Squeeze and keep it pressed':'Left mouse button or Space, held until it fires'],F.focus&&['Focus',isTouch()?'Tap Focus for a few calm seconds':'G, for a few calm seconds'],o.rest&&['Rest arms',isTouch()?'Tap Rest arms to lower the rifle':'R lowers the rifle, R again raises it'],o.dial&&[o.dial,isTouch()?'The buttons under the view':'Arrow keys, or the buttons']].filter(Boolean).map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')+'</dl>';
+const acts=L=>`<div class="acts">${L.filter(Boolean).map((q,i)=>`<button class="${i?'alt':'go'}" id="${q[0]}">${q[1]}</button>`).join('')}</div>`;
+function pause(){if(scr!=='play'||paused||run.over)return;
+ openDlg(`<h2 id="dt">Paused</h2>${keysHelp({zoom:!stage.venue,rest:F.drain,nofire:stage.track,dial:stage.venue?stage.air&&'Sights':'Turrets'})}${acts([['go','Keep shooting'],!stage.quit&&['again','Restart stage'],['back',stage.quit?stage.quitText||'Leave':'Back to stages']])}`,'go');
+ on('go',shut);on('again',()=>{begin(stage,stage.opt);shut()});on('back',()=>stage.quit?stage.quit():menu())}
+const ringScore=(x,y)=>{const r=Math.hypot(x,y)*10;return r>10?0:Math.min(10.9,Math.floor((11-r)*10+1e-6)/10)};
+const groupOf=S=>{const on=S.filter(s=>s.score>0),A=on.length?on:S,g={x:A.reduce((a,s)=>a+s.x,0)/A.length,y:A.reduce((a,s)=>a+s.y,0)/A.length};g.r=A.reduce((a,s)=>Math.max(a,Math.hypot(s.x-g.x,s.y-g.y)),0)+.05;return on.length>1?g:null};
+function coach(S,g){ // reads the group the way a coach would: where it sits, then how tight it is
+ const air=stage.venue,r=row(stage.d),unit=air?'mm':'cm',per=stage.rs*(air?1e4:1e3),on=S.filter(s=>s.score>0);
+ if(S.length===1&&!air){const s=S[0],need=Math.round(-s.wind*r[2]),k=Math.abs(s.e-r[1]),side=n=>n?`${Math.abs(n)} ${n<0?'left':'right'}`:'0';
+  return `The wind was ${Math.abs(s.wind).toFixed(1)} m/s from the ${s.wind>0?'left':'right'}, which called for ${side(need)}. You had ${side(s.w)} dialed${k?`, and your elevation was ${plural(k,'click')} ${s.e<r[1]?'low':'high'}`:' and the right elevation'}.${s.held?'':' You were still breathing when the shot broke.'}`}
+ if(!on.length||!g)return air?'Nothing to read in that group. Slow down and wait for the sights to settle.':`Nothing reached the card. Check that your elevation matches the range card for ${stage.d} m.`;
+ const gx=Math.abs(g.x)>Math.abs(g.y),dist=(Math.hypot(g.x,g.y)*per).toFixed(air?1:0),sum=S.reduce((a,s)=>a+s.score,0),lost=on.reduce((a,s)=>a+ringScore(s.x-g.x,s.y-g.y)-s.score,0),loose=S.filter(s=>!s.held).length,late=S.filter(s=>s.over>0).length,hot=S.filter(s=>s.stress>.5).length;
+ if(lost>S.length*(air?.3:.55)){ // off center: were the sights wrong, or was the aim?
+  const off=(gx?g.x:g.y)*half()/clickOf(),sight=on.reduce((a,s)=>a+(gx?s.dx:s.dy),0)/on.length,n=Math.round(Math.abs(sight)),side=where(gx?g.x:0,gx?0:g.y);
+  const head=`Your group was good for ${(sum+lost).toFixed(1)}, but it sat ${dist} ${unit} ${where(g.x,g.y)||'off center'}. `;
+  if(sight*off>0&&Math.abs(sight)>Math.abs(off)*.5&&n)return head+(stage.wind?.[1]&&gx?`That is the wind: your windage averaged ${plural(n,'click')} too far ${side}.`:`That is your ${gx?'windage':'elevation'}: it was ${plural(n,'click')} too ${gx?'far '+side:side}.`);
+  return head+`Your sights were right, so you were aiming ${side}. `+(loose?`${loose} of ${S.length} shots broke while you were still breathing, and that moves the sights.`:'Settle on the middle before you start the squeeze.')}
+ if(loose)return `Your group is centered. ${loose} of ${S.length} shots broke while you were still breathing, so the points are in the hold.`;
+ if(late)return `Your group is centered. ${late} of ${S.length} shots came after your steady time ran out. Let go, breathe, and start again when that happens.`;
+ if(hot>S.length/2)return `Centered, but your heart was racing for ${hot} of ${S.length} shots. Lower the rifle for a few breaths when it climbs.`;
+ return 'Centered, and every shot broke inside your steady time. The rest is patience on the squeeze.';
+}
+function finish(){run.over=0;run.left=0;if(stage.done)stage.done(run);else coldDone()}
+
+/* ---------- Input ---------- */
+const cv=$('view');
+function setHold(v){inp.hold=v;$('thold').setAttribute('aria-pressed',v);$('thold').textContent=v?'Breathe':'Hold breath'}
+const aimAt=e=>{inp.mx=(e.clientX-scope.x)/scope.r;inp.my=(e.clientY-scope.y)/scope.r};
+let drag=null,btn=0;
+// with one mouse button already down, a second press arrives as a pointermove, so read the button bits
+const buttons=e=>{if(e.pointerType==='touch')return;const b=e.buttons,on=b&~btn,off=btn&~b;btn=b;
+ if(e.target===cv&&scr==='play'&&!paused){if(on&1)inp.fire=true;if(on&2)setHold(true)}
+ if(off&1&&!inp.keys[' '])inp.fire=false;if(off&2)setHold(false)};
+const touchy=()=>{if(!isTouch()){document.body.classList.add('touch');if(scr==='play')layout()}};
+if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touchy()},true);
+cv.addEventListener('pointerdown',e=>{if(scr!=='play'||paused)return;audio();
+ if(e.pointerType==='touch'){drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
+ e.preventDefault();document.activeElement?.blur?.();aimAt(e);buttons(e)});
+addEventListener('pointermove',e=>{buttons(e);if(scr!=='play'||paused)return;
+ if(e.pointerType==='touch'){if(!drag||drag.id!==e.pointerId)return;const s=spanOf(),k=fieldOf()/run.zoom*.75/scope.r;inp.mx=clamp(inp.mx-(e.clientX-drag.x)*k/s[0],-1.3,1.3);inp.my=clamp(inp.my-(e.clientY-drag.y)*k/s[1],-1.3,1.3);drag.x=e.clientX;drag.y=e.clientY}
+ else if(e.target===cv)aimAt(e)});
+const up=e=>{if(drag&&drag.id===e.pointerId)drag=null;buttons(e)};
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('contextmenu',e=>{if(scr==='play')e.preventDefault()});
+cv.addEventListener('wheel',e=>{if(scr!=='play'||paused||stage.venue)return;e.preventDefault();setZoom(run.zoom*Math.exp(-e.deltaY*.0012))},{passive:false});
+const setZoom=z=>{run.zoom=clamp(z,.7,2);$('zoom').textContent=Math.round(run.zoom*10)+'×'};
+$('zoom').onclick=()=>setZoom(run.zoom<.95?1:run.zoom<1.45?1.5:run.zoom<1.95?2:.7);
+$('pause').onclick=pause;$('focusb').onclick=()=>focus();$('tfocus').addEventListener('pointerdown',e=>{e.preventDefault();focus()});$('rest').onclick=()=>setRest(!run.down);
+const setSound=v=>{sound=v;$('sound').textContent=v?'Sound on':'Sound off';keep()};$('sound').onclick=()=>{audio();setSound(!sound)};
+$('clear').onclick=()=>{run.shots=[];status()};
+$('thold').addEventListener('pointerdown',e=>{e.preventDefault();if(!paused)setHold(!inp.hold)});
+$('trest').addEventListener('pointerdown',e=>{e.preventDefault();if(!paused)setRest(!run.down)});
+$('tfire').addEventListener('pointerdown',e=>{e.preventDefault();audio();inp.fire=true;e.target.setPointerCapture?.(e.pointerId)});
+for(const n of ['pointerup','pointercancel'])$('tfire').addEventListener(n,()=>inp.fire=false);
+let rep=0;const stopRep=()=>clearTimeout(rep);
+document.querySelectorAll('[data-dial]').forEach(b=>{const k=b.dataset.dial[0],n=+b.dataset.dial.slice(1);
+ b.addEventListener('pointerdown',e=>{e.preventDefault();audio();turn(k,n);stopRep();let w=95;const more=()=>{turn(k,n);w=Math.max(35,w-5);rep=setTimeout(more,w)};rep=setTimeout(more,380)});
+ for(const x of ['pointerup','pointerleave','pointercancel'])b.addEventListener(x,stopRep);
+ b.addEventListener('click',e=>{if(e.detail===0)turn(k,n)})});
+const ARROW={ArrowUp:['e',1],ArrowDown:['e',-1],ArrowLeft:['w',-1],ArrowRight:['w',1]};
+const typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'');
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.length===1?e.key.toLowerCase():e.key;
+ if(k==='Escape'){if(scr==='play'&&!paused)pause();else if($('dt')?.textContent==='Paused')shut();else $('dlg').querySelector('[data-esc]')?.click();return}
+ if(scr!=='play'||paused||typing())return;
+ if(k==='m'){setSound(!sound);return}
+ if(k==='r'&&!e.repeat){setRest(!run.down);return}
+ if(k==='g'&&!e.repeat){focus();return}
+ if(ARROW[k]){e.preventDefault();turn(...ARROW[k]);return}
+ if(k===' '){if(document.activeElement?.matches?.('button:focus-visible'))return;e.preventDefault();audio();if(!e.repeat){inp.keys[' ']=true;inp.fire=true}}
+ if((k==='f'||k==='Shift')&&!e.repeat)setHold(true);
+ if('wasd'.includes(k))inp.keys[k]=true});
+addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;inp.keys[k]=false;if(k===' ')inp.fire=false;if(k==='f'||k==='Shift')setHold(false)});
+addEventListener('blur',()=>{inp.keys={};inp.fire=false;pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+
+/* ---------- Screens, layout and loop ---------- */
+function go(s){scr=s;document.body.dataset.screen=s;for(const [k,id] of [['title','title'],['make','make'],['hub','hub'],['menu','menu'],['play','hud']])$(id).hidden=k!==s}
+function layout(){
+ W=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio||1);cv.width=W*D;cv.height=H*D;
+ if(scr==='play'){const b=$('box').getBoundingClientRect();scope={x:b.left+b.width/2,y:b.top+b.height/2,r:Math.max(90,Math.min(b.width,b.height)/2/1.035)};
+  const t=$('trace');tw=t.clientWidth;th=t.clientHeight;t.width=tw*D;t.height=th*D;makeClose();if(run)drawMini()}
+ makePan();
+}
+let last=0;
+function loop(ms){const dt=last?Math.min(.05,(ms-last)/1000):0;last=ms;now=ms/1000;
+ if(scr==='play'&&run){if(!paused)step(dt);if(run&&scr==='play'){draw();drawTrace()}}else draw();requestAnimationFrame(loop)}
+let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(layout,60)});
+$('card').querySelector('tbody').innerHTML=CARD.map(r=>`<tr data-d="${r[0]}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
