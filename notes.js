@@ -1,5 +1,9 @@
 // Patch notes, newest first. The newest version here must match version.json: tests/load.cjs checks it
 const PATCHES=[
+ {v:'2026-12-28.7',date:'December 28, 2026',title:'A clearer main screen',notes:[
+  ['Main screen',['Your stats are up front, with a new wheel for your skills beside your proficiencies','Planning your days sits near the top, with rest buttons and your freshness right there','Training choices look like buttons and say what they do','On a phone, switch between Plan my days and My stats','Your room and range bay moved under Gear']],
+  ['Look or do',['Everything you only read is under Records','Shooter, then Techniques is where you swap techniques. What your skills are doing is under Records, then Stats']],
+  ['Learning the game',['A longer tour for new careers that covers rest and drills','A short refresher when you come back after a week or more','How to play is split into topics you can pick from']]]},
  {v:'2026-12-28.6',date:'December 28, 2026',title:'Steadier progress, new disciplines',notes:[
   ['New to shoot',['10 m running target: the target slides past while you hold and squeeze','Field target: a new distance on every shot, read off the range card']],
   ['Progress',['Season tour points now count toward promotion, not only one qualifier','Each season you miss out, more places qualify and the field eases a little','Your stats’ ceiling rises with every season you play']],

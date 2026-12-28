@@ -139,10 +139,12 @@ function standDlg(tab=standTab){
  if(tab===0){const L=tourTable();body=`<h3>Season tour</h3><p>The main league: every open match on your calendar pays points to its first eight (${PTS.join(', ')}). Championship rounds and private leagues score separately. The top three share a bonus when the season ends.</p>${L.length?pointsList(L.slice(0,12))+(posOf(L)>12?`<p>You’re ${ordinal(posOf(L))}.</p>`:''):'<p>No points yet. They start with the first match of the season.</p>'}${L.length&&!posOf(L)?'<p>You have no points yet.</p>':''}`}
  if(tab===1){const L=clubTable();body=`<h3>Club league</h3><p>${onTeam()?'Three shooters a club, in every competition. Tour matches count in full, championship rounds count double and private league rounds count half.':'Join a team and your results start counting for a club.'}</p>${L.length?pointsList(L):onTeam()?'<p>No club points yet.</p>':''}`}
  if(tab===2){body=`<h3>Team championship</h3><p>${!onTeam()?'The championship is for club teams.':C.teamOut?'Your club is out of this season’s championship.':C.teamQ>=3?'Your club has finished this season’s championship.':`Next for ${esc(C.club)}: the ${TEAMROUNDS[C.teamQ].name.toLowerCase()}${C.cal.some(e=>e.k===21+C.teamQ)?`, day ${C.cal.find(e=>e.k===21+C.teamQ).d}`:''}. ${TEAMROUNDS[C.teamQ].goal}`}</p><p>Titles: ${C.teamTitles.postal} postal, ${C.teamTitles.regional} regional, ${C.teamTitles.national} national.</p>${C.champs.slice().sort((a,b)=>b.t-a.t).map(r=>`<h3>${TEAMROUNDS[r.t].name}</h3><ul class="log table">${r.L.map((q,i)=>`<li${q[2]?' class="me"':''}><b>${i+1}. ${esc(q[0])}</b><span>${r.c==='bia'?raceTime(q[1]):q[1].toFixed(1)}</span></li>`).join('')}</ul>`).join('')}`}
- if(tab===3)body=privateHTML();
- if(tab===4){const L=C.log.slice().reverse();body=`<h3>Your results</h3><p>${C.medals[0]} gold, ${C.medals[1]} silver, ${C.medals[2]} bronze. Best single shot ${C.high.toFixed(1)}.</p>${C.hist.length?`<h3>Past seasons</h3><ul class="log">${C.hist.slice().reverse().map(h=>`<li><b>Season ${h.s}</b><span>${[h.tour&&`tour ${ordinal(h.tour)}`,h.club&&`club ${ordinal(h.club)}`].filter(Boolean).join(', ')||'no points'}</span></li>`).join('')}</ul>`:''}${L.length?`<div class="scroll"><table class="sheet"><thead><tr><th>Season</th><th>Competition</th><th>Class</th><th>You</th><th>Score</th><th>Team</th></tr></thead><tbody>${L.map(q=>`<tr><td>${q.s}</td><td>${esc(q.e)}</td><td>${CLASSES[q.cls].short}</td><td>${q.p?ordinal(q.p):'–'}</td><td>${q.cls==='bia'?raceTime(q.a)+' a loop':q.a.toFixed(2)}${q.auto?', auto':''}</td><td>${q.tp?ordinal(q.tp):''}</td></tr>`).join('')}</tbody></table></div>`:'<p>Nothing shot yet.</p>'}`}
- openDlg(`<h2 id="dt">Standings</h2>${tabsHTML(['Season tour','Club league','Championship','Private leagues','Results'],tab)}${body}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('stand');
- on('no',hub);bindTabs(standDlg);$('dlg').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{audio();join(LEAGUES[b.dataset.l]);playSound('bolt');keepScroll(()=>standDlg(3))})}
+ if(tab===3){const L=C.log.slice().reverse();body=`<h3>Your results</h3><p>${C.medals[0]} gold, ${C.medals[1]} silver, ${C.medals[2]} bronze. Best single shot ${C.high.toFixed(1)}.</p>${C.hist.length?`<h3>Past seasons</h3><ul class="log">${C.hist.slice().reverse().map(h=>`<li><b>Season ${h.s}</b><span>${[h.tour&&`tour ${ordinal(h.tour)}`,h.club&&`club ${ordinal(h.club)}`].filter(Boolean).join(', ')||'no points'}</span></li>`).join('')}</ul>`:''}${L.length?`<div class="scroll"><table class="sheet"><thead><tr><th>Season</th><th>Competition</th><th>Class</th><th>You</th><th>Score</th><th>Team</th></tr></thead><tbody>${L.map(q=>`<tr><td>${q.s}</td><td>${esc(q.e)}</td><td>${CLASSES[q.cls].short}</td><td>${q.p?ordinal(q.p):'–'}</td><td>${q.cls==='bia'?raceTime(q.a)+' a loop':q.a.toFixed(2)}${q.auto?', auto':''}</td><td>${q.tp?ordinal(q.tp):''}</td></tr>`).join('')}</tbody></table></div>`:'<p>Nothing shot yet.</p>'}`}
+ openDlg(`<h2 id="dt">Standings</h2>${tabsHTML(['Season tour','Club league','Championship','Results'],tab)}${body}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('stand');
+ on('no',hub);bindTabs(standDlg)}
+function leaguesDlg(){
+ openDlg(`<h2 id="dt">Private leagues</h2>${privateHTML()}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('leagues');
+ on('no',hub);$('dlg').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{audio();join(LEAGUES[b.dataset.l]);playSound('bolt');keepScroll(leaguesDlg)})}
 
 /* ---------- Classes ---------- */
 const choices=()=>Object.keys(CLASSES).filter(id=>classOpen(id)).length+heat();
@@ -159,14 +161,15 @@ const sheet=(head,rows)=>`<div class="scroll"><table class="sheet"><thead><tr>${
 function recordRows(){const T=C.teamTitles,wins=Object.values(C.wins).reduce((a,n)=>a+n,0);
  return [['Medals, gold, silver, bronze',C.medals.join(', ')],['Match wins',wins],['World titles',C.champ],['Season tour titles',C.tourTitles],['Club league titles',C.clubTitles],['Team championships',T.postal+T.regional+T.national]].filter((q,i)=>i<3||+q[1]>0)}
 function statsDlg(tab=statTab){
- statTab=tab=clamp(tab,0,2);let body='';
+ statTab=tab=clamp(tab,0,3);let body='';
  if(tab===0){const form=Object.entries(CLASSES).map(([id,c])=>{const L=C.log.filter(q=>q.cls===id);return L.length?[c.name,L.length,id==='bia'?raceTime(mean(L.slice(-5),q=>q.a))+' a loop':mean(L.slice(-5),q=>q.a).toFixed(2),id==='bia'?raceTime(Math.min(...L.map(q=>q.a))):Math.max(...L.map(q=>q.a)).toFixed(2)]:null}).filter(Boolean);
   body=`<h3>Your form</h3>${form.length?sheet(['Class','Matches','Last five','Best'],form):'<p>Shoot a match and your form shows here.</p>'}<h3>Career</h3>${sheet(['','So far'],recordRows())}`}
  if(tab===1){const row=(name,v,g,k)=>[name,Math.round(v),g?signed(g):'',limitText(...k)];
   body=`<h3>This season</h3><p>Each number can only climb so far before the next season starts.</p>${sheet(['','Now','From gear','Gained this season'],[...ORDER.map(k=>row(STAT[k],C.stats[k],gearFx(k),['stats',k])),...Object.keys(ADV).map(k=>row(ADV[k],C.adv[k],k==='ski'?gearFx(k):0,['adv',k]))])}`}
- if(tab===2){const owned=KIT.reduce((a,q)=>a+C.gear[q.id],0),all=KIT.reduce((a,q)=>a+q.ups.length,0);
+ if(tab===2)body=skillsNow();
+ if(tab===3){const owned=KIT.reduce((a,q)=>a+C.gear[q.id],0),all=KIT.reduce((a,q)=>a+q.ups.length,0);
   body=`<p>You own ${owned} of ${all} shop upgrades.</p>${giftsHTML()}`}
- openDlg(`<h2 id="dt">Stats</h2>${tabsHTML(['Form','Training','Milestones'],tab)}${body}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('stats');
+ openDlg(`<h2 id="dt">Stats</h2>${tabsHTML(['Form','Training','Skills','Milestones'],tab)}${body}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('stats');
  on('no',hub);bindTabs(statsDlg);}
 
 /* ---------- The end of a season ---------- */

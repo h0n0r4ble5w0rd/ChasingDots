@@ -1,5 +1,6 @@
-// A walk through the basics for a new career: four cards about shooting before the back yard,
-// then a tour of the club house once the first season starts. Every step can be skipped.
+// The basics, three ways: cards about shooting before the back yard, a tour of the club house as the first
+// season starts, and a guide that can be read any time. Returning players are offered a short refresher.
+// Every step can be skipped.
 
 const tutRings=(cx,cy)=>[54,45,36,27,18,9].map((r,i)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${i>2?'#14213d':'#fbfaf4'}" stroke="${i>2?'#fbfaf4':'#14213d'}" stroke-width="1"/>`).join('')+`<circle cx="${cx}" cy="${cy}" r="2.5" fill="#cf1f2b"/>`;
 const tutPic=body=>`<svg class="tutpic" viewBox="0 0 320 130" aria-hidden="true"><rect width="320" height="130" fill="#e6ecef"/>${body}</svg>`;
@@ -22,37 +23,83 @@ function rangeCards(i,done,skip){
 
 /* before the first drill */
 function rangeTour(){
- rangeCards(0,()=>{C.tut.range=1;saveC();shut()},()=>{C.tut={on:0,range:1,hub:1};saveC();shut()})}
-/* the same cards, any time, from the club house */
-const howToPlay=()=>rangeCards(0,shut,null);
+ rangeCards(0,()=>{C.tut.range=1;saveC();shut()},()=>{Object.assign(C.tut,{on:0,range:1,hub:1});saveC();shut()})}
+/* ---------- The guide: short chapters, readable any time ---------- */
+const lines=L=>`<ul class="tips">${L.map(([b,t])=>`<li><b>${b}</b> ${t}</li>`).join('')}</ul>`;
+const CHAPTERS={
+ days:{name:'Days and training',sub:'What to do between matches',cards:()=>[
+  ['A season is 100 days',lines([['Matches','fall on fixed days. Everything before them is yours to plan.'],['Each activity','takes days. Pick its tile under Plan your days to see how many.'],['Optional dates','in the calendar can be skipped if you’d rather train.'],['After day 100','you choose how to spend the break.']])],
+  ['Training is how you improve',lines([['Press a tile','such as Breathing, choose how hard to work, then play the drill or take routine practice.'],['Playing the drill','well teaches up to twice as much as routine practice.'],['Hard sessions','take longer and tire you more. Light ones are quick.'],['Every stat','can only climb so far in one season, so spread your days around.']])],
+  ['Four kinds of days',lines([['Training','raises your proficiencies.'],['Drills','raise your skills, the second wheel.'],['With others','covers your squad, coaches and time at the clubhouse.'],['Rest and work','gets your freshness back and pays for kit.']])]]},
+ rest:{name:'Freshness and rest',sub:'The thing most first seasons miss',cards:()=>[
+  ['Freshness runs out',lines([['Training, shifts and matches','all wear it down.'],['Under 30','training pays about half, and your arms give out sooner on the line.'],['It comes back','a little every seven days, and faster when you rest.']])],
+  ['Rest on purpose',lines([['Rest a day','gives back '+REST+' freshness. The button sits right under the bar.'],['Arrive rested.','Ease off in the days before a big match.'],['Rest until then','jumps straight to the next match with the bar filling up.']])]]},
+ match:{name:'Matches and moving up',sub:'Where the season is heading',cards:()=>[
+  ['Reading a match',lines([['Take your sighters','first if you get them. A coach gets you sighters.'],['Breathe, settle, squeeze','between heartbeats.'],['A tired or nervous shooter','shakes more. Freshness and Stress both matter.']])],
+  ['Moving up',lines([['Four levels:','independent, club shooter, national squad, world circuit.'],['Your goal','is written under the calendar on the main screen.'],['Teams, rivals, sponsors and travel','open as you climb. A locked page says what it needs.']])]]},
+ money:{name:'Money, gear and people',sub:'What to spend on, and who helps',cards:()=>[
+  ['Money',lines([['Prizes, sponsors and shifts','bring it in. Entry fees, coaches and kit take it out.'],['Gear','helps in every match and shows on your shooter.'],['You can’t buy it all,','so start with what you feel on the line: rifle, sights, jacket.']])],
+  ['People',lines([['Coaches','make drills pay more.'],['A team','shoots with you and builds chemistry.'],['Charm and Intel','win sponsors, calm rivals and help you sight in.']])]]},
+ map:{name:'Finding your way',sub:'Where everything lives',cards:()=>[
+  ['Where to do things',lines([['Gear:','shop, setup, your room and your look.'],['Shooter:','techniques and your discipline.'],['People:','coaches, team, rivals and sponsors.'],['World:','private leagues, away meets, scenes and titles.']])],
+  ['Where to read things',lines([['Records,','the dark button, holds your stats, standings and the leaderboard.'],['Nothing there','spends days or money, so look as often as you like.'],['Your two wheels','show proficiencies and skills at a glance.']])]]}};
+const CHAPTER_LIST={shoot:{name:'Shooting a shot',sub:'Aim, breathe, squeeze, and your heart'},...CHAPTERS};
+function guideDlg(){
+ openDlg(`<h2 id="dt">How to play</h2><p>Pick what you want to go over.</p><div class="chapters">${Object.entries(CHAPTER_LIST).map(([id,c])=>`<button type="button" data-ch="${id}"><b>${c.name}</b><span>${c.sub}</span></button>`).join('')}</div>${acts([['no','Close']])}`,'no');$('no').dataset.esc=1;on('no',shut);
+ $('dlg').querySelectorAll('[data-ch]').forEach(x=>x.onclick=()=>{audio();const id=x.dataset.ch;id==='shoot'?rangeCards(0,guideDlg,null):deck(CHAPTERS[id].cards(),0,guideDlg)})}
+const howToPlay=guideDlg;
+function deck(cards,i,done,skip){
+ const [title,body]=cards[i],last=i===cards.length-1;
+ openDlg(`<p class="step">${i+1} of ${cards.length}</p><h2 id="dt">${title}</h2>${body}<div class="acts"><button class="go" id="go">${last?'Done':'Next'}</button>${i?'<button class="alt" id="alt1">Back</button>':''}${skip&&!last?'<button class="alt" id="alt2">Stop here</button>':''}</div>`,'go');
+ on('go',()=>last?done():deck(cards,i+1,done,skip));on('alt1',()=>deck(cards,i-1,done,skip));on('alt2',skip)}
+
+/* ---------- Welcome back: after a layout change, or a week or more away ---------- */
+const SEENKEY='chasingdots.seen',AWAY=7*864e5;
+function awayDays(){let t=0;try{t=+localStorage.getItem(SEENKEY)||0;localStorage.setItem(SEENKEY,Date.now())}catch{}return t?Date.now()-t:0}
+function refresher(){
+ const e=nextEv();
+ return [['Where you are',lines([['Season '+C.season+', day '+Math.min(C.day,SEASON)+'.',goalText()],['Next up:',e?`${e.name}, day ${e.day}.`:'the end of the season.'],['You have','freshness '+C.fresh+' and '+cash(C.money)+'.']])],
+  ...CHAPTERS.rest.cards().slice(0,1),CHAPTERS.days.cards()[1],...CHAPTERS.map.cards()]}
+function welcomeBack(){
+ const gone=awayDays()>AWAY,moved=!C.tut.ref;
+ if(C.off||C.tut.on||!(gone||moved)||!$('veil').hidden)return false;
+ C.tut.ref=1;saveC();
+ openDlg(`<h2 id="dt">Welcome back, ${esc(C.name)}</h2><p>${moved?'The main screen has been rearranged. Planning is up top, your room is under Gear, and everything you only read is under Records.':'It’s been a while.'} Want a quick refresher?</p><div class="acts"><button class="go" id="go">Show me</button><button class="alt" id="alt1">No thanks</button></div>`,'go');
+ on('go',()=>deck(refresher(),0,hub,hub));on('alt1',hub);return true}
 
 /* ---------- The club house, one part at a time ---------- */
+const narrow=()=>matchMedia('(max-width:900px)').matches;
 const TUT_HUB=[
- ['#hday','Your season','A season is 100 days. Matches fall on fixed days and the rest are yours. After day 100 you choose how to spend the break.'],
- ['#hnext','What’s next','Your next match. Jump ahead to its day from here, then enter it. Results move you up: independent, club shooter, national squad, world circuit.'],
- ['#htime','Your free days','Training raises your stats, work pays for kit and rest restores freshness. A tired shooter shakes, so don’t fill every day.'],
- ['#hnav [data-g="gear"]','Gear','Everything you buy helps in matches and shows on your shooter and rifle. You won’t afford it all, so choose.'],
- ['#hnav [data-g="shooter"]','Shooter','Your stats, the techniques you’ve learned and your discipline. Matches get tougher as your stats, medals and seasons pile up.'],
- ['#hnav [data-g="people"]','People and World','Coaches are open now. Teams, rivals, sponsors and travel are locked until you earn them, and each locked page says how.']];
+ ['#hday','Your season','A season is 100 days. Matches fall on fixed days and the rest are yours. Under the calendar is what it takes to move up.'],
+ ['#htime .freehead','Plan your days','This is where you get better. Each tile is a button: press one, see what it costs, then do it.'],
+ ['#htime .freshline','Watch your freshness','Training, shifts and matches wear you down. Under 30, training pays about half and you shake more in matches.'],
+ ['#htime .quick','Rest is a move too','Rest a day to fill the bar, or rest until the next match. Arrive at matches rested.'],
+ ['#htime .seg','Four kinds of days','Training and Drills make you better. With others is your squad and coaches. Rest and work gets you fresh and paid.'],
+ ['#htime .grid','Start with a drill','Press Breathing after this tour. Playing a drill well teaches up to twice as much as routine practice. Each stat only climbs so far per season.'],
+ [()=>narrow()?'#hswitch':'#hstats .wheels section','Your stats',()=>narrow()?'My stats holds your overall and two wheels: proficiencies and skills. Matches lean on all of them.':'Your overall and two wheels: proficiencies and skills. Matches lean on all of them.'],
+ ['#hnext','What’s next','Your next match. When its day arrives you enter from here. Results move you up: independent, club shooter, national squad, world circuit.'],
+ ['#hnav .navdo','Things you can do','Gear to buy, Shooter for your discipline, People for coaches, World for leagues. Some open as you climb.'],
+ ['#hnav .view','Things to read','Records holds your stats, standings and leaderboard. To go over any of this again, press Menu, then How to play.']];
 let tourAt=0,tourOn=false;
-function hubTour(){if(tourOn){tourPaint();return}tourOn=true;tourAt=0;
+function hubTour(){if(tourOn){tourPaint();return}tourOn=true;tourAt=0;showView('plan');
  const el=document.createElement('div');el.id='tour';
  el.innerHTML=`<div id="tspot" aria-hidden="true"></div><div id="tcard" class="paper" role="dialog" aria-modal="true" aria-labelledby="thead"></div>`;
  document.body.appendChild(el);addEventListener('resize',tourPaint);addEventListener('keydown',tourKey,true);$('hub').addEventListener('scroll',tourPlace);tourPaint()}
 function tourEnd(){if(!tourOn)return;tourOn=false;$('tour')?.remove();removeEventListener('resize',tourPaint);removeEventListener('keydown',tourKey,true);$('hub').removeEventListener('scroll',tourPlace);
- C.tut={on:0,range:1,hub:1};saveC();$('hub').scrollTop=0;introCheck()}
+ Object.assign(C.tut,{on:0,range:1,hub:1});saveC();$('hub').scrollTop=0;introCheck()}
 function tourKey(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();tourEnd()}
  else if(e.key==='Tab'){const b=[...$('tcard').querySelectorAll('button')],i=b.indexOf(document.activeElement);e.preventDefault();b[(i+(e.shiftKey?-1:1)+b.length)%b.length].focus()}}
+const tourSel=()=>{const s=TUT_HUB[tourAt][0];return typeof s==='function'?s():s};
 function tourPaint(){
  if(!tourOn)return;
  if(scr!=='hub'){tourOn=false;$('tour')?.remove();return} // left for the title screen: it starts again next time
- const [sel,title,text]=TUT_HUB[tourAt],last=tourAt===TUT_HUB.length-1;
+ const [,title,t_]=TUT_HUB[tourAt],text=typeof t_==='function'?t_():t_,sel=tourSel(),last=tourAt===TUT_HUB.length-1;
  $('tcard').innerHTML=`<p class="step">${tourAt+1} of ${TUT_HUB.length}</p><h2 id="thead">${title}</h2><p>${text}</p><div class="acts"><button class="go" id="tnext">${last?'Start playing':'Next'}</button>${last?'':'<button class="alt" id="tskip">Skip</button>'}</div>`;
  on('tnext',()=>{if(last)tourEnd();else{tourAt++;tourPaint()}});on('tskip',tourEnd);
- document.querySelector(sel)?.scrollIntoView({block:'nearest'});tourPlace();$('tnext').focus({preventScroll:true})}
+ document.querySelector(sel)?.scrollIntoView({block:'center'});tourPlace();$('tnext').focus({preventScroll:true})}
 /* the lit box sits over the part being described, and the card goes wherever there's room */
 function tourPlace(){
- if(!tourOn)return;const t=document.querySelector(TUT_HUB[tourAt][0]);if(!t)return;
+ if(!tourOn)return;const t=document.querySelector(tourSel());if(!t)return;
  const r=t.getBoundingClientRect(),H_=innerHeight,W_=innerWidth,card=$('tcard'),pad=6;
  const top=Math.max(4,r.top-pad),bottom=Math.min(H_-4,r.bottom+pad);
  Object.assign($('tspot').style,{left:`${Math.max(2,r.left-pad)}px`,top:`${top}px`,width:`${Math.min(W_-4,r.width+pad*2)}px`,height:`${bottom-top}px`});

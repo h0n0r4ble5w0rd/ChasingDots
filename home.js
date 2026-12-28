@@ -1,11 +1,13 @@
 // The club house: what day it is, what's coming, the free days before it, and four places to go
 
-/* ---------- Four groups instead of a tab for everything ---------- */
+/* ---------- Four groups to do things in, and one that's only for reading ---------- */
 const GROUPS={
- gear:{name:'Gear',icon:'shop',pages:[['kit','Shop',()=>kit()],['setup','Setup',()=>setupDlg()],['look','Look',()=>lookDlg()]]},
- shooter:{name:'Shooter',icon:'stats',pages:[['skills','Skills',()=>skillsDlg()],['class','Class',()=>classDlg(false),1],['stats','Stats',()=>statsDlg()]]},
+ gear:{name:'Gear',icon:'shop',pages:[['kit','Shop',()=>kit()],['setup','Setup',()=>setupDlg()],['room','Your room',()=>roomDlg()],['look','Look',()=>lookDlg()]]},
+ shooter:{name:'Shooter',icon:'person',pages:[['skills','Techniques',()=>skillsDlg()],['class','Class',()=>classDlg(false),1]]},
  people:{name:'People',icon:'team',pages:[['coach','Coaches',()=>coachDlg()],['teams','Team',()=>teamsDlg(),1],['rivals','Rivals',()=>rivalsDlg(),1],['sponsors','Sponsors',()=>sponsorDlg(),1]]},
- world:{name:'World',icon:'world',pages:[['stand','Standings',()=>standDlg(),1],['travel','Away meets',()=>travelDlg(),1],['world','Scene and titles',()=>worldDlg(),1],['board','Leaderboard',()=>bdDlg()]]}};
+ world:{name:'World',icon:'world',pages:[['leagues','Private leagues',()=>leaguesDlg(),1],['travel','Away meets',()=>travelDlg(),1],['world','Scene and titles',()=>worldDlg(),1]]},
+ records:{name:'Records',icon:'stats',view:1,pages:[['stats','Stats',()=>statsDlg()],['stand','Standings',()=>standDlg(),1],['board','Leaderboard',()=>bdDlg()]]}};
+ICON.person='M12 3a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7';
 const pagesOf=g=>GROUPS[g].pages.filter(p=>!(C.off&&p[3])); // nothing to do with competing during a year off
 const lastPage={};
 function openGroup(g){const L=pagesOf(g),p=L.find(q=>q[0]===lastPage[g]&&!isLocked(q[0]))||L.find(q=>!isLocked(q[0]))||L[0];
@@ -14,7 +16,7 @@ function openGroup(g){const L=pagesOf(g),p=L.find(q=>q[0]===lastPage[g]&&!isLock
 function secBar(id){
  const g=Object.keys(GROUPS).find(k=>GROUPS[k].pages.some(p=>p[0]===id)),h=$('dt');if(!g||!h)return;lastPage[g]=id;
  const L=pagesOf(g);if(L.length<2)return;
- h.insertAdjacentHTML('beforebegin',`<nav class="secs" aria-label="${GROUPS[g].name}">${L.map(p=>`<button type="button" data-sec="${p[0]}"${p[0]===id?' aria-current="page"':''}${isLocked(p[0])?' class="locked"':''}>${p[1]}${isLocked(p[0])?`<svg viewBox="0 0 24 24" aria-label="locked"><path d="${ICON.lock}"/></svg>`:''}</button>`).join('')}</nav>`);
+ h.insertAdjacentHTML('beforebegin',`${GROUPS[g].view?'<p class="viewonly">Records. Just for reading: nothing here costs days or money.</p>':''}<nav class="secs" aria-label="${GROUPS[g].name}">${L.map(p=>`<button type="button" data-sec="${p[0]}"${p[0]===id?' aria-current="page"':''}${isLocked(p[0])?' class="locked"':''}>${p[1]}${isLocked(p[0])?`<svg viewBox="0 0 24 24" aria-label="locked"><path d="${ICON.lock}"/></svg>`:''}</button>`).join('')}</nav>`);
  $('dlg').querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{audio();L.find(p=>p[0]===b.dataset.sec)[2]();$('veil').scrollTop=0})}
 
 /* ---------- Click the gray to leave ---------- */
@@ -24,10 +26,6 @@ const exitDlg=()=>$('dlg').querySelector('[data-esc]')?.click();
  v.addEventListener('click',e=>{if(e.target===v&&down){audio();exitDlg()}down=false});
  $('vexit').onclick=()=>{audio();exitDlg()}}
 
-/* ---------- The season as one line, with a dot for each competition ---------- */
-function ruler(){
- const at=d=>`${clamp((d-1)/(SEASON-1),0,1)*100}%`,list=C.off?[]:C.cal.map(x=>{const e=evAt(x),p=C.done[x.d];return {x,e,p,label:`Day ${x.d}: ${e.name}${p?`, ${ordinal(p)}`:p===0?', skipped':''}`}});
- return `<div class="ruler" role="img" aria-label="Day ${C.day} of ${SEASON}.${list.map(q=>` ${q.label}.`).join('')}"><u style="width:${at(C.day)}"></u>${list.map(q=>`<i class="${q.e.kind}${q.p!=null?' past':''}${q.p&&q.p<=3?` m${4-q.p}`:''}" style="left:${at(q.x.d)}" title="${esc(q.label)}"></i>`).join('')}<b style="left:${at(C.day)}"></b></div>`}
 /* ---------- The calendar: the next ten days on the front page, the whole season a tap away ---------- */
 const lastDay=e=>e.day+(e.kind==='fix'?e.days:e.len)-1+(e.trip||0);
 const listed=()=>C.cal.map(x=>({x,e:evAt(x),p:C.done[x.d]}));
@@ -65,21 +63,36 @@ function eventHTML(ev){
 function sitOut(ev){const text=missedEvent(ev);C.done[ev.day]=0;passDays(Math.max(1,ev.day+ev.len-C.day),text)}
 
 /* ---------- Filling the free days ---------- */
-const TIMETABS=()=>[['Proficiency',[...ORDER,...Object.keys(COMBO).filter(unlocked)]],['Skills',[...Object.keys(HONE),'intel']],['Together',[onTeam()&&'squad',!C.off&&partner()&&'partner','lesson','charm',!C.off&&!isLocked('sponsors')&&'pitch']],['Off range',['rest','work',C.off?'camp':'cold',!C.off&&'off']]].map(([n,L])=>[n,L.filter(Boolean).map(actOf).filter(Boolean)]);
+const TIMETABS=()=>[['Training',[...ORDER,...Object.keys(COMBO).filter(unlocked)]],['Drills',[...Object.keys(HONE),'intel']],['With others',[onTeam()&&'squad',!C.off&&partner()&&'partner','lesson','charm',!C.off&&!isLocked('sponsors')&&'pitch']],['Rest and work',['rest','work',C.off?'camp':'cold',!C.off&&'off']]].map(([n,L])=>[n,L.filter(Boolean).map(actOf).filter(Boolean)]);
+const VERB={rest:'Rest',work:'Work',cold:'Play',charm:'Go',intel:'Study',pitch:'Go',camp:'Go',off:'Look'};
 let timeTab=0;
+function freshHTML(){
+ const f=C.fresh,tired=f<30;
+ return `<div class="freshline${tired?' tired':''}"><b>Freshness ${f}</b><span><u style="width:${f}%"></u></span><small>${tired?'Too tired: training pays about half and your arms give out sooner. Rest first.':f<55?`Getting tired. Under 30, training pays about half. A rest day brings back ${REST}.`:'Rested, so training pays in full. Training and shifts wear this down.'}</small></div>`}
 function timeHTML(){
  const free=freeDays(),e=mustEv(),opt=nextFix()?evAt(nextFix()):null;
- if(!free)return `<h2>No free days</h2><p>${e?'Training opens again once the competition is over.':'The season is done.'}</p>`;
+ if(!free)return `<h2>No free days</h2><p>${e?'Training opens again once the competition is over.':'The season is done.'}</p>${freshHTML()}`;
  const tabs=TIMETABS(),acts_=tabs[timeTab][1],range=a=>{const lo=daysOf(a,0),hi=daysOf(a,2);return lo===hi?plural(lo,'day'):`${lo} to ${hi} days`};
- return `<div class="freehead"><h2><b>${free}</b> free ${free===1?'day':'days'}</h2><p>${C.off?'before you’re back competing':e?`before ${e.trip?'you leave for':'the'} ${e.name}`:'until the season ends'}${opt&&!C.off&&opt.day-C.day<free?`. ${opt.name} in ${plural(opt.day-C.day,'day')}, if you want it`:''}</p></div>
- <div class="quick"><button class="alt" id="hskipfree">${e?opt&&!C.off&&opt.day-C.day<free?`Rest until day ${opt.day}`:'Rest until then':C.off?'Rest out the year':'Rest out the season'}</button>${plannerOpen()?'<button class="alt" id="hpilot">Planner</button>':''}</div>
- <div class="seg" role="tablist" aria-label="Ways to spend a day">${tabs.map(([n],i)=>`<button role="tab" data-tt="${i}" aria-selected="${i===timeTab}">${n}</button>`).join('')}</div>
- <div class="grid">${acts_.map(a=>{const need=daysOf(a,0)>free;return `<button data-a="${a.id}"${ORDER.includes(a.id)?` data-k="${a.id}"`:''}${need?' disabled':''}>${ic(a.icon)}<b>${a.name}</b><span>${a.value()}</span><em>${a.id==='off'?'A whole season':need?`Needs ${plural(daysOf(a,0),'day')}`:range(a)}</em></button>`}).join('')}</div>${timeTab===2&&!C.off?focusHTML():''}`}
+ const first=!C.off&&!C.tut.first;
+ return `<div class="freehead"><h2>Plan your days</h2><p><b>${free} free ${free===1?'day':'days'}</b> ${C.off?'before you’re back competing':e?`before ${e.trip?'you leave for':'the'} ${e.name}`:'until the season ends'}${opt&&!C.off&&opt.day-C.day<free?`. ${opt.name} in ${plural(opt.day-C.day,'day')}, if you want it`:''}.</p></div>
+ ${freshHTML()}
+ <div class="quick"><button class="alt" id="hrest">Rest a day</button><button class="alt" id="hskipfree">${e?opt&&!C.off&&opt.day-C.day<free?`Rest until day ${opt.day}`:'Rest until then':C.off?'Rest out the year':'Rest out the season'}</button>${plannerOpen()?'<button class="alt" id="hpilot">Planner</button>':''}</div>
+ ${first?'<p class="starthere">Start here: press Breathing below. A drill you play well teaches up to twice as much as routine practice.</p>':''}
+ <div class="seg" role="tablist" aria-label="Ways to spend days">${tabs.map(([n],i)=>`<button role="tab" data-tt="${i}" aria-selected="${i===timeTab}">${n}</button>`).join('')}</div>
+ <div class="grid">${acts_.map(a=>{const need=daysOf(a,0)>free;return `<button data-a="${a.id}"${ORDER.includes(a.id)?` data-k="${a.id}"`:''}${need?' disabled':''}>${ic(a.icon)}<b>${a.name}</b><span>${a.value()}</span><em>${a.id==='off'?'A whole season':need?`Needs ${plural(daysOf(a,0),'day')}`:range(a)}</em>${need?'':`<i class="do">${VERB[a.id]||'Train'}</i>`}</button>`}).join('')}</div>${timeTab===2&&!C.off?focusHTML():''}`}
 function bindTime(){
  $('htime').querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{audio();timeTab=+b.dataset.tt;playSound('click');$('htime').innerHTML=timeHTML();bindTime();$('htime').querySelector(`[data-tt="${timeTab}"]`).focus({preventScroll:true})});
  $('htime').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{audio();sessionDlg(b.dataset.a)});
  $('htime').querySelectorAll('[data-fo]').forEach(b=>b.onclick=()=>{audio();C.focus=C.focus===b.dataset.fo?null:b.dataset.fo;saveC();$('htime').querySelectorAll('[data-fo]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.fo===C.focus))});
- on('hskipfree',restUp);on('hpilot',pilotDlg)}
+ on('hrest',()=>sessionDlg('rest'));on('hskipfree',restUp);on('hpilot',pilotDlg)}
+
+/* ---------- Your room: everything you own, on show ---------- */
+function roomDlg(){
+ openDlg(`<h2 id="dt">Your room</h2><p>Everything you own. Pick a piece to find it in the shop.</p><div id="hroom"></div>${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('room');on('no',hub);drawRoom()}
+
+/* on a narrow screen the plan and the stats take turns */
+let hubView='plan';
+function showView(v){hubView=v;$('hub').dataset.view=v;$('hswitch').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
 
 /* ---------- The screen ---------- */
 function hub(){
@@ -87,18 +100,22 @@ function hub(){
  if(C.week<weekOf(C.day)){catchUp(arrive);return} // left in the middle of a day passing
  if(seasonOver()){seasonEnd();return}
  if(C.off&&C.day>SEASON){offEnd(true);return}
- if(!C.learned.length){const L=newTechs();if(L.length){note(L.length>2?`You’ve learned ${L.length} techniques. See them under Shooter, then Skills.`:L.join(' '));saveC()}}
- const net=C.off?offIncome(C.off.fee):weekMoney(),hs=homeSub(),score=Math.round(rating()),tired=C.fresh<30,ev=nextEv();
+ if(!C.learned.length){const L=newTechs();if(L.length){note(L.length>2?`You’ve learned ${L.length} techniques. See them under Shooter, then Techniques.`:L.join(' '));saveC()}}
+ const net=C.off?offIncome(C.off.fee):weekMoney(),hs=homeSub(),score=Math.round(rating()),ev=nextEv();
  $('hbar').innerHTML=`${MARK}${crest(onTeam()?teamOf().col:[TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}</b><span>Age ${C.age}, ${tier().name.toLowerCase()}</span></div><div><b>${cash(C.money)}</b><span>${net?`${money(net)} a week`:C.off?'No income':'No sponsor'}</span></div>${hs?`<div class="where"><b>${hs.name}</b><span>${C.scene?CIRCUIT[C.scene].name:REGIONS[C.reg].name}</span></div>`:''}<button id="hmenu">Menu</button>`;
- $('hnav').innerHTML=Object.entries(GROUPS).map(([id,g])=>`<button data-g="${id}">${ic(g.icon)}<span>${g.name}</span>${!C.off&&(id==='world'&&C.challenge||id==='people'&&(C.offer||dealsHTML()))?'<em aria-label="Something new">1</em>':''}${id==='world'?'<em class="on" hidden></em>':''}</button>`).join('');
+ const badge=id=>!C.off&&(id==='world'&&C.challenge||id==='people'&&(C.offer||dealsHTML()))?'<em aria-label="Something new">1</em>':'';
+ const navBtn=([id,g])=>`<button data-g="${id}"${g.view?' class="view"':''}>${ic(g.icon)}<span>${g.name}${g.view?'<small>Look only</small>':''}</span>${g.view?'<em class="on" hidden></em>':badge(id)}</button>`;
+ $('hnav').innerHTML=`<div class="navdo">${Object.entries(GROUPS).filter(([,g])=>!g.view).map(navBtn).join('')}</div>${Object.entries(GROUPS).filter(([,g])=>g.view).map(navBtn).join('')}`;
  const tt=tourTable(),ct=clubTable();
- $('hday').innerHTML=`<div class="daynum"><h2>Day <b>${Math.min(C.day,SEASON)}</b></h2><p>of ${SEASON}, season ${C.season}${C.off?', year off':''}</p></div>${C.off?'':weekHTML()}${ruler()}<p class="goal">${C.off?'A year off. Titles and standings start again when you come back.':[goalText(),posOf(tt)?`Season tour: ${ordinal(posOf(tt))}.`:'',onTeam()&&posOf(ct)?`Club league: ${ordinal(posOf(ct))}.`:''].filter(Boolean).join(' ')}</p>`;
+ $('hday').innerHTML=`<div class="daynum"><h2>Day <b>${Math.min(C.day,SEASON)}</b></h2><p>of ${SEASON}, season ${C.season}${C.off?', year off':''}</p></div>${C.off?'':weekHTML()}<p class="goal">${C.off?'A year off. Titles and standings start again when you come back.':[goalText(),posOf(tt)?`Season tour: ${ordinal(posOf(tt))}.`:'',onTeam()&&posOf(ct)?`Club league: ${ordinal(posOf(ct))}.`:''].filter(Boolean).join(' ')}</p>`;
  $('halerts').innerHTML=(C.off?'':challengeHTML()+offerHTML()+dealsHTML())+(C.news?`<p class="news">${esc(C.news)}</p>`:'');
+ $('hswitch').innerHTML=`<button type="button" data-v="plan">Plan my days</button><button type="button" data-v="stats">My stats, ${score}</button>`;
  $('hnext').innerHTML=C.off?offCardHTML():ev?eventHTML(ev):`<div class="event soon"><p class="when">Next up</p><h2>Season ${C.season+1}</h2><p>No competitions left this season. It ends after day ${SEASON}.</p></div>`;
  $('htime').innerHTML=timeHTML();
- drawRoom();
  $('hstats').innerHTML=`<div class="rating"><i${score>99?' class="three"':''}>${score}</i><div><b>Overall</b>${mastery()?`<span>Mastery ${mastery()}, stats up to ${statCap()}</span>`:''}<span>${onTeam()?esc(C.club):'Independent'}, ${cls().short}${C.medals.some(Boolean)?`<em>${C.medals.map((n,i)=>n?`<i class="medal m${3-i}"></i>${n}`:'').join(' ')}</em>`:''}</span></div></div>
- <div class="fresh"><b>Freshness</b><i>${C.fresh}</i><span><u class="${tired?'lowbar':''}" style="width:${C.fresh}%"></u></span><small>${tired?'Too tired to learn much. Rest a while.':`+${weekFresh()} comes back every 7 days`}</small></div>${chemBar()}${radar()}`;
+ ${chemBar()}<div class="wheels"><section><h3>Proficiencies</h3>${radar()}</section><section><h3>Skills</h3>${skillWheel()}</section></div><button class="alt" id="hwhat">What these do</button>`;
+ $('hswitch').querySelectorAll('button').forEach(b=>b.onclick=()=>{audio();playSound('click');showView(b.dataset.v)});showView(hubView);
+ on('hwhat',()=>statsDlg(2));
  on('hmenu',title);on('hcal',calendarDlg);$('hnav').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{audio();openGroup(b.dataset.g)});liveBadge();
  bindTime();bindOffer();on('dnow',startDefence);on('seedeals',sponsorDlg);
  if(evNow()){if(ev.kind==='fix'){$('hnext').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{audio();takeFix(ev,+b.dataset.fx)});on('hskip',()=>skipFix(ev))}
@@ -109,5 +126,5 @@ function hub(){
  if(C.brk){breakDlg();return}
  if(C.reg==null)regionDlg(0,(r,s)=>{C.reg=r;C.sub=s;C.nm=namesOf(C);saveC();hub()}); // careers from before regions
  else{if(C.picked!==C.season){if(choices()>1){classDlg(true);return}C.picked=C.season;saveC()}
-  if(C.tut.on&&!C.tut.hub)hubTour();else introCheck()}
+  if(C.tut.on&&!C.tut.hub)hubTour();else if(!welcomeBack())introCheck()}
 }

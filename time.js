@@ -123,7 +123,7 @@ const canRoutine=a=>!!(a.play||a.flow||a.doName);
 function spendOn(a,i,m){
  const days=daysOf(a,i),cost=tireOf(a,i),was=snap();
  offStreak=C.off&&C.off.last===a.id&&a.id!=='rest'&&a.id!=='work'?Math.min(2,C.off.streak+1):0;
- a.run(m,shareOf(a,i));C.fresh=clamp(C.fresh-cost,0,100);
+ a.run(m,shareOf(a,i));C.fresh=clamp(C.fresh-cost,0,100);if(a.levels)C.tut.first=1;
  if(C.off){C.off.streak=offStreak;C.off.last=a.id}offStreak=0;
  const L=changes(was).filter(q=>q[0]!=='Freshness'),news=a.news?a.news():`${plural(days,'day')} later: ${L.map(([n,d,money])=>`${n} ${d>0?'+':'−'}${money?cash(Math.abs(d)):+Math.abs(d).toFixed(1)}`).join(', ')||(a.id==='rest'?'freshness back':'a little practice')}.`;
  C.day+=days;sweepFix();saveC();return {was,news}}
@@ -139,7 +139,7 @@ function sessionDlg(id,level){
  const miss=C.off?[]:C.cal.filter(x=>optional(x)&&!(x.d in C.done)&&x.d>=C.day&&x.d<C.day+days).map(x=>evAt(x).name);
  openDlg(`<h2 id="dt">${a.name}</h2>${a.sub?`<p class="said">${a.sub}</p>`:''}<p>${a.text}</p>
  ${a.levels?`<fieldset class="levels"><legend>Intensity</legend>${INTENSITY.map((q,j)=>`<button type="button" class="word" data-int="${j}" aria-pressed="${j===i}"${fits(j)?'':' disabled'}><b>${q.name}</b><span>${plural(daysOf(a,j),'day')}</span></button>`).join('')}</fieldset>`:''}
- <p class="take"><b>${plural(days,'day')}${cost?`, ${cost} freshness`:''}.</b> ${best}${streak?` Doing it again pays ${streak*10}% more.`:''}</p>
+ <p class="take"><b>${plural(days,'day')}${cost?`, ${cost} freshness`:''}.</b> ${cost?`You have ${C.fresh}, so this leaves ${Math.max(0,C.fresh-cost)}. `:id==='rest'?`You have ${C.fresh}. `:''}${best}${streak?` Doing it again pays ${streak*10}% more.`:''}</p>
  ${miss.length&&!lock?`<p class="lock">You’d miss the ${miss.join(' and the ').toLowerCase()}.</p>`:''}
  ${C.fresh<30&&a.id!=='rest'&&a.id!=='work'?'<p class="lock">You’re too tired to learn much. Rest first.</p>':''}${co&&ORDER.includes(id)&&weakest(1)[0]===id?`<div class="tip">${portrait(co.face)}<p><b>${co.name}</b> ${TIP[id]}</p></div>`:''}${lock?`<p class="lock">${lock}</p>`:''}
  <div class="acts">${played?`<button class="go" id="go"${off}>${a.playName||'Do the drill'}</button><button class="alt" id="auto"${off}>${a.autoName||'Routine practice'}</button>`:`<button class="go" id="go"${off}>${a.doName}</button>`}${(a.levels||a.repeat)&&!lock&&gapDays()>=days*2?`<button class="alt" id="rep">${a.id==='rest'?'Rest':'Keep at it'} until ${until}</button>`:''}<button class="alt" id="no" data-esc="1">Back</button></div>`,lock?'no':'go');

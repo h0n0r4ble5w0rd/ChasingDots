@@ -64,4 +64,6 @@ function extrasOf(o){
  const old=!o.intro||typeof o.intro!=='object',intro={};
  for(const k in LOCKS)if(old?o.kid==null&&LOCKS[k].open(o):o.intro[k])intro[k]=1;
  const t=o.tut&&typeof o.tut==='object'?o.tut:{};
- return {secs,intro,tut:{on:t.on?1:0,range:t.range?1:0,hub:t.hub?1:0}}}
+ // first: has trained at least once. ref: has been offered the refresher, or started after there was one
+ const first=t.first===undefined?o.season>1||o.day>1:t.first,ref=t.ref===undefined?!!t.on||o.kid!=null:t.ref;
+ return {secs,intro,tut:{on:t.on?1:0,range:t.range?1:0,hub:t.hub?1:0,first:first?1:0,ref:ref?1:0}}}
