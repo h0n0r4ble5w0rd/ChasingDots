@@ -106,7 +106,7 @@ function makeHall(v){
  sideShooters(c,{cx,cy,bw,bh,W,H},rng(23));
  if(v.screen){const q=bw*.62;c.fillStyle='#0a1020';c.fillRect(cx-q,T+6,q*2,bh*.44);for(let i=0;i<4;i++){c.fillStyle=i?'#8fa3c8':v.trim;c.fillRect(cx-q+10,T+13+i*bh*.095,q*(1.6-i*.22),bh*.05)}}
  if(v.bunting)for(const f of [.2,.55]){const a=at(f,0,H*.1),b=at(f,W,H*.1),m=16;for(let i=0;i<m;i++){const u=(i+.5)/m,x=lerp(a[0],b[0],u),yy=a[1]+Math.sin(u*Math.PI)*H*.05*(1+f),w=(b[0]-a[0])/m*.36;poly(c,[[x-w,yy],[x+w,yy],[x,yy+w*2]],['#cf1f2b','#fbfaf4','#ffd45e','#1c74b0'][i%4])}}
- if(v.crowd){const f=frontRow=document.createElement('canvas'),g=f.getContext('2d');f.width=cv.width;f.height=cv.height;g.setTransform(D,0,0,D,0,0); // in front of the line
+ if(v.crowd){const f=frontRow=document.createElement('canvas'),g=f.getContext('2d');f.top=Math.floor(H-74);f.width=cv.width;f.height=Math.ceil((H-f.top)*D);g.setTransform(D,0,0,D,0,-f.top*D); // in front of the line, only as tall as the heads
   for(let k=0;k<3;k++)for(let x=-10+k*9;x<W+20;x+=30+k*5){if(Math.abs(x-cx)<W*.12*(3-k)*.7)continue;const q=11+k*3+r()*4,Y=H-54+k*24+r()*6;g.fillStyle=[v.side[1],v.roof,'#0a1020'][k];g.beginPath();g.arc(x,Y,q,0,TAU);g.fill();g.beginPath();g.ellipse(x,Y+q*2.1,q*1.7,q*1.5,0,0,TAU);g.fill()}}
  pan=cv;
 }

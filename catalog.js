@@ -207,7 +207,7 @@ const EXTREME={ar10:'15 m instead of 10, half the usual time on every shot, and 
  rt:'The target runs almost twice as fast, on half the usual time, with no auto sight-in.',
  ft:'Ranges out to 75 meters, half the usual time and fiercer wind.'};
 // what changes on the line at extreme: further away, on a target that gets smaller to the eye
-const XRANGE={ar10:{d:15},p3:{d:15},r50:{d:100,rs:.019},r300:{d:500,rs:.11},ft:{d:60}};
+const XRANGE={ar10:{d:15},p3:{d:15},r50:{d:100,rs:.019},r300:{d:500,rs:.11}};
 const TIMEX=[1,2/3,1/2],FINALPER=[25,17,12];
 // how much wider the field's scores spread on the extreme targets
 const XSPREAD={ar10:.1,p3:.1,r50:.1,r300:.15,rt:.12,ft:.15};
