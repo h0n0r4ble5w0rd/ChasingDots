@@ -354,7 +354,7 @@ button.small{min-height:36px;font-size:14px;padding:0 10px}
 #strip{grid-area:strip;justify-self:center;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;background:#14213de6;color:#fff;border-radius:24px;padding:5px 12px;max-width:100%}
 #strip ol{list-style:none;margin:0;padding:0;display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
 #strip li{width:34px;height:34px;border-radius:50%;border:2px dashed #fbfaf466;display:grid;place-items:center;font:800 12px/1 Archivo,Arial}
-#strip li.gold,#strip li.good,#strip li.mid,#strip li.poor{border:0;animation:land .35s cubic-bezier(.2,1.7,.4,1) both}
+#strip li.gold,#strip li.good,#strip li.mid,#strip li.poor{border:0}#strip li.new{animation:land .35s cubic-bezier(.2,1.7,.4,1) both}
 #strip .gold{background:#f2b824;color:var(--ink)}#strip .good{background:#fbfaf4;color:var(--ink)}#strip .mid{background:var(--sky)}#strip .poor{background:var(--red)}#strip .flying{border-style:solid;border-color:var(--yellow)}
 #strip p{font-size:14px;line-height:1.2}
 #info{border-left:6px solid var(--red)}
@@ -389,6 +389,7 @@ button.small{min-height:36px;font-size:14px;padding:0 10px}
 .ruler i.past{background:#8795a8;border-color:var(--ink)}.ruler i.m3{background:#f2b824;border-color:#a87a06}.ruler i.m2{background:#c3cbd2;border-color:#7d8894}.ruler i.m1{background:#c98a54;border-color:#8a5530}
 .ruler b{width:20px;height:20px;background:var(--red);border:3px solid var(--yellow);box-shadow:0 0 0 2px var(--red)}
 #hday .goal{margin-top:8px;font-size:15px}
+#dlg .aim{border-left:5px solid #e8a21c;padding-left:10px}#dlg .aim.met{border-color:#1d7a45}#board .aim{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font-size:13px;font-weight:700;line-height:1.3}
 .week{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:0;border:0;background:none;color:inherit;min-height:44px}.week span{flex:1;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}.week>b{font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .week i{display:grid;place-items:center;height:34px;border-radius:3px;background:#fff;border:2px solid var(--line);font:600 12px/1 inherit;font-style:normal;font-variant-numeric:tabular-nums}
 .week i.tour,.week i.away,.week i.open{background:var(--red);border-color:var(--red);color:#fff}.week i.open{background:#fff;color:var(--red)}.week i.team{background:#2f7550;border-color:#2f7550;color:#fff}.week i.league{background:#e8a21c;border-color:#e8a21c}.week i.fix{border-style:dashed;border-color:#8795a8}.week i.road{background:repeating-linear-gradient(135deg,#fff 0 4px,#d3dade 4px 8px)}.week i.now{box-shadow:0 0 0 2px var(--yellow),0 0 0 4px var(--ink)}.week i.none{visibility:hidden}

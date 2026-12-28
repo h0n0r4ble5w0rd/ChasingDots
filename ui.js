@@ -25,8 +25,9 @@ function shotStrip(){
  const L=run.shots.filter(s=>!s.sighter),done=L.filter(s=>s.landed),n=Number.isFinite(stage.n)?stage.n:10,first=Math.max(0,L.length-(n>12?12:n)),show=Math.min(n,12);
  el.hidden=false;
  const tot=done.reduce((a,s)=>a+s.score,0),avg=done.length?tot/done.length:0;
- el.innerHTML=`<ol>${Array.from({length:show},(_,k)=>{const s=L[first+k];return s&&s.landed?`<li class="${dotTone(s.score)}">${s.score.toFixed(1)}</li>`:`<li class="${s?'flying':''}"></li>`}).join('')}</ol>
- ${done.length?`<p>Average <b>${avg.toFixed(2)}</b>${Number.isFinite(stage.n)&&done.length<stage.n?`, on pace for <b>${(avg*stage.n).toFixed(1)}</b>`:''}</p>`:''}`}
+ const last=done.at(-1),html=`<ol>${Array.from({length:show},(_,k)=>{const s=L[first+k];return s&&s.landed?`<li class="${dotTone(s.score)}${s===last?' new':''}">${s.score.toFixed(1)}</li>`:`<li class="${s?'flying':''}"></li>`}).join('')}</ol>
+ ${done.length?`<p>Average <b>${avg.toFixed(2)}</b>${Number.isFinite(stage.n)&&done.length<stage.n?`, on pace for <b>${(avg*stage.n).toFixed(1)}</b>`:''}</p>`:''}`;
+ if(el.drawn!==html)el.innerHTML=el.drawn=html} // only when it changes, so the dots don't keep popping
 function impact(s){ // remembered in target space, so the ripple stays with the card as you move
  if(!carded()||s.miss)return;run.fx={t:now,x:s.to.x,y:s.to.y,v:s.score,sighter:s.sighter}}
 function drawImpact(c,sx,sy){
