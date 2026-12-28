@@ -3,7 +3,7 @@
 const STAT={b:'Breathing',c:'Control',s:'Stress management',e:'Efficiency'};
 const STATNOTE={b:'longer steady breath',c:'smaller sway, cleaner trigger',s:'slower heart in big moments',e:'settles faster, tires slower'};
 const TIERS=[
- {name:'Independent',mood:'morning',pay:0,coach:1,ev:{
+ {name:'Independent',mood:'morning',pay:10,coach:1,ev:{
   3:{name:'Village hall open',n:8,field:12,avg:8.55,fee:10,prize:[60,35,20],press:.35,venue:'hall'},
   6:{name:'County league',n:8,field:14,avg:8.85,fee:15,prize:[90,55,30],press:.45,venue:'hall'},
   9:{name:'Harvest cup',n:8,field:16,avg:9.05,fee:25,prize:[150,90,50],press:.5,venue:'club',final:1},
@@ -27,6 +27,16 @@ const TIERS=[
   9:{name:'World circuit, last leg',n:8,field:32,avg:10.1,fee:0,prize:[2400,1400,800],press:.86,venue:'world',final:1},
   12:{name:'World championship',n:8,field:36,avg:10.13,fee:0,prize:[5000,3000,1800],press:1,venue:'world',final:1,top:1}},
   goal:'Win the world championship.'}];
+/* Moving up: top 3 at the season's qualifier, or a whole season of good results on the tour. Keep missing and the
+   selectors settle for a little less. Either way the move waits until your Overall is ready for the level */
+const UPOVR=[0,85,132],UPPTS=24,UPWHAT=['club place','squad place','place on the world circuit'],UPEVENT=['regional qualifier','national qualifier','national championship'];
+// ease: how much the field comes back to you while you keep missing
+const upNeed=(q=C)=>3+Math.min(6,q.miss|0),ease=(q=C)=>q.tier<3?.05*Math.min(6,q.miss|0):0,upReady=()=>rating()>=(UPOVR[C.tier]||0);
+function goalText(){
+ if(C.tier>2)return TIERS[3].goal;
+ const what=UPWHAT[C.tier];
+ if(C.up||(C.tour.me|0)>=UPPTS)return upReady()?`You’ve earned your ${what}. It starts next season.`:`Your ${what} is earned. It starts once your Overall reaches ${UPOVR[C.tier]}.`;
+ return `For a ${what}: top ${upNeed()} at the ${UPEVENT[C.tier]}, or ${UPPTS} season tour points (you have ${C.tour.me|0}).${upReady()?'':` You’ll also need Overall ${UPOVR[C.tier]}.`}`}
 const NAMES=[]; // drawn from the save's regions, see names.js
 /* Coaches: need is the average proficiency they ask for, all lifts every drill, best lifts their specialty */
 const COACHES=[
@@ -131,7 +141,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
   hist:(Array.isArray(o.hist)?o.hist:[]).slice(-12).map(h=>({s:int(h.s,1,99),tour:int(h.tour,0,99),club:int(h.club,0,99)})),
   tourTitles:int(o.tourTitles,0,999),clubTitles:int(o.clubTitles,0,999),lastEvent:String(o.lastEvent||'').slice(0,12),bump:o.bump?1:0,hype:o.hype?1:0,
   club:String(o.club||'').slice(0,40),squad:(Array.isArray(o.squad)?o.squad:[]).slice(0,3).map(m=>({n:String(m?.n||'Teammate').slice(0,28),k:num(m?.k,20,100,50),...(m?.u&&{u:String(m.u).slice(0,40)}),...(m?.stand&&{stand:true}),...(m?.from&&{from:String(m.from).slice(0,30)})})),
-  medals:[0,1,2].map(i=>int(o.medals?.[i],0,999)),high:num(o.high,0,10.9),up:!!o.up,champ:int(o.champ,0,99),rival:int(o.rival,0,NAMES.length-1),
+  medals:[0,1,2].map(i=>int(o.medals?.[i],0,999)),high:num(o.high,0,10.9),up:!!o.up,miss:int(o.miss??0,0,9),champ:int(o.champ,0,99),rival:int(o.rival,0,NAMES.length-1),
   log:(Array.isArray(o.log)?o.log:[]).slice(-60).map(q=>({s:int(q.s,1,99),e:String(q.e).slice(0,40),p:int(q.p,0,99),a:num(q.a,0,2000,0),auto:q.auto?1:0,cls:q.cls in CLASSES?q.cls:({'50 m rifle':'r50','300 m rifle':'r300','Three positions':'p3'}[q.e]||'ar10'),tp:int(q.tp,0,99,0)})),news:String(o.news||'').slice(0,200)};
  if(!o.nm&&o.kid==null&&o.season!=null)renameOld(out);
  out.mark=markOf(o,out);
@@ -250,7 +260,7 @@ const evAt=x=>{const e=baseEv(x);if(!e)return null;
  const out={...e,avg:e.kind==='league'?e.avg:e.avg+sceneEdge(),fee:buyIn(e.fee),prize:e.prize.map(pays),day:x.d};out.len=lenOf(out);out.trip=tripOf(out);return out};
 const baseEv=x=>{const p=x.k;
  if(p>30)return fixEv(x);
- if(p>20){const i=p-21,r=TEAMROUNDS[i],h=homeSub();return {kind:'team',stage:i,name:r.name,n:10,bouts:2,field:r.field,fee:0,prize:[],press:r.press+C.tier*.05,venue:tier().ev[3].venue,avg:[8.9,9.2,9.6,9.9][C.tier]+(h?(h.lv-3)*.08:0)+i*.1}}
+ if(p>20){const i=p-21,r=TEAMROUNDS[i],h=homeSub();return {kind:'team',stage:i,name:r.name,n:10,bouts:2,field:r.field,fee:0,prize:[],press:r.press+C.tier*.05,venue:tier().ev[3].venue,avg:[8.9,9.2,9.6,9.9][C.tier]+(h?(h.lv-3)*.08:0)+i*.1+Math.min(.25,.05*C.teamTitles.national)}} // champions get hunted
  if(!(p<0)){const e=evOf(p);return e&&{...e,kind:'tour',bouts:e.final?4:2}}
  const g=C.leagues[-p-1],d=defOf(g),r=C.cal.filter(q=>q.k===p&&q.d<=x.d).length;
  return {kind:'league',name:`${d.name}, round ${r}`,n:d.n,bouts:2,field:8,fee:0,prize:[share(d.round)],press:d.press+C.tier*.1,venue:tier().ev[3].venue,avg:mean(g.av,v=>v),lg:g,last:r===d.rounds,sight:d.sight,secs:d.secs}};
@@ -314,10 +324,13 @@ function kit(){
 
 const OFFER=['','Your home club has a locker with your name on it, and other teams will take you too. They pay $40 a week and their coach will run your training.','The national squad called. $120 a week, squad coaching, and no entry fees at standard difficulty.','You’re on the world circuit. $260 a week, and the best ranges there are.'];
 function seasonEnd(){
- const L=C.log.filter(q=>q.s===C.season),up=C.up&&C.tier<3,last=C.tier,wrap=seasonWrap();
- const moved=applyMove();C.season++;C.age++;(C.squad||[]).forEach(m=>m.k=clamp(m.k+3,30,98));C.week=1;C.day=1;C.done={};C.cal=baseCal();C.leagues=[];C.fresh=100;C.up=false;C.brk=true;if(up)C.tier++;C.news=[up?OFFER[C.tier]:`Season ${C.season}. ${tier().goal}`,ecoOf().dip?'A generation of top shooters has retired. Fields are noticeably softer this season, and it’s a good one to take your chance.':C.season===2?'The sport keeps moving on: every season, the field gets a little better.':'',moved].filter(Boolean).join(' ');ensureClub();saveC();
+ const L=C.log.filter(q=>q.s===C.season),last=C.tier,earned=C.tier<3&&(C.up||(C.tour.me|0)>=UPPTS),up=earned&&upReady();
+ // only a season in which you shot the qualifier counts as a miss
+ C.miss=earned||C.tier>2?0:Math.min(9,(C.miss|0)+(L.some(q=>q.e===tier().ev[12].name)?1:0));
+ const wrap=seasonWrap();
+ const moved=applyMove();C.season++;C.age++;(C.squad||[]).forEach(m=>m.k=clamp(m.k+3,30,98));C.week=1;C.day=1;C.done={};C.cal=baseCal();C.leagues=[];C.fresh=100;C.up=earned&&!up;C.brk=true;if(up){C.tier++;C.miss=0}C.news=[up?OFFER[C.tier]:`Season ${C.season}. ${goalText()}`,ecoOf().dip?'A generation of top shooters has retired. Fields are noticeably softer this season, and it’s a good one to take your chance.':C.season===2?'The sport keeps moving on: every season, the field gets a little better.':'',moved].filter(Boolean).join(' ');ensureClub();saveC();
  go('hub');mood=tier().mood;layout();
- openDlg(`<h2 id="dt">Season ${C.season-1} is over</h2>${wrap}${L.length?`<ul class="log">${L.map(q=>`<li><b>${esc(q.e)}</b><span>${q.p?ordinal(q.p):`Club ${ordinal(q.tp)}`}, ${q.cls==='bia'?raceTime(q.a)+' a loop':q.a.toFixed(2)+' a shot'}</span></li>`).join('')}</ul>`:'<p>You didn’t shoot a match this season.</p>'}${moved?`<p><b>${moved}</b></p>`:''}<p>${up?OFFER[C.tier]:last===3?C.champ?`World champion, ${plural(C.champ,'time')} over. They’ll all be coming for you next year.`:'The title is still out there.':`You stay ${last?'at the same level':'independent'} for now. ${TIERS[last].goal}`}</p>${acts([['go','Plan the break']])}`,'go',true);on('go',hub);
+ openDlg(`<h2 id="dt">Season ${C.season-1} is over</h2>${wrap}${L.length?`<ul class="log">${L.map(q=>`<li><b>${esc(q.e)}</b><span>${q.p?ordinal(q.p):`Club ${ordinal(q.tp)}`}, ${q.cls==='bia'?raceTime(q.a)+' a loop':q.a.toFixed(2)+' a shot'}</span></li>`).join('')}</ul>`:'<p>You didn’t shoot a match this season.</p>'}${moved?`<p><b>${moved}</b></p>`:''}<p>${up?OFFER[C.tier]:last===3?C.champ?`World champion, ${plural(C.champ,'time')} over. They’ll all be coming for you next year.`:'The title is still out there.':earned?`Your ${UPWHAT[last]} is earned and waiting. The selectors want an Overall of ${UPOVR[last]} first.`:`You stay ${last?'at the same level':'independent'} for now. ${goalText()}`}</p>${acts([['go','Plan the break']])}`,'go',true);on('go',hub);
 }
 
 /* ---------- Advanced proficiencies and squad sessions ---------- */

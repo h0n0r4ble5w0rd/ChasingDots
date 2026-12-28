@@ -74,7 +74,7 @@ function offEnd(full){
  C.offLast=C.season;C.hist=[...C.hist,{s:C.season,tour:0,club:0}].slice(-12);
  (C.squad||[]).forEach(q=>q.k=clamp(q.k+3,30,98));allRivals().forEach(r=>{r.lv++;r.heat=0});
  Object.assign(C,{off:null,brk:true,season:C.season+1,age:C.age+1,day:1,week:1,done:{},cal:baseCal(),leagues:[],fresh:100,teamOut:false,teamQ:0,champs:[],tour:{},cpts:{},up:false,hype:1});
- C.news=`Back to competing. Season ${C.season}: ${tier().goal}`;timeTab=0;ensureClub();saveC();hub();
+ C.news=`Back to competing. Season ${C.season}. ${goalText()}`;timeTab=0;ensureClub();saveC();hub();
  // hub may have opened the class picker: it comes back after this summary
  openDlg(`<h2 id="dt">${full?'A year well spent':'Back early'}</h2><p>${plural(days,'day')} away from matches.${full&&!capped?` Your stats can now reach ${statCap()}.`:''} ${esc(team)}</p>${changesHTML(gained)||''}<p>The rivals trained too, and all eyes are on your comeback.</p>${acts([['go','Back to competing']])}`,'go');on('go',hub)}
 

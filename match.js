@@ -22,9 +22,9 @@ const fieldLift=()=>Math.min(16,3+6*(diffX()-1));
 const spreadX=()=>1+(hardLv()===2?XSPREAD[C.cls]||0:0);
 const oppAvg=a=>clamp(10.9-(10.9-(a+cls().shift))*spreadX(),5,10.75);
 function simulate(avg,ev,mate){ // opponents rise with your mastery, world titles and the difficulty, teammates with your mastery
- const eco=ecoOf(),lv=Math.max(0,mastery()+(mate?.3:.5)*eco.level-(eco.dip?2:0)+(mate?0:3*heat()+fieldLift())),push=paceEdge(toughen(ev.avg,lv))*(mate?.6:1),a=Math.min(10.72,toughen(avg,lv)+push);
+ const eco=ecoOf(),lv=Math.max(0,mastery()+(mate?.3:.5)*eco.level-(eco.dip?2:0)+(mate?0:3*heat()+fieldLift())),push=paceEdge(toughen(ev.avg,lv))*(mate?.6:1),back=mate?0:ease(),a=Math.min(10.72,toughen(avg,lv)+push-back);
  if(!isBia()){const q=Array.from({length:shotsFor(ev)},()=>oppShot({avg:oppAvg(a)}));return {a,q,v:r1(sum(q))}}
- const z=clamp(avg-ev.avg,-.8,.8)+lv*.02+(mate?0:.06*(C.scene||0))+paceK()*clamp((effStat('ski')-[22,40,60,76][C.tier])/60,0,1.2)*(mate?.6:1),ski=[22,40,60,76][C.tier]+z*40+gauss()*5,pp=clamp(.76+.05*C.tier+z*.25,.45,.97),ps=clamp(.56+.07*C.tier+z*.3,.3,.93),q=[];
+ const z=clamp(avg-ev.avg,-.8,.8)-back+lv*.02+(mate?0:.06*(C.scene||0))+paceK()*clamp((effStat('ski')-[22,40,60,76][C.tier])/60,0,1.2)*(mate?.6:1),ski=[22,40,60,76][C.tier]+z*40+gauss()*5,pp=clamp(.76+.05*C.tier+z*.25,.45,.97),ps=clamp(.56+.07*C.tier+z*.3,.3,.93),q=[];
  for(let i=0;i<=ev.bouts;i++){q.push(loopTime(ski)*(1+gauss()*.015));if(i<ev.bouts){let m=0;for(let j=0;j<5;j++)if(Math.random()>(i%2?ps:pp))m++;q.push(m*pen()+28+Math.random()*16)}}
  return {a,q,v:r1(sum(q))}}
 function setup(ev){
@@ -183,7 +183,7 @@ function finishEvent(place){
  C.fresh=clamp(C.fresh-tire(auto?10:isBia()?28:22),0,100);
  if(!quit&&!auto&&ev.kind!=='team'&&place===1)C.wins[C.cls]++;
  if(!quit){C.log.push({s:C.season,e:ev.name,p:place,a:M.avg,auto:auto?1:0,cls:C.cls,tp});C.log=C.log.slice(-60)}
- if(ev.up&&place<=ev.up)C.up=true;const world=ev.top&&place===1;if(world){C.champ++;C.crowns[C.cls]=true;award('world')}
+ if(ev.up&&C.tier<3&&place<=upNeed())C.up=true;const world=ev.top&&place===1;if(world){C.champ++;C.crowns[C.cls]=true;award('world')}
  // wins on the harder versions open what comes after them
  if(!quit&&!auto&&(ev.kind==='team'?tp:place)===1&&lvWas){const W=lvWas===2?C.xwins:C.hwins;W[C.cls]=(W[C.cls]|0)+1;if(world&&lvWas===1)C.hwins[C.cls]=Math.max(C.hwins[C.cls],EXWINS)}
  const newGifts=earned().filter(g=>!hadGifts.includes(g.key)),giftHtml=newGifts.length?`<div class="gift"><b>Milestone gear</b>${newGifts.map(g=>`<p><i style="--g:${GCOLOR[g.id]}"></i>${g.name}: ${giftText(g.fx)}. ${MILES[g.i][1]} in ${CLASSES[g.id].name.toLowerCase()}.</p>`).join('')}</div>`:'';
@@ -201,6 +201,6 @@ function finishEvent(place){
  const standings=ev.kind==='team'||quit?null:M.fin?[...M.fin.slice().sort((a,b)=>b.v-a.v),...M.out].map(q=>({n:q.name,me:q.me,v:q.v})):M.table||order([...M.field.map(o=>({n:o.n,v:o.v})),{n:C.name,v:M.mine,me:1}]);
  const podium=ev.kind!=='team'&&place<=3,plot=!quit&&!auto&&!isBia();
  const autoHtml=!auto?'':`<p>Your ${M.auto.old?'recent':'season'} form is ${avgText(M.auto.v)}. Today came out at ${avgText(M.avg)}.</p>${M.shots?`<ol class="chips">${M.shots.map(v=>`<li class="${v>=M.auto.v+.2?'up':v<=M.auto.v-.4?'down':''}">${v.toFixed(1)}</li>`).join('')}</ol>`:''}`;
- openDlg(`<h2 id="dt">${world?'World champion':ev.name}</h2><div class="res">${plot?'<canvas id="plot"></canvas>':''}<div><div class="big">${big}</div><div>of ${of}, ${line}</div><div class="med">${podium?`<i class="medal m${4-place}"></i>${['Gold','Silver','Bronze'][place-1]}`:''}${prize?`${podium?', ':''}${cash(prize)}`:''}</div></div></div>${podiumHTML(standings)}${patrons?`<p><b>${patrons}</b></p>`:''}${passHtml}${sabHtml}${plot?`<p>${M.note}${riv}</p>`:riv?`<p>${riv.trim()}</p>`:''}${autoHtml}${scoreHtml}${giftHtml}${risen}${risen?`<p>Difficulty is now ×${diffX()}. The field shoots better, your stats count for less, and prizes and buy-ins rise.</p>`:''}${C.up?'<p><b>You’ve done enough to move up next season.</b></p>':''}${teamHtml}${ev.lg?`${lgNote?`<p><b>${lgNote}</b></p>`:''}${tableOf(ev.lg)}`:''}${quit||auto?'':bars(C.stats,gain)+advBars(advGain)}${zeroed?'<p>You sighted in by hand and got it right, which added to your Intel.</p>':''}${other.length?`<h3>Also changed</h3>${changesHTML(other)}`:''}${acts([['go','Continue']])}`,'go',true);
+ openDlg(`<h2 id="dt">${world?'World champion':ev.name}</h2><div class="res">${plot?'<canvas id="plot"></canvas>':''}<div><div class="big">${big}</div><div>of ${of}, ${line}</div><div class="med">${podium?`<i class="medal m${4-place}"></i>${['Gold','Silver','Bronze'][place-1]}`:''}${prize?`${podium?', ':''}${cash(prize)}`:''}</div></div></div>${podiumHTML(standings)}${patrons?`<p><b>${patrons}</b></p>`:''}${passHtml}${sabHtml}${plot?`<p>${M.note}${riv}</p>`:riv?`<p>${riv.trim()}</p>`:''}${autoHtml}${scoreHtml}${giftHtml}${risen}${risen?`<p>Difficulty is now ×${diffX()}. The field shoots better, your stats count for less, and prizes and buy-ins rise.</p>`:''}${C.up?`<p><b>${goalText()}</b></p>`:''}${teamHtml}${ev.lg?`${lgNote?`<p><b>${lgNote}</b></p>`:''}${tableOf(ev.lg)}`:''}${quit||auto?'':bars(C.stats,gain)+advBars(advGain)}${zeroed?'<p>You sighted in by hand and got it right, which added to your Intel.</p>':''}${other.length?`<h3>Also changed</h3>${changesHTML(other)}`:''}${acts([['go','Continue']])}`,'go',true);
  if(plot)drawMini($('plot'),M.g,M.S);
  on('go',()=>{const news=ev.kind==='team'?`${ordinal(tp)} at the ${ev.name.toLowerCase()}.`:place<=3&&!quit?`${ordinal(place)} at the ${ev.name}.`:riv.trim(),top=!quit&&(ev.kind==='team'?tp:place)<=3;M=null;charmTalk(top?'good':'rest',seasonOver()?'Finish the season':'Head home',()=>moveOn(news))})}

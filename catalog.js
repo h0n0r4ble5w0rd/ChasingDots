@@ -163,10 +163,12 @@ const CLASSES={
 
 /* ---------- Mastery and hardened versions ---------- */
 const MASTERY=[3,8,15,25,40]; // match wins in one discipline for each level
-const MAXSTAT=100+10*5*MASTERY.length+2*2*5*5+4*3; // wins, then best-match and form stars
+const MAXSTAT=100+10*Object.keys(CLASSES).length*MASTERY.length+2*2*Object.keys(CLASSES).length*5+4*3+50; // wins, best-match and form stars, years off, experience
 const rankOf=(id,q=C)=>MASTERY.filter(n=>q.wins[id]>=n).length;
 const mastery=(q=C)=>Object.keys(CLASSES).reduce((a,id)=>a+rankOf(id,q),0);
-const statCap=(q=C)=>100+10*mastery(q)+2*scoreRanks(q)+4*Math.min(3,q.offDone||0); // a full year off lifts the ceiling
+const statCap=(q=C)=>100+10*mastery(q)+2*scoreRanks(q)+4*Math.min(3,q.offDone||0)+experience(q); // a full year off lifts the ceiling
+// and so does every season you've been at it, so training still counts for something late on
+const experience=q=>2*clamp((q.season|0)-1,0,25);
 const heat=(q=C)=>Object.values(q.crowns||{}).filter(Boolean).length; // hardened versions unlocked
 // an extreme version opens above the hardened one, after enough hardened match wins
 const EXWINS=3,exOpen=(id,q=C)=>(q.hwins?.[id]|0)>=EXWINS;
