@@ -17,6 +17,14 @@ The game works without this. Until `config.js` is filled in, the online part is 
 
 The publishable key is designed to be public. The rules in `setup.sql` let anyone read the board and let each player change only their own row. Never commit a secret key.
 
+### Player clubs and update warnings
+
+These use more tables at the end of `setup.sql`. If your project was set up before they existed, paste the whole file into the SQL editor again and run it. Running it again is safe.
+
+To warn players about an update, open the Table editor, choose `notices`, and insert a row with a `message`. Add a time in `due` if you know it. Joined players see it within a minute if they have the game open. It stays up for a week unless you change `expires`.
+
+When you publish a new version, change the number in `version.json`. Joined players who still have the old game open are asked to reload.
+
 ## Things to know
 
 - Scores are sent by each player's own browser, so someone who edits their game can post a false score. You can delete rows in the Supabase table editor.

@@ -89,7 +89,7 @@ function timeOf(o,leagues){
  return {cal:baseCal(),done:{},day:1,leagues:[]}}
 function tidy(o){ // a save may come from a pasted code, so rebuild it field by field
  if(!o||typeof o!=='object'||typeof o.name!=='string')return null;
- const nm=namesOf(o);const people=peopleOf(o);const k=o.look||{},s=o.stats||{},g=o.gear||{},int=(v,a,b)=>Math.round(num(v,a,b));
+ const nm=namesOf(o);o=migrateClubs(o,OLDNAMES);const people=peopleOf(o);const k=o.look||{},s=o.stats||{},g=o.gear||{},int=(v,a,b)=>Math.round(num(v,a,b));
  let leagues=(Array.isArray(o.leagues)?o.leagues:[]).slice(0,3).map(q=>{const seven=(L,a,b,f)=>Array.from({length:7},(_,i)=>f(L?.[i],a,b));return {id:String(q?.id),who:seven(q?.who,0,NAMES.length-1,int),av:seven(q?.av,6,10.6,num),pts:seven(q?.pts,0,99,int),me:int(q?.me,0,99)}});
  const time=timeOf(o,leagues);leagues=time.leagues;
  const out={v:1,nm,pace:o.pace==null?1:int(o.pace,0,3),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),name:o.name.slice(0,18),look:lookOf(k),
@@ -97,7 +97,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
   age:int(o.age,16,99),season:int(o.season,1,99),week:weekOf(time.day),day:time.day,cal:time.cal,done:time.done,intensity:int(o.intensity??1,0,2),leagues,reg:o.reg==null?null:int(o.reg,0,4),sub:int(o.sub,0,3),coach:COACHES.some(q=>q.id===o.coach)&&!(Array.isArray(o.staff)&&o.staff.includes(o.coach))?o.coach:null,staff:COACHES.map(q=>q.id).filter(id=>Array.isArray(o.staff)&&o.staff.includes(id)),life:lifeOf(o),inv:!!o.inv,titles:int(o.titles,0,999),tier:int(o.tier,0,3),money:int(o.money,0,1e6),fresh:int(o.fresh,0,100),
   stats:Object.fromEntries(Object.keys(STAT).map(i=>[i,num(s[i],1,MAXSTAT,20)])),gear:Object.fromEntries(KIT.map(q=>[q.id,int(g[q.id],0,q.ups.length)])),
   cb:Object.fromEntries(STAGES.map(q=>[q.id,int(o.cb?.[q.id],0,3)])),
-  team:TEAMS.some(t=>t.id===o.team)?o.team:null,bond:int(o.bond,0,12),chem:int(o.chem,0,100,40),
+  cg:1,mp:mpOf(o),paid:String(o.paid||'').slice(0,20),team:validClub(o.team,o)?o.team:null,bond:int(o.bond,0,12),chem:int(o.chem,0,100,40),
   cls:o.cls in CLASSES?o.cls:'ar10',wins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,o.wins?int(o.wins[id],0,9999):(Array.isArray(o.log)?o.log:[]).filter(q=>q&&q.p===1&&!q.auto&&(q.cls||'ar10')===id).length])),
   disc:{d50:int(o.disc?.d50,0,3),d300:int(o.disc?.d300,0,3),p3:int(o.disc?.p3,0,3)}, // medals from the old side events, kept in the save
   crowns:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,o.crowns?!!o.crowns[id]:(Array.isArray(o.log)?o.log:[]).some(q=>q&&q.e==='World championship'&&q.p===1&&(q.cls||'ar10')===id)])),hard:!!(o.hard&&o.crowns?.[o.cls]),picked:o.picked==null?(o.week>1||o.day>1?int(o.season,1,99):0):int(o.picked,0,99),
@@ -106,11 +106,11 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
   tour:Object.fromEntries(Object.entries(o.tour||{}).filter(([k])=>k==='me'||NAMES[k]).map(([k,v])=>[k,int(v,0,999)])),
   cpts:Object.fromEntries(Object.entries(o.cpts||{}).slice(0,24).map(([k,v])=>[String(k).slice(0,40),int(v,0,999)])),
   champs:(Array.isArray(o.champs)?o.champs:[]).slice(0,3).map(r=>({t:int(r.t,0,2),c:r.c in CLASSES?r.c:'ar10',L:(Array.isArray(r.L)?r.L:[]).slice(0,12).map(q=>[String(q?.[0]).slice(0,40),num(q?.[1],0,99999,0),q?.[2]?1:0])})),
-  offer:o.offer&&TEAMS.some(t=>t.id===o.offer.id)?{id:o.offer.id,bonus:int(o.offer.bonus,0,5000),left:int(o.offer.left,1,5)}:null,
+  offer:o.offer&&validClub(o.offer.id,o)&&o.offer.id!=='mp'?{id:o.offer.id,bonus:int(o.offer.bonus,0,5000),left:int(o.offer.left,1,5)}:null,
   ...sponsorsOf(o),vouchers:int(o.vouchers,0,30),brk:!!o.brk,rested:int(o.rested,0,99),
   hist:(Array.isArray(o.hist)?o.hist:[]).slice(-12).map(h=>({s:int(h.s,1,99),tour:int(h.tour,0,99),club:int(h.club,0,99)})),
   tourTitles:int(o.tourTitles,0,999),clubTitles:int(o.clubTitles,0,999),lastEvent:String(o.lastEvent||'').slice(0,12),bump:o.bump?1:0,hype:o.hype?1:0,
-  club:String(o.club||'').slice(0,40),squad:(Array.isArray(o.squad)?o.squad:[]).slice(0,3).map(m=>({n:String(m?.n||'Teammate').slice(0,28),k:num(m?.k,20,100,50)})),
+  club:String(o.club||'').slice(0,40),squad:(Array.isArray(o.squad)?o.squad:[]).slice(0,3).map(m=>({n:String(m?.n||'Teammate').slice(0,28),k:num(m?.k,20,100,50),...(m?.u&&{u:String(m.u).slice(0,40)}),...(m?.stand&&{stand:true}),...(m?.from&&{from:String(m.from).slice(0,30)})})),
   medals:[0,1,2].map(i=>int(o.medals?.[i],0,999)),high:num(o.high,0,10.9),up:!!o.up,champ:int(o.champ,0,99),rival:int(o.rival,0,NAMES.length-1),
   log:(Array.isArray(o.log)?o.log:[]).slice(-60).map(q=>({s:int(q.s,1,99),e:String(q.e).slice(0,40),p:int(q.p,0,99),a:num(q.a,0,2000,0),auto:q.auto?1:0,cls:q.cls in CLASSES?q.cls:({'50 m rifle':'r50','300 m rifle':'r300','Three positions':'p3'}[q.e]||'ar10'),tp:int(q.tp,0,99,0)})),news:String(o.news||'').slice(0,200)};
  if(!o.nm&&o.kid==null&&o.season!=null)renameOld(out);

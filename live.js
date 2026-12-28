@@ -64,12 +64,13 @@ async function liveJoin(){
   const {data,error}=await LIVE.client.auth.signInAnonymously();
   if(error||!data?.user){LIVE.on=false;liveStore();LIVE.error=error?.code==='anonymous_provider_disabled'?'Joining is switched off: anonymous sign-ins aren’t enabled for this game yet.':'You couldn’t join just now. Try again in a little while.';liveRedraw();return}
   LIVE.uid=data.user.id}
- LIVE.error='';liveTick();liveRedraw()}
+ LIVE.error='';liveTick();liveRedraw();
+ if(typeof onlineTick==='function'){mpRead();noticeRead()}}
 async function liveLeave(){
  LIVE.on=false;LIVE.sent='';liveStore();liveBadge();
  if(!LIVE.client)return;
  try{await LIVE.channel.untrack();await LIVE.writing;if(LIVE.uid){const {error}=await LIVE.client.from('board').delete().eq('id',LIVE.uid);if(error)LIVE.error='Your saved score couldn’t be removed. Try joining and leaving again.'}}catch{}
- LIVE.kept='';await liveRead()}
+ LIVE.kept='';leftClub();MP.members=MP.members.filter(m=>m.user_id!==LIVE.uid);noticePaint();await liveRead()}
 
 /* ---------- Rows for the board, other players only ---------- */
 function liveRows(){
@@ -83,8 +84,8 @@ const liveCount=()=>new Set(Object.values(LIVE.online).flat().filter(p=>p?.u&&p.
 /* ---------- On the Leaderboard screen ---------- */
 function livePanelHTML(){
  if(!liveSet())return '';
- return `<section class="joinbox"><h3>Online leaderboard</h3>${LIVE.on&&LIVE.uid?`<p>You’re on it${career()?'':'. Start a career to put a score up'}.</p><button type="button" class="alt" id="lvleave">Leave and remove my score</button>`
-  :`<p>Join to appear for everyone who plays this game. They can see your name, your records and what you’re shooting. Leaving removes your score.</p><button type="button" class="go" id="lvjoin">Join the online leaderboard</button>`}<p class="mpfine" id="lvnote" role="status">${liveNote()}</p></section>`}
+ return `<section class="joinbox"><h3>Online leaderboard</h3>${LIVE.on&&LIVE.uid?`<p>You’re on it${career()?'':'. Start a career to put a score up'}.</p><button type="button" class="alt" id="lvleave">Leave and remove my score</button><p class="mpfine">Leaving also takes you out of your player club. If you founded it, the longest serving member takes over.</p>`
+  :`<p>Join to appear for everyone who plays this game. They get a profile of you: your name, shooter, home, club, stats, records and what you’re shooting. Joining also signs you up for update warnings, shown in the game. Leaving removes your profile.</p><button type="button" class="go" id="lvjoin">Join the online leaderboard</button>`}<p class="mpfine" id="lvnote" role="status">${liveNote()}</p></section>`}
 function liveNote(){return LIVE.error?esc(LIVE.error):LIVE.state==='connecting'?'Connecting.':LIVE.state==='ready'?`${plural(liveCount(),'other player')} connected now.`:''}
 function liveBind(){on('lvjoin',()=>{const b=$('lvjoin');b.disabled=true;b.textContent='Joining';liveJoin()});on('lvleave',()=>{liveLeave().then(liveRedraw);playSound('click');liveRedraw()})}
 const liveOpen=()=>!$('veil').hidden&&!!$('bdlist');

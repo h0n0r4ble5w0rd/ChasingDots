@@ -159,14 +159,8 @@ const overLess=(v,k=.6)=>1/(1+Math.max(0,v-100)/100*k),overMore=(v,k=.35)=>1+Mat
 const toughen=(a,lv)=>a<10.75?a+(10.75-a)*(1-Math.pow(.95,lv)):a; // each level closes 5% of the gap to a near-perfect shooter
 const HARD={ar10:'A third less time on every shot.',r50:'Stronger, gustier wind that nobody calls for you.',r300:'Stronger, gustier wind that nobody calls for you.',p3:'Shakier kneeling and standing, on a shorter clock.',bia:'Misses cost 40 seconds and you reach the range with your heart higher.'};
 
-/* ---------- Teams. mates are offsets from your own level, dues are weekly (negative pays you) ---------- */
-const TEAMS=[
- {id:'home',name:'',mates:[4,-7],dues:0,rate:1,train:1,tier:1,need:0,col:['#1c74b0','#14213d'],note:'Your local club. No dues, a mixed squad'},
- {id:'northgate',name:'Northgate Rifle Club',mates:[0,-6],dues:0,rate:1.5,train:1,tier:1,need:0,col:['#cf1f2b','#a3172a'],note:'Close-knit. Chemistry builds half again as fast'},
- {id:'lakeside',name:'Lakeside Academy',mates:[-2,-3],dues:15,rate:1,train:1.35,tier:1,need:0,col:['#2f7550','#225a3d'],note:'Coached squad nights teach 35% more'},
- {id:'ironside',name:'Ironside Performance',mates:[12,6],dues:45,rate:.7,train:1.15,tier:2,need:55,col:['#2b3852','#4b5876'],note:'Strong shooters, slow to warm to newcomers'},
- {id:'summit',name:'Summit Works factory team',mates:[17,11],dues:-60,rate:.6,train:1.2,tier:2,need:75,col:['#e8a21c','#6b4a9c'],note:'The best squad there is, and it pays you to shoot'}];
-const CLUBS=['Northgate Rifle Club','Lakeside Academy','Ironside Performance','Summit Works factory team','Pine Valley','Harbour RC','Easthill','Red Kite','Oakline','Crosswind','Stonebridge','North Star','Clearwater','Highfield'];
+/* ---------- The club table. Who's in it is drawn with the names, see clubs.js ---------- */
+const CLUBS=[];
 const TEAMROUNDS=[
  {name:'Postal team qualifier',title:'Postal',field:8,press:.4,need:4,goal:'The top four clubs go to the regionals.'},
  {name:'Regional team championship',title:'Regional',field:10,press:.55,need:3,goal:'The top three clubs go to the nationals.'},

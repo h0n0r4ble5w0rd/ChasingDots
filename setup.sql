@@ -36,3 +36,134 @@ end $$;
 drop trigger if exists board_touch on public.board;
 create trigger board_touch before insert or update on public.board
   for each row execute function public.board_touch();
+
+-- ---------------------------------------------------------------------------
+-- Player clubs. A player needs to be on the board to be in one, and needs an
+-- Overall of 200 to found one. Leaving the board takes you out of your club.
+-- ---------------------------------------------------------------------------
+create table if not exists public.clubs (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null unique default auth.uid() references auth.users (id) on delete cascade,
+  name text not null check (name = btrim(name) and char_length(name) between 3 and 32),
+  color smallint not null default 0 check (color between 0 and 7),
+  open boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists clubs_name on public.clubs (lower(name));
+
+create table if not exists public.club_members (
+  user_id uuid primary key default auth.uid() references public.board (id) on delete cascade,
+  club_id uuid not null references public.clubs (id) on delete cascade,
+  joined_at timestamptz not null default now()
+);
+create index if not exists club_members_club on public.club_members (club_id);
+
+alter table public.clubs enable row level security;
+alter table public.club_members enable row level security;
+revoke all on public.clubs from anon, authenticated;
+revoke all on public.club_members from anon, authenticated;
+grant select on public.clubs, public.club_members to anon, authenticated;
+grant insert (name, color, open), update (color, open), delete on public.clubs to authenticated;
+grant insert (club_id), delete on public.club_members to authenticated;
+
+drop policy if exists "Anyone can see clubs" on public.clubs;
+drop policy if exists "A 200 shooter founds a club" on public.clubs;
+drop policy if exists "Founders change their club" on public.clubs;
+drop policy if exists "Founders close their club" on public.clubs;
+drop policy if exists "Anyone can see members" on public.club_members;
+drop policy if exists "Players join for themselves" on public.club_members;
+drop policy if exists "Players leave and founders remove" on public.club_members;
+
+create policy "Anyone can see clubs" on public.clubs
+  for select to anon, authenticated using (true);
+create policy "A 200 shooter founds a club" on public.clubs
+  for insert to authenticated with check (
+    (select auth.uid()) = owner and exists (
+      select 1 from public.board b where b.id = owner
+        and case when jsonb_typeof(b.card -> 'ovr') = 'number' then (b.card ->> 'ovr')::numeric else 0 end >= 200));
+create policy "Founders change their club" on public.clubs
+  for update to authenticated using ((select auth.uid()) = owner) with check ((select auth.uid()) = owner);
+create policy "Founders close their club" on public.clubs
+  for delete to authenticated using ((select auth.uid()) = owner);
+
+create policy "Anyone can see members" on public.club_members
+  for select to anon, authenticated using (true);
+create policy "Players join for themselves" on public.club_members
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "Players leave and founders remove" on public.club_members
+  for delete to authenticated using (
+    (select auth.uid()) = user_id
+    or exists (select 1 from public.clubs c where c.id = club_id and c.owner = (select auth.uid())));
+
+-- a club holds twelve, takes new members only while open, and a founder stays in their own
+create or replace function public.club_join_check() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare c public.clubs%rowtype;
+begin
+  select * into c from public.clubs where id = new.club_id for update;
+  if not found then raise exception 'club_gone'; end if;
+  if c.owner <> new.user_id and not c.open then raise exception 'club_closed'; end if;
+  if exists (select 1 from public.clubs o where o.owner = new.user_id and o.id <> new.club_id) then
+    raise exception 'owns_another';
+  end if;
+  if (select count(*) from public.club_members m where m.club_id = new.club_id and m.user_id <> new.user_id) >= 12 then
+    raise exception 'club_full';
+  end if;
+  new.joined_at = now();
+  return new;
+end $$;
+drop trigger if exists club_join_check on public.club_members;
+create trigger club_join_check before insert on public.club_members
+  for each row execute function public.club_join_check();
+
+-- founding a club puts you in it
+create or replace function public.club_founded() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.club_members (user_id, club_id) values (new.owner, new.id)
+    on conflict (user_id) do update set club_id = excluded.club_id, joined_at = now();
+  return new;
+end $$;
+drop trigger if exists club_founded on public.clubs;
+create trigger club_founded after insert on public.clubs
+  for each row execute function public.club_founded();
+
+-- when a founder leaves, the longest serving member takes over, and an empty club closes
+create or replace function public.club_left() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare c public.clubs%rowtype; heir uuid;
+begin
+  select * into c from public.clubs where id = old.club_id for update;
+  if found and c.owner = old.user_id then
+    select m.user_id into heir from public.club_members m
+      where m.club_id = c.id and not exists (select 1 from public.clubs o where o.owner = m.user_id)
+      order by m.joined_at, m.user_id limit 1;
+    if heir is null then
+      delete from public.clubs where id = c.id;
+    else
+      update public.clubs set owner = heir where id = c.id;
+    end if;
+  end if;
+  return old;
+end $$;
+drop trigger if exists club_left on public.club_members;
+create trigger club_left after delete on public.club_members
+  for each row execute function public.club_left();
+
+-- ---------------------------------------------------------------------------
+-- Update warnings. Only you can write these, from the Supabase dashboard:
+-- add a row with a message, and a time in "due" if you know it.
+-- ---------------------------------------------------------------------------
+create table if not exists public.notices (
+  id bigint generated always as identity primary key,
+  message text not null check (char_length(message) between 1 and 200),
+  due timestamptz,
+  expires timestamptz not null default now() + interval '7 days',
+  created_at timestamptz not null default now()
+);
+alter table public.notices enable row level security;
+revoke all on public.notices from anon, authenticated;
+grant select on public.notices to anon, authenticated;
+drop policy if exists "Anyone can read current notices" on public.notices;
+create policy "Anyone can read current notices" on public.notices
+  for select to anon, authenticated using (expires > now());

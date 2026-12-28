@@ -41,7 +41,7 @@ function weekTick(){ // what settles every seventh day
  C.money+=tier().pay+grant()+PSHOP[tu('pshop')];for(const q of staffOf())if(C.staff.includes(q.id))C.money=Math.max(0,C.money-coachFee(q));
  const co=coachNow();if(co){if(C.money>=co.pay)C.money-=co.pay;else{C.coach=null;lines.push(`You couldn’t pay ${co.name}, who has left.`)}}
  if(co&&C.coach){const was=C.bond;C.bond=clamp(C.bond+1,0,12);if(was<12&&C.bond===12)lines.push(`You and ${co.name} are fully bonded. You can keep them for good under People.`)}else C.bond=0;
- if(onTeam()){const t=teamOf();if(t.dues>0&&C.money<duesOf(t)){lines.push(`You couldn’t cover the dues at ${C.club}, so you’re back at your home club.`);joinTeam(TEAMS[0])}else C.money-=duesOf(t);
+ if(onTeam()){const t=teamOf();if(t.dues>0&&C.money<duesOf(t)){lines.push(`You couldn’t cover the dues at ${C.club}, so you’re back at your home club.`);joinTeam(clubOf('home'))}else C.money-=duesOf(t);
   if(tu('troom')<2&&C.trained!==C.week-1&&C.chem>40&&!(soc('charm')>=60&&C.week%2))C.chem--}
  sponsorTick(lines);
  if(C.offer&&--C.offer.left<=0)C.offer=null;

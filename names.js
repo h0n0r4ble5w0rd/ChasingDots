@@ -37,9 +37,12 @@ function drawNames(nm){
   for(let i=0,k=0;k<PER;i++){const n=`${F[i%F.length]} ${L[(i+Math.floor(i/L.length)*7)%L.length]}`;if(!seen.has(n)||i>400){seen.add(n);out.push(n);k++}}}
  NAMES.length=0;NAMES.push(...out);
  // clubs you never join, named for towns in your part of the world
- const towns=id=>POOL[id][2].match(/(?:Santo |Da |Khon |Chiang |Al |Novi )?\S+/g);
+ const towns=townsOf;
  const pick=[...shuffled(towns(order_[0]),r).slice(0,6),...shuffled(order_.slice(1,4).flatMap(towns),r).slice(0,4)];
- CLUBS.length=4;CLUBS.push(...pick.map(t=>`${t} ${CLUBKIND[Math.floor(r()*CLUBKIND.length)]}`))}
+ OLDNAMES=['Northgate Rifle Club','Lakeside Academy','Ironside Performance','Summit Works factory team',...pick.map(t=>`${t} ${CLUBKIND[Math.floor(r()*CLUBKIND.length)]}`)];
+ CLUBSEED=nm.s;CLUBS.length=0;CLUBS.push(...oppositionClubs(order_))}
+const townsOf=id=>POOL[id][2].match(/(?:Santo |Da |Khon |Chiang |Al |Novi )?\S+/g);
+let OLDNAMES=[];
 const blockOf=id=>{const b=order_.indexOf(id);return Array.from({length:PER},(_,i)=>(b<0?0:b)*PER+i)};
 /* a field for a meet: mostly the host's own, then its neighbors, then travellers. The higher you shoot, the more travel */
 const MIX=[[.75,.2],[.65,.25],[.45,.3],[.25,.25]];
@@ -54,7 +57,7 @@ function namesOf(o){const s=o.nm,reg=o.reg==null?null:clamp(o.reg|0,0,4),ok=s&&N
  drawNames(nm);return nm}
 const OLDCLUBS=['Pine Valley','Harbour RC','Easthill','Red Kite','Oakline','Crosswind','Stonebridge','North Star','Clearwater','Highfield'];
 // a career from before regional names: its squad and club tables move over to the new ones
-function renameOld(q){const to=n=>{const i=OLDCLUBS.indexOf(n);return i<0?n:CLUBS[4+i]};
+function renameOld(q){const to=n=>{const i=OLDCLUBS.indexOf(n);return i<0?n:CLUBS[i+1]??n};
  q.cpts=Object.fromEntries(Object.entries(q.cpts).map(([k,v])=>[to(k),v]));q.champs.forEach(r=>r.L.forEach(x=>x[0]=to(x[0])));
  const local=shuffled(blockOf(order_[0]),Math.random);q.squad.forEach((m,i)=>m.n=NAMES[local[i]])}
 

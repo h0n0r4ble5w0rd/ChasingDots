@@ -22,10 +22,17 @@ const chemEffects=()=>{const x=chemX(),p=v=>Math.round(Math.abs(v)*100),c=C.chem
  {on:c<25,at:'under 25',t:'Teammates start looking at other clubs'}]};
 
 /* ---------- Teams ---------- */
-const teamOf=()=>TEAMS.find(t=>t.id===C.team)||TEAMS[0],teamName=t=>t.name||(homeSub()?.name||'Your')+' Rifle Club';
+const teamOf=()=>clubOf(C.team),teamName=t=>t.name;
 const rating=()=>mean(ORDER,k=>C.stats[k]);
-function newMate(off){const taken=new Set([NAMES[C.rival],...allRivals().map(r=>NAMES[r.i]),...(C.squad||[]).map(m=>m.n)]);return {n:NAMES[pickShooters(homeLand(),1,taken,0)[0]],k:clamp(rating()+off+gauss()*3,30,98)}}
-function newSquad(t){C.squad=[];for(let i=0;i<2;i++)C.squad.push(newMate(t.mates[i]));return C.squad}
+// bigger clubs recruit from anywhere, so a teammate may have come a long way
+function newMate(off,t=teamOf()){const taken=new Set([NAMES[C.rival],...allRivals().map(r=>NAMES[r.i]),...(C.squad||[]).map(m=>m.n)]),
+ land=t.tier>1&&Math.random()<.3?anyOf(ALLLANDS().filter(x=>x!==t.land)):t.land;
+ return {n:NAMES[pickShooters(land,1,taken,0)[0]],k:clamp(rating()+off+gauss()*3,30,98),...(land!==t.land&&{from:subName(land)})}}
+// in a player club the squad is the two best of the others; stand-ins fill any gap
+function newSquad(t){C.squad=[];
+ if(t.id==='mp'){for(const q of C.mp.list.slice(0,2))C.squad.push({n:q.n,k:clamp(q.k,30,100),u:q.u});while(C.squad.length<2)C.squad.push({...newMate(-6,t),stand:true})}
+ else for(let i=0;i<2;i++)C.squad.push(newMate(t.mates[i],t));
+ return C.squad}
 const dropTeamWeeks=()=>{C.cal=C.cal.filter(e=>!(e.k>20&&!(e.d in C.done)))};
 function bookTeamWeeks(){ // the championship is on the calendar as soon as you have a team
  if(!onTeam()||C.teamOut||C.off)return;
@@ -35,31 +42,46 @@ function bookTeamWeeks(){ // the championship is on the calendar as soon as you 
   C.cal=[...C.cal,{d,k:21+s}].sort(byDay)}}
 function joinTeam(t){ // you can't carry a championship run from one club to another
  if(C.champs.length){C.teamOut=true;dropTeamWeeks()}
- C.team=t.id;C.club=teamName(t).slice(0,40);newSquad(t);C.chem=40;bookTeamWeeks();saveC()}
+ C.team=t.id;C.club=t.name.slice(0,40);C.squad=[];newSquad(t);C.chem=40;bookTeamWeeks();saveC()}
 function ensureClub(){if(!C||C.kid!=null||C.off&&!C.team)return;if(!C.team&&C.tier>0)C.team='home';if(!C.team)return;
  if(!C.club)C.club=teamName(teamOf()).slice(0,40);if(!C.squad||!C.squad.length)newSquad(teamOf());bookTeamWeeks()}
-const canJoin=t=>C.tier>=t.tier&&rating()>=t.need;
+// a club a long way off wants to see a bit more before it takes you
+const needOf=t=>t.need+(clubAway(t)?10:0),tierOf=t=>Math.max(t.tier,clubAway(t)?2:1);
+const canJoin=t=>C.tier>=tierOf(t)&&rating()>=needOf(t);
 const duesText=t=>t.dues>0?`Dues ${cash(duesOf(t))} a week`:t.dues<0?`Pays you ${cash(-t.dues)} a week`:'No dues';
 const switchWarn=()=>`${onTeam()?`Chemistry goes from ${C.chem} back to 40, and you get new teammates.`:'You get teammates, and chemistry starts at 40.'}${C.champs.length?' Your new club can’t enter you in this season’s championship.':''}`;
-let teamTab=0;
+let teamTab=0,teamLand=null;
+const squadText=()=>C.squad.map(m=>`${esc(m.n)} ${Math.round(m.k)}${m.from?`, from ${m.from}`:m.stand?', stand-in':''}`).join('. ');
+function clubCard(t){const mine=t.id===C.team,locked=!mine&&!canJoin(t),avg=rating(),why=C.tier<tierOf(t)?`Opens as a ${TIERS[tierOf(t)].name.toLowerCase()}`:avg<needOf(t)?`Needs an average of ${needOf(t)}`:'Will take you';
+ return `<article class="card${mine?' mine':''}${locked?' locked':''}">${crest(t.col)}<div class="who"><h3>${esc(t.name)}</h3><span>${duesText(t)}${travelDues(t)?', travel included':''}</span></div><p class="perk">${t.note}</p>${mine?`<p class="nums">${squadText()}</p>`:`<p class="nums">Teammates about ${Math.round(clamp(avg+mean(t.mates,x=>x),30,98))}</p>`}<footer><span>${mine?'Your team':why}</span>${mine?'':`<button class="${locked?'alt':'go'}" data-j="${t.id}"${locked?' disabled':''} aria-label="Join ${esc(t.name)}">Join</button>`}</footer></article>`}
 function teamsDlg(tab=teamTab){
- teamTab=tab;ensureClub();const avg=rating(),head=`<h2 id="dt">Teams</h2><p class="purse">You have <b>${cash(C.money)}</b></p>${tabsHTML(['Clubs','Upgrades'],tab)}`;
- if(tab){openDlg(`${head}${upgradesHTML()}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('teams');on('no',hub);bindTabs(teamsDlg);bindUpgrades(teamsDlg);return}
- openDlg(`${head}<p>${onTeam()?`You shoot for ${esc(C.club)}. Your results count for the club in every competition, and the championship is on your calendar.`:'You shoot alone for now. Teams open once you move up to club shooter, or sooner if a scout likes what they see.'}</p>${onTeam()?`<h3>Chemistry is ${C.chem}</h3><ul class="fxlist">${chemEffects().map(e=>`<li class="${e.on?'':'off'}">${e.t}${e.on?'':` <b>at ${e.at}</b>`}</li>`).join('')}</ul>`:''}<div class="cards">${TEAMS.map((t,i)=>{const mine=t.id===C.team,locked=!mine&&!canJoin(t);
-  return `<article class="card${mine?' mine':''}${locked?' locked':''}">${crest(t.col)}<div class="who"><h3>${esc(teamName(t))}</h3><span>${duesText(t)}</span></div><p class="perk">${t.note}</p>${mine?`<p class="nums">${C.squad.map(m=>`${esc(m.n)} ${Math.round(m.k)}`).join(', ')}</p>`:`<p class="nums">Teammates about ${Math.round(clamp(avg+mean(t.mates,x=>x),30,98))}</p>`}<footer><span>${mine?'Your team':C.tier<t.tier?`Opens as a ${TIERS[t.tier].name.toLowerCase()}`:avg<t.need?`Needs an average of ${t.need}`:'Will take you'}</span>${mine?'':`<button class="${locked?'alt':'go'}" data-j="${i}"${locked?' disabled':''} aria-label="Join ${esc(teamName(t))}">Join</button>`}</footer></article>`}).join('')}</div>${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('teams');
- on('no',hub);bindTabs(teamsDlg);$('dlg').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{audio();const t=TEAMS[b.dataset.j];
-  openDlg(`<h2 id="dt">Join ${esc(teamName(t))}?</h2><p>${switchWarn()} ${t.dues>0?`Dues are ${cash(t.dues)} a week.`:''}</p>${acts([['yes','Join the team'],['no','Not now']])}`,'no');$('no').dataset.esc=1;on('no',teamsDlg);on('yes',()=>{joinTeam(t);playSound('bolt');teamsDlg()})})}
+ teamTab=tab;ensureClub();const head=`<h2 id="dt">Teams</h2><p class="purse">You have <b>${cash(C.money)}</b></p>${tabsHTML(['Clubs','Upgrades','Player clubs'],tab)}`,done=()=>{$('no').dataset.esc=1;secBar('teams');on('no',hub);bindTabs(teamsDlg)};
+ if(tab===1){openDlg(`${head}${upgradesHTML()}${acts([['no','Back to the season']])}`,'no',true);done();bindUpgrades(teamsDlg);return}
+ if(tab===2){openDlg(`${head}<div id="mpclubs">${mpHTML()}</div>${acts([['no','Back to the season']])}`,'no',true);done();mpBind();mpRefresh();return}
+ const land=teamLand&&LANDS[teamLand]?teamLand:homeLand(),mine=onTeam()?teamOf():null,L=clubsIn(land);
+ if(mine&&!L.some(t=>t.id===mine.id))L.unshift(mine);
+ openDlg(`${head}<p>${onTeam()?`You shoot for ${esc(C.club)}. Your results count for the club in every competition, and the championship is on your calendar.`:'You shoot alone for now. Teams open once you move up to club shooter, or sooner if a scout likes what they see.'}</p>${onTeam()?`<h3>Chemistry is ${C.chem}</h3><ul class="fxlist">${chemEffects().map(e=>`<li class="${e.on?'':'off'}">${e.t}${e.on?'':` <b>at ${e.at}</b>`}</li>`).join('')}</ul>`:''}
+ <label class="pick">Show the clubs of <select id="tland">${REGIONS.map(q=>`<optgroup label="${q.name}">${q.subs.map(s=>`<option value="${landOf(s)}"${landOf(s)===land?' selected':''}>${s.name}${landOf(s)===homeLand()?' (home)':''}</option>`).join('')}</optgroup>`).join('')}</select></label>
+ ${land===homeLand()?'':`<p>Clubs a long way off take squad shooters and better, ask a little more, and add travel to the dues until you’re well past what they ask.</p>`}
+ <div class="cards">${L.map(clubCard).join('')}</div>${acts([['no','Back to the season']])}`,'no',true);done();
+ $('tland').onchange=e=>{audio();teamLand=e.target.value;keepScroll(teamsDlg);$('tland').focus({preventScroll:true})};
+ $('dlg').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{audio();const t=clubOf(b.dataset.j);if(!canJoin(t))return;
+  openDlg(`<h2 id="dt">Join ${esc(t.name)}?</h2><p>${switchWarn()} ${t.dues>0?`Dues are ${cash(t.dues)} a week.`:''}</p>${acts([['yes','Join the team'],['no','Not now']])}`,'no');$('no').dataset.esc=1;on('no',teamsDlg);on('yes',()=>{C.paid='';joinTeam(t);playSound('bolt');teamsDlg()})})}
 
 /* ---------- Scouts ---------- */
 function makeOffer(){ // a team a step up from where you are, even if you're a little short of what they ask
- const now=TEAMS.findIndex(t=>t.id===C.team),up=TEAMS.map((t,i)=>({t,i})).filter(q=>q.i>0&&q.i>now&&rating()>=q.t.need-15&&C.tier>=q.t.tier-1);
- if(!up.length)return false;const q=up[0].i<3?anyOf(up.filter(q=>q.i<3)):up[0];
- C.offer={id:q.t.id,bonus:[80,200,450,900][C.tier],left:3};return true}
-function scoutNotice(place){if(!C.offer&&Math.random()<[.55,.4,.3][place-1]&&makeOffer())note(`A scout from ${teamName(TEAMS.find(t=>t.id===C.offer.id))} was watching.`)}
-const offerHTML=()=>{if(!C.offer)return'';const t=TEAMS.find(q=>q.id===C.offer.id);return `<div class="offer">${crest(t.col)}<div><b>${esc(teamName(t))} want you</b><span>${cash(C.offer.bonus)} to sign. ${duesText(t)}. Open for ${plural(C.offer.left,'more week')}.</span></div><button class="go" id="osign">Sign</button><button class="alt" id="ono">Turn down</button></div>`};
+ const now=onTeam()?teamOf().rank:-1,up=L=>L.filter(t=>t.id!==C.team&&t.slot>0&&t.rank>now&&rating()>=t.need-15&&C.tier>=t.tier-1);
+ // from squad level on, clubs from the other side of the world come looking too, and they cover your travel
+ let list=up(clubsIn(homeLand())),far=false;
+ if(C.tier>=2&&(!list.length||Math.random()<.35)){const F=up(clubsIn(anyOf(ALLLANDS().filter(x=>x!==homeLand()))));if(F.length){list=F;far=true}}
+ if(!list.length)return false;
+ const low=list.filter(t=>t.rank<3),t=low.length?anyOf(low):list[0];
+ C.offer={id:t.id,bonus:Math.round([80,200,450,900][C.tier]*(far?1.5:1)),left:3};return true}
+function scoutNotice(place){if(!C.offer&&Math.random()<[.55,.4,.3][place-1]&&makeOffer())note(`A scout from ${clubOf(C.offer.id).name} was watching.`)}
+const offerHTML=()=>{if(!C.offer)return'';const t=clubOf(C.offer.id);return `<div class="offer">${crest(t.col)}<div><b>${esc(t.name)} want you</b><span>${clubAway(t)?`From ${subName(t.land)}, travel paid. `:''}${cash(C.offer.bonus)} to sign. ${duesText({...t,dues:t.dues-travelDues(t)})}. Open for ${plural(C.offer.left,'more week')}.</span></div><button class="go" id="osign">Sign</button><button class="alt" id="ono">Turn down</button></div>`};
 function bindOffer(){
  on('ono',()=>{C.offer=null;saveC();hub()});
- on('osign',()=>{const t=TEAMS.find(q=>q.id===C.offer.id);openDlg(`<h2 id="dt">Sign for ${esc(teamName(t))}?</h2><p>${t.note}. ${switchWarn()}</p>${acts([['yes',`Sign and take ${cash(C.offer.bonus)}`],['no','Not yet']])}`,'no');$('no').dataset.esc=1;on('no',hub);on('yes',()=>{C.money+=C.offer.bonus;C.offer=null;joinTeam(t);playSound('cheer');hub()})})}
+ on('osign',()=>{const t=clubOf(C.offer.id);openDlg(`<h2 id="dt">Sign for ${esc(t.name)}?</h2><p>${t.note}. ${switchWarn()}</p>${acts([['yes',`Sign and take ${cash(C.offer.bonus)}`],['no','Not yet']])}`,'no');$('no').dataset.esc=1;on('no',hub);on('yes',()=>{C.money+=C.offer.bonus;C.offer=null;C.paid=t.id;joinTeam(t);playSound('cheer');hub()})})}
 
 /* ---------- Things that happen during the week ---------- */
 const bump=(k,n)=>{C.stats[k]=clamp(C.stats[k]+n*(1-C.stats[k]/(statCap()+15)),1,statCap())},tired=n=>{C.fresh=clamp(C.fresh-n,0,100)},bond=n=>{C.chem=clamp(C.chem+Math.round(n>0?n*teamOf().rate*charmX()*chemUp():n/charmX()),0,100)};
@@ -68,12 +90,12 @@ const EVENTS=[ // w: how often, when: whether it can happen, make: the story and
  {id:'late',w:8,make(){return ['A long week',anyOf(['The neighbours had a party three nights running.','Your train home broke down twice.','You helped a friend move flat, up four flights.','You couldn’t stop replaying your last bad shot at 2 a.m.']),[['Push through',()=>{tired(Math.round(14*gearFx('tired')));return 'You lost freshness.'}]]]}},
  {id:'cold',w:3,make(){return ['You’ve caught a cold','Your nose runs and your hold wobbles.',[['Stay in bed',()=>{tired(18);return 'A few days in bed.'}],['Train through it',()=>{tired(32);bump('s',1.5);return 'You trained through it, and it took a lot out of you.'}]]]}},
  {id:'sponsor',w:()=>7*(.4+soc('charm')/60),when:()=>C.deals.length<3&&C.sponsors.length<sponsorSlots(),make(){const d=makeDeal();if(!d)return null;return [`${d.n} get in touch`,`They’re offering ${dealTerms(d)}. You’ll find it under People, then Sponsors.`,[['Good to know',()=>'']]]}},
- {id:'scout',w:5,when:()=>!C.offer&&rating()>=40,make(){if(!makeOffer())return null;const t=TEAMS.find(q=>q.id===C.offer.id);return [`${teamName(t)} get in touch`,'Their coach has heard about you and wants to talk. You’ll find the offer on your home screen.',[['Good to know',()=>'']]]}},
+ {id:'scout',w:5,when:()=>!C.offer&&rating()>=40,make(){if(!makeOffer())return null;const t=clubOf(C.offer.id);return [`${t.name} get in touch`,'Their coach has heard about you and wants to talk. You’ll find the offer on your home screen.',[['Good to know',()=>'']]]}},
  {id:'ask',w:9,when:()=>onTeam(),make(){const m=anyOf(C.squad);return [`${m.n} asks for advice`,'Their groups have fallen apart and there’s a match coming.',[['Stay late and help',()=>{tired(8);bond(8);bump('s',1.2);m.k=clamp(m.k+2,30,98);return `You helped ${m.n} and the squad noticed.`}],['Say you’re busy',()=>{bond(-7);return `${m.n} took it badly.`}]]]}},
  {id:'give',w:9,when:()=>onTeam()&&C.chem>=40,make(){const m=anyOf(C.squad),k=anyOf(ORDER),n=1.5+C.chem/40;return [`${m.n} has a tip for you`,`They’ve watched you shoot and think they see something in your ${STAT[k].toLowerCase()}.`,[['Try it',()=>{bump(k,n);return `${m.n}’s tip helped your ${STAT[k].toLowerCase()}.`}],['Stick to your own way',()=>{bond(-3);return ''}]]]}},
  {id:'dinner',w:5,when:()=>onTeam(),make(){const cost=[15,30,60,100][C.tier];return ['Team dinner','Someone books a long table for Friday night.',[[`Go along, ${cash(cost)}`,()=>{if(C.money<cost){bond(-2);return 'You couldn’t cover your share.'}C.money-=cost;bond(9);tired(3);return 'A good night. The squad is tighter for it.'}],['Stay home',()=>{bond(-4);C.fresh=clamp(C.fresh+6,0,100);return 'You had an early night while the others went out.'}]]]}},
- {id:'row',w:10,when:()=>onTeam()&&C.chem<55,make(){const [a,b]=C.squad;return ['A row in the squad',`${a.n} and ${b.n} are arguing about who let the team down last time.`,[['Step in and settle it',()=>{tired(9);bond(10);bump('s',1);return 'You calmed things down.'}],['Keep out of it',()=>{bond(-9);return 'The argument festered.'}]]]}},
- {id:'poach',w:5,when:()=>onTeam(),make(){const i=Math.random()<.5?0:1,m=C.squad[i];if(C.chem>=70-(soc('charm')-40)/4)return [`${m.n} turns down another club`,'A scout made them a good offer. They say they like it here too much.',[['Glad to hear it',()=>{bond(3);return ''}]]];
+ {id:'row',w:10,when:()=>onTeam()&&C.team!=='mp'&&C.chem<55,make(){const [a,b]=C.squad;return ['A row in the squad',`${a.n} and ${b.n} are arguing about who let the team down last time.`,[['Step in and settle it',()=>{tired(9);bond(10);bump('s',1);return 'You calmed things down.'}],['Keep out of it',()=>{bond(-9);return 'The argument festered.'}]]]}},
+ {id:'poach',w:5,when:()=>onTeam()&&C.team!=='mp',make(){const i=Math.random()<.5?0:1,m=C.squad[i];if(C.chem>=70-(soc('charm')-40)/4)return [`${m.n} turns down another club`,'A scout made them a good offer. They say they like it here too much.',[['Glad to hear it',()=>{bond(3);return ''}]]];
    const next=newMate(teamOf().mates[i]);return [`${m.n} is leaving`,`A bigger club scouted them after a run of good scores. ${next.n} takes the spot, and has to settle in.`,[['Wish them luck',()=>{C.squad[i]=next;C.chem=clamp(C.chem-12,0,100);return `${m.n} left, and your new teammate is ${next.n}`}]]]}},
  {id:'knock',w:5,when:()=>!perk('zero')&&!isBia(),make(){const cost=[25,50,100,180][C.tier];return ['Your rifle took a knock','The case slid off a bench. The sights may have shifted.',[[`Have it checked, ${cash(cost)}`,()=>{if(C.money<cost){C.bump=1;return 'You couldn’t pay for the check. Watch your sighters.'}C.money-=cost;return 'Checked and true.'}],['Chance it',()=>{C.bump=1;return 'Your next match starts with the sights a little off.'}]]]}},
  {id:'kid',w:5,make(){const cash_=[30,45,60,80][C.tier];return ['A junior wants a lesson','A kid from the club has been watching you, and their parents offer to pay.',[[`Teach them, +${cash(cash_)}`,()=>{C.money+=cash_;tired(9);bump('s',1.8);gainSoc('charm',2);return 'Explaining it steadied your own nerves.'}],['Not this week',()=>'']]]}},

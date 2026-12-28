@@ -56,7 +56,7 @@ const grant=()=>onTeam()?CIRCUIT[C.scene].grant:0;
 const MOVE_COST=()=>[0,150,400,900][C.tier];
 const settled=()=>C.day===1&&!Object.keys(C.done).length; // nothing shot yet, so a move can happen at once
 function applyMove(){const m=C.move;if(!m)return'';C.move=null;const moved=m.reg!==C.reg||m.sub!==C.sub,was=C.scene;C.scene=m.scene;C.reg=m.reg;C.sub=m.sub;
- if(moved&&C.team==='home'){C.club=teamName(TEAMS[0]).slice(0,40);newSquad(TEAMS[0]);C.chem=40}
+ if(moved&&C.team==='home'){C.club=clubOf('home').name.slice(0,40);newSquad(clubOf('home'));C.chem=40}
  return [moved&&`You now shoot out of ${homeSub().name}.`,was!==m.scene&&`You have joined the ${CIRCUIT[m.scene].name.toLowerCase()}.`].filter(Boolean).join(' ')}
 function book(m){
  const cur=C.move||{scene:C.scene,reg:C.reg,sub:C.sub},next={...cur,...m},away=q=>q.reg!==C.reg||q.sub!==C.sub;
@@ -152,7 +152,7 @@ function worldOf(o){
  const team=o.teamTitles||{},had={world:o.champ,tour:o.tourTitles,league:o.titles,club:o.clubTitles,postal:team.postal,regional:team.regional,national:team.national};
  const belts=Array.isArray(o.belts)?o.belts:Object.keys(BELTS).filter(id=>had[id]>0).map(id=>({id,cls:o.cls,def:0,since:o.season,club:BELTS[id].team?o.club:''}));
  return {scene:int(o.scene,0,3),move,
-  tup:Object.fromEntries(TEAMS.filter(t=>o.tup?.[t.id]).map(t=>[t.id,Object.fromEntries(TUP.map(u=>[u.id,int(o.tup[t.id][u.id],0,4)]))])),
+  tup:Object.fromEntries(Object.entries(o.tup||{}).filter(([id,v])=>v&&(id==='mp'||validClub(id,o))).slice(0,40).map(([id,v])=>[id,Object.fromEntries(TUP.map(u=>[u.id,int(v[u.id],0,4)]))])),
   focus:['b','c','s','e','rest','squad'].includes(o.focus)?o.focus:null,extra:int(o.extra,0,1e6),
   alumni:COACHES.map(q=>q.id).filter(id=>alumni.includes(id)),together:Object.fromEntries(SYN.map(p=>[synKey(p),int(o.together?.[synKey(p)],0,999)]).filter(q=>q[1])),
   belts:Object.keys(BELTS).map(id=>belts.find(b=>b?.id===id)).filter(Boolean).map(b=>({id:b.id,cls:ids.includes(b.cls)?b.cls:'ar10',def:int(b.def,0,999),since:int(b.since,1,99),club:String(b.club||'').slice(0,40)})),

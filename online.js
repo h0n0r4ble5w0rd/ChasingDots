@@ -1,0 +1,165 @@
+// Playing with other people: profiles, clubs run by players, and warnings before the game is updated.
+// It reads and writes through the same project as the leaderboard, see live.js and setup.sql.
+const FOUND_AT=200,CLUBMAX=12;
+const MP={state:'idle',clubs:[],members:[],cards:new Map(),at:0,busy:null,msg:'',draft:{name:'',col:0}};
+
+/* ---------- Reading the clubs ---------- */
+const missing=e=>!!e&&(e.code==='42P01'||e.code==='PGRST205'||/does not exist|schema cache/i.test(e.message||''));
+function mpRead(){
+ if(MP.busy)return MP.busy;
+ return MP.busy=(async()=>{
+  if(!await liveConnect())return;
+  const db=LIVE.client,clubs=()=>db.from('clubs').select('id,owner,name,color,open,created_at'),members=()=>db.from('club_members').select('user_id,club_id,joined_at');
+  const [a,b,own]=await Promise.all([clubs().order('created_at',{ascending:false}).limit(100),members().limit(1000),members().eq('user_id',LIVE.uid)]);
+  const fail=a.error||b.error||own.error;if(fail){MP.state=missing(fail)?'off':'error';return}
+  // your own club is read by name, so it can't drop off the end of a long list
+  const at=own.data[0]?.club_id;
+  if(at){const [c,m]=await Promise.all([clubs().eq('id',at),members().eq('club_id',at)]);if(c.error||m.error){MP.state='error';return}
+   if(!a.data.some(q=>q.id===at))a.data.push(...c.data);b.data=b.data.filter(q=>q.club_id!==at).concat(m.data)}
+  const ids=b.data.map(m=>m.user_id),cards=new Map();
+  for(let i=0;i<ids.length;i+=100){const r=await db.from('board').select('id,card,updated_at').in('id',ids.slice(i,i+100));if(r.error){MP.state='error';return}
+   for(const q of r.data)cards.set(q.id,{...playerClean(q.card),key:q.id,seen:Date.parse(q.updated_at)||0})}
+  Object.assign(MP,{clubs:a.data,members:b.data,cards,state:'ok',at:Date.now()});mpSync()})()
+  .catch(()=>{MP.state='error'}).finally(()=>{MP.busy=null})}
+const clubRow=id=>MP.clubs.find(c=>c.id===id);
+const mpMine=()=>{const m=MP.members.find(m=>m.user_id===LIVE.uid);return m?clubRow(m.club_id)||null:null};
+const clubName=c=>String(c.name||'Player club').slice(0,32);
+// everyone in a club, strongest first. Your own row is always the live one
+function roster(id){const me=myRow();
+ return MP.members.filter(m=>m.club_id===id).map(m=>({id:m.user_id,me:m.user_id===LIVE.uid,joined:m.joined_at,row:m.user_id===LIVE.uid&&me?me:MP.cards.get(m.user_id)||playerClean({})}))
+  .sort((a,b)=>b.row.ovr-a.row.ovr||a.row.name.localeCompare(b.row.name))}
+const squadList=id=>roster(id).filter(q=>!q.me).map(q=>({u:q.id,n:q.row.name,k:Math.max(20,q.row.ovr)}));
+
+/* ---------- Keeping your career in step with your club ----------
+   Every career runs on its own calendar. What's shared is who is in the club and how good each of them is:
+   your clubmates turn up in your matches at the level they had when they were last on. */
+function mpSync(){
+ const c=career();if(!c||MP.state!=='ok'||!LIVE.uid||c.team!=='mp'||scr==='play')return;
+ const mine=mpMine();
+ if(!mine||mine.id!==c.mp?.id){leftClub(`You’re no longer in ${c.club}, so you’re back at your local club.`);return}
+ const was=JSON.stringify([c.mp,c.squad]),names=c.squad.map(m=>m.n).join();
+ c.mp={id:mine.id,name:clubName(mine),col:mine.color|0,list:squadList(mine.id)};c.club=c.mp.name.slice(0,40);
+ const old=c.squad,spare=old.filter(m=>m.stand);
+ c.squad=c.mp.list.slice(0,2).map(q=>({n:q.n,u:q.u,k:clamp(Math.max(q.k,old.find(m=>m.u===q.u)?.k||0),30,100)}));
+ while(c.squad.length<2)c.squad.push(spare.shift()||{...newMate(-6),stand:true});
+ if(JSON.stringify([c.mp,c.squad])===was)return;
+ if(c.squad.map(m=>m.n).join()!==names)note(`Your squad at ${c.club} is now ${c.squad.map(m=>m.n).join(' and ')}.`);
+ saveC()}
+function leftClub(why){
+ if(!C||C.team!=='mp')return;
+ C.mp=null;delete C.tup.mp;joinTeam(clubOf('home'));if(why)note(why);saveC();if(scr==='hub'&&$('veil').hidden)hub()}
+function shootFor(c){
+ if(C.mp?.id!==c.id)delete C.tup.mp;
+ C.mp={id:c.id,name:clubName(c),col:c.color|0,list:squadList(c.id)};C.paid='';joinTeam(clubOf('mp'));playSound('cheer')}
+
+/* ---------- Doing things ---------- */
+// your card has to be up to date before the database will let you found or join anything
+async function saveCard(){const card=myRow();if(!card)return false;
+ const {error}=await LIVE.client.from('board').upsert({id:LIVE.uid,card});if(!error){LIVE.kept=JSON.stringify(card);LIVE.wrote=Date.now()}return !error}
+const WHY=[[/club_closed/,'That club has stopped taking new members.'],[/club_full/,`That club is full. ${CLUBMAX} is the most.`],[/club_gone/,'That club has closed.'],
+ [/clubs_name/,'That name is taken.'],[/clubs_owner/,'You already run a club.'],[/row-level security/,`The database didn’t accept it. Your saved score has to show an Overall of ${FOUND_AT}.`]];
+const whyNot=e=>WHY.find(([re])=>re.test(e?.message||''))?.[1]||'That didn’t work just now. Try again in a little while.';
+async function mpDo(f){ // one change at a time, then read it back
+ MP.msg='';mpPaint(true);
+ try{const e=await f();if(e)MP.msg=whyNot(e)}catch{MP.msg=whyNot()}
+ await MP.busy;await mpRead();mpPaint(true)}
+const mpJoin=id=>mpDo(async()=>{if(!await saveCard())return {};const {error}=await LIVE.client.from('club_members').insert({club_id:id});if(error)return error;
+ await mpRead();const c=clubRow(id);if(c&&C.tier>0)shootFor(c)});
+const mpFound=(name,color)=>mpDo(async()=>{if(!await saveCard())return {};const {error}=await LIVE.client.from('clubs').insert({name,color,open:true});if(error)return error;
+ MP.draft.name='';await mpRead();const c=mpMine();if(c&&C.tier>0)shootFor(c)});
+const mpRemove=user=>mpDo(async()=>(await LIVE.client.from('club_members').delete().eq('user_id',user)).error);
+const mpLeave=()=>mpDo(async()=>{const {error}=await LIVE.client.from('club_members').delete().eq('user_id',LIVE.uid);if(error)return error;leftClub()});
+const mpClose=id=>mpDo(async()=>{const {error}=await LIVE.client.from('clubs').delete().eq('id',id);if(error)return error;leftClub()});
+const mpSetOpen=(id,open)=>mpDo(async()=>(await LIVE.client.from('clubs').update({open}).eq('id',id)).error);
+
+/* ---------- The Player clubs tab, under People then Team ---------- */
+const suggestName=()=>`${anyOf(townsOf(homeLand()))} ${anyOf(['Dot Club','Marksmen','Rifle Club','Sharpshooters','Long Barrels','Ten Ring','Rifle Union','Shooting Society'])}`;
+const mean10=L=>L.length?Math.round(L.reduce((a,q)=>a+q.row.ovr,0)/L.length):0;
+const clubFacts=L=>{const g=L.reduce((a,q)=>a+q.row.g,0);return `${L.length} of ${CLUBMAX}, average Overall ${mean10(L)}${g?`, ${plural(g,'gold medal')}`:''}`};
+function mpHTML(){
+ if(!liveSet())return '<p>Player clubs need the online board, which isn’t set up for this copy of the game.</p>';
+ if(!LIVE.on||!LIVE.uid)return '<p>Player clubs are run by the people on the online leaderboard. Join it to see them.</p><div class="acts"><button class="go" id="mpboard">Go to the leaderboard</button></div>';
+ if(MP.state==='off')return '<p>Player clubs aren’t switched on yet. The game’s owner needs to run the new part of setup.sql in Supabase.</p>';
+ if(MP.state==='error')return '<p>The player clubs can’t be reached right now.</p><div class="acts"><button class="alt" id="mpagain">Try again</button></div>';
+ if(MP.state!=='ok')return '<p role="status">Looking for clubs.</p>';
+ const mine=mpMine(),young=C.tier<1,owner=mine&&mine.owner===LIVE.uid;let top='';
+ if(mine){const L=roster(mine.id),here=C.team==='mp'&&C.mp?.id===mine.id;
+  top=`<section class="myclub">${crest(CLUBCOLS[mine.color]||CLUBCOLS[0])}<div><h3>${esc(clubName(mine))}</h3><p>${clubFacts(L)}. ${owner?'You run it.':''}</p></div></section>
+  ${here?`<p>You shoot for them. Your two strongest clubmates make up your squad${C.squad.some(m=>m.stand)?', with stand-ins until more people join':''}.</p>`:young?'<p>You’re a member. You can shoot for them once you’re a club shooter.</p>':`<p>You’re a member, but this career shoots for ${onTeam()?esc(C.club):'nobody'}.</p><div class="acts"><button class="go" id="mpshoot">Shoot for them</button></div>`}
+  <ul class="roster">${L.map(q=>`<li><button type="button" class="link" data-who="${q.id}">${esc(q.row.name)}${q.me?' (you)':''}</button><span>Overall ${q.row.ovr}${q.id===mine.owner?', founder':''}</span>${owner&&!q.me?`<button type="button" class="alt" data-kick="${q.id}" aria-label="Remove ${esc(q.row.name)}">Remove</button>`:''}</li>`).join('')}</ul>
+  <div class="acts">${owner?`<button class="alt" id="mpopen">${mine.open?'Stop taking new members':'Take new members again'}</button><button class="alt" id="mpclose">Close the club</button>`:''}<button class="alt" id="mpleave">Leave the club</button></div>`}
+ const can=Math.floor(rating())>=FOUND_AT;
+ const found=mine?'':`<h3>Found a club</h3>${can?`<form id="mpform"><label for="mpname">Club name</label><input id="mpname" maxlength="32" autocomplete="off" value="${esc(MP.draft.name)}"><div class="acts"><button type="button" class="alt" id="mpsuggest">Suggest a name</button></div>
+  <fieldset aria-label="Club colors">${CLUBCOLS.map((c,i)=>`<button type="button" class="swatch" data-col="${i}" aria-pressed="${i===MP.draft.col}" aria-label="Colors ${i+1}">${crest(c)}</button>`).join('')}</fieldset><div class="acts"><button class="go" type="submit">Found the club</button></div></form>`
+  :`<p class="lock">Founding a club takes an Overall of ${FOUND_AT}. Yours is ${Math.floor(rating())}.</p>`}`;
+ const others=MP.clubs.filter(c=>c.id!==mine?.id).map(c=>({c,L:roster(c.id)})).sort((a,b)=>b.L.length-a.L.length||mean10(b.L)-mean10(a.L));
+ const list=others.map(({c,L})=>{const full=L.length>=CLUBMAX,why=mine?'Leave yours first':young?'Opens as a club shooter':!c.open?'Not taking members':full?'Full':'';
+  return `<article class="card">${crest(CLUBCOLS[c.color]||CLUBCOLS[0])}<div class="who"><h3>${esc(clubName(c))}</h3><span>${clubFacts(L)}</span></div><p class="nums">${L.slice(0,4).map(q=>`<button type="button" class="link" data-who="${q.id}">${esc(q.row.name)}</button>`).join(', ')}${L.length>4?` and ${L.length-4} more`:''}</p><footer><span>${why||'Open'}</span><button class="${why?'alt':'go'}" data-mj="${c.id}"${why?' disabled':''} aria-label="Join ${esc(clubName(c))}">Join</button></footer></article>`}).join('');
+ return `${MP.msg?`<p class="lock" role="alert">${MP.msg}</p>`:''}${top}<p class="mpfine">A player club is shared, but every career keeps its own calendar. Clubmates shoot in your matches at the level they had when they were last on.</p>${found}<h3>${mine?'Other clubs':'Clubs you can join'}</h3>${list?`<div class="cards">${list}</div>`:'<p>No other clubs yet.</p>'}`}
+function mpPaint(force){
+ const box=$('mpclubs');if(!box||$('veil').hidden)return;
+ if(!force&&box.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return; // don't repaint under someone typing
+ const html=mpHTML();if(!force&&box.dataset.html===html)return;box.dataset.html=html;box.innerHTML=html;mpBind()}
+function mpAsk(title,text,yes,f){
+ openDlg(`<h2 id="dt">${title}</h2><p>${text}</p>${acts([['yes',yes],['no','Not now']])}`,'no');$('no').dataset.esc=1;
+ on('no',()=>teamsDlg(2));on('yes',()=>{teamsDlg(2);f()})}
+function mpBind(){
+ const box=$('mpclubs');if(!box)return;const each=(sel,f)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>{audio();f(b)});
+ on('mpboard',bdDlg);on('mpagain',()=>{MP.state='idle';mpPaint(true);mpRead().then(()=>mpPaint(true))});
+ each('[data-who]',b=>{const id=b.dataset.who;profileDlg(id===LIVE.uid?myRow():MP.cards.get(id),()=>teamsDlg(2),id===LIVE.uid)});
+ each('[data-mj]',b=>{const c=clubRow(b.dataset.mj);if(c)mpAsk(`Join ${esc(clubName(c))}?`,switchWarn(),'Join the club',()=>mpJoin(c.id))});
+ each('[data-kick]',b=>{const q=MP.cards.get(b.dataset.kick);mpAsk(`Remove ${esc(q?.name||'this shooter')}?`,'They lose their place in the club. They can join again if you’re taking members.','Remove them',()=>mpRemove(b.dataset.kick))});
+ const mine=mpMine();
+ on('mpshoot',()=>mpAsk(`Shoot for ${esc(clubName(mine))}?`,switchWarn(),'Shoot for them',()=>{shootFor(mine);mpPaint(true)}));
+ on('mpleave',()=>mpAsk('Leave the club?',mine.owner!==LIVE.uid?'You give up your place.':roster(mine.id).length>1?'The longest serving member takes over from you.':'You’re the only member, so the club closes.','Leave the club',mpLeave));
+ on('mpclose',()=>mpAsk('Close the club?','Everyone loses their place, and the name is free for someone else.','Close it for good',()=>mpClose(mine.id)));
+ on('mpopen',()=>mpSetOpen(mine.id,!mine.open));
+ const f=$('mpform');if(!f)return;
+ $('mpname').oninput=e=>MP.draft.name=e.target.value;
+ on('mpsuggest',()=>{MP.draft.name=$('mpname').value=suggestName();playSound('click')});
+ each('[data-col]',b=>{MP.draft.col=+b.dataset.col;box.querySelectorAll('[data-col]').forEach(q=>q.setAttribute('aria-pressed',q===b));playSound('click')});
+ f.onsubmit=e=>{e.preventDefault();audio();const name=MP.draft.name.trim().replace(/\s+/g,' ');
+  if(name.length<3){MP.msg='A club name needs at least 3 letters.';mpPaint(true);return}
+  mpFound(name,MP.draft.col)}}
+function mpRefresh(){mpBind();if(LIVE.on&&liveSet())liveConnect().then(()=>{if(!LIVE.uid)return;mpRead().then(()=>mpPaint())})}
+
+/* ---------- Profiles ---------- */
+function profileDlg(r,back,you){
+ if(!r)return;
+ const sub=REGIONS[r.reg]?.subs[r.sub],club=MP.members.find(m=>m.user_id===(you?LIVE.uid:r.key)),name=club&&clubRow(club.club_id)?clubName(clubRow(club.club_id)):r.club;
+ const facts=[['Level',TIERS[r.tier].name],['Age',r.age],['Season',r.season],sub&&['Home',sub.name],r.cls&&['Shoots',CLASSES[r.cls].short],['Club',name||'Independent']].filter(Boolean);
+ const records=[['Best 10 m average',r.avg?r.avg.toFixed(2):'None yet'],['Medals, gold, silver, bronze',`${r.g}, ${r.s}, ${r.b}`],['World titles',r.worlds],['Titles held',r.titles],r.mx!=null&&['Mastery stars',r.mx],r.sp!=null&&['Sponsors',r.sp],['Cold bore medals',r.cold]].filter(Boolean);
+ const rows=L=>`<dl class="facts">${L.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+ openDlg(`<h2 id="dt">${esc(r.name)}${you?' (you)':''}</h2><p>${esc(you?(LIVE.on&&LIVE.uid?'This is what other players see.':'Only you can see this until you join the leaderboard.'):r.live?liveStatus(r.act):liveSeen(r.seen))}</p>
+ <div class="profile">${r.look?`<div class="figbox">${figure(lookOf(r.look),{rifle:2,sights:2,jacket:2,trousers:2,boots:1,glove:1})}</div>`:''}<div><div class="rating"><i${r.ovr>99?' class="three"':''}>${r.ovr}</i><div><b>Overall</b></div></div>${rows(facts)}</div></div>
+ ${r.st?bars(Object.fromEntries(ORDER.map((k,i)=>[k,r.st[i]]))):''}<h3>Records</h3>${rows(records)}${acts([['no','Back']])}`,'no',true);
+ $('no').dataset.esc=1;on('no',back)}
+
+/* ---------- Warnings before an update, for players who've joined ---------- */
+const NOTE={cur:null,seen:'',loaded:null,stale:false,checked:0,read:0};
+try{NOTE.seen=localStorage.getItem('chasingdots.notice')||''}catch{}
+async function noticeRead(){
+ NOTE.read=Date.now();
+ const {data,error}=await LIVE.client.from('notices').select('id,message,due').order('created_at',{ascending:false}).limit(1);
+ if(!error)NOTE.cur=data?.[0]||null;noticePaint()}
+// the file changes with every release, so a different number means a newer game than the one that's open
+function versionRead(){
+ NOTE.checked=Date.now();
+ fetch('version.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(q=>{if(!q?.v)return;if(NOTE.loaded==null)NOTE.loaded=q.v;else if(q.v!==NOTE.loaded)NOTE.stale=true;noticePaint()}).catch(()=>{})}
+const dueText=at=>{const d=new Date(at);return !at||Number.isNaN(+d)?'':+d<=Date.now()?' any moment now':` on ${d.toLocaleString('en-US',{weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}`};
+function noticePaint(){
+ let el=$('notice');if(!el){el=document.createElement('aside');el.id='notice';el.setAttribute('role','status');el.hidden=true;document.body.appendChild(el)}
+ const n=NOTE.cur,show=LIVE.on&&scr!=='play'&&(NOTE.stale||n&&String(n.id)!==NOTE.seen);
+ const html=!show?'':NOTE.stale?'<p><b>The game has been updated.</b> Reload to get the new version. Your career is saved.</p><button type="button" class="go" id="nreload">Reload</button>'
+  :`<p><b>Update coming${dueText(n.due)}.</b> ${esc(n.message)} <small>For a backup, copy your save code from the title screen first.</small></p><button type="button" class="go" id="nok">Got it</button>`;
+ el.hidden=!show;if(el.dataset.html===html)return;el.dataset.html=html;el.innerHTML=html;
+ on('nreload',()=>location.reload());on('nok',()=>{NOTE.seen=String(n.id);try{localStorage.setItem('chasingdots.notice',NOTE.seen)}catch{}noticePaint()})}
+
+function onlineTick(){
+ noticePaint();
+ if(!LIVE.on||!LIVE.uid||LIVE.state!=='ready'||scr==='play')return;
+ if(Date.now()-NOTE.read>60000)noticeRead();
+ if(Date.now()-NOTE.checked>300000)versionRead();
+ if((career()?.team==='mp'||$('mpclubs'))&&Date.now()-MP.at>45000&&MP.state!=='off'){MP.at=Date.now();mpRead().then(()=>mpPaint())}}
+setInterval(onlineTick,2000);
+setTimeout(versionRead,0);
