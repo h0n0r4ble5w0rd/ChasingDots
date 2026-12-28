@@ -4,7 +4,7 @@ const PATCHES=[
   ['New to shoot',['10 m running target: the target slides past while you hold and squeeze','Field target: a new distance on every shot, read off the range card']],
   ['Progress',['Season tour points now count toward promotion, not only one qualifier','Each season you miss out, more places qualify and the field eases a little','Your stats’ ceiling rises with every season you play']],
   ['Seasons',['Plan the break between seasons in two halves, with a new holiday that stamps your passport','Ten days ahead on the front page, and a full season calendar where you can skip optional dates']],
-  ['Matches',['A personal target for every match, worth a little money','Three tens in a row settles you and gives back a Focus','Running target and field target have their own leaderboard tabs']],
+  ['Matches',['A personal target for every match, worth a little money','Three tens in a row settles you and gives back a Focus','Running target and field target have their own leaderboard tabs','The rest of the line now breathes and shoots alongside you']],
   ['Tidier',['A shorter Stats page without the formulas','Patch notes, from the corner of the start screen']]]},
  {v:'2026-12-28.5',date:'December 28, 2026',title:'Cloud accounts on the leaderboard',notes:[['Changes',['Signed-in careers join the leaderboard by themselves','Save codes are gone: cloud saves replace them']]]},
  {v:'2026-12-28.4',date:'December 28, 2026',title:'Cloud saves',notes:[['Changes',['Make an account to keep your career online and play it on another device','Earlier versions of your save are kept']]]},

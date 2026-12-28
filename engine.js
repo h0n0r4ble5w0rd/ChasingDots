@@ -22,7 +22,7 @@ function rangeCard(st){const tb=$('card').querySelector('tbody');tb.innerHTML=Ob
 /* ---------- Drawing a frame ---------- */
 const vc=$('view').getContext('2d');
 function draw(){
- const c=vc;c.setTransform(D,0,0,D,0,0);if(!pan)return;c.drawImage(pan,0,0,W,H);
+ const c=vc;c.setTransform(D,0,0,D,0,0);if(!pan)return;c.drawImage(pan,0,0,W,H);drawLine(c,now);
  if(scr!=='play'){if(scr==='make')return;const w=2.6+1.2*Math.sin(now/5)+.5*Math.sin(now/1.9),k=clamp(W/1100,.55,1.1),x=W*(scr==='title'?.92:W<1000?.76:.8),y=H*(W<1000?.27:.1);if(scr==='menu'||W>=1000){pole(c,x,H*.64,y,6*k);pennant(c,x,y+17*k,150*k,34*k,w,calm.matches?0:now)}return}
  c.fillStyle='#14213d26';c.fillRect(0,0,W,H);
  const S=scope,R=S.r,room=S.x-R;
