@@ -81,7 +81,7 @@ function setupDlg(){
  const intel=Math.floor(soc('intel')),open=autoOpen(),sel=(attr,v,on,label,off)=>`<button type="button" class="word" ${attr} data-v="${v}" aria-pressed="${on}"${off?' disabled':''}>${label}</button>`;
  const sights=KIT.find(q=>q.id==='sights'),now=opticNow();
  openDlg(`<h2 id="dt">Setup bench</h2><p>Your Intel is ${intel}. It opens more adjustments, helps you read your sights, and is one of the keys to auto sight-in. Raise it with Range homework on your home screen, or by dialing your sights in by hand when they’re off.</p>
- <h3>Auto sight-in${open?'':', locked'}</h3><p>Your rig sets the sights before you start and corrects them after every shot. You skip the sighting stage and go straight to shots for score. It learns from the sighters you would have fired, so coaches, chemistry, Intel and club perks that add sighters make it sharper.</p><p><b>${rigText(autoRig(sighterCount(3)))}</b></p>
+ <h3>Auto sight-in${open?'':', locked'}</h3><p>Your rig sets the sights before you start and corrects them after every shot. You skip the sighting stage and go straight to shots for score. It learns from the sighters you would have fired, so coaches, chemistry, Intel and club perks that add sighters make it sharper.</p>
  <ul class="fxlist">${AUTOREQ.map(([n,have,need])=>`<li class="${have()>=need?'':'off'}">${n}: <b>${have()} of ${need}</b></li>`).join('')}</ul>
  ${open?`<fieldset aria-label="Auto sight-in">${sel('data-au','1',C.auto,'On')}${sel('data-au','0',!C.auto,'Off')}</fieldset>`:''}
  ${modsHTML()}

@@ -66,7 +66,7 @@ function hub(){
  if(C.off&&C.day>SEASON){offEnd(true);return}
  if(!C.learned.length){const L=newTechs();if(L.length){note(L.length>2?`You’ve learned ${L.length} techniques. See them under Shooter, then Skills.`:L.join(' '));saveC()}}
  const net=C.off?offIncome(C.off.fee):weekMoney(),hs=homeSub(),score=Math.round(rating()),tired=C.fresh<30,ev=nextEv();
- $('hbar').innerHTML=`${MARK}${crest(onTeam()?teamOf().col:[TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}</b><span>Age ${C.age}, ${tier().name.toLowerCase()}</span></div><div><b>${cash(C.money)}</b><span>${net?`${money(net)} a week`:C.off?'No income':'No sponsor'}</span></div>${hs?`<div class="where"><b>${hs.name}</b><span>${C.scene?CIRCUIT[C.scene].name:REGIONS[C.reg].name}</span></div>`:''}<button id="hhow" aria-label="How to play">?</button><button id="hmenu">Menu</button>`;
+ $('hbar').innerHTML=`${MARK}${crest(onTeam()?teamOf().col:[TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}</b><span>Age ${C.age}, ${tier().name.toLowerCase()}</span></div><div><b>${cash(C.money)}</b><span>${net?`${money(net)} a week`:C.off?'No income':'No sponsor'}</span></div>${hs?`<div class="where"><b>${hs.name}</b><span>${C.scene?CIRCUIT[C.scene].name:REGIONS[C.reg].name}</span></div>`:''}<button id="hmenu">Menu</button>`;
  $('hnav').innerHTML=Object.entries(GROUPS).map(([id,g])=>`<button data-g="${id}">${ic(g.icon)}<span>${g.name}</span>${!C.off&&(id==='world'&&C.challenge||id==='people'&&(C.offer||dealsHTML()))?'<em aria-label="Something new">1</em>':''}${id==='world'?'<em class="on" hidden></em>':''}</button>`).join('');
  const tt=tourTable(),ct=clubTable();
  $('hday').innerHTML=`<div class="daynum"><h2>Day <b>${Math.min(C.day,SEASON)}</b></h2><p>of ${SEASON}, season ${C.season}${C.off?', year off':''}</p></div>${ruler()}<p class="goal">${C.off?'A year off. Titles and standings start again when you come back.':[goalText(),posOf(tt)?`Season tour: ${ordinal(posOf(tt))}.`:'',onTeam()&&posOf(ct)?`Club league: ${ordinal(posOf(ct))}.`:''].filter(Boolean).join(' ')}</p>`;
@@ -76,7 +76,7 @@ function hub(){
  drawRoom();
  $('hstats').innerHTML=`<div class="rating"><i${score>99?' class="three"':''}>${score}</i><div><b>Overall</b>${mastery()?`<span>Mastery ${mastery()}, stats up to ${statCap()}</span>`:''}<span>${onTeam()?esc(C.club):'Independent'}, ${cls().short}${C.medals.some(Boolean)?`<em>${C.medals.map((n,i)=>n?`<i class="medal m${3-i}"></i>${n}`:'').join(' ')}</em>`:''}</span></div></div>
  <div class="fresh"><b>Freshness</b><i>${C.fresh}</i><span><u class="${tired?'lowbar':''}" style="width:${C.fresh}%"></u></span><small>${tired?'Too tired to learn much. Rest a while.':`+${weekFresh()} comes back every 7 days`}</small></div>${chemBar()}${radar()}`;
- on('hmenu',title);on('hhow',howToPlay);$('hnav').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{audio();openGroup(b.dataset.g)});liveBadge();
+ on('hmenu',title);$('hnav').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{audio();openGroup(b.dataset.g)});liveBadge();
  bindTime();bindOffer();on('dnow',startDefence);on('seedeals',sponsorDlg);
  if(evNow()){if(ev.kind==='fix'){$('hnext').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{audio();takeFix(ev,+b.dataset.fx)});on('hskip',()=>skipFix(ev))}
   else{on('henter',()=>enter(ev));on('hrig',()=>rigMatch(ev));on('hauto',()=>autoRound(ev));on('hskip',()=>ev.kind==='open'?skipFix(ev):sitOut(ev))}}

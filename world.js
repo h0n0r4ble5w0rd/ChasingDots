@@ -51,7 +51,7 @@ const CIRCUIT=[
  {name:'International scene',tier:2,need:75,grant:60,about:'National teams treat these matches as selection shoots.'},
  {name:'Elite scene',tier:3,need:90,grant:150,about:'The hardest matches there are, every week.'}];
 const circuitOpen=i=>C.tier>=CIRCUIT[i].tier&&rating()>=CIRCUIT[i].need;
-const circuitPerks=i=>[`Club upgrades up to level ${i+1}`,i&&`${cash(CIRCUIT[i].grant)} a week from your club`,i&&`Chemistry builds ${10*i}% faster`,i&&`Team prizes ${25*i}% bigger`,i>1&&'One more sighter from the team analyst',i&&`Difficulty +${(.2*i).toFixed(1)}, so prizes and buy-ins rise`,i&&'Stronger opponents'].filter(Boolean);
+const circuitPerks=i=>[`Club upgrades up to level ${i+1}`,i&&`${cash(CIRCUIT[i].grant)} a week from your club`,i&&`Chemistry builds ${10*i}% faster`,i&&`Team prizes ${25*i}% bigger`,i>1&&'One more sighter from the team analyst',i&&'Stronger opponents, with bigger prizes and buy-ins'].filter(Boolean);
 const grant=()=>onTeam()?CIRCUIT[C.scene].grant:0;
 const MOVE_COST=()=>[0,150,400,900][C.tier];
 const settled=()=>C.day===1&&!Object.keys(C.done).length; // nothing shot yet, so a move can happen at once
