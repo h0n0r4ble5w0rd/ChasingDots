@@ -81,18 +81,23 @@ const LEAGUES=[
  {id:'lamp',name:'Lamplight invitational',rounds:5,n:8,sight:3,secs:18,avg:.12,press:.5,fee:.6,purse:[3.2,1.9,1.1],round:.3,rule:'Stronger shooters, biggest purse',inv:1}];
 const PTS=[10,8,6,5,4,3,2,1],SAVE='innerten.career';
 let C=null;
-/* ---------- A season only teaches so much: each number has a limit on how far it can climb before the next ---------- */
-const ROOM={stats:16,skill:18,adv:20,soc:18};
-const roomFor=(g,q=C)=>Math.round(ROOM[g]*(q.off?1.5:1));
+/* ---------- One session only teaches so much. Each day spent can add at most PERDAY to any one number;
+ gains well under that count in full, bigger ones shrink as they close on it. A drill played poorly, or left
+ to routine, has a lower limit, so playing it well still pays when everything else is maxed.
+ There is no limit on a season ---------- */
+const PERDAY=1.5,KNEE=.6,MARKED=['stats','skill','adv','soc'];
+function sessionCap(days,m=1){return PERDAY*days*(C&&C.off?1.5:1)*(.6+.4*m)} // a year off has time for longer days
+const taper=(g,cap)=>g<=cap*KNEE?g:cap-cap*(1-KNEE)*Math.exp(-(g-cap*KNEE)/(cap*(1-KNEE)));
+const numbersNow=()=>Object.fromEntries(MARKED.map(g=>[g,{...C[g]}]));
+function limitSession(before,days,m=1){const cap=sessionCap(days,m);
+ for(const g of MARKED)for(const k in C[g]){const d=C[g][k]-before[g][k];if(d>0)C[g][k]=before[g][k]+taper(d,cap)}}
+// where every number stood as the season began, for the Stats page
 const freshMark=q=>({season:q.season,off:q.off?1:0,stats:{...q.stats},skill:{...q.skill},adv:{...q.adv},soc:{...q.soc}});
-function holdGains(){if(!C||C.kid!=null||!C.stats)return;const m=C.mark;
- if(!m||m.season!==C.season||m.off!==(C.off?1:0)){C.mark=freshMark(C);return}
- for(const g in ROOM){const r=roomFor(g);for(const k in C[g]){const top=(m[g][k]??C[g][k])+r;if(C[g][k]>top)C[g][k]=top}}}
-function gained(g,k){holdGains();return C.mark&&C.kid==null?Math.max(0,C[g][k]-(C.mark[g][k]??C[g][k])):0}
-function roomLeft(g,k){return C.kid!=null?99:Math.max(0,roomFor(g)-gained(g,k))}
+function markSeason(){if(!C||C.kid!=null||!C.stats)return;const m=C.mark;if(!m||m.season!==C.season||m.off!==(C.off?1:0))C.mark=freshMark(C)}
+function gained(g,k){markSeason();return C.mark&&C.kid==null?Math.max(0,C[g][k]-(C.mark[g][k]??C[g][k])):0}
 function markOf(o,out){const m=o.mark;if(!m||m.season!==out.season||m.off!==(out.off?1:0))return freshMark(out);
- const base=freshMark(out);for(const g in ROOM)for(const k in base[g])base[g][k]=num(m[g]?.[k],0,MAXSTAT,base[g][k]);return base}
-const saveC=()=>{holdGains();try{C&&localStorage.setItem(SAVE,JSON.stringify(C))}catch{}}; // never erases: with nothing loaded there's nothing to write
+ const base=freshMark(out);for(const g of MARKED)for(const k in base[g])base[g][k]=num(m[g]?.[k],0,MAXSTAT,base[g][k]);return base}
+const saveC=()=>{markSeason();try{C&&localStorage.setItem(SAVE,JSON.stringify(C))}catch{}}; // never erases: with nothing loaded there's nothing to write
 const num=(v,a,b,d=a)=>Number.isFinite(+v)&&v!==null?clamp(+v,a,b):d;
 function lifeOf(o){const log=Array.isArray(o.log)?o.log:[],l=o.life||{};
  const recent=Object.fromEntries(Object.keys(CLASSES).map(id=>[id,(Array.isArray(l.recent?.[id])?l.recent[id]:log.filter(q=>q&&!q.auto&&(q.cls||'ar10')===id).map(q=>q.a)).map(Number).filter(v=>v>0).slice(-FORM_N)]));
@@ -287,7 +292,7 @@ function join(d){
 function privateHTML(){
  return `<p>Eight shooters, the same faces every round. A round takes two of your days, and one you skip scores nothing. Points go ${PTS.join(', ')}.${canSight()?'':' You get no sighters until you have a coach.'}${payX()>1?` Each round also has a ${cash(buyIn(0))} buy-in.`:''}</p><p>You have ${cash(C.money)}.${C.titles?` You have won ${plural(C.titles,'private league')}.`:''}</p><div class="kit">${LEAGUES.map((d,i)=>{const g=C.leagues.find(q=>q.id===d.id),fee=buyIn(share(d.fee)),lock=d.inv&&!C.inv,full=!g&&!leagueDays(d.rounds),no=lock||full||C.money<fee;
   return `<div><div><b>${d.name}</b><span>${d.rounds} rounds of ${d.n} shots</span></div><div><b>${d.rule}</b><span>${lock?'Finish top 3 in another private league to be invited':full?'Not enough of the season left to fit it in':`Winner takes ${cash(pays(share(d.purse[0])))}, each round pays ${cash(pays(share(d.round)))}`}</span></div>${g?`<b>${begun(g)?ordinal(placeIn(g)):'Joined'}</b>`:`<button class="${no?'alt':'go'}" data-l="${i}" aria-label="Join the ${d.name} for ${cash(fee)}"${no?' disabled':''}>${cash(fee)}</button>`}</div>`}).join('')}</div>${C.leagues.filter(begun).map(tableOf).join('')}`}
-const gainOf=(k,m)=>Math.min(roomLeft('stats',k),8*(.35+.65*m)*(1-C.stats[k]/(statCap()+8))*tier().coach*(C.fresh>=30?1:.55)*lift(k));
+const gainOf=(k,m)=>8*(.35+.65*m)*(1-C.stats[k]/(statCap()+8))*tier().coach*(C.fresh>=30?1:.55)*lift(k);
 const lift=k=>{const h=homeSub();return coachLift(k)*(1+gearFx('train')/100)*(h?1+(h.lv-3)*.05:1)*(1+(C.staff.length?12:coachNow()?C.bond:0)*.01)*(1+.2*chemX())*(1+synFx('train')/100)*offBoost()*(1+.06*tu('lab'))};
 function coachDlg(){
  const avg=mean(ORDER,k=>C.stats[k]),pc=x=>Math.round((x-1)*100);
@@ -349,7 +354,7 @@ const COMBO={
   text:'Hard intervals, then straight onto the mat with your heart still going. Put all five targets down.',puff:.75,
   drill:()=>({...A10,air:0,field:7,name:'Range under load',tins:'disc',unit:'round',n:8,time:40,at:BIA_AT,span:[6,4]}),
   mark:r=>{const d=r.plates.filter(q=>q.down).length;return .7*d/r.plates.length+.3*clamp(r.clock/20,0,1)}}};
-const gainAdv=(k,m)=>Math.min(roomLeft('adv',k),7*(.4+.6*m)*(1-C.adv[k]/(statCap()+5))*tier().coach*(C.fresh>=30?1:.6)*lift(COMBO[k].trains[0]));
+const gainAdv=(k,m)=>7*(.4+.6*m)*(1-C.adv[k]/(statCap()+5))*tier().coach*(C.fresh>=30?1:.6)*lift(COMBO[k].trains[0]);
 const advBars=gain=>{const ks=Object.keys(ADV).filter(k=>C.adv[k]>0||unlocked(k));if(!ks.length)return'';
  return `<div class="stats adv">${ks.map(k=>`<div><b>${ADV[k]}</b><i>${Math.round(effStat(k))}${gain&&gain[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${Math.min(100,effStat(k))}%"></u></span><small>${ADVNOTE[k]}</small></div>`).join('')}</div>`};
 const chemBar=()=>!onTeam()?'':`<div class="fresh chem"><b>Team chemistry</b><i>${C.chem}</i><span><u style="width:${C.chem}%"></u></span><small>${chemX()>=0?'lifting':'dragging on'} your nerves and training</small></div>`;

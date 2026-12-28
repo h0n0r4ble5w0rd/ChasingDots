@@ -75,7 +75,7 @@ const TUT_HUB=[
  ['#htime .freshline','Watch your freshness','Training, shifts and matches wear you down. Under 30, training pays about half and you shake more in matches.'],
  ['#htime .quick','Rest is a move too','Rest a day to fill the bar, or rest until the next match. Arrive at matches rested.'],
  ['#htime .seg','Four kinds of days','Training and Drills make you better. With others is your squad and coaches. Rest and work gets you fresh and paid.'],
- ['#htime .grid','Start with a drill','Press Breathing after this tour. Playing a drill well teaches up to twice as much as routine practice. Each stat only climbs so far per season.'],
+ ['#htime .grid','Start with a drill','Press Breathing after this tour. Playing a drill well teaches up to twice as much as routine practice. One session can only add so much, so train often.'],
  [()=>narrow()?'#hswitch':'#hstats .wheels section','Your stats',()=>narrow()?'My stats holds your overall and two wheels: proficiencies and skills. Matches lean on all of them.':'Your overall and two wheels: proficiencies and skills. Matches lean on all of them.'],
  ['#hnext','What’s next','Your next match. When its day arrives you enter from here. Results move you up: independent, club shooter, national squad, world circuit.'],
  ['#hnav .navdo','Things you can do','Gear to buy, Shooter for your discipline, People for coaches, World for leagues. Some open as you climb.'],

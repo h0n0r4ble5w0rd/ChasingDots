@@ -193,7 +193,7 @@ function finishEvent(place){
   const k=cls().adv;if(k){const q=isBia()?M.hits/(ev.bouts*5):clamp((M.avg-(7.5+cls().shift))/2.5,0,1),boost=(x,f)=>C.adv[x]=clamp(C.adv[x]+gainAdv(x,q)*f,0,statCap());
    boost(k,C.cls==='r300'?.9:.7);if(isBia())boost('position',.35)}
   matchSkills(ev.press,isOut(),!!ev.land&&farness(ev.land)>0)}
- holdGains();for(const k of ORDER)gain[k]=C.stats[k]-before[k];for(const k in C.adv)advGain[k]=C.adv[k]-advBefore[k];
+ for(const k of ORDER)gain[k]=C.stats[k]-before[k];for(const k in C.adv)advGain[k]=C.adv[k]-advBefore[k];
  if(zeroed)gainSoc('intel',1.2);
  if(!quit&&!auto){gainSoc('intel',.6);gainSoc('charm',.4+((ev.kind==='team'?tp:place)<=3?.9:0))}
  let sabHtml='';if(sabNow()){const who=soc('intel')>=50;sabHtml=`<p class="sab"><b>Sabotage.</b> ${SAB[sabNow()].t} ${who?`You’re fairly sure it was ${NAMES[M.sab.by]}.`:'You can’t tell who did it.'}</p>`;gainSoc('intel',1);M.sab.kind=null}

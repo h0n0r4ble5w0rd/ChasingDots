@@ -54,7 +54,7 @@ const HONE={
  adp:{name:'Odd conditions',text:'Straight from a hard run, on a strange mat, against the clock. Put the discs down anyway.',puff:.65,
   drill:()=>({...A10,air:0,field:7,name:'Odd conditions',tins:'disc',n:7,time:32,at:[[-4.4,1],[-2.2,-1],[0,1],[2.2,-1],[4.4,1]],span:[6,4]}),
   mark:r=>{const d=r.plates.filter(q=>q.down).length;return .75*d/r.plates.length+.25*clamp(r.clock/14,0,1)}}};
-const gainSkill=(k,m)=>Math.min(roomLeft('skill',k),7.5*(.4+.6*m)*Math.max(0,1-C.skill[k]/(statCap()+5))*tier().coach*(C.fresh>=30?1:.6)*lift(SKILLFROM[k]));
+const gainSkill=(k,m)=>7.5*(.4+.6*m)*Math.max(0,1-C.skill[k]/(statCap()+5))*tier().coach*(C.fresh>=30?1:.6)*lift(SKILLFROM[k]);
 const trainSkill=(k,g)=>{C.skill[k]=clamp(C.skill[k]+g,1,statCap());return g};
 const skillBars=gain=>`<div class="stats skills">${Object.keys(SKILL).map(k=>`<div data-k="${k}"><b>${SKILL[k]}</b><i>${Math.round(effStat(k))}${gain?.[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${Math.min(100,effStat(k))}%"></u></span><small>${SKILLNOTE[k]}</small></div>`).join('')}</div>`;
 // matches teach a little of everything

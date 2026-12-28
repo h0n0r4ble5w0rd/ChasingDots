@@ -1,5 +1,8 @@
 // Patch notes, newest first. The newest version here must match version.json: tests/load.cjs checks it
 const PATCHES=[
+ {v:'2026-12-28.8',date:'December 28, 2026',title:'Limits by session, not by season',notes:[
+  ['Training',['The season limit on stats is gone: train as much as your days and freshness allow','One session can now add at most 1.5 to any one number for each day it takes, and half as much again on a year off','Big gains shrink as they near that limit','At the limit, playing a drill well still beats routine practice']],
+  ['Knowledge',['Range homework and clubhouse evenings teach less the more Intel or Charm you already have']]]},
  {v:'2026-12-28.7',date:'December 28, 2026',title:'A clearer main screen',notes:[
   ['Main screen',['Your stats are up front, with a new wheel for your skills beside your proficiencies','Planning your days sits near the top, with rest buttons and your freshness right there','Training choices look like buttons and say what they do','On a phone, switch between Plan my days and My stats','Your room and range bay moved under Gear']],
   ['Look or do',['Everything you only read is under Records','Shooter, then Techniques is where you swap techniques. What your skills are doing is under Records, then Stats']],

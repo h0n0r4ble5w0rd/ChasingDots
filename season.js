@@ -156,7 +156,6 @@ function classDlg(pick){ // the discipline is chosen once, as a season starts
 /* ---------- The stats page ---------- */
 let statTab=0;
 const giftsHTML=()=>{const got=earned();return `<h3>Milestone gear, ${got.length} of ${Object.keys(GIFTS).length*MILES.length}</h3><p>Not for sale. Each discipline hands out five pieces, and every one you earn helps in all of them.</p><div class="cards">${Object.entries(CLASSES).map(([id,c])=>`<article class="card">${ic(c.icon)}<div class="who"><h3>${c.name}</h3><span>${got.filter(g=>g.id===id).length} of ${MILES.length}</span></div><ul class="gifts">${MILES.map((m,i)=>{const has=got.some(g=>g.id===id&&g.i===i),[name,fx]=GIFTS[id][i];return `<li class="${has?'on':''}"><i style="--g:${GCOLOR[id]}"></i><span><b>${name}</b> ${giftText(fx)}<em>${has?'Earned':m[1]}</em></span></li>`}).join('')}</ul></article>`).join('')}</div>`};
-const limitText=(g,k)=>`${Math.round(gained(g,k))} of ${roomFor(g)}`;
 const sheet=(head,rows)=>`<div class="scroll"><table class="sheet"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<th scope="row">${c}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 function recordRows(){const T=C.teamTitles,wins=Object.values(C.wins).reduce((a,n)=>a+n,0);
  return [['Medals, gold, silver, bronze',C.medals.join(', ')],['Match wins',wins],['World titles',C.champ],['Season tour titles',C.tourTitles],['Club league titles',C.clubTitles],['Team championships',T.postal+T.regional+T.national]].filter((q,i)=>i<3||+q[1]>0)}
@@ -164,8 +163,8 @@ function statsDlg(tab=statTab){
  statTab=tab=clamp(tab,0,3);let body='';
  if(tab===0){const form=Object.entries(CLASSES).map(([id,c])=>{const L=C.log.filter(q=>q.cls===id);return L.length?[c.name,L.length,id==='bia'?raceTime(mean(L.slice(-5),q=>q.a))+' a loop':mean(L.slice(-5),q=>q.a).toFixed(2),id==='bia'?raceTime(Math.min(...L.map(q=>q.a))):Math.max(...L.map(q=>q.a)).toFixed(2)]:null}).filter(Boolean);
   body=`<h3>Your form</h3>${form.length?sheet(['Class','Matches','Last five','Best'],form):'<p>Shoot a match and your form shows here.</p>'}<h3>Career</h3>${sheet(['','So far'],recordRows())}`}
- if(tab===1){const row=(name,v,g,k)=>[name,Math.round(v),g?signed(g):'',limitText(...k)];
-  body=`<h3>This season</h3><p>Each number can only climb so far before the next season starts.</p>${sheet(['','Now','From gear','Gained this season'],[...ORDER.map(k=>row(STAT[k],C.stats[k],gearFx(k),['stats',k])),...Object.keys(ADV).map(k=>row(ADV[k],C.adv[k],k==='ski'?gearFx(k):0,['adv',k]))])}`}
+ if(tab===1){const row=(name,v,g,k)=>[name,Math.round(v),g?signed(g):'',signed(Math.round(gained(...k)))];
+  body=`<h3>This season</h3><p>There is no limit on a season. A session can add at most ${+sessionCap(1).toFixed(2)} to any one number for each day it takes, and a little less if you leave a drill to routine.</p>${sheet(['','Now','From gear','Gained this season'],[...ORDER.map(k=>row(STAT[k],C.stats[k],gearFx(k),['stats',k])),...Object.keys(ADV).map(k=>row(ADV[k],C.adv[k],k==='ski'?gearFx(k):0,['adv',k]))])}`}
  if(tab===2)body=skillsNow();
  if(tab===3){const owned=KIT.reduce((a,q)=>a+C.gear[q.id],0),all=KIT.reduce((a,q)=>a+q.ups.length,0);
   body=`<p>You own ${owned} of ${all} shop upgrades.</p>${giftsHTML()}`}

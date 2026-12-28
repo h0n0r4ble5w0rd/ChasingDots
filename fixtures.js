@@ -47,9 +47,9 @@ function fixDrill(id,then){const a=actOf(id),{st,opt}=a.play();st.ring=ringNow()
  st.opt={...opt,arms:60+.4*C.fresh};begin(st,st.opt);shut()}
 function takeFix(ev,i){
  const P=fixPlan(ev);if(!P||C.money<(P.cost||0))return;
- const was=snap(),day=ev.day;
+ const was=snap(),day=ev.day,before=numbersNow();
  P.ways[i][1](line=>{ // the money and the days are only taken once you've been through with it
-  C.money-=P.cost||0;C.done[day]=1;C.fresh=clamp(C.fresh-tire(5*ev.days),0,100);C.day+=ev.days;
+  limitSession(before,ev.days);C.money-=P.cost||0;C.done[day]=1;C.fresh=clamp(C.fresh-tire(5*ev.days),0,100);C.day+=ev.days;
   const L=changes(was);saveC();
   openDlg(`<h2 id="dt">${ev.name}</h2><p>${line}</p>${changesHTML(L)}${acts([['go','Continue']])}`,'go');on('go',()=>moveOn(`${plural(ev.days,'day')} later: ${line}`))})}
 function skipFix(ev){C.done[ev.day]=0;saveC();playSound('click');hub()}

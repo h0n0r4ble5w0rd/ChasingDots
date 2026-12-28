@@ -1,7 +1,7 @@
 // People and know-how: Intel, Charm, the setup bench, auto sight-in, rivals, 1v1s and sabotage
 const SOC={intel:'Intel',charm:'Charm'},SOCNOTE={intel:'reads your sights, fine-tunes the kit',charm:'sponsors, squad and rivals'};
 const soc=k=>effStat(k);
-const gainSoc=(k,n)=>{const v=C.soc[k],g=Math.min(roomLeft('soc',k),n*(1-v/110)*offBoost());C.soc[k]=clamp(v+g,0,100);return g};
+const gainSoc=(k,n)=>{const v=C.soc[k],g=n*(1-v/110)*offBoost();C.soc[k]=clamp(v+g,0,100);return g};
 const charmX=()=>clamp(1+(soc('charm')-40)/150,.75,1.4); // team chemistry rises faster and falls slower
 const weekKey=()=>C.season*100+C.week;
 const socBars=gain=>`<div class="stats soc">${Object.keys(SOC).map(k=>`<div data-k="${k}"><b>${ic(k)}${SOC[k]}</b><i>${Math.floor(soc(k))}${gain?.[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${soc(k)}%"></u></span><small>${SOCNOTE[k]}</small></div>`).join('')}</div>`;
@@ -9,7 +9,6 @@ const socBars=gain=>`<div class="stats soc">${Object.keys(SOC).map(k=>`<div data
 /* ---------- What just changed, up and down ---------- */
 const snap=()=>({stats:{...C.stats},skill:{...C.skill},adv:{...C.adv},soc:{...C.soc},fresh:C.fresh,chem:C.chem,money:C.money,feel:Object.fromEntries(allRivals().map(r=>[r.i,r.f])),mates:Object.fromEntries((C.squad||[]).map(m=>[m.n,m.k]))});
 function changes(was,skip={}){
- holdGains();
  const L=[],add=(name,d,money)=>{if(Math.abs(d)>=.05)L.push([name,d,money])};
  if(!skip.train){for(const k of ORDER)add(STAT[k],C.stats[k]-was.stats[k]);for(const k in SKILL)add(SKILL[k],C.skill[k]-was.skill[k]);for(const k in ADV)add(ADV[k],C.adv[k]-was.adv[k])}
  if(!skip.soc)for(const k in SOC)add(SOC[k],C.soc[k]-was.soc[k]);
