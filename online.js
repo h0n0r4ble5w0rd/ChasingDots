@@ -124,15 +124,25 @@ function mpBind(){
 function mpRefresh(){mpBind();if(LIVE.on&&liveSet())liveConnect().then(()=>{if(!LIVE.uid)return;mpRead().then(()=>mpPaint())})}
 
 /* ---------- Profiles ---------- */
+// what they've done in each discipline, with your own average beside it when you're looking at someone else
+function disciplinesHTML(r,you){
+ const mine=you?null:myRow(),rows=Object.entries(CLASSES).map(([id,c])=>[id,c,discOf(r,id)]).filter(q=>q[2]);
+ if(!rows.length)return '<h3>Disciplines</h3><p>No matches shot yet.</p>';
+ const vs=mine&&rows.some(([id])=>discOf(mine,id)?.n);
+ return `<h3>Disciplines</h3>${sheet(['','Matches','Average',...(vs?['Yours']:[]),'Best','Last ten','Wins'],rows.map(([id,c,d])=>[c.short==='3P'?'3 positions':c.short,d.old?'–':d.n,d.n?scoreOf(id,d.avg):'–',...(vs?[discOf(mine,id)?.n?scoreOf(id,discOf(mine,id).avg):'–']:[]),d.best?scoreOf(id,d.best):'–',d.form?scoreOf(id,d.form):'–',d.old?'–':d.wins]))}${rows.some(q=>q[2].flags)?`<p class="mpfine">${rows.filter(q=>q[2].flags).map(([,c,d])=>`${c.name}: ${beaten(d.flags).toLowerCase()}`).join('. ')}.</p>`:''}`}
+function habitsHTML(r,you){
+ const H=r.hb,words=styleOf(r);if(!H?.[0]&&!words.length)return '';
+ const M2=you?null:myRow()?.hb,vs=M2?.[0]>0;
+ return `<h3>How ${you?'you':'they'} shoot</h3>${words.length?`<ul class="why">${words.map(t=>`<li>${you?t.replace('their usual','your usual'):t}</li>`).join('')}</ul>`:''}${H?.[0]?sheet(['',you?'You':'Them',...(vs?['You']:[])],[['Tens or better',1],['Clean breaks',2],['Fired on a heartbeat',3]].map(([n,j])=>[n,`${H[j]}%`,...(vs?[`${M2[j]}%`]:[])]))+`<p class="mpfine">From ${plural(H[0],'shot')} in matches.</p>`:''}`}
 function profileDlg(r,back,you){
  if(!r)return;
  const sub=REGIONS[r.reg]?.subs[r.sub],club=MP.members.find(m=>m.user_id===(you?LIVE.uid:r.key)),name=club&&clubRow(club.club_id)?clubName(clubRow(club.club_id)):r.club;
  const facts=[['Level',TIERS[r.tier].name],['Age',r.age],['Season',r.season],sub&&['Home',sub.name],r.cls&&['Shoots',CLASSES[r.cls].short],['Club',name||'Independent']].filter(Boolean);
- const records=[['Best 10 m average',r.avg?r.avg.toFixed(2):'None yet'],['Medals, gold, silver, bronze',`${r.g}, ${r.s}, ${r.b}`],['World titles',r.worlds],['Titles held',r.titles],r.mx!=null&&['Mastery stars',r.mx],r.sp!=null&&['Sponsors',r.sp],['Cold bore medals',r.cold]].filter(Boolean);
+ const records=[['Medals, gold, silver, bronze',`${r.g}, ${r.s}, ${r.b}`],['World titles',r.worlds],['Titles held',r.titles],r.mx!=null&&['Mastery stars',r.mx],r.sp!=null&&['Sponsors',r.sp],['Cold bore medals',r.cold],r.dx&&['Difficulty they shoot at',`×${(r.dx/100).toFixed(2)}`]].filter(Boolean);
  const rows=L=>`<dl class="facts">${L.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
  openDlg(`<h2 id="dt">${esc(r.name)}${you?' (you)':''}</h2><p>${esc(you?(LIVE.on&&LIVE.uid?'This is what other players see.':'Only you can see this until you join the leaderboard.'):r.live?liveStatus(r.act):liveSeen(r.seen))}</p>
  <div class="profile">${r.look?`<div class="figbox">${figure(lookOf(r.look),{rifle:2,sights:2,jacket:2,trousers:2,boots:1,glove:1})}</div>`:''}<div><div class="rating"><i${r.ovr>99?' class="three"':''}>${r.ovr}</i><div><b>Overall</b></div></div>${rows(facts)}</div></div>
- ${r.st?bars(Object.fromEntries(ORDER.map((k,i)=>[k,r.st[i]]))):''}<h3>Records</h3>${rows(records)}${acts([['no','Back']])}`,'no',true);
+ ${disciplinesHTML(r,you)}${habitsHTML(r,you)}${r.st?`<h3>Proficiencies</h3>${bars(Object.fromEntries(ORDER.map((k,i)=>[k,r.st[i]])))}`:''}<h3>Records</h3>${rows(records)}${acts([['no','Back']])}`,'no',true);
  $('no').dataset.esc=1;on('no',back)}
 
 /* ---------- Warnings before an update, for players who've joined ---------- */

@@ -190,6 +190,10 @@ function viewURL(id){if(!viewCache[id]){const cv=document.createElement('canvas'
 const picture=(x,y,w,h)=>`<image href="${viewURL(homeLand())}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
 const boards=(y,a,b)=>bx(0,y,600,400-y,a)+Array.from({length:17},(_,i)=>{const x=i*40-20;return ln(`M${x} ${y}L${300+(x-300)*1.22} 400`,b,1.6)}).join('')+[y+9,y+22].map((q,i)=>ln(`M0 ${q}H600`,b,.8)).join('')+bx(0,y-6,600,7,b)+bx(0,y+1,600,5,'#14213d26');
 const lamp=(x,y)=>fl(`M${x-7} ${y}L${x-70} 366H${x+70}L${x+7} ${y}z`,'#fff6cf',' opacity=".2"')+ln(`M${x} 0V${y-9}`,INK,2)+fl(`M${x-14} ${y}q0-13 14-13t14 13z`,INK)+`<ellipse cx="${x}" cy="${y+1}" rx="9" ry="3" fill="#ffe9ad"/>`;
+// milestone gear hangs on a board beside the rifle rack: a row for each discipline, a column for each milestone
+function rosettes(){const got=earned();if(!got.length)return'';const ids=Object.keys(CLASSES);
+ return `<g role="img" aria-label="Milestone gear: ${got.map(g=>g.name).join(', ')}">${bx(88,10,112,78,'#fbfaf4',5)}${ids.map((id,r)=>MILES.map((m,c)=>{const g=got.find(q=>q.id===id&&q.i===c),x=100+c*22,y=20+r*14.5;
+  return g?`<g><title>${g.name}: ${giftText(g.fx)}</title>${fl(`M${x-4} ${y}l-2 9 3-2 3 3 3-3 3 2-2-9z`,GCOLOR[id])}<circle cx="${x}" cy="${y}" r="5.6" fill="${GCOLOR[id]}" stroke="#14213d" stroke-width=".8"/><circle cx="${x}" cy="${y}" r="2.2" fill="#fbfaf4"/></g>`:`<circle cx="${x}" cy="${y}" r="1.8" fill="#c9cfd6"/>`}).join('')).join('')}</g>`}
 function bayScene(look,gear,just){
  const mat=(()=>{const [a,b]=paint('mat',gear.mat|0);return spot('mat',`<g transform="translate(4 326) scale(2.1 .66)">${ART.mat(gear.mat|0,a,b)}</g>`,[4,366,210,30],gear,just)})();
  const zoom={butt:[212,56,34,74],stock:[246,58,90,48],rifle:[340,62,100,30],trigger:[344,92,56,34],barrel:[440,60,150,34],sights:[330,16,260,44],sling:[250,106,90,22]};
@@ -197,7 +201,7 @@ function bayScene(look,gear,just){
  return `<svg class="scene" viewBox="0 0 600 400" aria-label="Your range bay">${bx(0,0,600,400,WALLS[look.wall][0])}${bx(0,0,600,366,'url(#wall)')}${boards(372,...FLOORS[look.floor])}
  ${bx(14,94,188,168,'#fbfaf4',4)}${picture(20,100,176,156)}${ln('M108 100v156M20 178h176','#fbfaf4',4)}${bx(14,260,188,8,WOOD[0],2)}${fl('M20 268h176l40 98H-20z','#fff6cf',' opacity=".22"')}
  ${bx(216,10,376,126,'#c9d8de',6)}${bx(216,10,376,126,'url(#sheen)',6)}${ln('M250 118v14M540 112v20',WOOD[1],7)}<g filter="url(#thin)">${rifle}</g>
- ${shelfLine(230,212,364)}${shelfLine(230,298,364)}${placed(BAY,gear,just)}${bx(232,366,200,8,WOOD[0],2)}${ln('M242 374v22M422 374v22',WOOD[1],7)}
+ ${rosettes()}${shelfLine(230,212,364)}${shelfLine(230,298,364)}${placed(BAY,gear,just)}${bx(232,366,200,8,WOOD[0],2)}${ln('M242 374v22M422 374v22',WOOD[1],7)}
  ${mat}${figure(look,gear).replace('<svg ','<svg x="0" y="80" width="228" height="312" style="pointer-events:none" ')}</svg>`}
 function denScene(gear,just,look=C.look){
  return `<svg class="scene" viewBox="0 0 600 400" aria-label="Your room">${bx(0,0,600,400,WALLS[look.wall][1])}${bx(0,0,600,366,'url(#wall)')}${boards(372,...FLOORS[look.floor])}

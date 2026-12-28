@@ -38,5 +38,5 @@ function breakDlg(){
  $('dlg').querySelectorAll('[data-br]').forEach(el=>el.onclick=()=>{audio();takeBreak(el.dataset.br)})}
 function takeBreak(id){
  const b=BREAKS.find(q=>q.id===id);if(!b||!C.brk||b.lock?.())return;
- const was=snap(),extra=b.run()||'';C.brk=false;saveC();playSound('bolt');
+ const was=snap(),extra=b.run()||'';C.brk=false;C.mark=null;saveC(); // the break doesn’t eat into next season’s limitplaySound('bolt');
  openDlg(`<h2 id="dt">${BREAKDAYS} days later</h2><p>${b.name}.${extra?` <b>${extra}</b>`:''}</p>${changesHTML(changes(was))}${acts([['go',`Start season ${C.season}`]])}`,'go');on('go',hub)}

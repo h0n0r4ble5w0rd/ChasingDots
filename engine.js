@@ -29,17 +29,17 @@ function draw(){
  const sx=m=>ox+(m-v.x)*ppm,sy=m=>oy-(m-v.y)*ppm; // m.y up
  if(closeCv)c.drawImage(closeCv,sx(-CB.x),sy(CB.y),CB.x*2*ppm,CB.y*2*ppm);
  if(stage.steel)drawSteel(c,sx,sy,ppm);
- else if(stage.tins)run.plates.forEach((q,i)=>{const t=q.down?run.t-q.down:0,lit=stage.order&&i===run.cur&&!run.over;if(stage.tins==='disc'){if(!i){c.fillStyle='#dfe5e8';c.fillRect(S.x-R,S.y-R,R*2,R*2);c.fillStyle='#fbfaf4';c.fillRect(sx(-8),sy(1.7),16*ppm,3.4*ppm);c.fillStyle='#14213d';c.fillRect(sx(-8),sy(-1.7),16*ppm,.2*ppm)}disc(c,sx(q.x),sy(q.y),ppm,lit,t)}else if(t<1.4)tin(c,sx(q.x),sy(q.y),ppm,i,lit,t)});
+ else if(stage.tins)run.plates.forEach((q,i)=>{const t=q.down?run.t-q.down:0,lit=stage.order&&i===run.cur&&!run.over;if(stage.tins==='disc'){if(!i){c.fillStyle='#dfe5e8';c.fillRect(S.x-R,S.y-R,R*2,R*2);c.fillStyle='#fbfaf4';c.fillRect(sx(-8),sy(1.7),16*ppm,3.4*ppm);c.fillStyle='#14213d';c.fillRect(sx(-8),sy(-1.7),16*ppm,.2*ppm)}disc(c,sx(q.x),sy(q.y),ppm*(stage.disc||1),lit,t)}else if(t<1.4)tin(c,sx(q.x),sy(q.y),ppm,i,lit,t)});
  else if(stage.track==='balloon')balloon(c,sx(run.tgt.x),sy(run.tgt.y),ppm);
  else if(stage.track||stage.air){
-  c.fillStyle='#26324d';c.fillRect(S.x-R,S.y-R,R*2,R*2);const b=4.7*ppm;c.fillStyle='#3a4a6e';c.fillRect(sx(0)-b,sy(0)-b,b*2,b*2);
-  const k=4.1*ppm,X=sx(stage.track?run.tgt.x:0),Y=sy(stage.track?run.tgt.y:0);if(stage.track){c.fillStyle='#fdf8e6';c.fillRect(S.x-R,S.y-R,R*2,R*2);c.fillStyle='#14213d';c.beginPath();c.arc(X,Y,1.52*ppm,0,TAU);c.fill();c.fillStyle='#fbfaf4';c.beginPath();c.arc(X,Y,.2*ppm,0,TAU);c.fill()}
-  else{c.fillStyle='#fdf8e6';c.fillRect(X-k,Y-k,k*2,k*2);card10(c,X,Y,ppm/10,run.shots.filter(s=>s.landed),true)}}
+  c.fillStyle='#26324d';c.fillRect(S.x-R,S.y-R,R*2,R*2);const near=stage.track?1:10/stage.d,b=4.7*ppm*near;c.fillStyle='#3a4a6e';c.fillRect(sx(0)-b,sy(0)-b,b*2,b*2);
+  const k=4.1*ppm*near,X=sx(stage.track?run.tgt.x:0),Y=sy(stage.track?run.tgt.y:0);if(stage.track){c.fillStyle='#fdf8e6';c.fillRect(S.x-R,S.y-R,R*2,R*2);c.fillStyle='#14213d';c.beginPath();c.arc(X,Y,1.52*ppm,0,TAU);c.fill();c.fillStyle='#fbfaf4';c.beginPath();c.arc(X,Y,.2*ppm,0,TAU);c.fill()}
+  else{c.fillStyle='#fdf8e6';c.fillRect(X-k,Y-k,k*2,k*2);card10(c,X,Y,ppm*near/10,run.shots.filter(s=>s.landed),true)}}
  else if(stage.plate)plateTarget(c,sx(0),sy(0),half()*ppm,run.shots.filter(s=>s.landed));
  else drawCards(c,sx,sy,ppm);
  const b=run.bullet;if(b&&!stage.air){const f=clamp((run.t-b.t0)/b.tof,0,1),e=1-(1-f)*(1-f),x=lerp(b.from.x,b.to.x,e),y=lerp(b.from.y,b.to.y,e)+Math.sin(f*Math.PI)*.35;c.fillStyle=stage.venue?'#fff':'#ffffffb0';c.beginPath();c.arc(sx(x),sy(y),lerp(7,stage.venue?2.6:1.6,f),0,TAU);c.fill()}
  const dy=run.low*R*1.25;
- if(stage.sights==='open')openSight(c,S,dy);else if(stage.sights==='peep')peepSight(c,S,dy,ppm,stage.ring||0);else reticle(c,S,ppm);
+ if(stage.sights==='open')openSight(c,S,dy);else if(stage.sights==='peep')peepSight(c,S,dy,ppm*(stage.d>10?10/stage.d:1),stage.ring||0);else reticle(c,S,ppm);
  if(stage.sights!=='open'&&stage.career&&C)kitMarks(c,S,dy,stage.sights==='peep');
  if(run.low>.01){c.fillStyle=`rgba(10,16,32,${.5*run.low})`;c.fillRect(S.x-R,S.y-R,R*2,R*2)}
  // the edge of the eye: it darkens, slides with the kick, and closes in under pressure
@@ -50,6 +50,7 @@ function draw(){
  const arc=(a0,a1,col)=>{c.lineWidth=R*.026;c.strokeStyle=col;c.lineCap='round';c.beginPath();c.arc(S.x,S.y,R*1.03,a0,a1);c.stroke();c.lineCap='butt'};
  if(run.held){const q=clamp(1-run.heldFor/run.window,0,1);if(q>0)arc(Math.PI-.7*q,Math.PI+.7*q,q>.35?'#fbfaf4':'#ffd45e');else arc(Math.PI-.7,Math.PI+.7,Math.sin(now*14)>0?'#cf1f2b':'#7a1019')}
  if(run.pull>0)arc(-.7*run.pull,.7*run.pull,run.waiting?'#ffd45e':'#cf1f2b');
+ if(timed()&&!run.over){const q=thumping();c.beginPath();c.arc(S.x,S.y+R*1.03,R*(q?.042:.022),0,TAU);c.fillStyle=q?'#cf1f2b':'#fbfaf4';c.fill();if(q){c.lineWidth=R*.012;c.strokeStyle='#fbfaf4';c.stroke()}}
  if(run.focus.t>0){const q=run.focus.t/F.focus.len;c.lineWidth=R*.018;c.strokeStyle='#ffd45e';c.beginPath();c.arc(S.x,S.y,R*1.085,-Math.PI/2,-Math.PI/2+TAU*q);c.stroke()}
  if(stage.track&&run.on>.02)arc(-.9*run.on,.9*run.on,'#ffd45e');
 }
@@ -83,6 +84,7 @@ function drawTrace(){
  c.strokeStyle='#c9cfd6';c.lineWidth=1;c.setLineDash([3,4]);c.beginPath();c.moveTo(64,y(0));c.lineTo(tw-46,y(0));c.stroke();c.setLineDash([]);
  c.lineJoin='round';let k=-1;const T=run.trace;
  for(let i=0;i<T.length;i++){const q=T[i];if(q.k!==k){if(i)c.stroke();c.beginPath();c.strokeStyle=['#1c74b0','#14213d','#cf1f2b'][q.k];k=q.k;c.lineWidth=k?4:2.5;if(i)c.moveTo(x(T[i-1].t),y(T[i-1].b))}c.lineTo(x(q.t),y(q.b))}c.stroke();
+ if(timed()){c.fillStyle='#cf1f2b';for(const t of run.beats){const u=x(t);if(u<66)continue;c.beginPath();c.moveTo(u-4,th);c.lineTo(u,th-9);c.lineTo(u+4,th);c.fill()}}
  c.textAlign='center';for(const s of run.shots){const u=x(s.t);if(u<70||s.miss)continue;c.fillStyle='#cf1f2b';c.fillRect(u-1,4,2,th-8);if(s.landed&&carded()){c.fillStyle='#fbfaf4';c.fillRect(u-15,3,30,16);c.fillStyle='#14213d';c.font='700 13px Archivo,Arial';c.fillText(s.score.toFixed(1),u,12)}}
  const n=T[T.length-1];if(n){c.beginPath();c.arc(x(n.t),y(n.b),5,0,TAU);c.fillStyle=['#1c74b0','#14213d','#cf1f2b'][n.k];c.fill()}
  c.textAlign='left';c.font='600 13px Archivo,Arial';c.fillStyle='#4b5876';if(n)c.fillText(n.k===2?'Breathe':n.k?'Held':n.b<.06?'Now':n.up?'In':'Out',tw-37,th/2);
@@ -105,7 +107,7 @@ function begin(st,opt={}){
  run={t:0,shots:[],left:st.n,sight:st.sight||0,e:opt.e||0,w:opt.w||0,zoom:1,aim:{x:0,y:0},view:{x:0,y:0},npa:{x:(Math.random()-.5)*1.2,y:(Math.random()-.5)*.9},
   p:0,b:0,held:false,heldFor:0,window:1,debt:0,wob:F.wobble,pull:0,need:0,armed:true,kick:0,rec:0,bolt:0,bullet:null,trace:[],over:0,clock:st.time||0,go:st.time&&!st.air?3:0,
   pressure:opt.pressure||0,stress:(opt.pressure||0)*F.nerve*.6+(opt.puff||0)*.6,puff:opt.puff||0,jolt:0,ph:0,beat:0,arms:opt.arms??100,cap:opt.arms??100,down:false,low:0,mount:1,off:opt.off||{x:0,y:0},cur:0,per:0,on:0,tgt:{x:0,y:0},
-  wind:{base:sg*lerp(a,b,Math.random()),vary,a:Math.random()*9,b:Math.random()*9},
+  beats:[],wind:{base:sg*lerp(a,b,Math.random()),vary,a:Math.random()*9,b:Math.random()*9},
   plates:st.steel?PLATES.map(q=>({d:q[0],x:q[1],y:q[2],r:q[3]*1000/q[0]/2+.12,near:[]})):st.tins?st.at.map(q=>({d:st.d,x:q[0],y:q[1],near:[]})):null};
  run.per=perOf(0);
  run.focus={n:F.focus?.n||0,t:0};
@@ -115,7 +117,7 @@ function begin(st,opt={}){
  const cold=!st.venue;$('card').hidden=!cold;$('board').hidden=!st.board;$('wind').hidden=!cold;$('meters').hidden=!F.nerve&&!F.drain;$('dials').classList.toggle('nodial',!cold&&!st.air);$('string').hidden=!!st.track;
  $('zoom').hidden=!cold;$('rest').hidden=!F.drain;$('trest').hidden=!F.drain;$('touch').classList.toggle('three',!!F.drain);$('tfire').hidden=!!st.track;$('clear').hidden=!st.free;
  $('card').querySelectorAll('tbody tr').forEach(r=>r.classList.toggle('on',!st.steel&&+r.dataset.d===st.d));
- say('');setZoom(1);focusBtns();if(st.board)st.board();layout();dials();status();
+ say(st.board&&C?.life?.matches<3?'Shoot between heartbeats, after you breathe out':'',7);setZoom(1);focusBtns();if(st.board)st.board();layout();dials();status();
 }
 /* Focus: a few seconds of quiet, as often as your Focus skill allows */
 const focusBtns=()=>{const on_=!!F.focus&&(!stage.track||!!stage.career);for(const id of ['focusb','tfocus']){const b=$(id);b.hidden=!on_;if(on_){b.textContent=run.focus.t>0?'Focusing':`Focus ${run.focus.n}`;b.disabled=!run.focus.n||run.focus.t>0}}$('touch').classList.toggle('focus',!!on_)};
@@ -135,14 +137,30 @@ const turn=(k,n)=>{if(!run||paused||stage.venue&&!stage.air)return;if(k==='e')ru
 const where=(x,y)=>{const v=y>.04?'high':y<-.04?'low':'',h=x>.04?'right':x<-.04?'left':'';const a=Math.abs(x),b=Math.abs(y);return a>b*2.4?h:b>a*2.4?v:[v,h].filter(Boolean).join(' ')};
 const setRest=v=>{if(!run||!F.drain)return;run.down=v;if(!v)run.mount=1;else{setHold(false);run.pull=0}for(const i of ['rest','trest'])$(i).textContent=v?'Raise':'Rest'};
 
+/* ---------- Timing: the two things no amount of training does for you ---------- */
+// heartbeat and breath count in matches and grown-up drills. The back yard and the mountain mini game stay as they were
+const timed=()=>!!(stage.career||stage.venue&&stage.venue!=='garden');
+const thumping=()=>run.ph<.17||run.ph>.95;
+const lineEdge=()=>typeof C!=='undefined'&&C&&C.kid==null?edge():1;
+// what a badly timed shot adds, in mils, and what a clean one takes away
+function timing(){const h=half(),k=lineEdge(),s={onBeat:false,clean:false,up:0,side:0,loose:0,calm:1,why:''};
+ if(!timed())return s;
+ const over=run.held?Math.max(0,run.heldFor-run.window):0;
+ if(thumping()){s.onBeat=true;s.up=h*(.1+.09*run.stress)*k;s.side=(Math.random()<.5?-1:1)*h*.05*k;s.why='on a heartbeat'}
+ if(!run.held){s.loose=h*.09*k;s.why=s.why||'while breathing'}
+ else if(over>0){s.loose=h*.07*Math.min(2,.5+over)*k;s.why=s.why||'held too long'}
+ else if(run.b>.2){s.loose=h*.11*run.b*k;s.why=s.why||'off the breathing pause'}
+ if(!s.why){s.clean=true;s.calm=.55;s.why='clean break'}
+ return s}
+
 /* ---------- The shot ---------- */
 function fire(){
  const ck=clickOf(),miss=(q,d)=>{const r=row(d);return Math.hypot(run.view.x+(run.w+run.off.x)*ck-q.x,run.view.y+(run.e+run.off.y-r[1])*ck-q.y)};
  const near=knock()?run.plates.filter(q=>!q.down).sort((a,b)=>miss(a,a.d)-miss(b,b.d))[0]||run.plates[0]:null;
  const d=near?near.d:stage.d,r=row(d),w=stage.wind?windAt(run.t):0,fl=F.flinch*(1+run.stress*.8);
  const dx=run.w+run.off.x+w*r[2]*(F.wind??1)*(1-(stage.autosight?.lead||0)),dy=run.e+run.off.y-r[1]; // sight error, in clicks
- const fk=stage.release?.5:1,to={x:run.view.x+dx*ck+gauss()*F.spread+gauss()*fl*fk,y:run.view.y+dy*ck+gauss()*F.spread+gauss()*fl*fk};
- const s={t:run.t,to,near,wind:w,dx,dy,held:run.held,over:run.held?run.heldFor-run.window:0,b:run.b,e:run.e,w:run.w,stress:run.stress,sighter:run.sight>0,x:0,y:0,score:0,landed:false};
+ const fk=stage.release?.5:1,T=timing(),sp=F.spread*T.calm,to={x:run.view.x+dx*ck+gauss()*sp+gauss()*fl*fk*T.calm+T.side+gauss()*T.loose,y:run.view.y+dy*ck+gauss()*sp+gauss()*fl*fk*T.calm+T.up+gauss()*T.loose};
+ const s={onBeat:T.onBeat,clean:T.clean,timing:timed()?T.why:'',t:run.t,to,near,wind:w,dx,dy,held:run.held,over:run.held?run.heldFor-run.window:0,b:run.b,e:run.e,w:run.w,stress:run.stress,sighter:run.sight>0,x:0,y:0,score:0,landed:false};
  run.shots.push(s);if(run.sight)run.sight--;else run.left--;
  run.bullet={t0:run.t,tof:r[3],from:{x:run.view.x,y:run.view.y},to,s};
  const k=stage.venue?(stage.air||stage.tins==='disc'?.22:.14):1;run.kick=k;run.rec=(calm.matches?.5:2.6)*k;run.bolt=F.bolt;run.pull=0;run.armed=false;run.npa.x=clamp(run.npa.x+(Math.random()-.5)*.7*(F.npa??1),-.8,.8);run.npa.y=clamp(run.npa.y+(Math.random()-.5)*.5*(F.npa??1),-.6,.6);
@@ -155,9 +173,9 @@ function land(s){
  if(stage.steel){const q=run.plates.find(q=>!q.down&&Math.hypot(s.to.x-q.x,s.to.y-q.y)<=q.r);
   if(q){q.down=run.t;s.score=1;setTimeout(()=>playSound('steel'),q.d*.9);say(`Hit, ${q.d} m`,2)}
   else{const n=s.near;n.near.push(s.to);say(`Missed the ${n.d} ${where((s.to.x-n.x)/3,(s.to.y-n.y)/3)}`,2.6)}}
- else if(stage.tins){const di=stage.tins==='disc',hit=(q,i)=>!q.down&&(!stage.order||i===run.cur)&&(di?Math.hypot(s.to.x-q.x,s.to.y-q.y)<.72:Math.abs(s.to.x-q.x)<.64&&Math.abs(s.to.y-q.y)<.87),i=run.plates.findIndex(hit);
+ else if(stage.tins){const di=stage.tins==='disc',hit=(q,i)=>!q.down&&(!stage.order||i===run.cur)&&(di?Math.hypot(s.to.x-q.x,s.to.y-q.y)<.72*(stage.disc||1):Math.abs(s.to.x-q.x)<.64&&Math.abs(s.to.y-q.y)<.87),i=run.plates.findIndex(hit);
   if(i>=0){run.plates[i].down=run.t;s.score=1;playSound(di?'click':'tin');say(stage.order?`Got it with ${Math.max(0,run.per).toFixed(1)} s to spare`:'Hit',1.4);s.spare=run.per}
-  else{const n=stage.order?run.plates[run.cur]:s.near;say('Missed '+(n?where((s.to.x-n.x)/3,(s.to.y-n.y)/3):''),1.6);run.jolt+=.1}
+  else{const n=stage.order?run.plates[run.cur]:s.near;say('Missed '+(n?where((s.to.x-n.x)/3,(s.to.y-n.y)/3):'')+(s.onBeat?', on a heartbeat':''),1.6);run.jolt+=.1}
   if(stage.order)nextTin()}
  else{const h=half();s.x=s.to.x/h;s.y=s.to.y/h;const ring=Math.hypot(s.x,s.y)*10,lane3=stage.venue?0:Math.round(s.to.x/lane()),other=!s.sighter&&Math.abs(lane3)>0&&Math.abs(s.to.x-lane3*lane())<h&&Math.abs(s.to.y)<h;
   s.score=ring>10?0:Math.min(10.9,Math.floor((11-ring)*10+1e-6)/10);
@@ -167,6 +185,7 @@ function land(s){
    const exact=stage.advice>1,tip=(v,a,b)=>Math.abs(v)>=(exact?1:2)?(exact?Math.abs(v)+' ':'')+(v<0?a:b):'',t=[tip(s.dy,'up','down'),tip(s.dx,'right','left')].filter(Boolean).join(' and ');
    if(t)m+=`. Your sights are off: dial ${t}`}
   else if(stage.teach&&!stage.air&&s.score<9){if(Math.abs(s.dy)>=3)m+=`. You need ${Math.abs(s.dy)} ${s.dy<0?'more':'fewer'} clicks up`;else if(stage.called&&Math.abs(s.dx)>=2)m+=`. The wind moved it ${Math.abs(Math.round(s.dx))} clicks, so dial ${s.dx>0?'left':'right'}`;else if(!s.held)m+='. Hold your breath before you squeeze'}
+  if(s.timing)m+=`. ${s.timing[0].toUpperCase()+s.timing.slice(1)}`;
   if(stage.venue&&!s.sighter)run.jolt=clamp(run.jolt+(s.score<8.5?.16:s.score<9.5?.05:-.06)*(s.score<9.5?F.jolt??1:1),-.1,.45);
   if(stage.air&&s.score>=10.5&&!s.sighter&&run.pressure>.4)playSound('cheer');
   impact(s);say(m,6);if(stage.onLand)stage.onLand(s);run.per=perOf(run.shots.length)}
@@ -191,7 +210,7 @@ function step(dt){
  if(st.autofocus&&run.held&&run.stress>.4&&run.focus.n&&!run.focus.t&&!run.over)focus();
  run.puff*=Math.exp(-dt/(run.down?5:10));
  run.stress=lerp(run.stress,goal,1-Math.exp(-dt/(run.focus.t>0?1:run.down?F.calm||2.5:4)));run.jolt*=Math.exp(-dt*.05);run.bpm=62+88*run.stress;
- const ph=run.ph;run.ph=(ph+run.bpm/60*dt)%1;if(run.ph<ph&&run.stress>.3)playSound('heart');run.beat=Math.exp(-run.ph*9);
+ const ph=run.ph;run.ph=(ph+run.bpm/60*dt)%1;if(run.ph<ph){if(run.stress>.3||timed()&&run.held)playSound('heart');run.beats.push(run.t);while(run.beats[0]<run.t-11.5)run.beats.shift()}run.beat=Math.exp(-run.ph*9);
  // arms: a rifle held up gets heavier
  const up=!run.down&&run.bolt<.4;if(F.drain&&!run.over){if(up)run.arms=Math.max(0,run.arms-F.drain*dt);else run.arms=Math.min(run.cap,run.arms+F.recover*dt)}
  run.low=lerp(run.low,run.down?1:0,1-Math.exp(-dt*9));run.mount*=Math.exp(-dt/F.settle);
@@ -212,13 +231,13 @@ function step(dt){
  // trigger: a steady squeeze that breaks when it breaks
  run.bolt=Math.max(0,run.bolt-dt);
  run.waiting=false;
- if(inp.fire&&run.armed&&!run.bolt&&!run.over&&!run.down&&!st.track&&run.go<=0&&run.left>0){if(!run.pull)run.need=lerp(F.squeeze[0],F.squeeze[1],Math.random());run.pull+=dt/run.need;if(run.pull>=1){if(st.release&&!onTarget()){run.pull=1;run.waiting=true}else fire()}}
+ if(inp.fire&&run.armed&&!run.bolt&&!run.over&&!run.down&&!st.track&&run.go<=0&&run.left>0){if(!run.pull)run.need=lerp(F.squeeze[0],F.squeeze[1],Math.random());run.pull+=dt/run.need;if(run.pull>=1){if(st.release&&(!onTarget()||thumping())){run.pull=1;run.waiting=true}else fire()}}
  else if(!inp.fire){if(run.pull>.05&&run.shots.length<2)say('Keep squeezing until the shot breaks',2.5);run.pull=0;run.armed=true}
  if(run.bullet&&run.t-run.bullet.t0>=run.bullet.tof){const s=run.bullet.s;run.bullet=null;land(s)}
  run.trace.push({t:run.t,b:run.b,k:run.held?(run.heldFor>run.window?2:1):0,up:run.p<.34});while(run.trace[0].t<run.t-11.5)run.trace.shift();
  if(callT>0&&(callT-=dt)<=0)$('call').textContent='';
  if(st.wind){const w=windAt(run.t),read=st.career&&!st.called&&!st.free?Math.min(F.read||0,st.hard?1:2):0;$('wind').textContent=read===1&&st.wind[1]?`About ${Math.round(Math.abs(w))} m/s from the ${w>0?'left':'right'}`:st.called||st.free||read===2?(Math.abs(w)<.25?'No wind':`Wind ${Math.abs(w).toFixed(1)} m/s from the ${w>0?'left':'right'}`):st.wind[1]?'Read the flags':'No wind'}
- $('mheart').textContent=Math.round(run.bpm);$('mheartb').style.width=clamp((run.bpm-50),0,100)+'%';$('marms').textContent=Math.round(run.arms);$('marmsb').style.width=run.arms+'%';$('marmsb').className=run.arms<40?'lowbar':'';$('armrow').hidden=!F.drain;
+ $('mbeat').classList.toggle('on',thumping());$('mheart').textContent=Math.round(run.bpm);$('mheartb').style.width=clamp((run.bpm-50),0,100)+'%';$('marms').textContent=Math.round(run.arms);$('marmsb').style.width=run.arms+'%';$('marmsb').className=run.arms<40?'lowbar':'';$('armrow').hidden=!F.drain;
  if(run.over&&!run.bullet&&(run.over-=dt)<=0)finish();
 }
 
@@ -228,7 +247,7 @@ const openDlg=(html,focus,wide)=>{$('dlg').innerHTML=html.replace(/(\b[A-Z])\.\.
 const shut=()=>{$('veil').hidden=true;paused=false;last=0};
 const on=(id,f)=>{const e=$(id);if(e)e.onclick=()=>{audio();f()}};
 const isTouch=()=>document.body.classList.contains('touch');
-const keysHelp=(o={})=>'<dl>'+[['Aim',isTouch()?'Drag on the round view':'Move the mouse'+(o.zoom?'. The wheel zooms':'')],['Hold breath',isTouch()?'Tap Hold breath, tap again to let go':'Right mouse button, or F'],!o.nofire&&['Squeeze',isTouch()?'Press Squeeze and keep it pressed':'Left mouse button or Space, held until it fires'],F.focus&&['Focus',isTouch()?'Tap Focus for a few calm seconds':'G, for a few calm seconds'],o.rest&&['Rest arms',isTouch()?'Tap Rest arms to lower the rifle':'R lowers the rifle, R again raises it'],o.dial&&[o.dial,isTouch()?'The buttons under the view':'Arrow keys, or the buttons']].filter(Boolean).map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')+'</dl>';
+const keysHelp=(o={})=>'<dl>'+[['Aim',isTouch()?'Drag on the round view':'Move the mouse'+(o.zoom?'. The wheel zooms':'')],['Hold breath',isTouch()?'Tap Hold breath, tap again to let go':'Right mouse button, or F'],!o.nofire&&['Squeeze',isTouch()?'Press Squeeze and keep it pressed':'Left mouse button or Space, held until it fires'],F.focus&&['Focus',isTouch()?'Tap Focus for a few calm seconds':'G, for a few calm seconds'],typeof run!=='undefined'&&run&&stage&&timed()&&['Timing','Break the shot between heartbeats, at the bottom of a breath. The dot under the sight turns red on each beat'],o.rest&&['Rest arms',isTouch()?'Tap Rest arms to lower the rifle':'R lowers the rifle, R again raises it'],o.dial&&[o.dial,isTouch()?'The buttons under the view':'Arrow keys, or the buttons']].filter(Boolean).map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')+'</dl>';
 const acts=L=>`<div class="acts">${L.filter(Boolean).map((q,i)=>`<button class="${i?'alt':'go'}" id="${q[0]}">${q[1]}</button>`).join('')}</div>`;
 function pause(){if(scr!=='play'||paused||run.over)return;
  openDlg(`<h2 id="dt">Paused</h2>${keysHelp({zoom:!stage.venue,rest:F.drain,nofire:stage.track,dial:stage.venue?stage.air&&'Sights':'Turrets'})}${acts([['go','Keep shooting'],!stage.quit&&['again','Restart stage'],['back',stage.quit?stage.quitText||'Leave':'Back to stages']])}`,'go');
@@ -248,6 +267,8 @@ function coach(S,g){ // reads the group the way a coach would: where it sits, th
   return head+`Your sights were right, so you were aiming ${side}. `+(loose?`${loose} of ${S.length} shots broke while you were still breathing, and that moves the sights.`:'Settle on the middle before you start the squeeze.')}
  if(loose)return `Your group is centered. ${loose} of ${S.length} shots broke while you were still breathing, so the points are in the hold.`;
  if(late)return `Your group is centered. ${late} of ${S.length} shots came after your steady time ran out. Let go, breathe, and start again when that happens.`;
+ const beat=S.filter(s=>s.onBeat).length;
+ if(beat>Math.max(1,S.length*.3))return `Centered, but ${beat} of ${S.length} shots broke on a heartbeat. Start your squeeze just after one, so the shot goes in the quiet before the next.`;
  if(hot>S.length/2)return `Centered, but your heart was racing for ${hot} of ${S.length} shots. Lower the rifle for a few breaths when it climbs.`;
  return 'Centered, and every shot broke inside your steady time. The rest is patience on the squeeze.';
 }

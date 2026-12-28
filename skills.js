@@ -8,7 +8,7 @@ for(const k in SKILL)FX[k]=['add',SKILL[k]];
 for(const [id,k,max] of [['trigger','trg',14],['journal','foc',10],['monitor','foc',8],['visor','vis',8],['glasses','vis',10],['board','bal',12],['boots','bal',6],['travel','adp',14],['meals','adp',6]]){
  const q=slotOf(id),n=q.ups.length;q.fx[k]=Array.from({length:n+1},(_,i)=>Math.round(max*i/n))}
 
-const skillU=(k,q=C)=>clamp(effStat(k,q)/100,0,1),skillOver=(k,q=C)=>overLess(effStat(k,q),.4);
+const skillU=(k,q=C)=>clamp(lineStat(k,q)/100,0,1),skillOver=(k,q=C)=>overLess(lineStat(k,q),.4);
 /* Techniques: a stat high enough teaches one, and you can only carry so many at once */
 const TECH=[
  {id:'box',name:'Box breathing',stat:'b',need:45,text:'Pressure climbs 15% less',fx:F=>{F.nerve*=.85}},
@@ -32,7 +32,7 @@ const techOn=(q=C)=>(q.tech||[]).map(id=>TECH.find(t=>t.id===id)).filter(t=>t&&t
 
 /* What the skills and techniques do on the line */
 function skilled(F,q=C){
- const t=skillU('trg',q),bal=skillU('bal',q),v=skillU('vis',q),foc=effStat('foc',q);
+ const t=skillU('trg',q),bal=skillU('bal',q),v=skillU('vis',q),foc=lineStat('foc',q);
  const o={...F,flinch:F.flinch*lerp(1.14,.74,t)*skillOver('trg',q),squeeze:F.squeeze.map(x=>x*lerp(1.12,.8,t)),
   wobble:F.wobble*lerp(1.1,.84,bal)*skillOver('bal',q),held:F.held*lerp(1.06,.92,v)*skillOver('vis',q),npa:lerp(1.2,.55,bal),
   read:v>=.7?2:v>=.35?1:0,focus:{n:1+Math.floor(foc/35),len:3+foc/28,sway:lerp(.68,.46,clamp(foc/100,0,1))}};
@@ -54,7 +54,7 @@ const HONE={
  adp:{name:'Odd conditions',text:'Straight from a hard run, on a strange mat, against the clock. Put the discs down anyway.',puff:.65,
   drill:()=>({...A10,air:0,field:7,name:'Odd conditions',tins:'disc',n:7,time:32,at:[[-4.4,1],[-2.2,-1],[0,1],[2.2,-1],[4.4,1]],span:[6,4]}),
   mark:r=>{const d=r.plates.filter(q=>q.down).length;return .75*d/r.plates.length+.25*clamp(r.clock/14,0,1)}}};
-const gainSkill=(k,m)=>7.5*(.4+.6*m)*Math.max(0,1-C.skill[k]/(statCap()+5))*tier().coach*(C.fresh>=30?1:.6)*lift(SKILLFROM[k]);
+const gainSkill=(k,m)=>Math.min(roomLeft('skill',k),7.5*(.4+.6*m)*Math.max(0,1-C.skill[k]/(statCap()+5))*tier().coach*(C.fresh>=30?1:.6)*lift(SKILLFROM[k]));
 const trainSkill=(k,g)=>{C.skill[k]=clamp(C.skill[k]+g,1,statCap());return g};
 const skillBars=gain=>`<div class="stats skills">${Object.keys(SKILL).map(k=>`<div data-k="${k}"><b>${SKILL[k]}</b><i>${Math.round(effStat(k))}${gain?.[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${Math.min(100,effStat(k))}%"></u></span><small>${SKILLNOTE[k]}</small></div>`).join('')}</div>`;
 // matches teach a little of everything

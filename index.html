@@ -224,7 +224,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:16px 0 0}dt{f
 .dial button:hover{background:#2a3a63}
 .nodial .dial{display:none}
 #meters{display:grid;gap:7px;margin-top:9px}.nodial #meters{margin-top:0}
-.meter{display:grid;grid-template-columns:1fr auto;line-height:1.15;font-size:14px}.meter b{font-weight:600}.meter i{font-style:normal;font-weight:800;font-size:16px}#mheartb{background:var(--red)}#marmsb{background:#2f7550}
+.meter{display:grid;grid-template-columns:1fr auto;line-height:1.15;font-size:14px}.meter b{font-weight:600}.meter i{font-style:normal;font-weight:800;font-size:16px}ul.gifts{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}ul.gifts li{display:flex;gap:8px;font-size:13px;line-height:1.35}ul.gifts em{display:block;font-style:normal;color:var(--mute)}
+.gifts i,.gift i{flex:none;width:12px;height:12px;margin-top:3px;border-radius:50%;border:2px solid var(--line)}.gifts li.on i{background:var(--g);border-color:var(--ink)}
+.gift{margin:12px 0;padding:10px 12px;border:2px solid var(--ink);border-radius:8px}.gift p{display:flex;gap:8px;margin:6px 0 0}.gift i{background:var(--g);border-color:var(--ink)}
+#mheartb{background:var(--red)}#mbeat{display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:50%;background:var(--line);text-decoration:none}#mbeat.on{background:var(--red);transform:scale(1.35)}#marmsb{background:#2f7550}
 #board ol{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.2}#board li{display:grid;grid-template-columns:20px 1fr auto;gap:4px;padding:4px 5px;border-top:1px solid var(--line)}#board li:first-child{border-top:0}#board i{font-style:normal;color:var(--mute)}#board b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#board span{font-weight:700}
 #board .me{background:var(--yellow)}#board .out{color:#6b7690}#board .out b{text-decoration:line-through}#board p{font-size:14px;line-height:1.3}#board p+p{margin-top:6px;font-weight:600}
 #wind{font-size:14px;margin-top:8px;font-weight:600;line-height:1.3}
@@ -262,7 +265,7 @@ body.touch #touch{display:grid}
       <div class="dial"><span>Elevation<b id="ev">0</b></span><button data-dial="e-1" aria-label="Elevation down one click">−</button><button data-dial="e1" aria-label="Elevation up one click">+</button></div>
       <div class="dial"><span>Windage<b id="wv">0</b></span><button data-dial="w-1" aria-label="Windage left one click">‹</button><button data-dial="w1" aria-label="Windage right one click">›</button></div>
       <p id="wind"></p>
-      <div id="meters"><div class="meter"><b>Heart</b><i id="mheart"></i><span><u id="mheartb"></u></span></div><div class="meter" id="armrow"><b>Arms</b><i id="marms"></i><span><u id="marmsb"></u></span></div></div>
+      <div id="meters"><div class="meter"><b><s id="mbeat"></s>Heart</b><i id="mheart"></i><span><u id="mheartb"></u></span></div><div class="meter" id="armrow"><b>Arms</b><i id="marms"></i><span><u id="marmsb"></u></span></div></div>
     </div>
     <div class="paper" id="board" hidden></div>
     <div class="paper" id="card"><table><thead><tr><th>Meters</th><th>Clicks up</th><th>Per m/s</th></tr></thead><tbody></tbody></table></div>
@@ -383,7 +386,7 @@ button.small{min-height:36px;font-size:14px;padding:0 10px}
 .ruler::before,.ruler u{content:"";position:absolute;left:0;top:10px;height:4px;border-radius:2px}
 .ruler::before{right:0;background:#d3dade}.ruler u{background:var(--ink)}
 .ruler i,.ruler b{position:absolute;top:12px;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%);background:var(--snow);border:3px solid var(--sky)}
-.ruler i.league{border-color:#e8a21c}.ruler i.team{border-color:#2f7550}
+.ruler i.fix{width:9px;height:9px;border-width:2px;border-color:var(--mute)}.ruler i.open{width:12px;height:12px;border-color:var(--red)}.ruler i.league{border-color:#e8a21c}.ruler i.team{border-color:#2f7550}
 .ruler i.past{background:#8795a8;border-color:var(--ink)}.ruler i.m3{background:#f2b824;border-color:#a87a06}.ruler i.m2{background:#c3cbd2;border-color:#7d8894}.ruler i.m1{background:#c98a54;border-color:#8a5530}
 .ruler b{width:20px;height:20px;background:var(--red);border:3px solid var(--yellow);box-shadow:0 0 0 2px var(--red)}
 #hday .goal{margin-top:8px;font-size:15px}
@@ -450,7 +453,7 @@ button.small{min-height:36px;font-size:14px;padding:0 10px}
 @media(max-width:700px){.sched{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .board{list-style:none;margin:12px 0;padding:0}.board li{display:flex;align-items:center;gap:12px;padding:10px 8px;border-top:1px solid var(--line)}.board li.you{background:#fdf0c4}
 .board i{font-style:normal;font-weight:800;width:1.6em;flex:none;text-align:right}.board div{flex:1;min-width:0;line-height:1.3}.board b,.board span{display:block;overflow-wrap:anywhere}.board span{font-size:14px;color:var(--mute)}
-.board strong{font-size:21px;font-weight:800;white-space:nowrap}
+.board strong{font-size:21px;font-weight:800;white-space:nowrap;text-align:right}.board strong small{display:block;font-size:12px;font-weight:600;color:var(--mute);white-space:normal;max-width:14ch;margin-left:auto}.bdtabs{margin-bottom:6px}
 .joinbox{border:2px solid var(--ink);border-radius:4px;padding:0 14px 14px;margin-top:14px;background:#fff}.joinbox h3{margin-top:12px}
 .mpfine{font-size:14px;color:var(--mute)}
 button.link{background:none;border:0;padding:0;font:inherit;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
@@ -487,6 +490,7 @@ button.link{background:none;border:0;padding:0;font:inherit;color:inherit;font-w
 <script src="away.js"></script>
 <script src="auto.js"></script>
 <script src="year.js"></script>
+<script src="fixtures.js"></script>
 <script src="time.js"></script>
 <script src="home.js"></script>
 <script src="sponsors.js"></script>

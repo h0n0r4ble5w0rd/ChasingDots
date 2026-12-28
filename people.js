@@ -1,7 +1,7 @@
 // People and know-how: Intel, Charm, the setup bench, auto sight-in, rivals, 1v1s and sabotage
 const SOC={intel:'Intel',charm:'Charm'},SOCNOTE={intel:'reads your sights, fine-tunes the kit',charm:'sponsors, squad and rivals'};
 const soc=k=>effStat(k);
-const gainSoc=(k,n)=>{const v=C.soc[k],g=n*(1-v/110)*offBoost();C.soc[k]=clamp(v+g,0,100);return g};
+const gainSoc=(k,n)=>{const v=C.soc[k],g=Math.min(roomLeft('soc',k),n*(1-v/110)*offBoost());C.soc[k]=clamp(v+g,0,100);return g};
 const charmX=()=>clamp(1+(soc('charm')-40)/150,.75,1.4); // team chemistry rises faster and falls slower
 const weekKey=()=>C.season*100+C.week;
 const socBars=gain=>`<div class="stats soc">${Object.keys(SOC).map(k=>`<div data-k="${k}"><b>${ic(k)}${SOC[k]}</b><i>${Math.floor(soc(k))}${gain?.[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${soc(k)}%"></u></span><small>${SOCNOTE[k]}</small></div>`).join('')}</div>`;
@@ -9,6 +9,7 @@ const socBars=gain=>`<div class="stats soc">${Object.keys(SOC).map(k=>`<div data
 /* ---------- What just changed, up and down ---------- */
 const snap=()=>({stats:{...C.stats},skill:{...C.skill},adv:{...C.adv},soc:{...C.soc},fresh:C.fresh,chem:C.chem,money:C.money,feel:Object.fromEntries(allRivals().map(r=>[r.i,r.f])),mates:Object.fromEntries((C.squad||[]).map(m=>[m.n,m.k]))});
 function changes(was,skip={}){
+ holdGains();
  const L=[],add=(name,d,money)=>{if(Math.abs(d)>=.05)L.push([name,d,money])};
  if(!skip.train){for(const k of ORDER)add(STAT[k],C.stats[k]-was.stats[k]);for(const k in SKILL)add(SKILL[k],C.skill[k]-was.skill[k]);for(const k in ADV)add(ADV[k],C.adv[k]-was.adv[k])}
  if(!skip.soc)for(const k in SOC)add(SOC[k],C.soc[k]-was.soc[k]);
@@ -178,7 +179,7 @@ function rivalCalls(then){ // now and then a rival decides you're worth their ti
  on('go',()=>startDuel({name:n,r,cls:id,stake,back:()=>{if(freeDays()){C.day++;saveC()}then()}}));on('alt1',()=>{const was=snap();feelUp(r,soc('charm')>=55?-2:-10);C.dueled=weekKey();reportDlg('You declined','',was,then)});return true}
 function startDuel(d){
  if(C.money<d.stake)return;
- const was={cls:C.cls,hard:C.hard};C.cls=d.cls;C.hard=false;skiFloor(); // nothing is saved until the class is put back
+ const was={cls:C.cls,hard:C.hard,extreme:C.extreme};C.cls=d.cls;C.hard=C.extreme=false;skiFloor(); // nothing is saved until the class is put back
  const ev={kind:'duel',name:`1v1 with ${esc(d.name)}`,n:5,bouts:1,avg:tier().ev[6].avg+shift(homeSub())+sceneEdge(),press:.45+.08*C.tier,venue:venueFor()};
  M={ev,field:[],mates:[],clubs:[],hits:0,off:{x:0,y:0}};
  M.duel={...d,was,o:simulate(d.mate?tmAvg(d.mate.k):ev.avg+skill(d.r.i)+.1+.025*d.r.lv,ev,d.mate?1:0)};
@@ -202,7 +203,7 @@ function endDuel(mine){
  if(M.duel.belt){endDefence(mine==null?null:r1(mine+(M.duel.ally?(isBia()?M.duel.ally.q[0]+M.duel.ally.q[1]:M.duel.ally.v):0)));return}
  const pre=snap(),D=M.duel,bia=isBia(),theirs=bia?D.theirs:r1(D.o.v),res=mine==null?-1:mine===theirs?0:(bia?mine<theirs:mine>theirs)?1:-1;
  const show=v=>v==null?'conceded':bia?raceTime(v):v.toFixed(1),shot=CLASSES[D.cls].name;
- C.cls=D.was.cls;C.hard=D.was.hard;C.dueled=weekKey();C.money=Math.max(0,C.money+res*D.stake);C.fresh=clamp(C.fresh-tire(8),0,100);
+ C.cls=D.was.cls;C.hard=D.was.hard;C.extreme=D.was.extreme;C.dueled=weekKey();C.money=Math.max(0,C.money+res*D.stake);C.fresh=clamp(C.fresh-tire(8),0,100);
  if(res>0){C.duels.w++;C.life.prize+=D.stake}else if(res<0){C.duels.l++;C.life.fees+=D.stake}
  const before={...C.soc};if(mine!=null){gainSoc('charm',res>0?2:.8);gainSoc('intel',.8)}
  const zeroed=M.zeroed&&mine!=null;if(zeroed)gainSoc('intel',1.2);

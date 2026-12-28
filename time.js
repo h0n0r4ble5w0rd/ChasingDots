@@ -5,8 +5,8 @@ const weekOf=d=>Math.floor((Math.min(d,SEASON)-1)/7)+1;
 
 /* ---------- The calendar: {d: day it starts, k: what it is}. k is 3 to 12 for the season tour, -1 to -3 a league, 21 to 23 the championship ---------- */
 const byDay=(a,b)=>a.d-b.d;
-const baseCal=()=>Object.entries(TOURDAY).map(([k,d])=>({d,k:+k})).sort(byDay);
-const roomOf=e=>TOURDAY[e.k]?[e.d-1,e.d+3]:[e.d,e.d+2]; // the days it can take up, travel included
+const baseCal=()=>[...Object.entries(TOURDAY).map(([k,d])=>({d,k:+k})),...fixtures()].sort(byDay);
+const roomOf=e=>TOURDAY[e.k]?[e.d-1,e.d+3]:optional(e)?spanFix(e):[e.d,e.d+2]; // the days it can take up, travel included
 // the free run of days nearest the one asked for, with a day or two to breathe on each side
 function findSlot(cal,target,from,len=3,gap=2){
  const t=Math.round(Math.max(from,Math.min(target,SEASON-len+1)));
@@ -28,10 +28,14 @@ function calFromWeeks(plan,week,done){
 /* ---------- What's coming ---------- */
 const pending=()=>C.cal.find(e=>!(e.d in C.done));
 const tripOf=ev=>ev.land&&farness(ev.land)>0?1:0; // a foreign range costs a day each way
-const lenOf=ev=>ev.kind==='team'?(ev.stage===2?3:2):ev.kind==='league'?2:ev.final?3:2;
+const lenOf=ev=>ev.kind==='fix'?ev.days:ev.kind==='team'?(ev.stage===2?3:2):ev.kind==='league'?2:ev.final?3:2;
 const nextEv=()=>{if(C.off)return null;const x=pending();return x?evAt(x):null};
-const freeDays=()=>{const e=nextEv();return Math.max(0,e?e.day-e.trip-C.day:SEASON+1-C.day)};
-const evNow=()=>{const e=nextEv();return e&&!freeDays()?e:null};
+// the next competition that will happen with or without you: free days run up to it, and optional dates don't count
+const mustEv=()=>{if(C.off)return null;const x=C.cal.find(e=>!optional(e)&&!(e.d in C.done));return x?evAt(x):null};
+const freeDays=()=>{const e=mustEv();return Math.max(0,e?e.day-e.trip-C.day:SEASON+1-C.day)};
+// routines stop short of the next optional date, so you can decide about it
+const gapDays=()=>{const x=nextFix();return Math.max(0,Math.min(freeDays(),x?x.d-C.day:999))};
+const evNow=()=>{const e=nextEv();if(!e)return null;return (e.kind==='fix'||e.kind==='open'?e.day<=C.day:!freeDays())?e:null};
 const evDays=ev=>ev.kind==='away'?ev.len+2*ev.trip:Math.max(1,ev.day+ev.len+ev.trip-C.day);
 const seasonOver=()=>!C.off&&!pending()&&C.day>SEASON;
 
@@ -49,7 +53,7 @@ function weekTick(){ // what settles every seventh day
  C.fresh=clamp(C.fresh+weekFresh(),0,100);driftRivals();
  return lines}
 function catchUp(then){ // settle any weeks that have gone by, then let whatever happened in them happen
- let n=0;const lines=[];
+ sweepFix();let n=0;const lines=[];
  while(C.week<weekOf(C.day)){C.week++;n++;lines.push(...(C.off?offTick():weekTick()))}
  if(lines.some(Boolean))note(lines.filter(Boolean).join(' '));
  if(!n){saveC();then();return}
@@ -68,7 +72,7 @@ const passDays=(n,news)=>{C.day+=n;moveOn(news)};
 const WAGE=()=>55+C.tier*15;
 const TIP={b:'Your breathing is where the points are leaking.',c:'Let’s quiet that front sight down.',s:'You tighten up when it matters. We work on that.',e:'You tire too fast. Economy first.'};
 const workPay=()=>Math.round(WAGE()*(C.off?1.2:.6)/5)*5,REST=15;
-const gainText=(g,m=1)=>`Do it well for up to +${g(m).toFixed(1)}, or +${g(C.off?.6:.25).toFixed(1)} from routine practice.`;
+const gainText=(g,m=1)=>g(m)<.05?'This has given you all it can this season. It opens up again next season.':`Do it well for up to +${g(m).toFixed(1)}, or +${g(C.off?.6:.25).toFixed(1)} from routine practice.`;
 function actOf(id){
  if(ORDER.includes(id)){const d=DRILL[id];return {id,name:STAT[id],icon:id,base:2,levels:true,text:d.proText,keys:{nofire:id==='c'},value:()=>`Now ${Math.round(C.stats[id])}`,
   best:sh=>gainText(m=>gainOf(id,m)*sh),run:(m,sh)=>{C.stats[id]=clamp(C.stats[id]+gainOf(id,m)*sh,1,statCap())},
@@ -122,21 +126,23 @@ function spendOn(a,i,m){
  a.run(m,shareOf(a,i));C.fresh=clamp(C.fresh-cost,0,100);
  if(C.off){C.off.streak=offStreak;C.off.last=a.id}offStreak=0;
  const L=changes(was).filter(q=>q[0]!=='Freshness'),news=a.news?a.news():`${plural(days,'day')} later: ${L.map(([n,d,money])=>`${n} ${d>0?'+':'−'}${money?cash(Math.abs(d)):+Math.abs(d).toFixed(1)}`).join(', ')||(a.id==='rest'?'freshness back':'a little practice')}.`;
- C.day+=days;saveC();return {was,news}}
+ C.day+=days;sweepFix();saveC();return {was,news}}
 
 function sessionDlg(id,level){
  const a=actOf(id);if(!a){hub();return}
  if(a.go){a.go();return}
- const free=freeDays(),fits=j=>daysOf(a,j)<=free,e=nextEv(),until=e?`the ${e.name}`:'the season ends';
+ const free=freeDays(),fits=j=>daysOf(a,j)<=free,e=nextFix()?evAt(nextFix()):mustEv(),until=e?`the ${e.name}`:'the season ends';
  let i=level??C.intensity;if(!fits(i))i=[2,1,0].find(fits)??0;
  offStreak=C.off&&C.off.last===a.id&&a.id!=='rest'&&a.id!=='work'?Math.min(2,C.off.streak+1):0;
  const days=daysOf(a,i),sh=shareOf(a,i),cost=tireOf(a,i),co=leadCoach(),played=a.play||a.flow,best=a.best?a.best(sh):'',streak=offStreak;offStreak=0;
  const lock=a.lock?.()||(days>free?`This takes ${plural(days,'day')} and you have ${plural(free,'day')} free.`:''),off=lock?' disabled':'';
+ const miss=C.off?[]:C.cal.filter(x=>optional(x)&&!(x.d in C.done)&&x.d>=C.day&&x.d<C.day+days).map(x=>evAt(x).name);
  openDlg(`<h2 id="dt">${a.name}</h2>${a.sub?`<p class="said">${a.sub}</p>`:''}<p>${a.text}</p>
  ${a.levels?`<fieldset class="levels"><legend>Intensity</legend>${INTENSITY.map((q,j)=>`<button type="button" class="word" data-int="${j}" aria-pressed="${j===i}"${fits(j)?'':' disabled'}><b>${q.name}</b><span>${plural(daysOf(a,j),'day')}</span></button>`).join('')}</fieldset>`:''}
  <p class="take"><b>${plural(days,'day')}${cost?`, ${cost} freshness`:''}.</b> ${best}${streak?` Doing it again pays ${streak*10}% more.`:''}</p>
+ ${miss.length&&!lock?`<p class="lock">You’d miss the ${miss.join(' and the ').toLowerCase()}.</p>`:''}
  ${C.fresh<30&&a.id!=='rest'&&a.id!=='work'?'<p class="lock">You’re too tired to learn much. Rest first.</p>':''}${co&&ORDER.includes(id)&&weakest(1)[0]===id?`<div class="tip">${portrait(co.face)}<p><b>${co.name}</b> ${TIP[id]}</p></div>`:''}${lock?`<p class="lock">${lock}</p>`:''}
- <div class="acts">${played?`<button class="go" id="go"${off}>${a.playName||'Do the drill'}</button><button class="alt" id="auto"${off}>${a.autoName||'Routine practice'}</button>`:`<button class="go" id="go"${off}>${a.doName}</button>`}${(a.levels||a.repeat)&&!lock&&free>=days*2?`<button class="alt" id="rep">${a.id==='rest'?'Rest':'Keep at it'} until ${until}</button>`:''}<button class="alt" id="no" data-esc="1">Back</button></div>`,lock?'no':'go');
+ <div class="acts">${played?`<button class="go" id="go"${off}>${a.playName||'Do the drill'}</button><button class="alt" id="auto"${off}>${a.autoName||'Routine practice'}</button>`:`<button class="go" id="go"${off}>${a.doName}</button>`}${(a.levels||a.repeat)&&!lock&&gapDays()>=days*2?`<button class="alt" id="rep">${a.id==='rest'?'Rest':'Keep at it'} until ${until}</button>`:''}<button class="alt" id="no" data-esc="1">Back</button></div>`,lock?'no':'go');
  on('no',hub);
  $('dlg').querySelectorAll('[data-int]').forEach(b=>b.onclick=()=>{audio();C.intensity=+b.dataset.int;saveC();playSound('click');keepScroll(()=>sessionDlg(id,C.intensity))});
  const routine=()=>{const r=spendOn(a,i,a.flow?null:C.off?.6:.25);moveOn(r.news)};
@@ -157,10 +163,11 @@ function runRoutine(pick,{quality,stop=urgent}){
  const from=C.day,season=C.season,was=snap(),did={};let why='',n=0;PILOT={notes:[]};
  while(n<140){
   if(n&&(why=stop()))break;
-  const p=pick();if(!p)break;const a=actOf(p.id);if(!a||daysOf(a,p.i)>freeDays()||a.lock?.())break;
+  if(n&&todayFix()){why=`The ${evAt(todayFix()).name.toLowerCase()} is today.`;break}
+  const p=pick();if(!p)break;const a=actOf(p.id);if(!a||daysOf(a,p.i)>(C.off?freeDays():gapDays())||a.lock?.())break;
   spendOn(a,p.i,quality);n++;did[a.name]=(did[a.name]||0)+1;
   let done=false;catchUp(()=>done=true);if(!done||C.season!==season)break}
  const {notes}=PILOT,days=C.day-from;PILOT=null;if(!n){hub();return}
  C.news=`${plural(days,'day')} went by.`;saveC();if(!seasonOver()&&!(C.off&&C.day>SEASON))hub();
  openDlg(`<h2 id="dt">${plural(days,'day')} later</h2>${why?`<p><b>${why}</b></p>`:''}<ul class="log">${Object.entries(did).map(([k,v])=>`<li><b>${k}</b><span>${plural(v,'time')}</span></li>`).join('')}</ul>${changesHTML(changes(was))}${notes.length?`<h3>Along the way</h3>${notes.map(t=>`<p>${t}</p>`).join('')}`:''}${acts([['go','Good']])}`,'go');on('go',arrive)}
-const restUp=()=>runRoutine(()=>freeDays()?{id:'rest',i:1}:null,{quality:null});
+const restUp=()=>runRoutine(()=>(C.off?freeDays():gapDays())?{id:'rest',i:1}:null,{quality:null});

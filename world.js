@@ -126,7 +126,7 @@ function titlesHTML(){
  return `<p>Win a title and you hold it until someone takes it. Shooters from other regions will come for it. A defence takes two days and a little freshness. You have made ${plural(C.defences,'successful defence')}.</p>${challengeHTML()}${L.length?`<div class="cards">${L.map(b=>`<article class="card belt">${trophy()}<div class="who"><h3>${BELTS[b.id].name}</h3><span>${BELTS[b.id].team?esc(b.club):CLASSES[b.cls].name}</span></div><p class="nums">Held since season ${b.since}. Defended ${plural(b.def,'time')}.</p></article>`).join('')}</div>`:'<p>No titles held yet. The season tour, private leagues, the team championship and the world championship all carry one.</p>'}`}
 function startDefence(){
  const b=beltOf(C.challenge);if(!b){C.challenge=null;saveC();hub();return}
- const team=BELTS[b.id].team,was={cls:C.cls,hard:C.hard};C.cls=!team&&classOpen(b.cls)?b.cls:C.cls;C.hard=false;skiFloor(); // nothing is saved until the class is put back
+ const team=BELTS[b.id].team,was={cls:C.cls,hard:C.hard,extreme:C.extreme};C.cls=!team&&classOpen(b.cls)?b.cls:C.cls;C.hard=C.extreme=false;skiFloor(); // nothing is saved until the class is put back
  const ev={kind:'defence',name:'Title defence',n:10,bouts:1,avg:tier().ev[9].avg+.04*Math.min(b.def,5),press:Math.min(1,.7+.04*b.def),venue:C.tier>1?'world':'arena'};
  const merge=L=>({q:L[0].q.map((_,j)=>sum(L.map(x=>x.q[j]))),v:r1(sum(L.map(x=>x.v)))}),one=()=>simulate(ev.avg+gauss()*.1,ev);
  M={ev,field:[],mates:[],clubs:[],hits:0,off:{x:0,y:0}};
@@ -134,11 +134,11 @@ function startDefence(){
   o:team?merge([one(),one(),one()]):one(),ally:team?merge(C.squad.map(m=>simulate(tmAvg(m.k),ev,1))):null};
  const who=M.duel.name,go=()=>isBia()?duelBia():duelLine();
  openDlg(`<h2 id="dt">${BELTS[b.id].name}</h2>${versus(M.duel.side,who,team)}<p>${isBia()?'One ski loop and five targets prone, fastest side wins.':`${C.cls==='p3'?'Nine':'Ten'} shots, ${team?'team total':'shot for shot'}.`} A tie keeps the title with you.</p>${acts([['go','Walk out'],['no','Not yet']])}`,'go');$('no').dataset.esc=1;
- on('go',go);on('no',()=>{C.cls=was.cls;C.hard=was.hard;M=null;hub()})}
+ on('go',go);on('no',()=>{C.cls=was.cls;C.hard=was.hard;C.extreme=was.extreme;M=null;hub()})}
 function endDefence(mine){
  const D=M.duel,b=D.belt,bia=isBia(),theirs=bia?D.theirs:r1(D.o.v),won=mine!=null&&(bia?mine<=theirs:mine>=theirs),before=snap(),team=BELTS[b.id].team;
  const show=v=>v==null?'conceded':bia?raceTime(v):v.toFixed(1);
- C.cls=D.was.cls;C.hard=D.was.hard;C.fresh=clamp(C.fresh-tire(10),0,100);C.challenge=null;let after;
+ C.cls=D.was.cls;C.hard=D.was.hard;C.extreme=D.was.extreme;C.fresh=clamp(C.fresh-tire(10),0,100);C.challenge=null;let after;
  if(won){b.def++;C.defences++;const v=pays([60,150,400,1000][C.tier]*(1+.2*Math.min(b.def-1,5)));C.money+=v;C.life.prize+=v;gainSoc('charm',2);if(team)bond(8);after=`The title stays with you, and the organisers pay ${cash(v)}.`}
  else{C.belts=C.belts.filter(x=>x!==b);gainSoc('charm',.5);after=`${esc(D.name)} takes the title home. Win it again to get it back.`}
  saveC();M=null;

@@ -71,21 +71,40 @@ const LEAGUES=[
  {id:'lamp',name:'Lamplight invitational',rounds:5,n:8,sight:3,secs:18,avg:.12,press:.5,fee:.6,purse:[3.2,1.9,1.1],round:.3,rule:'Stronger shooters, biggest purse',inv:1}];
 const PTS=[10,8,6,5,4,3,2,1],SAVE='innerten.career';
 let C=null;
-const saveC=()=>{try{C?localStorage.setItem(SAVE,JSON.stringify(C)):localStorage.removeItem(SAVE)}catch{}};
+/* ---------- A season only teaches so much: each number has a limit on how far it can climb before the next ---------- */
+const ROOM={stats:16,skill:18,adv:20,soc:18};
+const roomFor=(g,q=C)=>Math.round(ROOM[g]*(q.off?1.5:1));
+const freshMark=q=>({season:q.season,off:q.off?1:0,stats:{...q.stats},skill:{...q.skill},adv:{...q.adv},soc:{...q.soc}});
+function holdGains(){if(!C||C.kid!=null||!C.stats)return;const m=C.mark;
+ if(!m||m.season!==C.season||m.off!==(C.off?1:0)){C.mark=freshMark(C);return}
+ for(const g in ROOM){const r=roomFor(g);for(const k in C[g]){const top=(m[g][k]??C[g][k])+r;if(C[g][k]>top)C[g][k]=top}}}
+function gained(g,k){holdGains();return C.mark&&C.kid==null?Math.max(0,C[g][k]-(C.mark[g][k]??C[g][k])):0}
+function roomLeft(g,k){return C.kid!=null?99:Math.max(0,roomFor(g)-gained(g,k))}
+function markOf(o,out){const m=o.mark;if(!m||m.season!==out.season||m.off!==(out.off?1:0))return freshMark(out);
+ const base=freshMark(out);for(const g in ROOM)for(const k in base[g])base[g][k]=num(m[g]?.[k],0,MAXSTAT,base[g][k]);return base}
+const saveC=()=>{holdGains();try{C?localStorage.setItem(SAVE,JSON.stringify(C)):localStorage.removeItem(SAVE)}catch{}};
 const num=(v,a,b,d=a)=>Number.isFinite(+v)&&v!==null?clamp(+v,a,b):d;
 function lifeOf(o){const log=Array.isArray(o.log)?o.log:[],l=o.life||{};
  const recent=Object.fromEntries(Object.keys(CLASSES).map(id=>[id,(Array.isArray(l.recent?.[id])?l.recent[id]:log.filter(q=>q&&!q.auto&&(q.cls||'ar10')===id).map(q=>q.a)).map(Number).filter(v=>v>0).slice(-FORM_N)]));
  const mid=R=>R.length>=FORM_MIN?R.reduce((a,v)=>a+v,0)/R.length:0,top=Object.fromEntries(Object.keys(CLASSES).map(id=>[id,num(l.top?.[id],0,2000,mid(recent[id]))]));
- return {recent,top,matches:num(l.matches,0,1e6,log.length),prize:num(l.prize,0,1e9,0),fees:num(l.fees,0,1e9,0),best:Object.fromEntries(Object.keys(CLASSES).map(id=>{const V=[l.best?.[id],...log.filter(q=>q&&!q.auto&&(q.cls||'ar10')===id).map(q=>q.a)].map(Number).filter(v=>v>0);return [id,V.length?(id==='bia'?Math.min:Math.max)(...V):0]}))}}
+ const tally=Object.fromEntries(Object.keys(CLASSES).map(id=>{const t=l.tally?.[id];
+  if(t)return [id,{n:num(t.n,0,1e6,0),a:num(t.a,0,1e9,0),q:num(t.q,0,1e12,0),s:num(t.s,0,1e8,0),x:num(t.x,0,1e8,0),k:num(t.k,0,1e8,0),h:num(t.h,0,1e8,0)}];
+  const V=log.filter(q=>q&&!q.auto&&(q.cls||'ar10')===id).map(q=>+q.a).filter(v=>v>0); // older saves only have their match log to go on
+  return [id,{n:V.length,a:V.reduce((s,v)=>s+v,0),q:V.reduce((s,v)=>s+v*v,0),s:0,x:0,k:0,h:0}]}));
+ return {recent,top,tally,matches:num(l.matches,0,1e6,log.length),prize:num(l.prize,0,1e9,0),fees:num(l.fees,0,1e9,0),best:Object.fromEntries(Object.keys(CLASSES).map(id=>{const V=[l.best?.[id],...log.filter(q=>q&&!q.auto&&(q.cls||'ar10')===id).map(q=>q.a)].map(Number).filter(v=>v>0);return [id,V.length?(id==='bia'?Math.min:Math.max)(...V):0]}))}}
+// a season saved before there were optional dates gets the ones still ahead that fit around what's booked
+function withFixtures(cal,day,done){if(cal.some(optional))return cal;
+ const clear=f=>{const [a,b]=spanFix(f);return f.d>day&&cal.every(e=>{const [x,y]=roomOf(e);return b<x||a>y})};
+ return [...cal,...fixtures().filter(clear).filter(f=>!(f.d in done))].sort(byDay)}
 // the calendar, checked, or built from a save made when the season ran week by week
 function timeOf(o,leagues){
- const int=(v,a,b)=>Math.round(num(v,a,b)),done=Object.fromEntries(Object.entries(o.done||{}).slice(0,60).map(([d,p])=>[int(d,1,200),int(p,0,99)]));
- const fits=(list)=>new Set(leagues.map(q=>q.id)).size===leagues.length&&leagues.every((q,i)=>LEAGUES.find(d=>d.id===q.id)?.rounds===list.filter(k=>k===-i-1).length)&&list.every(k=>TOURDAY[k]||k>20&&k<24||k<0&&-k<=leagues.length);
+ const int=(v,a,b)=>Math.round(num(v,a,b)),done=Object.fromEntries(Object.entries(o.done||{}).slice(0,100).map(([d,p])=>[int(d,1,200),int(p,0,99)]));
+ const fits=(list)=>new Set(leagues.map(q=>q.id)).size===leagues.length&&leagues.every((q,i)=>LEAGUES.find(d=>d.id===q.id)?.rounds===list.filter(k=>k===-i-1).length)&&list.every(k=>TOURDAY[k]||FIX[k]||k>20&&k<24||k<0&&-k<=leagues.length);
  if(o.off){const week=int(o.off.week??0,0,12),day=Array.isArray(o.cal)?int(o.day,1,SEASON+1):Math.round((Math.max(1,week)-1)/12*SEASON)+1;return {day,cal:[],done:{},leagues:[]}}
- if(Array.isArray(o.cal)){const cal=o.cal.slice(0,40).map(e=>({d:int(e?.d,1,200),k:int(e?.k,-3,23)})).sort(byDay),list=cal.map(e=>e.k);
-  if(fits(list)&&list.filter(k=>TOURDAY[k]).sort((a,b)=>a-b).join()==='3,6,9,12')return {cal,done,day:int(o.day,1,200),leagues}}
+ if(Array.isArray(o.cal)){const cal=o.cal.slice(0,80).map(e=>({d:int(e?.d,1,200),k:int(e?.k,-3,41)})).sort(byDay),list=cal.map(e=>e.k);
+  if(fits(list)&&list.filter(k=>TOURDAY[k]).sort((a,b)=>a-b).join()==='3,6,9,12')return {cal:withFixtures(cal,int(o.day,1,200),done),done,day:int(o.day,1,200),leagues}}
  else{const plan=(Array.isArray(o.plan)?o.plan:[]).slice(0,30).map(x=>int(x,-3,23)),list=plan.filter(Boolean);
-  if(list.filter(k=>TOURDAY[k]).join()==='3,6,9,12'&&fits(list))return {...calFromWeeks(plan,int(o.week,1,plan.length),done),leagues}}
+  if(list.filter(k=>TOURDAY[k]).join()==='3,6,9,12'&&fits(list)){const t=calFromWeeks(plan,int(o.week,1,plan.length),done);return {...t,cal:withFixtures(t.cal,t.day,t.done),leagues}}}
  return {cal:baseCal(),done:{},day:1,leagues:[]}}
 function tidy(o){ // a save may come from a pasted code, so rebuild it field by field
  if(!o||typeof o!=='object'||typeof o.name!=='string')return null;
@@ -100,12 +119,13 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
   cg:1,mp:mpOf(o),paid:String(o.paid||'').slice(0,20),team:validClub(o.team,o)?o.team:null,bond:int(o.bond,0,12),chem:int(o.chem,0,100,40),
   cls:o.cls in CLASSES?o.cls:'ar10',wins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,o.wins?int(o.wins[id],0,9999):(Array.isArray(o.log)?o.log:[]).filter(q=>q&&q.p===1&&!q.auto&&(q.cls||'ar10')===id).length])),
   disc:{d50:int(o.disc?.d50,0,3),d300:int(o.disc?.d300,0,3),p3:int(o.disc?.p3,0,3)}, // medals from the old side events, kept in the save
-  crowns:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,o.crowns?!!o.crowns[id]:(Array.isArray(o.log)?o.log:[]).some(q=>q&&q.e==='World championship'&&q.p===1&&(q.cls||'ar10')===id)])),hard:!!(o.hard&&o.crowns?.[o.cls]),picked:o.picked==null?(o.week>1||o.day>1?int(o.season,1,99):0):int(o.picked,0,99),
+  crowns:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,o.crowns?!!o.crowns[id]:(Array.isArray(o.log)?o.log:[]).some(q=>q&&q.e==='World championship'&&q.p===1&&(q.cls||'ar10')===id)])),hard:!!(o.hard&&o.crowns?.[o.cls]),extreme:!!(o.extreme&&o.hard&&o.crowns?.[o.cls]&&(o.hwins?.[o.cls]|0)>=EXWINS),
+  hwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.hwins?.[id],0,9999)])),xwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.xwins?.[id],0,9999)])),picked:o.picked==null?(o.week>1||o.day>1?int(o.season,1,99):0):int(o.picked,0,99),
   adv:{hold:num(o.adv?.hold,0,MAXSTAT,0),position:num(o.adv?.position,0,MAXSTAT,0),ski:num(o.adv?.ski,0,MAXSTAT,0)},seen:{mfocus:!!o.seen?.mfocus,mrelease:!!o.seen?.mrelease,mmatch:!!o.seen?.mmatch,plan:!!o.seen?.plan,d50:!!o.seen?.d50,d300:!!o.seen?.d300,p3:!!o.seen?.p3,bia:!!o.seen?.bia,auto:!!o.seen?.auto,sc1:!!o.seen?.sc1,sc2:!!o.seen?.sc2,sc3:!!o.seen?.sc3},
   teamQ:int(o.teamQ??o.teamRound,0,3),teamOut:!!o.teamOut,teamTitles:{postal:int(o.teamTitles?.postal,0,999),regional:int(o.teamTitles?.regional,0,999),national:int(o.teamTitles?.national,0,999)},
   tour:Object.fromEntries(Object.entries(o.tour||{}).filter(([k])=>k==='me'||NAMES[k]).map(([k,v])=>[k,int(v,0,999)])),
   cpts:Object.fromEntries(Object.entries(o.cpts||{}).slice(0,24).map(([k,v])=>[String(k).slice(0,40),int(v,0,999)])),
-  champs:(Array.isArray(o.champs)?o.champs:[]).slice(0,3).map(r=>({t:int(r.t,0,2),c:r.c in CLASSES?r.c:'ar10',L:(Array.isArray(r.L)?r.L:[]).slice(0,12).map(q=>[String(q?.[0]).slice(0,40),num(q?.[1],0,99999,0),q?.[2]?1:0])})),
+  prep:o.prep?1:0,champs:(Array.isArray(o.champs)?o.champs:[]).slice(0,3).map(r=>({t:int(r.t,0,2),c:r.c in CLASSES?r.c:'ar10',L:(Array.isArray(r.L)?r.L:[]).slice(0,12).map(q=>[String(q?.[0]).slice(0,40),num(q?.[1],0,99999,0),q?.[2]?1:0])})),
   offer:o.offer&&validClub(o.offer.id,o)&&o.offer.id!=='mp'?{id:o.offer.id,bonus:int(o.offer.bonus,0,5000),left:int(o.offer.left,1,5)}:null,
   ...sponsorsOf(o),vouchers:int(o.vouchers,0,30),brk:!!o.brk,rested:int(o.rested,0,99),
   hist:(Array.isArray(o.hist)?o.hist:[]).slice(-12).map(h=>({s:int(h.s,1,99),tour:int(h.tour,0,99),club:int(h.club,0,99)})),
@@ -114,11 +134,12 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
   medals:[0,1,2].map(i=>int(o.medals?.[i],0,999)),high:num(o.high,0,10.9),up:!!o.up,champ:int(o.champ,0,99),rival:int(o.rival,0,NAMES.length-1),
   log:(Array.isArray(o.log)?o.log:[]).slice(-60).map(q=>({s:int(q.s,1,99),e:String(q.e).slice(0,40),p:int(q.p,0,99),a:num(q.a,0,2000,0),auto:q.auto?1:0,cls:q.cls in CLASSES?q.cls:({'50 m rifle':'r50','300 m rifle':'r300','Three positions':'p3'}[q.e]||'ar10'),tp:int(q.tp,0,99,0)})),news:String(o.news||'').slice(0,200)};
  if(!o.nm&&o.kid==null&&o.season!=null)renameOld(out);
+ out.mark=markOf(o,out);
  return out}
 try{C=tidy(JSON.parse(localStorage.getItem(SAVE)||'null'))}catch{}
 
 /* Proficiency and kit become feel here */
-function feel(q=C){const g=q.gear,G=k=>gearFx(k,g),raw=k=>clamp(q.stats[k]+G(k),0,statCap(q)),u=k=>clamp(raw(k)/100,0,1),b=u('b'),c=u('c'),s=u('s'),e=u('e'),gw=G('sway');
+function feel(q=C){const g=q.gear,G=k=>gearFx(k,g),wx=worth(q),raw=k=>clamp(q.stats[k]+G(k),0,statCap(q))*wx,u=k=>clamp(raw(k)/100,0,1),b=u('b'),c=u('c'),s=u('s'),e=u('e'),gw=G('sway');
  const oc=overLess(raw('c')),oe=raw('e'),sy=k=>synFx(k,q);
  const f=tuned({...F0,breath:lerp(.8,.4,b)*G('breath')*overLess(raw('b')),window:lerp(2.8,7,b)*G('window')*overMore(raw('b'))*(1+sy('window')),cycle:lerp(3.9,4.8,b),wobble:lerp(.5,.17,c)*gw*oc*sy('sway'),held:lerp(.5,.05,Math.pow(c,.72))*gw*oc*sy('sway'),flinch:lerp(.16,.008,Math.pow(c,.8))*G('flinch')*oc,
   spread:Math.hypot(G('rsp'),G('psp'))*G('spread'),nerve:lerp(1.1,.2,s)*overLess(raw('s'))*G('nerve')*(staffOf(q).some(x=>x.perks.includes('calm'))?.78:1)*(q.team?1-.2*(q.chem-50)/50:1)*sy('nerve'),pulse:.05*G('pulse'),
@@ -198,7 +219,7 @@ function kidHub(){
  else{const st=Object.fromEntries(ORDER.map((q,j)=>[q,START(C.marks[j])])),top=ORDER.slice().sort((a,b)=>st[b]-st[a]);
   $('make').innerHTML=`<div class="figbox">${figure(C.look,{})}</div><div class="paper big">${said}<h2>Six years later</h2><p>You’re 16. No club, no coach, no sponsor. You have a hand-me-down 10 m air rifle, a hoodie, a tin of bulk pellets, and $120 saved up.</p><p>What stayed with you from the back yard is your ${STAT[top[0]].toLowerCase()}. Your ${STAT[top[3]].toLowerCase()} needs the most work.</p>${bars(st)}<div class="acts"><button class="go" id="kgo">Start your first season</button><button class="alt" id="kredo">Do the back yard again</button></div></div>`}
  on('kback',title);on('kredo',()=>{C.kid=0;C.marks=[];saveC();kidHub()});
- on('kgo',()=>{if(fin){ORDER.forEach((q,j)=>C.stats[q]=START(C.marks[j]));Object.assign(C,{skill:skillSeed(C.stats),kid:null,age:16,season:1,week:1,day:1,cal:baseCal(),done:{},tier:0,money:120,fresh:100,news:'Your aunt: “The village hall open starts on day 18. Go and see what a real match feels like.”'});saveC();hub();return}
+ on('kgo',()=>{if(fin){ORDER.forEach((q,j)=>C.stats[q]=START(C.marks[j]));Object.assign(C,{skill:skillSeed(C.stats),kid:null,mark:null,age:16,season:1,week:1,day:1,cal:baseCal(),done:{},tier:0,money:120,fresh:100,news:'Your aunt: “The village hall open starts on day 18. Go and see what a real match feels like.”'});saveC();hub();return}
   const st={...DRILL[k].kid,quit:kidHub,quitText:'Back to your aunt',done:r=>{C.marks[i]=clamp(DRILL[k].mark(r,true),0,1);C.kid=i+1;saveC();kidHub()}};st.opt={F:F_KID,pressure:DRILL[k].press||0};begin(st,st.opt);if(k==='s')say('Your cousins: “Five cans! Go!”',2.4)});
  layout();$('make').scrollTop=0;
 }
@@ -220,8 +241,11 @@ function evOf(p){ // home first, then around your region, then the other four re
  const i=p/3-1,t=C.tier,far=t===3||C.scene>=2?REGIONS[(C.reg+1+i)%5]:null,s=far?far.subs[i]:REGIONS[C.reg].subs[t?(C.sub+i)%4:C.sub];
  return {...e,land:landOf(s),avg:e.avg+shift(s),prize:e.prize.map(x=>Math.round(x*(1+(s.lv-3)*.1*REACH[t])/5)*5),host:far?`${s.name}, ${far.name}`:`${s.name}, ${LEVEL[s.lv].toLowerCase()} field`}}
 const sceneEdge=()=>.12*(C.scene||0);
-const evAt=x=>{const e=baseEv(x);if(!e)return null;const out={...e,avg:e.kind==='league'?e.avg:e.avg+sceneEdge(),fee:buyIn(e.fee),prize:e.prize.map(pays),day:x.d};out.len=lenOf(out);out.trip=tripOf(out);return out};
+const evAt=x=>{const e=baseEv(x);if(!e)return null;
+ if(e.kind==='fix')return {...e,day:x.d,len:e.days,trip:0};
+ const out={...e,avg:e.kind==='league'?e.avg:e.avg+sceneEdge(),fee:buyIn(e.fee),prize:e.prize.map(pays),day:x.d};out.len=lenOf(out);out.trip=tripOf(out);return out};
 const baseEv=x=>{const p=x.k;
+ if(p>30)return fixEv(x);
  if(p>20){const i=p-21,r=TEAMROUNDS[i],h=homeSub();return {kind:'team',stage:i,name:r.name,n:10,bouts:2,field:r.field,fee:0,prize:[],press:r.press+C.tier*.05,venue:tier().ev[3].venue,avg:[8.9,9.2,9.6,9.9][C.tier]+(h?(h.lv-3)*.08:0)+i*.1}}
  if(!(p<0)){const e=evOf(p);return e&&{...e,kind:'tour',bouts:e.final?4:2}}
  const g=C.leagues[-p-1],d=defOf(g),r=C.cal.filter(q=>q.k===p&&q.d<=x.d).length;
@@ -237,18 +261,18 @@ function scoreRound(ev,mine,opp){ // mine is null when you skipped or withdrew: 
  return `${p===1?`You won the ${d.name}`:`You finished ${ordinal(p)} in the ${d.name}`}${pay?` and took home ${cash(pay)}`:''}.${opens?' The Lamplight invitational will have you now.':''}`}
 // days for a league's rounds, spread over what's left of the season. null if they won't fit
 function leagueDays(n){
- const cal=C.cal.slice(),days=[];let from=C.day+2;const span=SEASON-C.day;
+ const cal=C.cal.filter(e=>!optional(e)),days=[];let from=C.day+2;const span=SEASON-C.day;
  for(let j=0;j<n;j++){const d=findSlot(cal,C.day+(j+.6)*span/n,from,2,1);if(d==null)return null;days.push(d);cal.push({d,k:-9});from=d+3}
  return days}
 function join(d){
  const fee=buyIn(share(d.fee)),days=leagueDays(d.rounds);if(C.money<fee||!days||C.leagues.some(g=>g.id===d.id))return;
  const who=pickShooters(homeLand(),7,new Set([NAMES[C.rival]])),avg=tier().ev[6].avg+d.avg+shift(homeSub())+sceneEdge();
  C.money-=fee;C.life.fees+=fee;C.leagues.push({id:d.id,who,av:who.map(()=>clamp(avg+gauss()*.2,6,10.6)),pts:who.map(()=>0),me:0});
- const code=-C.leagues.length;C.cal=[...C.cal,...days.map(x=>({d:x,k:code}))].sort(byDay);saveC()}
+ const code=-C.leagues.length;C.cal=[...days.reduce((L,d)=>makeRoom(L,d,2),C.cal),...days.map(x=>({d:x,k:code}))].sort(byDay);saveC()}
 function privateHTML(){
- return `<h3>Private leagues</h3><p>Eight shooters, the same faces every round. A round takes two of your days, and one you skip scores nothing. Points go ${PTS.join(', ')}.${canSight()?'':' You get no sighters until you have a coach.'}${diffX()>1?` At difficulty ×${diffX()}, each round also has a ${cash(buyIn(0))} buy-in.`:''}</p><p>You have ${cash(C.money)}.${C.titles?` You have won ${plural(C.titles,'private league')}.`:''}</p><div class="kit">${LEAGUES.map((d,i)=>{const g=C.leagues.find(q=>q.id===d.id),fee=buyIn(share(d.fee)),lock=d.inv&&!C.inv,full=!g&&!leagueDays(d.rounds),no=lock||full||C.money<fee;
+ return `<h3>Private leagues</h3><p>Eight shooters, the same faces every round. A round takes two of your days, and one you skip scores nothing. Points go ${PTS.join(', ')}.${canSight()?'':' You get no sighters until you have a coach.'}${payX()>1?` At difficulty ×${diffX()}, each round also has a ${cash(buyIn(0))} buy-in.`:''}</p><p>You have ${cash(C.money)}.${C.titles?` You have won ${plural(C.titles,'private league')}.`:''}</p><div class="kit">${LEAGUES.map((d,i)=>{const g=C.leagues.find(q=>q.id===d.id),fee=buyIn(share(d.fee)),lock=d.inv&&!C.inv,full=!g&&!leagueDays(d.rounds),no=lock||full||C.money<fee;
   return `<div><div><b>${d.name}</b><span>${d.rounds} rounds of ${d.n} shots</span></div><div><b>${d.rule}</b><span>${lock?'Finish top 3 in another private league to be invited':full?'Not enough of the season left to fit it in':`Winner takes ${cash(pays(share(d.purse[0])))}, each round pays ${cash(pays(share(d.round)))}`}</span></div>${g?`<b>${begun(g)?ordinal(placeIn(g)):'Joined'}</b>`:`<button class="${no?'alt':'go'}" data-l="${i}" aria-label="Join the ${d.name} for ${cash(fee)}"${no?' disabled':''}>${cash(fee)}</button>`}</div>`}).join('')}</div>${C.leagues.filter(begun).map(tableOf).join('')}`}
-const gainOf=(k,m)=>8*(.35+.65*m)*(1-C.stats[k]/(statCap()+8))*tier().coach*(C.fresh>=30?1:.55)*lift(k);
+const gainOf=(k,m)=>Math.min(roomLeft('stats',k),8*(.35+.65*m)*(1-C.stats[k]/(statCap()+8))*tier().coach*(C.fresh>=30?1:.55)*lift(k));
 const lift=k=>{const h=homeSub();return coachLift(k)*(1+gearFx('train')/100)*(h?1+(h.lv-3)*.05:1)*(1+(C.staff.length?12:coachNow()?C.bond:0)*.01)*(1+.2*chemX())*(1+synFx('train')/100)*offBoost()*(1+.06*tu('lab'))};
 function coachDlg(){
  const avg=mean(ORDER,k=>C.stats[k]),pc=x=>Math.round((x-1)*100);
@@ -307,7 +331,7 @@ const COMBO={
   text:'Hard intervals, then straight onto the mat with your heart still going. Put all five targets down.',puff:.75,
   drill:()=>({...A10,air:0,field:7,name:'Range under load',tins:'disc',unit:'round',n:8,time:40,at:BIA_AT,span:[6,4]}),
   mark:r=>{const d=r.plates.filter(q=>q.down).length;return .7*d/r.plates.length+.3*clamp(r.clock/20,0,1)}}};
-const gainAdv=(k,m)=>7*(.4+.6*m)*(1-C.adv[k]/(statCap()+5))*tier().coach*(C.fresh>=30?1:.6)*lift(COMBO[k].trains[0]);
+const gainAdv=(k,m)=>Math.min(roomLeft('adv',k),7*(.4+.6*m)*(1-C.adv[k]/(statCap()+5))*tier().coach*(C.fresh>=30?1:.6)*lift(COMBO[k].trains[0]));
 const advBars=gain=>{const ks=Object.keys(ADV).filter(k=>C.adv[k]>0||unlocked(k));if(!ks.length)return'';
  return `<div class="stats adv">${ks.map(k=>`<div><b>${ADV[k]}</b><i>${Math.round(effStat(k))}${gain&&gain[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${Math.min(100,effStat(k))}%"></u></span><small>${ADVNOTE[k]}</small></div>`).join('')}</div>`};
 const chemBar=()=>!onTeam()?'':`<div class="fresh chem"><b>Team chemistry</b><i>${C.chem}</i><span><u style="width:${C.chem}%"></u></span><small>${chemX()>=0?'lifting':'dragging on'} your nerves and training</small></div>`;

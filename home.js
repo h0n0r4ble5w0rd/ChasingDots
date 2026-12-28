@@ -28,27 +28,28 @@ const exitDlg=()=>$('dlg').querySelector('[data-esc]')?.click();
 function ruler(){
  const at=d=>`${clamp((d-1)/(SEASON-1),0,1)*100}%`,list=C.off?[]:C.cal.map(x=>{const e=evAt(x),p=C.done[x.d];return {x,e,p,label:`Day ${x.d}: ${e.name}${p?`, ${ordinal(p)}`:p===0?', skipped':''}`}});
  return `<div class="ruler" role="img" aria-label="Day ${C.day} of ${SEASON}.${list.map(q=>` ${q.label}.`).join('')}"><u style="width:${at(C.day)}"></u>${list.map(q=>`<i class="${q.e.kind}${q.p!=null?' past':''}${q.p&&q.p<=3?` m${4-q.p}`:''}" style="left:${at(q.x.d)}" title="${esc(q.label)}"></i>`).join('')}<b style="left:${at(C.day)}"></b></div>`}
-const kindName=ev=>ev.kind==='team'?'Team championship':ev.kind==='league'?'Private league':'Season tour';
+const kindName=ev=>ev.kind==='fix'?'Season activity':ev.kind==='open'?'Open match':ev.kind==='team'?'Team championship':ev.kind==='league'?'Private league':'Season tour';
 
 /* ---------- The competition ahead, or the one you're at ---------- */
 function eventHTML(ev){
- const now=!freeDays(),length=`Runs ${plural(ev.len,'day')}${ev.trip?', with a day’s travel each way':''}.`;
- if(!now){const left=ev.day-C.day;return `<div class="event soon ${ev.venue}${ev.kind==='team'?' teamev':''}"><p class="when">Next up, in ${plural(left,'day')}</p><h2>${ev.name}</h2><p>${kindName(ev)}, day ${ev.day}. ${length}${ev.host?` Held in ${ev.host}.`:''}${ev.prize[0]?` First place pays ${cash(ev.prize[0])}.`:''}</p></div>`}
+ const now=!!evNow();if(ev.kind==='fix'&&now)return fixHTML(ev);
+ const length=`Runs ${plural(ev.len,'day')}${ev.trip?', with a day’s travel each way':''}.`;
+ if(!now){const left=ev.day-C.day;return `<div class="event soon ${ev.venue}${ev.kind==='team'?' teamev':''}"><p class="when">Next up, in ${plural(left,'day')}</p><h2>${ev.name}</h2><p>${kindName(ev)}, day ${ev.day}. ${ev.kind==='fix'||ev.kind==='open'?'Optional. ':''}${length}${ev.host?` Held in ${ev.host}.`:''}${ev.prize[0]?` First place pays ${cash(ev.prize[0])}.`:''}</p></div>`}
  const bia=isBia(),what=bia?`${ev.bouts} shooting bouts and ${ev.bouts+1} ski loops`:`${shotsFor(ev)} shots for score`,sa=ev.lg?seasonAvg():null,
   body=ev.kind==='team'?`${what} for ${esc(C.club)}, against ${ev.field-1} other clubs. ${TEAMROUNDS[ev.stage].goal}`
   :`${what} against ${ev.field-1} others${ev.final&&!bia?', then an eight-shooter final':''}.${ev.host?` Held in ${ev.host}.`:''} First place pays ${cash(ev.prize[0])}.${ev.up?` Top ${ev.up} moves you up.`:''}${ev.lg?` ${begun(ev.lg)?`You’re ${ordinal(placeIn(ev.lg))} in the league with ${plural(ev.lg.me,'point')}.`:'League points go to the top eight.'}`:''}${onTeam()?` Counts for ${esc(C.club)}.`:''}`;
- return `<div class="event ${ev.venue}${ev.kind==='team'?' teamev':''}"><p class="when">Today: ${kindName(ev).toLowerCase()}, ${cls().name}${C.hard?', hardened':''}</p><h2>${ev.name}</h2><p>${body} ${length}</p>${ev.land&&farness(ev.land)?`<p class="cond">${condHTML(ev.land)}</p>`:''}<div class="eacts"><button class="go" id="henter"${C.money<ev.fee?' disabled':''}>${C.money<ev.fee?`Entry is ${cash(ev.fee)}`:ev.fee?`Enter for ${cash(ev.fee)}`:ev.lg?'Shoot it yourself':ev.kind==='team'?'Shoot for the club':'Enter the match'}</button>${rigCan(ev)?`<button class="alt" id="hrig"${seasonAvg()&&C.money>=ev.fee?'':' disabled'}>${seasonAvg()?`Rig shoots it, ${avgText(seasonAvg().v)}`:'Rig matches need one shot by you'}</button>`:''}${ev.lg?`<button class="alt" id="hauto"${sa&&C.money>=ev.fee?'':' disabled'}>${sa?`Auto-fire at ${avgText(sa.v)}`:'Auto-fire'}</button>`:''}<button class="alt" id="hskip">${ev.kind==='team'?'Send a reserve':'Sit this one out'}</button></div>${ev.lg?`<p class="hint">${sa?`Auto-fire uses your ${sa.old?'recent':'season'} form, a little up or down. It tires you less but teaches you nothing.`:`Auto-fire opens once you have shot a ${cls().short} match yourself.`}</p>`:''}</div>`}
+ return `<div class="event ${ev.venue}${ev.kind==='team'?' teamev':''}"><p class="when">Today: ${kindName(ev).toLowerCase()}, ${cls().name}${VERSION[hardLv()]}</p><h2>${ev.name}</h2><p>${body} ${length}</p>${ev.land&&farness(ev.land)?`<p class="cond">${condHTML(ev.land)}</p>`:''}<div class="eacts"><button class="go" id="henter"${C.money<ev.fee?' disabled':''}>${C.money<ev.fee?`Entry is ${cash(ev.fee)}`:ev.fee?`Enter for ${cash(ev.fee)}`:ev.lg?'Shoot it yourself':ev.kind==='team'?'Shoot for the club':'Enter the match'}</button>${rigCan(ev)?`<button class="alt" id="hrig"${seasonAvg()&&C.money>=ev.fee?'':' disabled'}>${seasonAvg()?`Rig shoots it, ${avgText(seasonAvg().v)}`:'Rig matches need one shot by you'}</button>`:''}${ev.lg?`<button class="alt" id="hauto"${sa&&C.money>=ev.fee?'':' disabled'}>${sa?`Auto-fire at ${avgText(sa.v)}`:'Auto-fire'}</button>`:''}<button class="alt" id="hskip">${ev.kind==='team'?'Send a reserve':ev.kind==='open'?'Skip it':'Sit this one out'}</button></div>${ev.lg?`<p class="hint">${sa?`Auto-fire uses your ${sa.old?'recent':'season'} form, a little up or down. It tires you less but teaches you nothing.`:`Auto-fire opens once you have shot a ${cls().short} match yourself.`}</p>`:''}</div>`}
 function sitOut(ev){const text=missedEvent(ev);C.done[ev.day]=0;passDays(Math.max(1,ev.day+ev.len-C.day),text)}
 
 /* ---------- Filling the free days ---------- */
 const TIMETABS=()=>[['Proficiency',[...ORDER,...Object.keys(COMBO).filter(unlocked)]],['Skills',[...Object.keys(HONE),'intel']],['Together',[onTeam()&&'squad',!C.off&&partner()&&'partner','lesson','charm',!C.off&&'pitch']],['Off range',['rest','work',C.off?'camp':'cold',!C.off&&'off']]].map(([n,L])=>[n,L.filter(Boolean).map(actOf).filter(Boolean)]);
 let timeTab=0;
 function timeHTML(){
- const free=freeDays(),e=nextEv();
+ const free=freeDays(),e=mustEv(),opt=nextFix()?evAt(nextFix()):null;
  if(!free)return `<h2>No free days</h2><p>${e?'Training opens again once the competition is over.':'The season is done.'}</p>`;
  const tabs=TIMETABS(),acts_=tabs[timeTab][1],range=a=>{const lo=daysOf(a,0),hi=daysOf(a,2);return lo===hi?plural(lo,'day'):`${lo} to ${hi} days`};
- return `<div class="freehead"><h2><b>${free}</b> free ${free===1?'day':'days'}</h2><p>${C.off?'before you’re back competing':e?`before ${e.trip?'you leave for':'the'} ${e.name}`:'until the season ends'}</p></div>
- <div class="quick"><button class="alt" id="hskipfree">${e?'Rest until then':C.off?'Rest out the year':'Rest out the season'}</button>${plannerOpen()?'<button class="alt" id="hpilot">Planner</button>':''}</div>
+ return `<div class="freehead"><h2><b>${free}</b> free ${free===1?'day':'days'}</h2><p>${C.off?'before you’re back competing':e?`before ${e.trip?'you leave for':'the'} ${e.name}`:'until the season ends'}${opt&&!C.off&&opt.day-C.day<free?`. ${opt.name} in ${plural(opt.day-C.day,'day')}, if you want it`:''}</p></div>
+ <div class="quick"><button class="alt" id="hskipfree">${e?opt&&!C.off&&opt.day-C.day<free?`Rest until day ${opt.day}`:'Rest until then':C.off?'Rest out the year':'Rest out the season'}</button>${plannerOpen()?'<button class="alt" id="hpilot">Planner</button>':''}</div>
  <div class="seg" role="tablist" aria-label="Ways to spend a day">${tabs.map(([n],i)=>`<button role="tab" data-tt="${i}" aria-selected="${i===timeTab}">${n}</button>`).join('')}</div>
  <div class="grid">${acts_.map(a=>{const need=daysOf(a,0)>free;return `<button data-a="${a.id}"${ORDER.includes(a.id)?` data-k="${a.id}"`:''}${need?' disabled':''}>${ic(a.icon)}<b>${a.name}</b><span>${a.value()}</span><em>${a.id==='off'?'A whole season':need?`Needs ${plural(daysOf(a,0),'day')}`:range(a)}</em></button>`}).join('')}</div>${timeTab===2&&!C.off?focusHTML():''}`}
 function bindTime(){
@@ -59,7 +60,7 @@ function bindTime(){
 
 /* ---------- The screen ---------- */
 function hub(){
- shut();stage=null;run=null;mood=tier().mood;go('hub');ensureClub();skiFloor();
+ shut();stage=null;run=null;mood=tier().mood;go('hub');ensureClub();skiFloor();sweepFix();
  if(C.week<weekOf(C.day)){catchUp(arrive);return} // left in the middle of a day passing
  if(seasonOver()){seasonEnd();return}
  if(C.off&&C.day>SEASON){offEnd(true);return}
@@ -77,7 +78,8 @@ function hub(){
  <div class="fresh"><b>Freshness</b><i>${C.fresh}</i><span><u class="${tired?'lowbar':''}" style="width:${C.fresh}%"></u></span><small>${tired?'Too tired to learn much. Rest a while.':`+${weekFresh()} comes back every 7 days`}</small></div>${chemBar()}${radar()}`;
  on('hmenu',title);$('hnav').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{audio();openGroup(b.dataset.g)});liveBadge();
  bindTime();bindOffer();on('dnow',startDefence);on('seedeals',sponsorDlg);
- if(ev&&!freeDays()){on('henter',()=>enter(ev));on('hrig',()=>rigMatch(ev));on('hauto',()=>autoRound(ev));on('hskip',()=>sitOut(ev))}
+ if(evNow()){if(ev.kind==='fix'){$('hnext').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{audio();takeFix(ev,+b.dataset.fx)});on('hskip',()=>skipFix(ev))}
+  else{on('henter',()=>enter(ev));on('hrig',()=>rigMatch(ev));on('hauto',()=>autoRound(ev));on('hskip',()=>ev.kind==='open'?skipFix(ev):sitOut(ev))}}
  if(C.off)bindOffCard();
  layout();$('hub').scrollTop=0;
  if(C.off)return;

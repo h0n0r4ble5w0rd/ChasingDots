@@ -1,9 +1,11 @@
 // The leaderboard screen, on the season menu: what you share about yourself and the ranked list.
 // The players in it come from the online board, see live.js.
-const BD={sort:'avg'};
+const BD={tab:null,sort:{all:'ovr',one:'avg'}};
+const RANKED=3; // matches before an average counts for a place
 const career=()=>typeof C!=='undefined'&&C&&C.kid==null?C:null;
 
 /* ---------- One player's row: who they are and what they've done ---------- */
+const SCOREMAX=id=>id==='bia'?99999:1090; // scores travel in hundredths
 // whatever comes in from another player is only ever data
 function playerClean(x){const n=(v,a,b)=>{const q=+v;return Number.isFinite(q)?Math.min(b,Math.max(a,q)):a},i=(v,a,b)=>Math.round(n(v,a,b));
  return {name:String(x?.name||'Shooter').slice(0,18),tier:i(x?.tier,0,3),age:i(x?.age,0,99),season:i(x?.season,0,99),ovr:i(x?.ovr,0,999),
@@ -11,31 +13,75 @@ function playerClean(x){const n=(v,a,b)=>{const q=+v;return Number.isFinite(q)?M
   // the rest fills out a profile, and older cards don't have it
   reg:x?.reg==null?null:i(x.reg,0,4),sub:i(x?.sub,0,3),cls:x?.cls in CLASSES?x.cls:null,club:String(x?.club||'').slice(0,40),
   look:x?.look&&typeof x.look==='object'?Object.fromEntries(['skin','hair','top','cut','beard'].map(k=>[k,i(x.look[k],0,20)])):null,
-  st:Array.isArray(x?.st)?[0,1,2,3].map(j=>i(x.st[j],0,999)):null,mx:x?.mx==null?null:i(x.mx,0,25),sp:x?.sp==null?null:i(x.sp,0,10)}}
+  st:Array.isArray(x?.st)?[0,1,2,3].map(j=>i(x.st[j],0,999)):null,mx:x?.mx==null?null:i(x.mx,0,25),sp:x?.sp==null?null:i(x.sp,0,10),
+  // a discipline each: matches, average, best, last ten, wins, stars, what's been beaten, swing. Scores are in hundredths
+  d:x?.d&&typeof x.d==='object'?Object.fromEntries(Object.keys(CLASSES).filter(k=>Array.isArray(x.d[k])).map(k=>[k,[99999,SCOREMAX(k),SCOREMAX(k),SCOREMAX(k),9999,15,7,9999].map((top,j)=>i(x.d[k][j],0,top))])):null,
+  hb:Array.isArray(x?.hb)?[1e7,100,100,100].map((top,j)=>i(x.hb[j],0,top)):null,dx:x?.dx==null?null:i(x.dx,100,2000)}}
+function myRecord(c){return Object.fromEntries(Object.keys(CLASSES).flatMap(id=>{const T=c.life.tally[id],R=c.life.recent[id]||[],wins=c.wins[id]||0;if(!T.n&&!wins&&!c.life.best[id])return [];
+  const form=R.length?R.reduce((a,v)=>a+v,0)/R.length:0,sd=R.length>1?Math.sqrt(R.reduce((a,v)=>a+(v-form)**2,0)/R.length):0,h=v=>Math.round(v*100);
+  return [[id,[T.n,h(T.n?T.a/T.n:0),h(c.life.best[id]||0),h(form),wins,rankOf(id,c)+peakRank(id,c)+formRank(id,c),(c.crowns[id]?1:0)|(c.hwins[id]?2:0)|(c.xwins[id]?4:0),h(sd)]]]}))}
+function myHabits(c){const all=Object.entries(c.life.tally),sum=(L,k)=>L.reduce((a,[,t])=>a+t[k],0),rifle=all.filter(([id])=>id!=='bia'),
+  pc=(a,b)=>b?Math.round(a/b*100):0;return [sum(all,'s'),pc(sum(rifle,'x'),sum(rifle,'s')),pc(sum(all,'k'),sum(all,'s')),pc(sum(all,'h'),sum(all,'s'))]}
 function myRow(){const c=career();if(!c)return null;
  return playerClean({name:c.name,tier:c.tier,age:c.age,season:c.season,ovr:Math.floor(rating()),avg:c.life.best.ar10||0,g:c.medals[0],s:c.medals[1],b:c.medals[2],
   worlds:c.champ,titles:c.belts.length,cold:Object.values(best).reduce((a,q)=>a+(q?.m|0),0),
-  reg:c.reg,sub:c.sub,cls:c.cls,club:onTeam()?c.club:'',look:c.look,st:ORDER.map(k=>c.stats[k]),mx:mastery(),sp:c.sponsors.length})}
+  reg:c.reg,sub:c.sub,cls:c.cls,club:onTeam()?c.club:'',look:c.look,st:ORDER.map(k=>c.stats[k]),mx:mastery(),sp:c.sponsors.length,
+  d:myRecord(c),hb:myHabits(c),dx:Math.round(diffX()*100)})}
+
+/* ---------- Reading a row ---------- */
+// one discipline off a card. A card from an older version of the game only knows its best 10 m match
+function discOf(r,id){const a=r.d?.[id];
+ if(a){const [n,avg,best,form,wins,stars,flags,sd]=a;return {n,avg:avg/100,best:best/100,form:form/100,wins,stars,flags,sd:sd/100}}
+ return !r.d&&id==='ar10'&&r.avg?{n:0,avg:0,best:r.avg,form:0,wins:0,stars:0,flags:0,sd:0,old:true}:null}
+const scoreOf=(id,v)=>!v?'None yet':id==='bia'?raceTime(v):v.toFixed(2);
+const beaten=f=>f&4?'Extreme winner':f&2?'Hardened winner':f&1?'World champion':'';
+// a few plain words on the way someone shoots
+function styleOf(r){const L=[],H=r.hb,D=Object.keys(CLASSES).map(id=>[id,discOf(r,id)]).filter(([,d])=>d?.n),n=D.reduce((a,[,d])=>a+d.n,0);
+ if(H?.[0]>=20){if(H[2]>=60)L.push('Patient on the trigger: most shots break clean.');else if(H[2]<35)L.push('Often breaks the shot while breathing or past the pause.');
+  if(H[3]>=25)L.push('Tends to fire on a heartbeat.');else if(H[3]<=8)L.push('Times the shot between heartbeats.')}
+ const main=D.slice().sort((a,b)=>b[1].n-a[1].n)[0];
+ if(main&&n>=6){if(main[1].n/n>=.7)L.push(`Mostly shoots ${CLASSES[main[0]].name.toLowerCase()}.`);else if(D.filter(([,d])=>d.n>=RANKED).length>=3)L.push('Competes across several disciplines.')}
+ if(main&&main[1].n>=5){const [id,d]=main,sd=id==='bia'?d.sd/100:d.sd,gap=(d.form-d.avg)*(id==='bia'?-.01:1);
+  if(sd<=.12)L.push('Very steady from one match to the next.');else if(sd>=.35)L.push('Streaky, with big swings between matches.');
+  if(gap>=.15)L.push('In better form than usual.');else if(gap<=-.15)L.push('Below their usual level lately.')}
+ return L}
 
 /* ---------- The board ---------- */
+const SORTS={all:[['ovr','Overall rating'],['medals','Medals'],['worlds','World titles'],['dx','Difficulty'],['cold','Cold bore']],
+ one:[['avg','Average'],['best','Best match'],['form','Last ten'],['wins','Match wins']]};
+const kindOf=()=>BD.tab==='all'?'all':'one';
 function bdRows(){
- const me=myRow(),rows=[...(me?[{...me,you:true,live:LIVE.on&&!!LIVE.uid&&LIVE.joined}]:[]),...liveRows()];
- const by={avg:r=>r.avg,ovr:r=>r.ovr,medals:r=>r.g*1e6+r.s*1e3+r.b,cold:r=>r.cold}[BD.sort];
- return rows.sort((a,b)=>by(b)-by(a)||a.name.localeCompare(b.name))}
-const bdScore=r=>BD.sort==='avg'?r.avg?r.avg.toFixed(2):'None yet':BD.sort==='ovr'?r.ovr:BD.sort==='cold'?plural(r.cold,'medal'):`${r.g}-${r.s}-${r.b}`;
+ const me=myRow(),rows=[...(me?[{...me,you:true,live:LIVE.on&&!!LIVE.uid&&LIVE.joined}]:[]),...liveRows()],name=(a,b)=>a.name.localeCompare(b.name);
+ if(BD.tab==='all'){const by={ovr:r=>r.ovr,medals:r=>r.g*1e6+r.s*1e3+r.b,worlds:r=>r.worlds,dx:r=>r.dx||0,cold:r=>r.cold}[BD.sort.all];
+  return rows.map(r=>({r,ranked:true})).sort((a,b)=>by(b.r)-by(a.r)||name(a.r,b.r))}
+ const id=BD.tab,k=BD.sort.one,low=id==='bia'&&k!=='wins';
+ const none={n:0,avg:0,best:0,form:0,wins:0,stars:0,flags:0,sd:0};
+ return rows.map(r=>{const d=discOf(r,id)||(r.you?none:null);if(!d)return null;const v=d[k],ranked=k==='wins'||(!!v&&(k==='best'||d.n>=RANKED));return {r,d,v,ranked}}).filter(Boolean)
+  .sort((a,b)=>b.ranked-a.ranked||(!a.v-!b.v)||(low?a.v-b.v:b.v-a.v)||b.d.n-a.d.n||name(a.r,b.r))}
+const bdScore=({r,d,v})=>{const k=BD.sort[kindOf()];
+ if(BD.tab==='all')return k==='ovr'?r.ovr:k==='cold'?plural(r.cold,'medal'):k==='worlds'?r.worlds:k==='dx'?r.dx?`×${(r.dx/100).toFixed(2)}`:'Unknown':`${r.g}-${r.s}-${r.b}`;
+ return k==='wins'?v:scoreOf(BD.tab,v)};
+const bdSample=({d,ranked})=>!d?'':d.old?'Older version of the game':!ranked&&d.n<RANKED&&BD.sort.one!=='best'?`Provisional, ${d.n} of ${RANKED} matches`:`${d.n} ${d.n===1?'match':'matches'}`;
 const bdAbout=r=>`${TIERS[r.tier].name}, age ${r.age}, season ${r.season}${r.worlds?`, ${plural(r.worlds,'world title')}`:''}${r.titles?`, holds ${plural(r.titles,'title')}`:''}`;
 const bdWhere=r=>r.you?(r.live?'On the online leaderboard':'Only you can see this until you join'):r.live?liveStatus(r.act):liveSeen(r.seen);
 function bdListHTML(){
- const L=bdRows();if(!L.length)return '<p>Nobody is on the board yet.</p>';
- return `<ol class="board">${L.map((r,i)=>`<li class="${r.you?'you':''}${r.live?' live':''}"><i>${i+1}</i><div><b><button type="button" class="link" data-p="${r.you?'me':esc(r.key)}">${esc(r.name)}${r.you?' (you)':''}</button></b><span>${esc(bdAbout(r))}</span><span${r.live?' class="now"':''}>${esc(bdWhere(r))}</span></div><strong>${esc(bdScore(r))}</strong></li>`).join('')}</ol>${L.length>1?'':'<p>Only you so far.</p>'}${BD.sort==='medals'?'<p class="mpfine">Medals are gold, silver, then bronze.</p>':''}`}
+ const L=bdRows(),one=BD.tab!=='all';
+ if(!L.length)return one?`<p>Nobody on the board has shot ${CLASSES[BD.tab].name.toLowerCase()} yet.</p>`:'<p>Nobody is on the board yet.</p>';
+ let place=0;
+ return `<ol class="board">${L.map(q=>{const r=q.r,won=q.d&&beaten(q.d.flags);return `<li class="${r.you?'you':''}${r.live?' live':''}"><i>${q.ranked?++place:'–'}</i><div><b><button type="button" class="link" data-p="${r.you?'me':esc(r.key)}">${esc(r.name)}${r.you?' (you)':''}</button></b><span>${esc(one?[TIERS[r.tier].name,won].filter(Boolean).join(', '):bdAbout(r))}</span><span${r.live?' class="now"':''}>${esc(bdWhere(r))}</span></div><strong>${esc(bdScore(q))}${one?`<small>${esc(bdSample(q))}</small>`:''}</strong></li>`}).join('')}</ol>${L.length>1?'':'<p>Only you so far.</p>'}${BD.tab==='all'&&BD.sort.all==='medals'?'<p class="mpfine">Medals are gold, silver, then bronze.</p>':''}${one?`<p class="mpfine">${BD.tab==='bia'?'Scores are the time for one loop with its shooting, so lower is better.':'Scores are points a shot, out of 10.9.'} An average or last ten needs ${RANKED} matches to take a place.</p>`:''}`}
 function bdPaint(){const L=$('bdlist'),html=bdListHTML();if(L.dataset.html===html)return;L.dataset.html=html;L.innerHTML=html}
 
 function bdDlg(){
  liveConnect().then(ok=>{if(ok&&Date.now()-LIVE.read>5000)liveRead()});
+ BD.tab=BD.tab||career()?.cls||'all';
+ const pick=(attr,L,now)=>L.map(([k,n])=>`<button type="button" class="word" ${attr}="${k}" aria-pressed="${now===k}">${n}</button>`).join('');
  openDlg(`<h2 id="dt">Leaderboard</h2>${liveSet()?livePanelHTML():'<p>The online leaderboard isn’t set up for this copy of the game.</p>'}
- <fieldset aria-label="Rank by">${[['avg','Best 10 m average'],['ovr','Overall rating'],['medals','Medals'],['cold','Cold bore']].map(([k,n])=>`<button type="button" class="word" data-sort="${k}" aria-pressed="${BD.sort===k}">${n}</button>`).join('')}</fieldset><div id="bdlist"></div>
+ <fieldset class="bdtabs" aria-label="Discipline">${pick('data-bt',[['all','Overall'],...Object.entries(CLASSES).map(([id,c])=>[id,c.short==='3P'?'3 positions':c.short])],BD.tab)}</fieldset>
+ <fieldset aria-label="Rank by">${pick('data-sort',SORTS[kindOf()],BD.sort[kindOf()])}</fieldset><div id="bdlist"></div>
  <p class="mpfine">Choose a name to see their profile. Scores come from each player’s own game, so treat it as a friendly board.</p>${acts([['no','Back to the season']])}`,'no',true);
  liveBind();$('no').dataset.esc=1;secBar('board');on('no',hub);bdPaint();
  $('bdlist').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;audio();const me=b.dataset.p==='me';profileDlg(me?myRow():liveRows().find(r=>r.key===b.dataset.p),bdDlg,me)};
- $('dlg').querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{audio();BD.sort=b.dataset.sort;playSound('click');$('dlg').querySelectorAll('[data-sort]').forEach(q=>q.setAttribute('aria-pressed',q===b));bdPaint()})}
+ const again=attr=>()=>{const now=document.activeElement?.dataset[attr];keepScroll(bdDlg);$('dlg').querySelector(`[data-${attr}="${now}"]`)?.focus({preventScroll:true})};
+ $('dlg').querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{audio();b.focus();BD.tab=b.dataset.bt;playSound('click');again('bt')()});
+ $('dlg').querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{audio();b.focus();BD.sort[kindOf()]=b.dataset.sort;playSound('click');again('sort')()})}
 ICON.board='M3 21h18M9 21V6h6v15M3 21v-9h6M15 21v-6h6v6';

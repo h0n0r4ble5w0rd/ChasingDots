@@ -14,7 +14,7 @@ function modsHTML(){
 const bindMods=()=>$('dlg').querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>{audio();C.mods[b.dataset.mod]=C.mods[b.dataset.mod]===false;playSound('click');saveC();keepScroll(setupDlg)});
 
 /* ---------- The rig shoots a match ---------- */
-const rigCan=ev=>!!ev&&!ev.lg&&!ev.top&&!(ev.kind==='team'&&ev.stage===2)&&modOn('match');
+const rigCan=ev=>!!ev&&hardLv()<2&&!ev.lg&&!ev.top&&!(ev.kind==='team'&&ev.stage===2)&&modOn('match');
 function rigMatch(ev){const sa=seasonAvg();if(!sa||!rigCan(ev)||C.money<ev.fee)return;
  openDlg(`<h2 id="dt">Let the rig shoot it?</h2><p>The ${esc(ev.name)} is shot from your ${sa.old?'recent':'season'} form of ${avgText(sa.v)}, with a little help from the rig. It tires you less than shooting it yourself, but you learn nothing from it.</p>${acts([['go',ev.fee?`Enter for ${cash(ev.fee)}`:'Enter'],['no','Back']])}`,'go');$('no').dataset.esc=1;
  on('no',hub);on('go',()=>charmTalk('before','Start the rig',()=>rigShoot(ev,sa)))}
@@ -22,11 +22,11 @@ function rigShoot(ev,sa){
  C.money-=ev.fee;C.life.fees+=ev.fee;M=setup(ev);M.auto=sa;M.sab={};const n=shotsFor(ev),tired=C.fresh<30;
  if(ev.lag)C.fresh=clamp(C.fresh-ev.lag,0,100);
  if(isBia()){M.mine=r1(sa.v*(ev.bouts+.8)*(.995+gauss()*.022+(tired?.02:0)));M.avg=M.mine/(ev.bouts+.8)}
- else{const form=sa.v+.04+gauss()*.1-(tired?.12:0)-(C.hard?.15:0)-(ev.land?.12*condK(ev.land):0);M.shots=Array.from({length:n},()=>oppShot({avg:clamp(form,6,10.65)}));M.mine=r1(sum(M.shots));M.avg=M.mine/n}
+ else{const form=sa.v+.04+gauss()*.1-(tired?.12:0)-.15*hardLv()-.06*(diffX()-1)-(ev.land?.12*condK(ev.land):0);M.shots=Array.from({length:n},()=>oppShot({avg:clamp(form,6,10.65)}));M.mine=r1(sum(M.shots));M.avg=M.mine/n}
  M.table=order([...M.field.map(o=>({n:o.n,v:o.v,a:o.a,mate:o.mate})),{n:C.name,v:M.mine,me:1}]);
  let place=M.table.findIndex(q=>q.me)+1;
  if(ev.final&&!isBia()&&place<=8){ // the elimination final, run shot by shot
-  let fin=M.table.slice(0,8).map(q=>({name:q.n,me:q.me,avg:q.me?clamp(M.avg,6,10.65):clamp(q.a+cls().shift-.04*ev.press,6,10.75),v:0,last:0}));const out=[];
+  let fin=M.table.slice(0,8).map(q=>({name:q.n,me:q.me,avg:q.me?clamp(M.avg,6,10.65):clamp(oppAvg(q.a)-.04*ev.press,5,10.75),v:0,last:0}));const out=[];
   for(let s=1;fin.length>1;s++){for(const q of fin){q.last=oppShot(q);q.v+=q.last}if(s>=2){fin.sort((a,b)=>a.v-b.v||a.last-b.last||Math.random()-.5);out.unshift(fin.shift())}}
   M.fin=fin;M.out=out;place=[...fin,...out].findIndex(q=>q.me)+1}
  finishEvent(ev.kind==='team'?0:place)}
@@ -37,7 +37,7 @@ const PFOCUS=()=>[['weak','Whatever is weakest'],...ORDER.map(k=>[k,STAT[k]]),..
 const pilotMark=()=>.25+.3*clamp(soc('intel')/100,0,1); // a sharper head gets more from a routine
 const pilotStop=()=>!freeDays()?'There are no free days to fill.':C.offer?'A team wants an answer.':urgent();
 function pilotPick(){
- const P=C.pilot,free=freeDays(),cost=Math.max(0,-weekMoney())*3,rest={id:'rest',i:1};if(!free)return null;
+ const P=C.pilot,free=C.off?freeDays():gapDays(),cost=Math.max(0,-weekMoney())*3,rest={id:'rest',i:1};if(!free)return null;
  if(C.fresh<P.rest)return rest;
  if(C.money<cost&&free>=daysOf(actOf('work'),1))return {id:'work',i:1};
  const id=P.focus==='weak'?weakest(1)[0]:P.focus,a=actOf(id),i=a&&[C.intensity,1,0].find(j=>daysOf(a,j)<=free);return !a||i==null?rest:{id,i}}

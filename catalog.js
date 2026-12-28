@@ -118,6 +118,8 @@ const SHELVES=['Rifle','Ammo','Clothing','Protection','Resting','Practice','Mind
 const SLOTICON={barrel:'barrel',butt:'stock',sling:'sling',cylinder:'cylinder',cleaning:'brush',under:'shirt',glasses:'glasses',cap:'visor',mat:'mat',sleep:'rest',meals:'apple',gym:'gym',board:'board',book:'book',breather:'b',monitor:'s',journal:'book',skis:'ski',poles:'ski',wax:'brush',suit:'shirt',teamkit:'shirt',travel:'van',media:'star',pellets:'pellets'};
 const slotIcon=id=>SLOTICON[id]||id;
 
+const GCOLOR={ar10:'#cf1f2b',r50:'#1c74b0',r300:'#14213d',p3:'#e8a913',bia:'#2f8f6b'};
+const giftText=fx=>Object.entries(fx).map(([k,v])=>fxText(k,v)).filter(Boolean).join(', ');
 function fxText(key,v){const [kind,label]=FX[key];
  if(kind==='x')return v<1?`${Math.round((1-v)*100)}% less ${label}`:'';
  if(kind==='up')return v>1?`${Math.round((v-1)*100)}% ${label}`:'';
@@ -127,8 +129,24 @@ function fxText(key,v){const [kind,label]=FX[key];
  return v<(key==='rsp'?.085:.05)?key==='rsp'?'tighter rifle':'fewer flyers':''}
 const itemFx=(q,lv)=>Object.keys(q.fx).map(k=>fxText(k,q.fx[k][lv])).filter(Boolean).join(', ');
 const levelName=(q,lv)=>lv?q.ups[lv-1][0]:q.base;
+/* ---------- Milestone gear: nobody sells it. Each discipline hands out five pieces ---------- */
+const MILES=[
+ ['wins','Three match wins',(id,q)=>(q.wins?.[id]|0)>=3],
+ ['peak','A best match at three stars',(id,q)=>peakRank(id,q)>=3],
+ ['hard','A hardened match win',(id,q)=>(q.hwins?.[id]|0)>=1],
+ ['world','A world title',(id,q)=>!!q.crowns?.[id]],
+ ['extreme','An extreme match win',(id,q)=>(q.xwins?.[id]|0)>=1]];
+const GIFTS={ // one per milestone, in the order above
+ ar10:[['Winner’s pellet tin',{spread:.96}],['Molded grip',{flinch:.94}],['Hardened shooting glasses',{sway:.96}],['Gold thumb rest',{window:1.07}],['Long-lane sight tube',{breath:.9}]],
+ r50:[['Range flags',{wind:.92}],['Bloop tube',{sway:.96}],['Wind logbook',{wind:.92}],['Tested ammunition lot',{spread:.94}],['Mirage band',{pulse:.9}]],
+ r300:[['Rear sandbag',{settle:.9}],['Shooting mitt',{pulse:.92}],['Ballistics card',{wind:.92}],['Bedded action',{spread:.94}],['Recoil brake',{flinch:.93}]],
+ p3:[['Kneeling roll',{recover:1.08}],['Palm rest',{drain:.92}],['Padded sling',{sway:.96}],['Stiffened jacket',{sway:.95}],['Quick-change kit',{tired:.92}]],
+ bia:[['Race harness',{drain:.92}],['Snow clip',{ski:3}],['Heart-rate strap',{calm:.9}],['Stone-ground skis',{ski:5}],['Altitude tent',{nerve:.93}]]};
+function earned(){let q;try{q=C}catch{return []}if(!q?.wins||!q.life)return [];const out=[];
+ for(const id in GIFTS)GIFTS[id].forEach(([name,fx],i)=>{if(MILES[i][2](id,q))out.push({id,i,name,fx,key:`${id}-${MILES[i][0]}`})});return out}
 function gearFx(key,gear=C.gear){const kind=FX[key][0],times=kind==='x'||kind==='up';let v=times?1:0;
- for(const q of KIT){const L=q.fx[key];if(!L)continue;const x=L[gear[q.id]|0];if(times)v*=x;else if(key==='advice')v=Math.max(v,x);else v+=x}return v}
+ for(const q of KIT){const L=q.fx[key];if(!L)continue;const x=L[gear[q.id]|0];if(times)v*=x;else if(key==='advice')v=Math.max(v,x);else v+=x}
+ for(const r of earned()){const x=r.fx[key];if(x!=null){if(times)v*=x;else v+=x}}return v}
 
 /* ---------- Classes: the format you shoot every competition in until you change ---------- */
 const CLASSES={
@@ -150,14 +168,32 @@ const rankOf=(id,q=C)=>MASTERY.filter(n=>q.wins[id]>=n).length;
 const mastery=(q=C)=>Object.keys(CLASSES).reduce((a,id)=>a+rankOf(id,q),0);
 const statCap=(q=C)=>100+10*mastery(q)+2*scoreRanks(q)+4*Math.min(3,q.offDone||0); // a full year off lifts the ceiling
 const heat=(q=C)=>Object.values(q.crowns||{}).filter(Boolean).length; // hardened versions unlocked
-// difficulty multiplier: hardened unlocks, mastery levels and a hardened season. Prizes and buy-ins follow it
-const diffX=(q=C)=>+(1+.25*heat(q)+.02*mastery(q)+(q.hard?.25:0)+.2*(q.scene||0)+([0,0,.2,.4][q.pace]||0)).toFixed(2);
-const STAKE=[10,20,60,150],round5=v=>Math.round(v/5)*5,pays=v=>round5(v*diffX()*(1+.08*tu('desk')));
-const buyIn=v=>{const f=diffX()>1?Math.max(5,round5(v*diffX()+STAKE[C.tier]*(diffX()-1))):v,t=tu('travel');return f&&t?round5(f*(1-.2*t)):f};
+// an extreme version opens above the hardened one, after enough hardened match wins
+const EXWINS=3,exOpen=(id,q=C)=>(q.hwins?.[id]|0)>=EXWINS;
+const hardLv=(q=C)=>q.hard?q.extreme?2:1:0,VERSION=['',', hardened',', extreme'];
+// what prizes and buy-ins are multiplied by
+const payX=(q=C)=>+(1+.25*heat(q)+.02*mastery(q)+[0,.25,.6][hardLv(q)]+.2*(q.scene||0)+([0,0,.2,.4][q.pace]||0)).toFixed(2);
+// the difficulty multiplier also climbs with each step up the ladder. It lifts the field and shrinks what your stats are worth
+const diffX=(q=C)=>+(payX(q)+.2*(q.tier||0)+[0,.1,.4][hardLv(q)]).toFixed(2);
+const worth=(q=C)=>+clamp(1/(1+.22*(diffX(q)-1)),.6,1).toFixed(3); // the share of your stats that counts on the line
+const edge=(q=C)=>Math.min(2.2,1+.35*(diffX(q)-1));             // how much timing matters
+const lineStat=(k,q=C)=>effStat(k,q)*worth(q);
+const STAKE=[10,20,60,150],round5=v=>Math.round(v/5)*5,pays=v=>round5(v*payX()*(1+.08*tu('desk')));
+const buyIn=v=>{const f=payX()>1?Math.max(5,round5(v*payX()+STAKE[C.tier]*(payX()-1))):v,t=tu('travel');return f&&t?round5(f*(1-.2*t)):f};
 // what a stat above 100 is worth: less of a bad thing, or more of a good one
 const overLess=(v,k=.6)=>1/(1+Math.max(0,v-100)/100*k),overMore=(v,k=.35)=>1+Math.max(0,v-100)/100*k;
 const toughen=(a,lv)=>a<10.75?a+(10.75-a)*(1-Math.pow(.95,lv)):a; // each level closes 5% of the gap to a near-perfect shooter
 const HARD={ar10:'A third less time on every shot.',r50:'Stronger, gustier wind that nobody calls for you.',r300:'Stronger, gustier wind that nobody calls for you.',p3:'Shakier kneeling and standing, on a shorter clock.',bia:'Misses cost 40 seconds and you reach the range with your heart higher.'};
+const EXTREME={ar10:'15 m instead of 10, half the usual time on every shot, and no auto sight-in.',
+ r50:'100 m instead of 50, half the usual time, fiercer wind, and no auto sight-in.',
+ r300:'500 m instead of 300, half the usual time, fiercer wind, and no auto sight-in.',
+ p3:'15 m instead of 10, half the usual time, and much shakier kneeling and standing.',
+ bia:'Smaller targets, 40 seconds a bout, misses cost 55 seconds, and you arrive with your heart higher still.'};
+// what changes on the line at extreme: further away, on a target that gets smaller to the eye
+const XRANGE={ar10:{d:15},p3:{d:15},r50:{d:100,rs:.019},r300:{d:500,rs:.11}};
+const TIMEX=[1,2/3,1/2],FINALPER=[25,17,12];
+// how much wider the field's scores spread on the extreme targets
+const XSPREAD={ar10:.1,p3:.1,r50:.1,r300:.15};
 
 /* ---------- The club table. Who's in it is drawn with the names, see clubs.js ---------- */
 const CLUBS=[];
