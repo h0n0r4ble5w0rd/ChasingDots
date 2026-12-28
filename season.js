@@ -16,7 +16,7 @@ const keepScroll=f=>{const y=$('veil').scrollTop;f();$('veil').scrollTop=y};
 const chemEffects=()=>{const x=chemX(),p=v=>Math.round(Math.abs(v)*100),c=C.chem;return [
  {on:1,t:!p(x*.2)?'At 50 it neither helps nor hurts your nerves and training. Above 50 helps, below hurts':x>0?`${p(x*.2)}% less pressure in every match, and drills teach ${p(x*.2)}% more`:`${p(x*.2)}% more pressure in every match, and drills teach ${p(x*.2)}% less`},
  {on:1,t:`Teammates shoot ${(c/100*.5).toFixed(2)} a shot better for it`},
- {on:c>=60,at:60,t:'A teammate calls the wind for you at 50 m and 300 m'},
+ {on:c>=60,at:60,t:'A teammate calls the wind for you outdoors'},
  {on:c>=75,at:75,t:'One more sighter, and +3 freshness a week from shared lifts and meals'},
  {on:c>=90,at:90,t:'You start every match with 10 more arm strength'},
  {on:c<25,at:'under 25',t:'Teammates start looking at other clubs'}]};

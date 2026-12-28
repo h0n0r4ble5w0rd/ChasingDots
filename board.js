@@ -13,7 +13,7 @@ function playerClean(x){const n=(v,a,b)=>{const q=+v;return Number.isFinite(q)?M
   // the rest fills out a profile, and older cards don't have it
   reg:x?.reg==null?null:i(x.reg,0,4),sub:i(x?.sub,0,3),cls:x?.cls in CLASSES?x.cls:null,club:String(x?.club||'').slice(0,40),
   look:x?.look&&typeof x.look==='object'?Object.fromEntries(['skin','hair','top','cut','beard'].map(k=>[k,i(x.look[k],0,20)])):null,
-  st:Array.isArray(x?.st)?[0,1,2,3].map(j=>i(x.st[j],0,999)):null,mx:x?.mx==null?null:i(x.mx,0,25),sp:x?.sp==null?null:i(x.sp,0,10),
+  st:Array.isArray(x?.st)?[0,1,2,3].map(j=>i(x.st[j],0,999)):null,mx:x?.mx==null?null:i(x.mx,0,35),sp:x?.sp==null?null:i(x.sp,0,10),
   // a discipline each: matches, average, best, last ten, wins, stars, what's been beaten, swing. Scores are in hundredths
   d:x?.d&&typeof x.d==='object'?Object.fromEntries(Object.keys(CLASSES).filter(k=>Array.isArray(x.d[k])).map(k=>[k,[99999,SCOREMAX(k),SCOREMAX(k),SCOREMAX(k),9999,15,7,9999].map((top,j)=>i(x.d[k][j],0,top))])):null,
   hb:Array.isArray(x?.hb)?[1e7,100,100,100].map((top,j)=>i(x.hb[j],0,top)):null,dx:x?.dx==null?null:i(x.dx,100,2000),pt:x?.pt==null?null:i(x.pt,0,1e7)}}

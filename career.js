@@ -131,7 +131,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
   disc:{d50:int(o.disc?.d50,0,3),d300:int(o.disc?.d300,0,3),p3:int(o.disc?.p3,0,3)}, // medals from the old side events, kept in the save
   crowns:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,o.crowns?!!o.crowns[id]:(Array.isArray(o.log)?o.log:[]).some(q=>q&&q.e==='World championship'&&q.p===1&&(q.cls||'ar10')===id)])),hard:!!(o.hard&&o.crowns?.[o.cls]),extreme:!!(o.extreme&&o.hard&&o.crowns?.[o.cls]&&(o.hwins?.[o.cls]|0)>=EXWINS),
   hwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.hwins?.[id],0,9999)])),xwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.xwins?.[id],0,9999)])),picked:o.picked==null?(o.week>1||o.day>1?int(o.season,1,99):0):int(o.picked,0,99),
-  adv:{hold:num(o.adv?.hold,0,MAXSTAT,0),position:num(o.adv?.position,0,MAXSTAT,0),ski:num(o.adv?.ski,0,MAXSTAT,0)},seen:{mfocus:!!o.seen?.mfocus,mrelease:!!o.seen?.mrelease,mmatch:!!o.seen?.mmatch,plan:!!o.seen?.plan,d50:!!o.seen?.d50,d300:!!o.seen?.d300,p3:!!o.seen?.p3,bia:!!o.seen?.bia,auto:!!o.seen?.auto,sc1:!!o.seen?.sc1,sc2:!!o.seen?.sc2,sc3:!!o.seen?.sc3},
+  adv:{hold:num(o.adv?.hold,0,MAXSTAT,0),position:num(o.adv?.position,0,MAXSTAT,0),ski:num(o.adv?.ski,0,MAXSTAT,0)},seen:{mfocus:!!o.seen?.mfocus,mrelease:!!o.seen?.mrelease,mmatch:!!o.seen?.mmatch,plan:!!o.seen?.plan,d50:!!o.seen?.d50,d300:!!o.seen?.d300,p3:!!o.seen?.p3,bia:!!o.seen?.bia,rt:!!o.seen?.rt,ft:!!o.seen?.ft,auto:!!o.seen?.auto,sc1:!!o.seen?.sc1,sc2:!!o.seen?.sc2,sc3:!!o.seen?.sc3},
   teamQ:int(o.teamQ??o.teamRound,0,3),teamOut:!!o.teamOut,teamTitles:{postal:int(o.teamTitles?.postal,0,999),regional:int(o.teamTitles?.regional,0,999),national:int(o.teamTitles?.national,0,999)},
   tour:Object.fromEntries(Object.entries(o.tour||{}).filter(([k])=>k==='me'||NAMES[k]).map(([k,v])=>[k,int(v,0,999)])),
   cpts:Object.fromEntries(Object.entries(o.cpts||{}).slice(0,24).map(([k,v])=>[String(k).slice(0,40),int(v,0,999)])),
@@ -335,7 +335,7 @@ function seasonEnd(){
 
 /* ---------- Advanced proficiencies and squad sessions ---------- */
 const ADV={hold:'Hold',position:'Position',ski:'Skiing'},ADVNOTE={hold:'steadier at long range',position:'balanced across stances',ski:'faster loops in biathlon'};
-const unlocked=k=>classOpen({hold:'r50',position:'p3',ski:'bia'}[k]);
+const unlocked=k=>({hold:['r50','rt','ft'],position:['p3'],ski:['bia']}[k].some(classOpen));
 const COMBO={
  hold:{name:'Hold work',sub:'Breathing + Control → Hold',gate:'hold',trains:['b','c'],
   text:'Keep the ring pinned to the dot for 20 seconds, longer and tighter than the control drill. This is the steady hold long range lives on.',
@@ -356,6 +356,8 @@ function newUnlocks(){const out=[],chk=(f,c,m)=>{if(c&&!C.seen[f]){C.seen[f]=tru
  chk('d50',classOpen('r50'),'Your control is sharp enough for 50 m rifle. You can pick it when next season starts. Hold work is now under Proficiencies.');
  chk('d300',classOpen('r300'),'Your control now holds all the way to 300 m. The long range class is open to you from next season.');
  chk('p3',classOpen('p3'),'Your breathing is strong enough for three positions. You can pick it when next season starts. Position work is now under Proficiencies.');
+  chk('rt',classOpen('rt'),'Your nerve is good enough for the running target. You can pick it when next season starts.');
+ chk('ft',classOpen('ft'),'You’re steady and thrifty enough for field target. You can pick it when next season starts.');
  chk('bia',classOpen('bia'),'You’re fit enough for biathlon. You can pick it when next season starts. Train your skiing with Ski intervals.');
  for(const i of [1,2,3])chk('sc'+i,circuitOpen(i),`The ${CIRCUIT[i].name.toLowerCase()} is open to you: harder matches, better team perks and stronger club upgrades. Look under World.`);
  chk('auto',autoOpen(),'Auto sight-in is open. Your rig can now set and correct your sights in matches. Switch it on or off under Setup.');

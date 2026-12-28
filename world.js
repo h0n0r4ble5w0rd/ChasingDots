@@ -1,8 +1,8 @@
 // The wider game: score mastery, coaches who work together, the scene you compete in, club upgrades and title defences
 
 /* ---------- Mastery you earn by scoring, not only by winning ---------- */
-const PEAK={ar10:[9.2,9.7,10.1,10.35,10.55],r50:[8.6,9.1,9.5,9.8,10.05],r300:[8.1,8.6,9,9.35,9.65],p3:[8.6,9.1,9.5,9.8,10.05],bia:[245,225,208,195,185]}; // best match, points a shot (biathlon: seconds a loop)
-const FORM={ar10:[9,9.5,9.9,10.2,10.4],r50:[8.4,8.9,9.3,9.65,9.9],r300:[7.9,8.4,8.8,9.2,9.5],p3:[8.4,8.9,9.3,9.65,9.9],bia:[260,236,218,204,192]}; // average of your last ten
+const PEAK={ar10:[9.2,9.7,10.1,10.35,10.55],r50:[8.6,9.1,9.5,9.8,10.05],r300:[8.1,8.6,9,9.35,9.65],p3:[8.6,9.1,9.5,9.8,10.05],bia:[245,225,208,195,185],rt:[8.3,8.8,9.25,9.6,9.85],ft:[8.3,8.8,9.25,9.6,9.85]}; // best match, points a shot (biathlon: seconds a loop)
+const FORM={ar10:[9,9.5,9.9,10.2,10.4],r50:[8.4,8.9,9.3,9.65,9.9],r300:[7.9,8.4,8.8,9.2,9.5],p3:[8.4,8.9,9.3,9.65,9.9],bia:[260,236,218,204,192],rt:[8.1,8.6,9.05,9.4,9.65],ft:[8.1,8.6,9.05,9.4,9.65]}; // average of your last ten
 const FORM_N=10,FORM_MIN=5;
 const reached=(id,v,L)=>v?L[id].filter(n=>id==='bia'?v<=n:v>=n-1e-9).length:0;
 const peakRank=(id,q=C)=>reached(id,q.life?.best?.[id],PEAK),formRank=(id,q=C)=>reached(id,q.life?.top?.[id],FORM);

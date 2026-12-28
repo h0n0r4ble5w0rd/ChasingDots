@@ -129,11 +129,11 @@ function afterRivals(list,order0,place){ // who beat whom, and how they took it
 
 /* ---------- Sabotage ---------- */
 const SAB={
- sights:{for:['ar10','r50','r300','p3'],t:'Your sights had been knocked out of true.',near:'bent over your rear sight'},
- air:{for:['ar10','p3'],fx:{spread:1.7,flinch:1.6},t:'Your air cylinder had been bled down.',near:'with a hand on your air cylinder'},
+ sights:{for:['ar10','r50','r300','p3','ft','rt'],t:'Your sights had been knocked out of true.',near:'bent over your rear sight'},
+ air:{for:['ar10','p3','ft','rt'],fx:{spread:1.7,flinch:1.6},t:'Your air cylinder had been bled down.',near:'with a hand on your air cylinder'},
  ammo:{for:['r50','r300','bia'],fx:{spread:1.7},t:'Your match ammunition had been swapped for a bad lot.',near:'going through your ammunition box'},
- trigger:{for:['ar10','r50','r300','p3','bia'],fx:{squeeze:1.7,flinch:1.25},t:'Your trigger had been wound heavy.',near:'fiddling with your trigger'},
- sling:{for:['ar10','r50','r300','p3','bia'],fx:{sway:1.22,drain:1.3},t:'A stitch had been cut in your sling.',near:'handling your sling'},
+ trigger:{for:['ar10','r50','r300','p3','bia','ft','rt'],fx:{squeeze:1.7,flinch:1.25},t:'Your trigger had been wound heavy.',near:'fiddling with your trigger'},
+ sling:{for:['ar10','r50','r300','p3','bia','ft','rt'],fx:{sway:1.22,drain:1.3},t:'A stitch had been cut in your sling.',near:'handling your sling'},
  wax:{for:['bia'],t:'Someone had got at the wax on your skis.',near:'in your wax box'}};
 const sabNow=()=>M?.sab?.kind||null;
 const sabFeel=f=>{const k=sabNow(),m=k&&SAB[k].fx;return m?applyFx(f,m):f};

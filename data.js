@@ -11,6 +11,8 @@ const CARD=[ // meters, clicks up, clicks of drift per m/s of wind, seconds of f
  [50,0,.3,.12], [100,0,.4,.13],[200,5,.9,.27],[300,13,1.5,.43],[400,23,2.1,.6],[500,35,2.7,.8],[600,48,3.4,1.02]];
 const row=d=>CARD.find(r=>r[0]===d)||[d,0,0,d*.006];
 const FULL_FLAG=6; // m/s that lifts a flag straight out
+// field target is zeroed at 25 m, so every other range needs dialing: meters, clicks up, drift per m/s, seconds
+const FIELD=Object.fromEntries([[25,0,.2,.1],[30,3,.3,.13],[35,7,.4,.16],[40,12,.5,.2],[45,18,.6,.23],[50,25,.7,.27],[55,33,.85,.31],[60,42,1,.35],[65,52,1.15,.39],[70,63,1.3,.44],[75,75,1.45,.49]].map(r=>[r[0],r]));
 
 /* rs: width of one scoring ring in meters. wind: [slowest, fastest, how much it shifts] */
 const STAGES=[

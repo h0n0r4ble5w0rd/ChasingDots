@@ -4,7 +4,7 @@ const solo=ev=>ev.kind==='away'||ev.kind==='open'; // matches you shoot for your
 const pen=()=>[25,40,55][hardLv()],BIA_AT=[[-4.4,0],[-2.2,0],[0,0],[2.2,0],[4.4,0]];
 const oppShot=o=>Math.floor(clamp(o.avg+gauss()*((10.95-o.avg)*.52+.1),4,10.9)*10)/10;
 const venueFor=()=>['hall','club','arena','world'][C.tier];
-const cls=()=>CLASSES[C.cls],isBia=()=>C.cls==='bia',isOut=()=>C.cls==='r50'||C.cls==='r300';
+const cls=()=>CLASSES[C.cls],isBia=()=>C.cls==='bia',isOut=()=>C.cls==='r50'||C.cls==='r300'||C.cls==='ft';
 const r1=v=>Math.round(v*10)/10,sum=L=>L.reduce((a,b)=>a+b,0),anyOf=L=>L[Math.floor(Math.random()*L.length)];
 const raceTime=s=>`${Math.floor(s/60)}:${(s%60).toFixed(1).padStart(4,'0')}`;
 const fmt=v=>isBia()?raceTime(v):v.toFixed(1);
@@ -38,7 +38,7 @@ function setup(ev){
 
 /* ---------- Your class on the line ---------- */
 const sighterCount=n=>canSight()?n+(perk('extra')?1:0)+(onTeam()&&C.chem>=75?1:0)+intelSighter()+synFx('sighter')+(onTeam()&&C.scene>=2?1:0)+(tu('lab')>=3?1:0):0;
-const rigOn=()=>autoOn()&&hardLv()<2; // nothing sights itself in at extreme
+const rigOn=()=>autoOn()&&hardLv()<2&&C.cls!=='ft'; // nothing sights itself in at extreme, or for a range that changes
 const rangeNow=()=>hardLv()===2&&XRANGE[C.cls]?.d||cls().d||10;
 const sighters=n=>rigOn()?0:sighterCount(n);
 // auto sight-in learns from the sighters you would have fired: the more of them, the less it leaves to chance
@@ -46,19 +46,23 @@ const autoRig=n=>({n,err:Math.max(0,5-n),fix:clamp(.35+.13*n,.5,1),lead:clamp((n
 const rigText=g=>`It worked from ${plural(g.n,'sighter')} and ${g.err?'starts you close to the middle':'starts you dead on'}.`;
 // with auto sight-in the sights start set for the distance, with any knock taken out
 const sighted=(st,opt)=>{const g=st.autosight;if(!g)return opt;const miss=()=>Math.round((Math.random()*2-1)*g.err),F=opt.F;
- return {...opt,F:{...F,wobble:F.wobble*g.trim,held:F.held*g.trim},off:{x:miss(),y:miss()},e:st.air?0:row(st.d)[1]}};
+ return {...opt,F:{...F,wobble:F.wobble*g.trim,held:F.held*g.trim},off:{x:miss(),y:miss()},e:st.air?0:rowOf(st,st.d)[1]}};
 const p3Sway=p=>{const b=[.5,.85,1.4][p],v=effStat('position');return (b<=1?b:1+(b-1)*(1-.55*clamp(v*worth()/100,0,1)))*overLess(v*worth(),.3)*(C.cls==='p3'&&p?[1,1.2,1.35][hardLv()]:1)};
 function classFeel(){const f=baseFeel(),k=1+.06*heat()+.12*hardLv(),p=C.prep&&M?.ev;return {...f,wobble:f.wobble*k,held:f.held*k,flinch:f.flinch*k*(p?.9:1),spread:f.spread*(p?.85:1)}}
 function baseFeel(){const f=feel();
  if(isOut()){const v=lineStat('hold'),h=clamp(v/100,0,1),o=overLess(v);return {...f,window:f.window*(1+.35*h),wobble:f.wobble*lerp(1.3,.78,h)*o,held:f.held*lerp(1.25,.72,h)*o,spread:f.spread*1.1,nerve:f.nerve*.85}}
+ if(C.cls==='rt'){const h=clamp(lineStat('hold')/100,0,1);return {...f,wobble:f.wobble*lerp(1.15,.85,h),held:f.held*lerp(1.15,.8,h)}}
  return C.cls==='p3'?{...f,wobble:f.wobble*1.05}:f}
 function lineStage({standing,...o}){
  const base={...A10,venue:venueFor(),ring:ringNow(),advice:advNow(),autosight:rigOn()&&autoRig(sighterCount(M?.ev.sight||3)),career:1,land:M?.ev.land||homeLand(),autofocus:modOn('focus'),release:modOn('release')&&hardLv()<2?releaseTol():0,hard:C.hard,...o};
  const lv=hardLv(),far=lv===2&&XRANGE[C.cls];
- if(isOut()){const d=cls();return {...base,venue:undefined,sights:undefined,air:0,click:.1,field:7,span:[5,4.2],d:(far||d).d,rs:(far||d).rs,wind:[d.wind,[d.wind[0]+1,d.wind[1]+1,d.wind[2]*2.5],[d.wind[0]+1.5,d.wind[1]+2,d.wind[2]*3]][lv].map(x=>x*(1+.1*heat())),called:!C.hard&&onTeam()&&C.chem>=60?1:0,pal:C.tier>1?'evening':'noon'}}
+ if(isOut()){const d=cls();return {...base,venue:undefined,sights:undefined,air:0,click:.1,field:7,span:[5,4.2],d:(far||d).d,rs:(far||d).rs,wind:[d.wind,[d.wind[0]+1,d.wind[1]+1,d.wind[2]*2.5],[d.wind[0]+1.5,d.wind[1]+2,d.wind[2]*3]][lv].map(x=>x*(1+.1*heat())),called:!C.hard&&onTeam()&&C.chem>=60?1:0,pal:C.tier>1?'evening':'noon',...(C.cls==='ft'&&fieldStage(lv))}}
+ if(C.cls==='rt')return {...base,...far,mover:{a:1.8,v:[.55,.75,1][lv]*(1+.05*heat())}};
  if(C.cls==='p3'){const per=base.n/3,pos=run=>{if(standing)return 2;const i=run.shots.filter(s=>!s.sighter).length;return i<per?0:i<per*2?1:2};
   return {...base,...far,sway:run=>p3Sway(pos(run)),phase:run=>['Prone','Kneeling','Standing'][pos(run)]}}
  return {...base,...far}}
+// a new range after every shot, never the same one twice running
+const fieldStage=lv=>{const L=lv===2?[35,45,50,55,60,65,70,75]:[25,30,35,40,45,50,55];return {table:Object.fromEntries(L.map(d=>[d,FIELD[d]])),d:anyOf(L),advice:0}};
 const matchPressure=ev=>Math.min(1.1+.05*heat(),ev.press+(C.hype?.12:0)+(ev.kind==='tour'&&nemesisHere()?.06:0)+.05*heat()+.1*hardLv());
 const startArms=()=>clamp(50+.5*C.fresh+(onTeam()&&C.chem>=90?10:0),30,100);
 
@@ -66,7 +70,7 @@ function enter(ev){
  const sab=rollSabotage();if(sab.kind&&sab.caught){caughtDlg(sab,()=>enter(ev));return}
  M=setup(ev);M.sab=sab;const n=shotsFor(ev),sg=isBia()?0:sighters(ev.sight||3),z=isBia()||rigOn()?0:(knocked()+(C.bump&&!perk('zero')?4:0))*knockEase(),r=()=>Math.round((Math.random()*2-1)*z);M.off={x:r(),y:r()};M.sg=sg;
  const what=isBia()?`${ev.bouts} shooting bouts of five targets, prone then standing, with a ski loop before each and one to the finish. Every miss adds ${pen()} seconds, and the fastest total wins.`
-   :`${n} shots for score${C.cls==='p3'?', a third in each position':''}${isOut()?` at ${rangeNow()} m${C.cls==='r300'?`. Dial ${row(rangeNow())[1]} clicks up before you fire`:''}`:''}. ${rigOn()?`Auto sight-in is on, so there is no sighting stage and every shot counts from the first. ${rigText(autoRig(sighterCount(ev.sight||3)))}`:sg?`You get ${plural(sg,'sighter')}.`:'You get no sighters, so every shot counts from the first. A coach gets you sighters.'}`;
+   :`${n} shots for score${C.cls==='p3'?', a third in each position':''}${C.cls==='ft'?`, each at a different range. Find it on the range card and dial before you fire`:isOut()?` at ${rangeNow()} m${C.cls==='r300'?`. Dial ${row(rangeNow())[1]} clicks up before you fire`:''}`:''}. ${rigOn()?`Auto sight-in is on, so there is no sighting stage and every shot counts from the first. ${rigText(autoRig(sighterCount(ev.sight||3)))}`:sg?`You get ${plural(sg,'sighter')}.`:'You get no sighters, so every shot counts from the first. A coach gets you sighters.'}`;
  const team=onTeam()&&!solo(ev)?ev.kind==='team'?`${esc(C.club)} fields three: you, ${M.mates.map(m=>esc(m.n)).join(' and ')}. ${ev.stage===0?'Everyone shoots at home and sends the scores in.':''} ${TEAMROUNDS[ev.stage].goal}`:`Your result also counts for ${esc(C.club)}, with ${M.mates.map(m=>esc(m.n)).join(' and ')} shooting alongside.`:'';
  openDlg(`<h2 id="dt">${ev.name}</h2><p class="said">You’re shooting ${cls().name}${VERSION[hardLv()]}.</p>${hardLv()?`<p>${[HARD,EXTREME][hardLv()-1][C.cls]}</p>`:''}<p class="timing">Break your shots between heartbeats, at the bottom of a breath.</p>${lineup(ev)}<p>${what}</p>${ev.land&&farness(ev.land)?`<p class="cond"><b>${placeOf(ev.land).name}.</b> ${condHTML(ev.land)}${ev.lag?` The journey costs ${ev.lag} freshness.`:''}</p>`:''}${team?`<p>${team}</p>`:''}${ev.kind==='tour'&&nemesisHere()?`<p class="sab">${NAMES[nemesis().i]}, your nemesis, is on the line. It adds to the pressure, and beating them pays.</p>`:''}${Math.round(z)?'<p>Your rifle has taken a knock, so its sights are probably off.</p>':''}${ev.final&&!isBia()?'<p>The top eight go through to a final that starts from zero.</p>':''}${keysHelp({rest:!isBia(),zoom:isOut(),dial:!isBia()&&'Sights'})}${acts([['go',ev.fee?`Pay $${ev.fee} and ${isBia()?'go to the start':'go to the line'}`:isBia()?'Go to the start':'Go to the line'],['no','Back']])}`,'go');$('no').dataset.esc=1;
  on('no',()=>{M=null;hub()});on('go',()=>{C.money-=ev.fee;C.life.fees+=ev.fee;if(ev.lag)C.fresh=clamp(C.fresh-ev.lag,0,100);saveC();charmTalk('before',isBia()?'Go to the start':'Go to the line',()=>isBia()?biaStart():shootLine())})}

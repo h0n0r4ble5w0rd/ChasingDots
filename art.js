@@ -187,6 +187,7 @@ const ICON={
  shirt:'M8 3q4 3 8 0l5 5-3 3-1-1v11H7V10l-1 1-3-3z',glasses:'M2 11h8v3a4 4 0 0 1-8 0zM14 11h8v3a4 4 0 0 1-8 0zM10 12h4',mat:'M3 15h14l4-6H7zM3 15v3h14l4-6V9',apple:'M12 7q5-3 8 1t-1 9q-3 6-7 3-4 3-7-3-4-5-1-9t8-1zM12 7q0-4 3-5',
  gym:'M2 12h3M19 12h3M5 7v10M8 5v14M16 5v14M19 7v10M8 12h8',board:'M3 14h18M7 14a5 5 0 0 0 10 0M12 5a2 2 0 1 0 0 .1M12 8v6',book:'M5 3h13v18H5zM5 17h13M9 7h6',ski:'M4 20L18 4q2-2 3 0M9 21L21 9M6 9l5 5',
  van:'M2 7h12v10H2zM14 10h4l4 4v3h-8M6 17a2 2 0 1 0 0 .1M17 17a2 2 0 1 0 0 .1',star:'M12 3l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z',stats:'M4 20V11M10 20V4M16 20v-7M2 21h20',
- work:'M3 8h18v12H3zM9 8V4h6v4M3 13h18',rest:'M19 15A8 8 0 0 1 9 5a8 8 0 1 0 10 10z',peak:'M2 20L9 7l4 7 3-4 6 10z',lesson:'M4 4h16v12H4zM8 20l4-4 4 4M8 9h8M8 12h5'};
+ work:'M3 8h18v12H3zM9 8V4h6v4M3 13h18',rest:'M19 15A8 8 0 0 1 9 5a8 8 0 1 0 10 10z',peak:'M2 20L9 7l4 7 3-4 6 10z',lesson:'M4 4h16v12H4zM8 20l4-4 4 4M8 9h8M8 12h5',
+ run:'M15 6a6 6 0 1 0 0 12a6 6 0 1 0 0-12M15 11v2M2 8h5M2 12h4M2 16h5',field:'M3 21h18M12 21V9M7 9h10l-2-6H9zM12 6v.1'};
 const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]||''}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const crest=([a,b],mark)=>`<svg class="crest" viewBox="0 0 48 56" aria-hidden="true"><path d="M3 3h42v26q0 17-21 24Q3 46 3 29z" fill="${a}"/><path d="M3 34L17 18l7 9 6-7 15 16q-6 12-21 17Q9 48 3 34z" fill="${b}"/><circle cx="24" cy="12" r="5" fill="#fbfaf4"/><path d="M3 3h42v26q0 17-21 24Q3 46 3 29z" fill="none" stroke="#14213d" stroke-width="3"/></svg>`;

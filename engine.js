@@ -15,6 +15,9 @@ const inp={mx:.35,my:-.25,hold:false,fire:false,keys:{}};
 const windAt=(t,lag=0)=>{const w=run.wind,u=t-lag;return clamp(w.base+w.vary*(.62*Math.sin(u/6.5+w.a)+.38*Math.sin(u/2.7+w.b)),-FULL_FLAG,FULL_FLAG)};
 const spanOf=()=>stage.span||(stage.steel?[11,6.5]:[5,4.2]), fieldOf=()=>stage.field||7, clickOf=()=>stage.click||.1;
 const knock=()=>stage.steel||stage.tins, carded=()=>!knock()&&!stage.track;
+// a stage can bring its own range card
+const rowOf=(st,d)=>st.table?.[d]||row(d);
+function rangeCard(st){const tb=$('card').querySelector('tbody');tb.innerHTML=Object.values(st.table||Object.fromEntries(CARD.map(r=>[r[0],r]))).sort((a,b)=>a[0]-b[0]).map(r=>`<tr data-d="${r[0]}"${!st.steel&&r[0]===st.d?' class="on"':''}><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}
 
 /* ---------- Drawing a frame ---------- */
 const vc=$('view').getContext('2d');
@@ -34,7 +37,7 @@ function draw(){
  else if(stage.track||stage.air){
   c.fillStyle='#26324d';c.fillRect(S.x-R,S.y-R,R*2,R*2);const near=stage.track?1:10/stage.d,b=4.7*ppm*near;c.fillStyle='#3a4a6e';c.fillRect(sx(0)-b,sy(0)-b,b*2,b*2);
   const k=4.1*ppm*near,X=sx(stage.track?run.tgt.x:0),Y=sy(stage.track?run.tgt.y:0);if(stage.track){c.fillStyle='#fdf8e6';c.fillRect(S.x-R,S.y-R,R*2,R*2);c.fillStyle='#14213d';c.beginPath();c.arc(X,Y,1.52*ppm,0,TAU);c.fill();c.fillStyle='#fbfaf4';c.beginPath();c.arc(X,Y,.2*ppm,0,TAU);c.fill()}
-  else{c.fillStyle='#fdf8e6';c.fillRect(X-k,Y-k,k*2,k*2);card10(c,X,Y,ppm*near/10,run.shots.filter(s=>s.landed),true)}}
+  else{const x=stage.mover?sx(run.tgt.x):X;if(stage.mover){c.fillStyle='#14213d';c.fillRect(S.x-R,Y+k*.72,R*2,k*.12)}c.fillStyle='#fdf8e6';c.fillRect(x-k,Y-k,k*2,k*2);card10(c,x,Y,ppm*near/10,run.shots.filter(s=>s.landed),true)}}
  else if(stage.plate)plateTarget(c,sx(0),sy(0),half()*ppm,run.shots.filter(s=>s.landed));
  else drawCards(c,sx,sy,ppm);
  const b=run.bullet;if(b&&!stage.air){const f=clamp((run.t-b.t0)/b.tof,0,1),e=1-(1-f)*(1-f),x=lerp(b.from.x,b.to.x,e),y=lerp(b.from.y,b.to.y,e)+Math.sin(f*Math.PI)*.35;c.fillStyle=stage.venue?'#fff':'#ffffffb0';c.beginPath();c.arc(sx(x),sy(y),lerp(7,stage.venue?2.6:1.6,f),0,TAU);c.fill()}
@@ -116,7 +119,7 @@ function begin(st,opt={}){
  inp.mx=inp.my=0;inp.fire=false;go('play');setHold(false);
  const cold=!st.venue;$('card').hidden=!cold;$('board').hidden=!st.board;$('wind').hidden=!cold;$('meters').hidden=!F.nerve&&!F.drain;$('dials').classList.toggle('nodial',!cold&&!st.air);$('string').hidden=!!st.track;
  $('zoom').hidden=!cold;$('rest').hidden=!F.drain;$('trest').hidden=!F.drain;$('touch').classList.toggle('three',!!F.drain);$('tfire').hidden=!!st.track;$('clear').hidden=!st.free;
- $('card').querySelectorAll('tbody tr').forEach(r=>r.classList.toggle('on',!st.steel&&+r.dataset.d===st.d));
+ rangeCard(st);
  say(st.board&&C?.life?.matches<3?'Shoot between heartbeats, after you breathe out':'',7);setZoom(1);focusBtns();if(st.board)st.board();layout();dials();status();
 }
 /* Focus: a few seconds of quiet, as often as your Focus skill allows */
@@ -157,7 +160,7 @@ function timing(){const h=half(),k=lineEdge(),s={onBeat:false,clean:false,up:0,s
 function fire(){
  const ck=clickOf(),miss=(q,d)=>{const r=row(d);return Math.hypot(run.view.x+(run.w+run.off.x)*ck-q.x,run.view.y+(run.e+run.off.y-r[1])*ck-q.y)};
  const near=knock()?run.plates.filter(q=>!q.down).sort((a,b)=>miss(a,a.d)-miss(b,b.d))[0]||run.plates[0]:null;
- const d=near?near.d:stage.d,r=row(d),w=stage.wind?windAt(run.t):0,fl=F.flinch*(1+run.stress*.8);
+ const d=near?near.d:stage.d,r=rowOf(stage,d),w=stage.wind?windAt(run.t):0,fl=F.flinch*(1+run.stress*.8);
  const dx=run.w+run.off.x+w*r[2]*(F.wind??1)*(1-(stage.autosight?.lead||0)),dy=run.e+run.off.y-r[1]; // sight error, in clicks
  const fk=stage.release?.5:1,T=timing(),sp=F.spread*T.calm,to={x:run.view.x+dx*ck+gauss()*sp+gauss()*fl*fk*T.calm+T.side+gauss()*T.loose,y:run.view.y+dy*ck+gauss()*sp+gauss()*fl*fk*T.calm+T.up+gauss()*T.loose};
  const s={onBeat:T.onBeat,clean:T.clean,timing:timed()?T.why:'',t:run.t,to,near,wind:w,dx,dy,held:run.held,over:run.held?run.heldFor-run.window:0,b:run.b,e:run.e,w:run.w,stress:run.stress,sighter:run.sight>0,x:0,y:0,score:0,landed:false};
@@ -177,7 +180,7 @@ function land(s){
   if(i>=0){run.plates[i].down=run.t;s.score=1;playSound(di?'click':'tin');say(stage.order?`Got it with ${Math.max(0,run.per).toFixed(1)} s to spare`:'Hit',1.4);s.spare=run.per}
   else{const n=stage.order?run.plates[run.cur]:s.near;say('Missed '+(n?where((s.to.x-n.x)/3,(s.to.y-n.y)/3):'')+(s.onBeat?', on a heartbeat':''),1.6);run.jolt+=.1}
   if(stage.order)nextTin()}
- else{const h=half();s.x=s.to.x/h;s.y=s.to.y/h;const ring=Math.hypot(s.x,s.y)*10,lane3=stage.venue?0:Math.round(s.to.x/lane()),other=!s.sighter&&Math.abs(lane3)>0&&Math.abs(s.to.x-lane3*lane())<h&&Math.abs(s.to.y)<h;
+ else{const h=half();s.x=(s.to.x-run.tgt.x)/h;s.y=(s.to.y-run.tgt.y)/h;const ring=Math.hypot(s.x,s.y)*10,lane3=stage.venue?0:Math.round(s.to.x/lane()),other=!s.sighter&&Math.abs(lane3)>0&&Math.abs(s.to.x-lane3*lane())<h&&Math.abs(s.to.y)<h;
   s.score=ring>10?0:Math.min(10.9,Math.floor((11-ring)*10+1e-6)/10);
   let m=other?'That hit someone else’s target':s.score?`${s.sighter?'Sighter: ':''}${s.score.toFixed(1)}${s.score>=10.5?'':', '+where(s.x,s.y)}`:`${s.sighter?'Sighter: ':''}off the card, ${where(s.x/3,s.y/3)}`;
   if(stage.autosight&&(Math.abs(s.dx)>=1||Math.abs(s.dy)>=1)){const k=stage.autosight.fix??1;run.w=clamp(run.w-Math.round(s.dx*k),-60,60);run.e=clamp(run.e-Math.round(s.dy*k),stage.air?-40:0,80);dials();m+='. Sights corrected'}
@@ -188,7 +191,8 @@ function land(s){
   if(s.timing)m+=`. ${s.timing[0].toUpperCase()+s.timing.slice(1)}`;
   if(stage.venue&&!s.sighter)run.jolt=clamp(run.jolt+(s.score<8.5?.16:s.score<9.5?.05:-.06)*(s.score<9.5?F.jolt??1:1),-.1,.45);
   if(stage.air&&s.score>=10.5&&!s.sighter&&run.pressure>.4)playSound('cheer');
-  impact(s);say(m,6);if(stage.onLand)stage.onLand(s);run.per=perOf(run.shots.length)}
+  impact(s);if(stage.table&&run.left>0&&!run.sight){const L=Object.keys(stage.table).map(Number).filter(q=>q!==stage.d);stage.d=L[Math.floor(Math.random()*L.length)];rangeCard(stage);m+=`. Next target ${stage.d} m`}
+  say(m,6);if(stage.onLand)stage.onLand(s);run.per=perOf(run.shots.length)}
  status();
  if(!stage.order&&(knock()&&run.plates.every(q=>q.down)||!run.left)&&!run.over)run.over=1.5;
 }
@@ -197,7 +201,7 @@ function tooSlow(){say('Too slow',1.6);run.jolt+=.12;run.pull=0;if(stage.order){
  const s={t:run.t,landed:true,miss:true,score:0,x:9,y:9,dx:0,dy:0,held:false,over:0,b:0,sighter:false,stress:run.stress};run.shots.push(s);run.left--;if(stage.onLand)stage.onLand(s);run.per=perOf(run.shots.length);status();if(!run.left)run.over=1.4}
 
 /* would this shot land near the middle? release assist waits until it would */
-function onTarget(){const r=row(stage.d),ck=clickOf(),w=stage.wind?windAt(run.t):0,x=run.view.x+(run.w+run.off.x+w*r[2]*(F.wind??1)*(1-(stage.autosight?.lead||0)))*ck,y=run.view.y+(run.e+run.off.y-r[1])*ck;return Math.hypot(x,y)<half()*stage.release}
+function onTarget(){const r=rowOf(stage,stage.d),ck=clickOf(),w=stage.wind?windAt(run.t):0,x=run.view.x+(run.w+run.off.x+w*r[2]*(F.wind??1)*(1-(stage.autosight?.lead||0)))*ck,y=run.view.y+(run.e+run.off.y-r[1])*ck;return Math.hypot(x-run.tgt.x,y-run.tgt.y)<half()*stage.release}
 /* ---------- One tick ---------- */
 function step(dt){
  run.t+=dt;const st=stage;
@@ -228,6 +232,8 @@ function step(dt){
  run.view.x=run.aim.x+o*(.6*Math.sin(t*1.31+1)+.45*Math.sin(t*2.17)+.22*Math.sin(t*4.7+2));
  run.view.y=run.aim.y+o*(.55*Math.sin(t*1.63)+.4*Math.sin(t*2.71+4)+.22*Math.sin(t*5.3))-run.b*F.breath*(1+run.debt*.4+run.puff*1.2)+F.pulse*(1+4.5*run.stress)*(run.focus.t>0?.35:1)*run.beat+run.rec;
  if(st.track&&!run.over){const g=st.drift;run.tgt.x=g*(.95*Math.sin(t*.61)+.5*Math.sin(t*1.13+1));run.tgt.y=g*(.5*Math.sin(t*.83+2)+.35*Math.sin(t*1.47));if(run.go<=0){const q=Math.hypot(run.view.x-run.tgt.x,run.view.y-run.tgt.y);run.on+=clamp(1.25*(1-q/st.reach),0,1)*dt/st.time}}
+ // a running target: across and back, easing into each turn
+ if(st.mover&&!run.over){const {a,v}=st.mover;run.tgt.x=a*Math.asin(.97*Math.sin(t*v*1.45/a))/Math.asin(.97)}
  // trigger: a steady squeeze that breaks when it breaks
  run.bolt=Math.max(0,run.bolt-dt);
  run.waiting=false;
@@ -255,7 +261,7 @@ function pause(){if(scr!=='play'||paused||run.over)return;
 const ringScore=(x,y)=>{const r=Math.hypot(x,y)*10;return r>10?0:Math.min(10.9,Math.floor((11-r)*10+1e-6)/10)};
 const groupOf=S=>{const on=S.filter(s=>s.score>0),A=on.length?on:S,g={x:A.reduce((a,s)=>a+s.x,0)/A.length,y:A.reduce((a,s)=>a+s.y,0)/A.length};g.r=A.reduce((a,s)=>Math.max(a,Math.hypot(s.x-g.x,s.y-g.y)),0)+.05;return on.length>1?g:null};
 function coach(S,g){ // reads the group the way a coach would: where it sits, then how tight it is
- const air=stage.venue,r=row(stage.d),unit=air?'mm':'cm',per=stage.rs*(air?1e4:1e3),on=S.filter(s=>s.score>0);
+ const air=stage.venue,r=rowOf(stage,stage.d),unit=air?'mm':'cm',per=stage.rs*(air?1e4:1e3),on=S.filter(s=>s.score>0);
  if(S.length===1&&!air){const s=S[0],need=Math.round(-s.wind*r[2]),k=Math.abs(s.e-r[1]),side=n=>n?`${Math.abs(n)} ${n<0?'left':'right'}`:'0';
   return `The wind was ${Math.abs(s.wind).toFixed(1)} m/s from the ${s.wind>0?'left':'right'}, which called for ${side(need)}. You had ${side(s.w)} dialed${k?`, and your elevation was ${plural(k,'click')} ${s.e<r[1]?'low':'high'}`:' and the right elevation'}.${s.held?'':' You were still breathing when the shot broke.'}`}
  if(!on.length||!g)return air?'Nothing to read in that group. Slow down and wait for the sights to settle.':`Nothing reached the card. Check that your elevation matches the range card for ${stage.d} m.`;
@@ -338,4 +344,4 @@ let last=0;
 function loop(ms){const dt=last?Math.min(.05,(ms-last)/1000):0;last=ms;now=ms/1000;
  if(scr==='play'&&run){if(!paused)step(dt);if(run&&scr==='play'){draw();drawTrace()}}else draw();requestAnimationFrame(loop)}
 let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(layout,60)});
-$('card').querySelector('tbody').innerHTML=CARD.map(r=>`<tr data-d="${r[0]}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
