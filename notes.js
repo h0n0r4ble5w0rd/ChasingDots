@@ -1,0 +1,23 @@
+// Patch notes, newest first. The newest version here must match version.json: tests/load.cjs checks it
+const PATCHES=[
+ {v:'2026-12-28.6',date:'December 28, 2026',title:'Steadier progress, new disciplines',notes:[
+  ['New to shoot',['10 m running target: the target slides past while you hold and squeeze','Field target: a new distance on every shot, read off the range card']],
+  ['Progress',['Season tour points now count toward promotion, not only one qualifier','Each season you miss out, more places qualify and the field eases a little','Your stats’ ceiling rises with every season you play']],
+  ['Seasons',['Plan the break between seasons in two halves, with a new holiday that stamps your passport','Ten days ahead on the front page, and a full season calendar where you can skip optional dates']],
+  ['Matches',['A personal target for every match, worth a little money','Three tens in a row settles you and gives back a Focus','Running target and field target have their own leaderboard tabs']],
+  ['Tidier',['A shorter Stats page without the formulas','Patch notes, from the corner of the start screen']]]},
+ {v:'2026-12-28.5',date:'December 28, 2026',title:'Cloud accounts on the leaderboard',notes:[['Changes',['Signed-in careers join the leaderboard by themselves','Save codes are gone: cloud saves replace them']]]},
+ {v:'2026-12-28.4',date:'December 28, 2026',title:'Cloud saves',notes:[['Changes',['Make an account to keep your career online and play it on another device','Earlier versions of your save are kept']]]},
+ {v:'2026-12-28.3',date:'December 28, 2026',title:'Missing careers fixed',notes:[['Fixes',['Careers from before the last update load again','Replaced or unreadable saves are kept on your device']]]},
+ {v:'2026-12-28.2',date:'December 28, 2026',title:'New artwork',notes:[['Changes',['Redrawn gear, rifles and shooter','A new start screen with How to play']]]},
+ {v:'2026-12-28.1',date:'December 28, 2026',title:'Tutorial and a living sport',notes:[['Changes',['A tutorial for new careers, which you can skip','The field gets better each season, and some features open later','Play time on the leaderboard','Fixed inverted touch controls']]]},
+ {v:'2026-12-27.2',date:'December 27, 2026',title:'Leaderboard and extreme versions',notes:[['Changes',['A leaderboard for each discipline, with player profiles','Extreme versions of every discipline','Milestone gear and optional season dates']]]}];
+const PATCH=PATCHES[0].v,SEENPATCH='chasingdots.patch';
+const patchSeen=()=>{try{return localStorage.getItem(SEENPATCH)===PATCH}catch(e){return true}};
+const patchHTML=p=>p.notes.map(([h,L])=>`<h3>${h}</h3><ul class="fxlist">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('');
+function notesDlg(){
+ try{localStorage.setItem(SEENPATCH,PATCH)}catch(e){}
+ const [now_,...old]=PATCHES;
+ openDlg(`<h2 id="dt">${now_.title}</h2><p class="said">Patch ${now_.v}, ${now_.date}</p>${patchHTML(now_)}<h3>Earlier patches</h3>${old.map(p=>`<details><summary><b>${p.title}</b><span>Patch ${p.v}</span></summary>${patchHTML(p)}</details>`).join('')}${acts([['no','Back']])}`,'no');
+ $('no').dataset.esc=1;on('no',title)}
+function patchLabel(){const b=$('tver');b.textContent=`Patch notes ${PATCH}`;b.classList.toggle('new',!patchSeen())}

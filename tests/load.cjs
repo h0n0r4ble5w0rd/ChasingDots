@@ -40,7 +40,8 @@ const DROPPED=['plan','pace','sponsor']; // weekly calendar, rival pace setting,
   await context.close()}
 
  const {context,page}=await device(browser),v=JSON.parse(fs.readFileSync(ROOT+'/version.json','utf8')).v;
- const [build,domain]=await page.evaluate(()=>[BUILD,ACCOUNT_DOMAIN]),m=/^(\d{4})-(\d\d)-(\d\d)\.(\d+)$/.exec(v);
+ const [build,domain,patch]=await page.evaluate(()=>[BUILD,ACCOUNT_DOMAIN,PATCH]),m=/^(\d{4})-(\d\d)-(\d\d)\.(\d+)$/.exec(v);
  check(m&&build===+`${m[1]}${m[2]}${m[3]}${m[4].padStart(2,'0')}`,'BUILD in cloud.js matches version.json',`${build} and ${v}`);
+ check(patch===v,'the newest patch note matches version.json',`${patch} and ${v}`);
  check(domain==='h0n0r4ble5w0rd.github.io','ACCOUNT_DOMAIN is unchanged, or every account stops working');
  await context.close();await browser.close();finish('old saves')})().catch(e=>{console.log(e);process.exit(1)});

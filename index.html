@@ -56,6 +56,9 @@ body[data-screen=play] #view{cursor:none}
 #tline{position:absolute;left:0;right:0;bottom:0;height:9%;background:var(--ink);border-top:7px solid var(--red)}
 #tfig{position:absolute;left:2%;right:14%;bottom:4.5%;height:min(84vh,88%);display:flex;justify-content:center}
 #tfig svg{height:100%;width:100%;overflow:visible}
+#tver{grid-area:art;align-self:end;justify-self:end;position:relative;z-index:2;margin:0 12px max(10px,env(safe-area-inset-bottom));min-height:36px;padding:0 12px;border:0;border-radius:18px;background:#14213dd9;color:#fbfaf4;font-size:13px;font-weight:700}#tver.new::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--yellow);margin-right:7px}
+@media(max-width:760px){#tver{margin:0 8px 6px;min-height:32px;font-size:12px}}
+details{border-top:1px solid var(--line);padding:4px 0}summary{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;cursor:pointer}summary span{font-size:14px;color:var(--mute)}details h3{font-size:15px}
 #tband{grid-area:band;display:flex;flex-direction:column;padding:0 0 clamp(14px,5vh,56px) max(5vw,16px);max-width:calc(440px + 5vw)}
 #tband button{background:none;border:0;border-top:2px solid var(--ink);text-align:left;padding:clamp(7px,1.3vh,13px) 14px;display:flex;flex-direction:column}
 #tband button:last-child{border-bottom:2px solid var(--ink)}
@@ -77,6 +80,7 @@ body[data-screen=play] #view{cursor:none}
   <header><h1><span>Chasing</span> <span>Dots</span></h1><p>From cans on the back fence to the world final. Raise a shooter who can breathe, hold still and keep their nerve.</p></header>
   <div id="tart" aria-hidden="true"><div id="chase"></div><div id="tline"></div><div id="tfig"></div></div>
   <nav id="tband" aria-label="Main menu"></nav>
+  <button id="tver" type="button"></button>
 </section>
 
 <style>
@@ -516,6 +520,7 @@ button.link{background:none;border:0;padding:0;font:inherit;color:inherit;font-w
 <script src="cloud.js"></script>
 <script src="features.js"></script>
 <script src="tutorial.js"></script>
+<script src="notes.js"></script>
 <script src="career.js"></script>
 </body>
 </html>
