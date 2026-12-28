@@ -16,4 +16,5 @@ Players who joined the leaderboard see the message within about a minute of Page
 ## Keep in mind
 
 - The save lives in localStorage under `innerten.career`. Old saves must keep loading, and every new save field must come back out of `tidy()` in `career.js`.
+- The save is read at the very end of `career.js`, after everything it uses exists. Keep it there, and test a change by opening the page with an old save already stored (calling `tidy()` after the page has loaded misses startup errors).
 - Never put a Supabase secret or service_role key in the repository.

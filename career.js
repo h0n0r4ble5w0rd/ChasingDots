@@ -82,7 +82,7 @@ function gained(g,k){holdGains();return C.mark&&C.kid==null?Math.max(0,C[g][k]-(
 function roomLeft(g,k){return C.kid!=null?99:Math.max(0,roomFor(g)-gained(g,k))}
 function markOf(o,out){const m=o.mark;if(!m||m.season!==out.season||m.off!==(out.off?1:0))return freshMark(out);
  const base=freshMark(out);for(const g in ROOM)for(const k in base[g])base[g][k]=num(m[g]?.[k],0,MAXSTAT,base[g][k]);return base}
-const saveC=()=>{holdGains();try{C?localStorage.setItem(SAVE,JSON.stringify(C)):localStorage.removeItem(SAVE)}catch{}};
+const saveC=()=>{holdGains();try{C&&localStorage.setItem(SAVE,JSON.stringify(C))}catch{}}; // never erases: with nothing loaded there's nothing to write
 const num=(v,a,b,d=a)=>Number.isFinite(+v)&&v!==null?clamp(+v,a,b):d;
 function lifeOf(o){const log=Array.isArray(o.log)?o.log:[],l=o.life||{};
  const recent=Object.fromEntries(Object.keys(CLASSES).map(id=>[id,(Array.isArray(l.recent?.[id])?l.recent[id]:log.filter(q=>q&&!q.auto&&(q.cls||'ar10')===id).map(q=>q.a)).map(Number).filter(v=>v>0).slice(-FORM_N)]));
@@ -136,7 +136,6 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
  if(!o.nm&&o.kid==null&&o.season!=null)renameOld(out);
  out.mark=markOf(o,out);
  return out}
-try{C=tidy(JSON.parse(localStorage.getItem(SAVE)||'null'))}catch{}
 
 /* Proficiency and kit become feel here */
 function feel(q=C){const g=q.gear,G=k=>gearFx(k,g),wx=worth(q),raw=k=>clamp(q.stats[k]+G(k),0,statCap(q))*wx,u=k=>clamp(raw(k)/100,0,1),b=u('b'),c=u('c'),s=u('s'),e=u('e'),gw=G('sway');
@@ -180,16 +179,23 @@ function title(){
  const on=C&&C.kid==null,med=Object.values(best).filter(b=>b&&b.m).length;
  $('tfig').innerHTML=on?figure(C.look,shown()):figure({skin:2,hair:0,top:0,cut:1},{rifle:3,sights:3,butt:2,jacket:2,trousers:2,boots:2,glove:2});
  $('tband').innerHTML=(C?`<button class="lead" data-a="cont"><b>Continue</b><span>${esc(C.name)}, ${on?`age ${C.age}, ${TIERS[C.tier].name.toLowerCase()}`:'age 10, in the back yard'}. ${playTime(Math.floor((C.secs||0)/60))} played</span></button>`:'')
-  +`<button data-a="new"${C?'':' class="lead"'}><b>New career</b><span>Start as a kid with an airsoft rifle</span></button><button data-a="how"><b>How to play</b><span>Aim, breathe, squeeze: the four basics</span></button><button data-a="cold"><b>Cold bore</b><span>The mountain mini game${med?`, ${plural(med,'medal')}`:''}</span></button><button data-a="code"><b>Save code</b><span>Move a career to another device</span></button>`;
+  +`<button data-a="new"${C?'':' class="lead"'}><b>New career</b><span>Start as a kid with an airsoft rifle</span></button><button data-a="how"><b>How to play</b><span>Aim, breathe, squeeze: the four basics</span></button><button data-a="cold"><b>Cold bore</b><span>The mountain mini game${med?`, ${plural(med,'medal')}`:''}</span></button><button data-a="code"><b>Save code</b><span>${!C&&stored(SAVE)?'Your saved career couldn’t be read. It’s kept here':'Move a career to another device'}</span></button>`;
  chase();layout();
 }
 $('tband').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;audio();if(a==='cont')C.kid==null?hub():kidHub();if(a==='cold'){cbCareer=false;menu()}if(a==='code')codeDlg();if(a==='how')howToPlay();
- if(a==='new'){if(C){openDlg(`<h2 id="dt">Start over?</h2><p>${esc(C.name)}’s career will be replaced as soon as the new shooter picks up the airsoft rifle. Copy a save code first if you want to keep it.</p>${acts([['yes','Start a new career'],['no','Keep this one']])}`,'no');on('yes',make);on('no',title)}else make()}};
+ if(a==='new'){if(C||stored(SAVE)){openDlg(`<h2 id="dt">Start over?</h2><p>${C?esc(C.name)+'’s':'Your saved'} career will be replaced as soon as the new shooter picks up the airsoft rifle. Copy a save code first if you want to keep it.</p>${acts([['yes','Start a new career'],['no','Keep this one']])}`,'no');on('yes',make);on('no',title)}else make()}};
 const packed=()=>btoa(unescape(encodeURIComponent(JSON.stringify(C))));
+function earlier(){
+ const now=C?JSON.stringify(C):'',L=readAside().map((raw,i)=>[peek(raw),i,raw]).filter(([o,,raw])=>o&&!(now&&sameAs(raw,now)));
+ return L.length?`<p>Careers replaced on this device</p><div class="acts">${L.map(([o,i])=>`<button class="alt" type="button" data-back="${i}">Bring back ${esc(String(o.name).slice(0,18))}, season ${o.season|0||1}</button>`).join('')}</div>`:''}
+function bringBack(i){let o=null;try{o=tidy(JSON.parse(readAside()[i]))}catch(e){console.error(e)}
+ if(!o){$('cmsg').textContent='That career can’t be read.';return}
+ setAside();C=o;saveC();title()}
 function codeDlg(){
- openDlg(`<h2 id="dt">Save code</h2><p>Your career saves by itself in this browser. To move it or back it up, copy this code and paste it on the other device.</p>${C?`<label for="cout">This career</label><textarea id="cout" readonly rows="3">${packed()}</textarea>`:''}<label for="cin">Paste a code to load</label><textarea id="cin" rows="3"></textarea><p id="cmsg" role="status"></p><div class="acts">${C?'<button class="go" id="ccopy">Copy code</button>':''}<button class="alt" id="cload">Load pasted code</button><button class="alt" id="no" data-esc>Close</button></div>`,'no');
+ openDlg(`<h2 id="dt">Save code</h2><p>Your career saves by itself in this browser. To move it or back it up, copy this code and paste it on the other device.</p>${C?`<label for="cout">This career</label><textarea id="cout" readonly rows="3">${packed()}</textarea>`:stored(SAVE)?`<label for="cbad">Your saved career couldn’t be read. Copy this and send it to the game’s owner</label><textarea id="cbad" readonly rows="3">${btoa(unescape(encodeURIComponent(stored(SAVE))))}</textarea>`:''}${earlier()}<label for="cin">Paste a code to load</label><textarea id="cin" rows="3"></textarea><p id="cmsg" role="status"></p><div class="acts">${C?'<button class="go" id="ccopy">Copy code</button>':''}<button class="alt" id="cload">Load pasted code</button><button class="alt" id="no" data-esc>Close</button></div>`,'no');
  on('no',title);on('ccopy',async()=>{const t=$('cout');t.select();try{await navigator.clipboard.writeText(t.value);$('cmsg').textContent='Copied.'}catch{$('cmsg').textContent='The code is selected. Press Ctrl+C or Cmd+C to copy it.'}});
- on('cload',()=>{let o=null;try{o=tidy(JSON.parse(decodeURIComponent(escape(atob($('cin').value.trim())))))}catch{}if(!o){$('cmsg').textContent='That code can’t be read. Check that you copied all of it.';return}C=o;saveC();title()})}
+ on('cload',()=>{let o=null;try{o=tidy(JSON.parse(decodeURIComponent(escape(atob($('cin').value.trim())))))}catch{}if(!o){$('cmsg').textContent='That code can’t be read. Check that you copied all of it.';return}setAside();C=o;saveC();title()});
+ $('dlg').querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>bringBack(+b.dataset.back))}
 
 /* ---------- Making the kid ---------- */
 let draft={...lookDef};
@@ -198,7 +204,7 @@ function make(){
  $('make').innerHTML=`<div class="figbox" id="mfig">${figure(draft,{},true)}</div><form class="paper big" id="mform"><h2>Who’s this?</h2><label for="mname">Name</label><input id="mname" maxlength="18" autocomplete="off" value="${esc(draft.name||'')}" placeholder="Robin">${faceSwatches(draft,true)}<div class="acts"><button class="go">Out to the back yard</button><button class="alt" type="button" id="mback">Back</button></div></form>`;
  $('mname').oninput=e=>draft.name=e.target.value;$('mback').onclick=title;
  $('mform').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;draft[b.dataset.k]=+b.dataset.i;$('mfig').innerHTML=figure(draft,{},true);$('mform').querySelectorAll(`[data-k=${b.dataset.k}]`).forEach(x=>x.setAttribute('aria-pressed',x===b))};
- $('mform').onsubmit=e=>{e.preventDefault();audio();const {name,...look}=draft;regionDlg(0,(reg,sub)=>{C=tidy({name:(name||'').trim()||'Robin',look,reg,sub,kid:0,intro:{},tut:{on:1},rival:Math.floor(Math.random()*PER),age:16});saveC();kidHub()},shut)};
+ $('mform').onsubmit=e=>{e.preventDefault();audio();const {name,...look}=draft;regionDlg(0,(reg,sub)=>{setAside();C=tidy({name:(name||'').trim()||'Robin',look,reg,sub,kid:0,intro:{},tut:{on:1},rival:Math.floor(Math.random()*PER),age:16});saveC();kidHub()},shut)};
  layout();
 }
 
@@ -377,6 +383,20 @@ function coldDone(){
  openDlg(`<h2 id="dt">${st.name}</h2><div class="res"><canvas id="plot"></canvas><div><div class="big">${big}</div><div>${line}</div><div class="med">${m?`<i class="medal m${m}"></i>${['','Bronze','Silver','Gold'][m]}`:'No medal yet'}${rec&&prev?', new best':''}</div>${next!=null?`<div>${['Bronze','Silver','Gold'][m]} takes ${next}${st.steel?' plates':''}.</div>`:''}</div></div><p>${note}</p>${extra}${cbCareer?acts([['cbnext','Head home']]):m&&nx?acts([['next',`Next: ${nx.name}`],['again','Shoot again'],['back','Back to stages']]):acts([['again','Shoot again'],nx&&['next',`Next: ${nx.name}`],['back','Back to stages']])}`,cbCareer?'cbnext':m&&nx?'next':'again');
  drawMini($('plot'),g);on('again',()=>{begin(st,st.opt);shut()});on('next',()=>brief(nx));on('back',menu);on('cbnext',()=>passDays(2,m?`${['','Bronze','Silver','Gold'][m]} on the mountain.`:'The mountain won this time.'));
 }
+
+/* ---------- The saved career, read last, once everything it leans on exists ----------
+   A career that's about to be replaced, or that can't be read, is set aside first so it can be brought back. */
+const ASIDE='innerten.career.earlier';
+const stored=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const readAside=()=>{try{const L=JSON.parse(stored(ASIDE));return Array.isArray(L)?L.filter(x=>typeof x==='string'):[]}catch{return []}};
+const peek=raw=>{try{const o=JSON.parse(raw);return o&&typeof o.name==='string'?o:null}catch{return null}};
+const sameAs=(a,b)=>a===b||!!(peek(a)&&peek(b)&&seedOf(peek(a))===seedOf(peek(b))&&peek(a).name===peek(b).name);
+function setAside(){const raw=stored(SAVE);if(!raw||peek(raw)?.kid!=null)return; // a back-yard try isn't worth a slot
+ try{localStorage.setItem(ASIDE,JSON.stringify([raw,...readAside().filter(x=>!sameAs(x,raw))].slice(0,3)))}catch{}}
+function loadCareer(){const raw=stored(SAVE);if(!raw)return;
+ try{C=tidy(JSON.parse(raw))}catch(e){console.error(e)}
+ if(!C)setAside()}
+loadCareer();
 
 /* ---------- Boot ---------- */
 const hot=window.claude?.hot;
