@@ -5,17 +5,34 @@ const {chromium,fixtures,device,check,finish}=require('./lib.cjs');
 const users=new Map(); // email -> {id,password}
 function psql(sql,vars={}){
  return execFileSync('psql',['-X','-q','-t','-A','-v','ON_ERROR_STOP=1',...Object.entries(vars).flatMap(([k,v])=>['-v',`${k}=${v}`])],{input:sql,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim()}
-function rpc(uid,fn,args){
- const names=Object.keys(args||{}),vars={claims:JSON.stringify(uid?{sub:uid}:{})};
+const claims=who=>JSON.stringify(who?{sub:who.id,is_anonymous:!!who.anon}:{}),asRole=who=>`set role ${who?'authenticated':'anon'};\nselect set_config('request.jwt.claims', :'claims', false) as c \\gset\n`;
+function rpc(who,fn,args){
+ const names=Object.keys(args||{}),vars={claims:claims(who)};
  for(const n of names)if(args[n]!=null)vars[n]=args[n];
- try{const out=psql(`set role authenticated;\nselect set_config('request.jwt.claims', :'claims', false) as c \\gset\nselect public.${fn}(${names.map(n=>`${n} := ${args[n]==null?'null':`:'${n}'`}`).join(', ')});\n`,vars);
+ try{const out=psql(`${asRole(who)}select to_jsonb(public.${fn}(${names.map(n=>`${n} := ${args[n]==null?'null':`:'${n}'`}`).join(', ')}));\n`,vars);
   return {data:out?JSON.parse(out):null,error:null}}
  catch(e){return {data:null,error:{message:/ERROR:\s+(.*)/.exec(e.stderr)?.[1]||String(e.stderr)}}}}
+// the leaderboard's tables, through the real policies
+function table(who,q){
+ const vars={claims:claims(who)},where=q.filters.map(([col,v],i)=>{const L=[].concat(v).map((x,j)=>{vars[`f${i}_${j}`]=x;return `:'f${i}_${j}'`});return `${col}::text in (${L.join(',')||'null'})`}).join(' and ');
+ const cols=Object.keys(q.row||{});for(const c of cols)vars['r_'+c]=typeof q.row[c]==='object'?JSON.stringify(q.row[c]):q.row[c];
+ const vals=cols.map(c=>`:'r_${c}'`).join(','),w=where?` where ${where}`:'';
+ const sql=q.op==='select'?`select coalesce(jsonb_agg(t),'[]') from (select * from public.${q.table}${w}) t;`
+  :q.op==='delete'?`delete from public.${q.table}${w};`:`insert into public.${q.table} (${cols}) values (${vals})${q.op==='upsert'?' on conflict (id) do update set card = excluded.card':''};`;
+ try{const out=psql(asRole(who)+sql+'\n',vars);return {data:out?JSON.parse(out):null,error:null}}
+ catch(e){return {data:null,error:{message:/ERROR:\s+(.*)/.exec(e.stderr)?.[1]||String(e.stderr)}}}}
 const FAKE=`window.supabase={createClient:(u,k,o)=>{const K=o?.auth?.storageKey||'sb-board',get=()=>JSON.parse(localStorage.getItem(K)||'null');
- const sign=async(how,w)=>{const r=await __auth(how,w.email,w.password);if(r.data?.session)localStorage.setItem(K,JSON.stringify(r.data.session));return r};
- return {auth:{getSession:async()=>({data:{session:get()}}),signUp:w=>sign('up',w),signInWithPassword:w=>sign('in',w),signOut:async()=>{localStorage.removeItem(K);return {error:null}}},
-  rpc:(fn,args)=>__rpc(get()?.user?.id||null,fn,args||{})}}}`;
+ const sign=async(how,w={})=>{const r=await __auth(how,w.email,w.password);if(r.data?.session)localStorage.setItem(K,JSON.stringify(r.data.session));return r};
+ const who=()=>{const u=get()?.user;return u?{id:u.id,anon:!!u.is_anonymous}:null};
+ const from=t=>{const q={table:t,op:'select',filters:[],row:null},b={select:()=>b,order:()=>b,limit:()=>b,eq:(c,v)=>(q.filters.push([c,v]),b),in:(c,v)=>(q.filters.push([c,v]),b),
+  upsert:row=>(q.op='upsert',q.row=row,b),insert:row=>(q.op='insert',q.row=row,b),delete:()=>(q.op='delete',b),then:(ok,no)=>__db(who(),q).then(ok,no)};return b};
+ return {auth:{getSession:async()=>({data:{session:get()}}),getUser:async()=>__user(get()?.user?.id||null),updateUser:async x=>__update(get()?.user?.id||null,x.data),
+   signUp:w=>sign('up',w),signInWithPassword:w=>sign('in',w),signInAnonymously:async()=>{const r=await sign('anon');return {data:{user:r.data.session.user},error:null}},signOut:async()=>{localStorage.removeItem(K);return {error:null}}},
+  from,channel:()=>{const c={on:()=>c,subscribe:f=>{setTimeout(()=>f('SUBSCRIBED'));return c},track:async()=>{},untrack:async()=>{},presenceState:()=>({})};return c},removeChannel:async()=>{},
+  rpc:(fn,args)=>__rpc(who(),fn,args||{})}}}`;
+const byId=id=>[...users.values()].find(u=>u.id===id);
 function auth(how,email,password){
+ if(how==='anon'){const id=randomUUID();psql(`insert into auth.users values (:'id', null);\n`,{id});return {data:{session:{user:{id,is_anonymous:true}}},error:null}}
  const had=users.get(email);
  if(how==='up'){if(had)return {data:{},error:{code:'user_already_exists',message:'User already registered'}};
   const id=randomUUID();users.set(email,{id,password});psql(`insert into auth.users values (:'id', :'email');\n`,{id,email});}
@@ -25,7 +42,11 @@ async function player(browser,opts={}){
  const net={down:false,unset:false,confirm:false};
  const d=await device(browser,{...opts,setup:async page=>{
   await page.exposeFunction('__auth',auth);
-  await page.exposeFunction('__rpc',(uid,fn,args)=>net.down?{error:{message:'TypeError: Failed to fetch'}}:net.unset?{error:{code:'PGRST202',message:'Could not find the function'}}:rpc(uid,fn,args));
+  const offline={error:{message:'TypeError: Failed to fetch'}};
+  await page.exposeFunction('__rpc',(who,fn,args)=>net.down?offline:net.unset?{error:{code:'PGRST202',message:'Could not find the function'}}:rpc(who,fn,args));
+  await page.exposeFunction('__db',(who,q)=>net.down?offline:table(who,q));
+  await page.exposeFunction('__user',id=>net.down?{data:{},...offline}:{data:{user:byId(id)?{id,user_metadata:byId(id).meta||{}}:null},error:null});
+  await page.exposeFunction('__update',(id,data)=>{if(net.down||!byId(id))return offline;const u=byId(id);u.meta={...u.meta,...data};return {data:{},error:null}});
   await page.route('**/@supabase/supabase-js@2',r=>r.fulfill({contentType:'text/javascript',body:FAKE}));
   await page.route('**/auth/v1/settings',r=>r.fulfill({headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},contentType:'application/json',body:JSON.stringify({external:{email:true},disable_signup:false,mailer_autoconfirm:!net.confirm})}))}});
  const p=d.page;
@@ -156,5 +177,42 @@ const PASS='test-password-1';
   const r=await c.run(async s=>{const o=tidy(JSON.parse(s));try{return await cloudCall('save_put',{p_career:o.cid+'-'+Math.random().toString(36).slice(2,6),p_base:0,p_data:JSON.stringify(o),p_build:BUILD,p_device:'test'})}catch(e){return {err:e.message}}},s);
   check(r.ok,`${name} can be saved online`,JSON.stringify(r))}
 
- for(const [i,d] of [a,b,c].entries())check(!d.errors.length,`device ${i+1} has no errors`,d.errors.slice(0,3).join(' | '));
+ /* the leaderboard */
+ const rows=(where='true')=>JSON.parse(psql(`select coalesce(jsonb_agg(jsonb_build_object('id',b.id,'name',b.card->>'name','season',b.card->'season','email',u.email)),'[]') from public.board b join auth.users u on u.id=b.id where ${where};\n`));
+ const mine=who=>rows(`u.email like 'player.${who}@%'`),settle=d=>d.wait(2800);
+ psql('delete from public.board;\n');
+ const d1=await player(browser,{save:saves['profiles-720b1f4']}),d2=await player(browser,{width:390,height:760});
+ await d1.sign('board_1',PASS,true);await settle(d1);
+ check(mine('board_1').length===1&&mine('board_1')[0].name===await d1.run(()=>C.name),'a new account is on the board by itself',JSON.stringify(mine('board_1')));
+ await d2.sign('board_1',PASS);await d2.page.click('[data-take]');await settle(d2);
+ check(rows().length===1,'a second device adds no second entry',JSON.stringify(rows()));
+ await d1.run(()=>{shut();bdDlg()});await d1.wait();
+ check(/You’re on it as your account, board_1/.test(await d1.text()),'the leaderboard says so',await d1.text());
+ await d1.page.click('#lvleave');await d1.wait(1500);
+ check(!mine('board_1').length&&/Put me back/.test(await d1.text()),'an account can leave',await d1.text());
+ await d1.page.reload();await settle(d1);await d2.page.reload();await settle(d2);
+ check(!mine('board_1').length,'and stays off, on every device');
+ await d1.run(()=>{shut();bdDlg()});await d1.wait();await d1.page.click('#lvjoin');await settle(d1);
+ check(mine('board_1').length===1,'and can come back');
+ // the other device was left open and playing while this one left
+ await d2.page.reload();await settle(d2);check(await d2.run(()=>LIVE.on),'back on for the other device too');
+ await d1.run(()=>{shut();bdDlg()});await d1.wait();await d1.page.click('#lvleave');await d1.wait(1200);
+ await d2.run(()=>{shut();title();C.money=C.money+1;C.medals[0]++;saveC();LIVE.wrote=0});await settle(d2);
+ check(!mine('board_1').length&&!(await d2.run(()=>LIVE.on)),'a device left open doesn’t put them back',JSON.stringify(mine('board_1')));
+ await d1.page.click('#lvjoin');await settle(d1);check(mine('board_1').length===1,'joining again works');
+ await d1.run(async()=>{await cloudSignOut();shut();title()});await settle(d1);
+ check(await d1.run(()=>!LIVE.on&&!LIVE.uid)&&rows().length===1,'signing out stops posting and adds no visitor entry',JSON.stringify(rows()));
+ await d1.run(()=>{shut();bdDlg()});await d1.wait(900);check(/Join without an account/.test(await d1.text()),'signed out, joining is a choice again',await d1.text());
+
+ // someone who joined as a visitor, founded a club, and then made an account
+ const v=await player(browser,{save:saves['late-game']});
+ await v.run(()=>liveJoin());await settle(v);
+ const guest=rows('u.email is null');check(guest.length===1,'a visitor can still join',JSON.stringify(rows()));
+ psql(`insert into public.clubs (owner, name) values (:'id', 'Kept Club');\n`,{id:guest[0].id});
+ await v.sign('mover_1',PASS,true);await settle(v);
+ check(!rows('u.email is null').length&&mine('mover_1').length===1,'their entry becomes the account’s',JSON.stringify(rows()));
+ check(psql(`select u.email like 'player.mover_1@%' from public.clubs c join auth.users u on u.id = c.owner where c.name = 'Kept Club';\n`)==='t','and they still run their club');
+ await v.page.reload();await settle(v);check(mine('mover_1').length===1&&!rows('u.email is null').length,'nothing doubles after a reload',JSON.stringify(rows()));
+
+ for(const [i,d] of [a,b,c,d1,d2,v].entries())check(!d.errors.length,`device ${i+1} has no errors`,d.errors.slice(0,3).join(' | '));
  await browser.close();finish('cloud saves')})().catch(e=>{console.log(e);process.exit(1)});

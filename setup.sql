@@ -167,3 +167,62 @@ grant select on public.notices to anon, authenticated;
 drop policy if exists "Anyone can read current notices" on public.notices;
 create policy "Anyone can read current notices" on public.notices
   for select to anon, authenticated using (expires > now());
+
+-- ---------------------------------------------------------------------------
+-- Cloud save accounts on the board. Someone who joined as a visitor and then signs in
+-- keeps their place and their club: the visitor hands a one-time code to the account.
+-- Only the browser holding both sessions ever sees the code, and it lasts five minutes.
+-- ---------------------------------------------------------------------------
+create table if not exists public.board_handover (
+  visitor uuid primary key references auth.users (id) on delete cascade,
+  code uuid not null unique default gen_random_uuid(),
+  made_at timestamptz not null default now()
+);
+alter table public.board_handover enable row level security;
+revoke all on public.board_handover from public, anon, authenticated;
+
+create or replace function public.board_release() returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare made uuid;
+begin
+  if auth.uid() is null or not coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then
+    raise exception 'visitors_only';
+  end if;
+  insert into public.board_handover (visitor) values (auth.uid())
+    on conflict (visitor) do update set code = gen_random_uuid(), made_at = now()
+    returning code into made;
+  return made;
+end $$;
+
+create or replace function public.board_claim(p_code uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); was uuid; led uuid;
+begin
+  if me is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then
+    raise exception 'accounts_only';
+  end if;
+  delete from public.board_handover h where h.code = p_code and h.made_at > now() - interval '5 minutes'
+    returning h.visitor into was;
+  if was is null or not exists (select 1 from public.board where id = was) then return false; end if;
+
+  -- an account already on the board keeps its own score
+  insert into public.board (id, card) select me, b.card from public.board b where b.id = was
+    on conflict (id) do nothing;
+
+  select id into led from public.clubs where owner = was;
+  if led is not null and not exists (select 1 from public.clubs where owner = me) then
+    delete from public.club_members where user_id = me;
+    update public.clubs set owner = me where id = led;
+    update public.club_members set user_id = me where user_id = was;
+  elsif not exists (select 1 from public.club_members where user_id = me) then
+    update public.club_members set user_id = me where user_id = was;
+  end if;
+
+  -- the visitor's entry goes, so nobody is listed twice
+  delete from public.board where id = was;
+  return true;
+end $$;
+
+revoke all on function public.board_release(), public.board_claim(uuid) from public, anon, authenticated;
+grant execute on function public.board_release(), public.board_claim(uuid) to authenticated;
+notify pgrst, 'reload schema';

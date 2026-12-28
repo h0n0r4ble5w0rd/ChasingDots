@@ -1,0 +1,56 @@
+-- setup.sql: a visitor's place on the leaderboard, and their club, move to the account they sign in to
+\set ON_ERROR_STOP on
+insert into auth.users values ('11111111-0000-0000-0000-000000000001', null), ('22222222-0000-0000-0000-000000000002', 'c'),
+ ('33333333-0000-0000-0000-000000000003', null), ('44444444-0000-0000-0000-000000000004', 'd');
+
+create function pg_temp.as_user(u text, anonymous boolean default false) returns void language sql as
+  $$ select set_config('request.jwt.claims', json_build_object('sub', u, 'is_anonymous', anonymous)::text, false) $$;
+create function pg_temp.refused(q text, why text) returns void language plpgsql as $$
+begin
+  begin execute q; exception when others then
+    if sqlerrm !~* why then raise exception 'refused for the wrong reason: % (%)', sqlerrm, q; end if; return; end;
+  raise exception 'should have been refused: %', q;
+end $$;
+create function pg_temp.sure(ok boolean, what text) returns void language plpgsql as
+  $$ begin if ok is not true then raise exception 'not true: %', what; end if; end $$;
+grant execute on all functions in schema pg_temp to anon, authenticated;
+create temp table codes (n integer, code uuid); grant all on codes to anon, authenticated;
+
+set role anon;
+select pg_temp.refused('select public.board_release()', 'permission denied');
+select pg_temp.refused('select public.board_claim(gen_random_uuid())', 'permission denied');
+reset role;
+
+set role authenticated;
+-- a visitor with a score and a club
+select pg_temp.as_user('11111111-0000-0000-0000-000000000001', true);
+insert into public.board (id, card) values (auth.uid(), '{"name":"Visitor","ovr":250}');
+insert into public.clubs (name) values ('Visitor Rifles');
+select pg_temp.refused('select * from public.board_handover', 'permission denied');
+select pg_temp.refused('select public.board_claim(gen_random_uuid())', 'accounts_only');
+insert into codes select 1, public.board_release();
+-- their account takes it over
+select pg_temp.as_user('22222222-0000-0000-0000-000000000002');
+select pg_temp.refused('select public.board_release()', 'visitors_only');
+select pg_temp.sure(not public.board_claim(gen_random_uuid()), 'a made up code does nothing');
+select pg_temp.sure(public.board_claim((select code from codes where n = 1)), 'claimed');
+select pg_temp.sure(not public.board_claim((select code from codes where n = 1)), 'a code works once');
+select pg_temp.sure((select count(*) = 1 and bool_and(id = auth.uid() and card ->> 'name' = 'Visitor') from public.board), 'one entry, now the account');
+select pg_temp.sure((select owner = auth.uid() from public.clubs where name = 'Visitor Rifles'), 'still founder');
+select pg_temp.sure((select count(*) = 1 and bool_and(user_id = auth.uid()) from public.club_members), 'still a member');
+
+-- an account already on the board keeps its own score, and picks up the club a second browser was in
+select pg_temp.as_user('33333333-0000-0000-0000-000000000003', true);
+insert into public.board (id, card) values (auth.uid(), '{"name":"Old laptop","ovr":10}');
+insert into codes select 2, public.board_release();
+select pg_temp.as_user('44444444-0000-0000-0000-000000000004');
+insert into public.board (id, card) values (auth.uid(), '{"name":"Mine","ovr":90}');
+select pg_temp.as_user('33333333-0000-0000-0000-000000000003', true);
+insert into public.club_members (club_id) select id from public.clubs where name = 'Visitor Rifles';
+select pg_temp.as_user('44444444-0000-0000-0000-000000000004');
+select pg_temp.sure(public.board_claim((select code from codes where n = 2)), 'claimed again');
+select pg_temp.sure((select card ->> 'name' = 'Mine' from public.board where id = auth.uid()), 'own score kept');
+select pg_temp.sure(not exists (select 1 from public.board where card ->> 'name' = 'Old laptop'), 'visitor entry gone');
+select pg_temp.sure(exists (select 1 from public.club_members where user_id = auth.uid()), 'club place moved');
+reset role;
+\echo 'leaderboard database: all passed'

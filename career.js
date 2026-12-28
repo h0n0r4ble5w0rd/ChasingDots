@@ -179,23 +179,20 @@ function title(){
  const on=C&&C.kid==null,med=Object.values(best).filter(b=>b&&b.m).length;
  $('tfig').innerHTML=on?figure(C.look,shown()):figure({skin:2,hair:0,top:0,cut:1},{rifle:3,sights:3,butt:2,jacket:2,trousers:2,boots:2,glove:2});
  $('tband').innerHTML=(C?`<button class="lead" data-a="cont"><b>Continue</b><span>${esc(C.name)}, ${on?`age ${C.age}, ${TIERS[C.tier].name.toLowerCase()}`:'age 10, in the back yard'}. ${playTime(Math.floor((C.secs||0)/60))} played</span></button>`:'')
-  +`<button data-a="new"${C?'':' class="lead"'}><b>New career</b><span>Start as a kid with an airsoft rifle</span></button><button data-a="how"><b>How to play</b><span>Aim, breathe, squeeze: the four basics</span></button><button data-a="cold"><b>Cold bore</b><span>The mountain mini game${med?`, ${plural(med,'medal')}`:''}</span></button>${liveSet()?`<button data-a="acct"><b>Cloud saves</b><span id="acctline">${esc(cloudLine())}</span></button>`:''}<button data-a="code"><b>Save code</b><span>${!C&&stored(SAVE)?'Your saved career couldn’t be read. It’s kept here':'Move a career to another device'}</span></button>`;
+  +`<button data-a="new"${C?'':' class="lead"'}><b>New career</b><span>Start as a kid with an airsoft rifle</span></button><button data-a="how"><b>How to play</b><span>Aim, breathe, squeeze: the four basics</span></button><button data-a="cold"><b>Cold bore</b><span>The mountain mini game${med?`, ${plural(med,'medal')}`:''}</span></button>${liveSet()?`<button data-a="acct"><b>Cloud saves</b><span id="acctline">${!C&&stored(SAVE)?'Your saved career couldn’t be read. It’s kept here':esc(cloudLine())}</span></button>`:''}`;
  chase();layout();
 }
-$('tband').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;audio();if(a==='cont')C.kid==null?hub():kidHub();if(a==='cold'){cbCareer=false;menu()}if(a==='code')codeDlg();if(a==='how')howToPlay();if(a==='acct')cloudDlg();
- if(a==='new'){if(C||stored(SAVE)){openDlg(`<h2 id="dt">Start over?</h2><p>${C?esc(C.name)+'’s':'Your saved'} career will be replaced as soon as the new shooter picks up the airsoft rifle. Copy a save code first if you want to keep it.</p>${acts([['yes','Start a new career'],['no','Keep this one']])}`,'no');on('yes',make);on('no',title)}else make()}};
-const packed=()=>btoa(unescape(encodeURIComponent(JSON.stringify(C))));
-function earlier(){
+$('tband').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;audio();if(a==='cont')C.kid==null?hub():kidHub();if(a==='cold'){cbCareer=false;menu()}if(a==='how')howToPlay();if(a==='acct')cloudDlg();
+ if(a==='new'){if(C||stored(SAVE)){openDlg(`<h2 id="dt">Start over?</h2><p>${C?esc(C.name)+'’s':'Your saved'} career will be replaced as soon as the new shooter picks up the airsoft rifle. A copy stays on this device, under Cloud saves.</p>${acts([['yes','Start a new career'],['no','Keep this one']])}`,'no');on('yes',make);on('no',title)}else make()}};
+// careers this device has kept: ones that were replaced, and one that couldn't be read
+function onDevice(){
  const now=C?JSON.stringify(C):'',L=readAside().map((raw,i)=>[peek(raw),i,raw]).filter(([o,,raw])=>o&&!(now&&sameAs(raw,now)));
- return L.length?`<p>Careers replaced on this device</p><div class="acts">${L.map(([o,i])=>`<button class="alt" type="button" data-back="${i}">Bring back ${esc(String(o.name).slice(0,18))}, season ${o.season|0||1}</button>`).join('')}</div>`:''}
+ return (!C&&stored(SAVE)?`<label for="cbad">Your saved career couldn’t be read. It’s kept here: copy this and send it to the game’s owner</label><textarea id="cbad" readonly rows="3">${btoa(unescape(encodeURIComponent(stored(SAVE))))}</textarea>`:'')
+  +(L.length?`<p>Careers replaced on this device</p><div class="acts">${L.map(([o,i])=>`<button class="alt" type="button" data-back="${i}">Bring back ${esc(String(o.name).slice(0,18))}, season ${o.season|0||1}</button>`).join('')}</div>`:'')}
 function bringBack(i){let o=null;try{o=tidy(JSON.parse(readAside()[i]))}catch(e){console.error(e)}
- if(!o){$('cmsg').textContent='That career can’t be read.';return}
+ if(!o){const n=$('cnote')||$('cerr');if(n)n.textContent='That career can’t be read.';return}
  setAside();C=o;saveC();title()}
-function codeDlg(){
- openDlg(`<h2 id="dt">Save code</h2><p>Your career saves by itself in this browser. To move it or back it up, copy this code and paste it on the other device.</p>${C?`<label for="cout">This career</label><textarea id="cout" readonly rows="3">${packed()}</textarea>`:stored(SAVE)?`<label for="cbad">Your saved career couldn’t be read. Copy this and send it to the game’s owner</label><textarea id="cbad" readonly rows="3">${btoa(unescape(encodeURIComponent(stored(SAVE))))}</textarea>`:''}${earlier()}<label for="cin">Paste a code to load</label><textarea id="cin" rows="3"></textarea><p id="cmsg" role="status"></p><div class="acts">${C?'<button class="go" id="ccopy">Copy code</button>':''}<button class="alt" id="cload">Load pasted code</button><button class="alt" id="no" data-esc>Close</button></div>`,'no');
- on('no',title);on('ccopy',async()=>{const t=$('cout');t.select();try{await navigator.clipboard.writeText(t.value);$('cmsg').textContent='Copied.'}catch{$('cmsg').textContent='The code is selected. Press Ctrl+C or Cmd+C to copy it.'}});
- on('cload',()=>{let o=null;try{o=tidy(JSON.parse(decodeURIComponent(escape(atob($('cin').value.trim())))))}catch{}if(!o){$('cmsg').textContent='That code can’t be read. Check that you copied all of it.';return}setAside();C=o;saveC();title()});
- $('dlg').querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>bringBack(+b.dataset.back))}
+const bindOnDevice=()=>$('dlg').querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{audio();bringBack(+b.dataset.back)});
 
 /* ---------- Making the kid ---------- */
 let draft={...lookDef};

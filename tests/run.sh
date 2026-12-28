@@ -14,9 +14,12 @@ trap stop EXIT
 export PGHOST="$DIR" PGUSER=postgres PGDATABASE=postgres PGOPTIONS='-c client_min_messages=warning'
 sql() { psql -X -q -v ON_ERROR_STOP=1 "$@" >/dev/null; }
 sql -f tests/stubs.sql
-# run twice: the owner has to be able to run it again safely
+# each run twice: the owner has to be able to run them again safely
 sql -f cloud-saves.sql
 sql -f cloud-saves.sql
 psql -X -q -t -v ON_ERROR_STOP=1 -f tests/cloud.sql | grep -v '^\s*$'
+sql -f setup.sql
+sql -f setup.sql
+psql -X -q -t -v ON_ERROR_STOP=1 -f tests/board.sql | grep -v '^\s*$'
 node tests/load.cjs
 node tests/cloud.cjs

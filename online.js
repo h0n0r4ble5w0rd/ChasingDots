@@ -34,7 +34,7 @@ const squadList=id=>roster(id).filter(q=>!q.me).map(q=>({u:q.id,n:q.row.name,k:M
    Every career runs on its own calendar. What's shared is who is in the club and how good each of them is:
    your clubmates turn up in your matches at the level they had when they were last on. */
 function mpSync(){
- const c=career();if(!c||MP.state!=='ok'||!LIVE.uid||c.team!=='mp'||scr==='play')return;
+ const c=career();if(!c||MP.state!=='ok'||!LIVE.uid||LIVE.moving||c.team!=='mp'||scr==='play'||accountHere()&&otherOwner())return;
  const mine=mpMine();
  if(!mine||mine.id!==c.mp?.id){leftClub(`You’re no longer in ${c.club}, so you’re back at your local club.`);return}
  const was=JSON.stringify([c.mp,c.squad]),names=c.squad.map(m=>m.n).join();
@@ -164,7 +164,7 @@ function noticePaint(){
  let el=$('notice');if(!el){el=document.createElement('aside');el.id='notice';el.setAttribute('role','status');el.hidden=true;document.body.appendChild(el)}
  const n=NOTE.file&&NOTE.file.id!==NOTE.seen?NOTE.file:NOTE.cur,show=LIVE.on&&scr!=='play'&&(NOTE.stale||n&&String(n.id)!==NOTE.seen);
  const html=!show?'':NOTE.stale?'<p><b>The game has been updated.</b> Reload to get the new version. Your career is saved.</p><button type="button" class="go" id="nreload">Reload</button>'
-  :`<p><b>Update coming${dueText(n.due)}.</b> ${esc(n.message)} <small>For a backup, copy your save code from the title screen first.</small></p><button type="button" class="go" id="nok">Got it</button>`;
+  :`<p><b>Update coming${dueText(n.due)}.</b> ${esc(n.message)}</p><button type="button" class="go" id="nok">Got it</button>`;
  el.hidden=!show;if(el.dataset.html===html)return;el.dataset.html=html;el.innerHTML=html;
  on('nreload',()=>location.reload());on('nok',()=>{NOTE.seen=String(n.id);try{localStorage.setItem('chasingdots.notice',NOTE.seen)}catch{}noticePaint()})}
 

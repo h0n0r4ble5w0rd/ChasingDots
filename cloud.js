@@ -1,9 +1,9 @@
 // Cloud saves: a username and password, and a copy of each career kept in Supabase (see cloud-saves.sql).
 // Rules this file keeps: the career on this device is the one being played; nothing here blocks the game;
 // nothing is replaced without the old copy being set aside; and two different versions are the player's choice.
-const BUILD=2026122804; // matches version.json, 2026-12-28.4. Raise both with every release
+const BUILD=2026122805; // matches version.json, 2026-12-28.5. Raise both with every release
 const ACCOUNT_DOMAIN='h0n0r4ble5w0rd.github.io'; // never change this: accounts are stored as player.name@ it. No mail is sent
-const CLOUDKEY='chasingdots.cloud',CLOUD={client:null,conn:null,on:false,state:'',note:'',ask:null,busy:null,list:[],read:0,wrote:0};
+const CLOUDKEY='chasingdots.cloud',CLOUD={client:null,conn:null,on:false,state:'',note:'',ask:null,busy:null,list:[],read:0,wrote:0,boarded:false,boardTry:0};
 let cloudKeep={user:'',marks:{},owner:{}}; // what this device last synced, kept apart from the career itself
 try{const k=JSON.parse(localStorage.getItem(CLOUDKEY));if(k&&typeof k==='object')cloudKeep={user:String(k.user||''),marks:k.marks||{},owner:k.owner||{}}}catch{}
 const cloudStore=()=>{try{localStorage.setItem(CLOUDKEY,JSON.stringify(cloudKeep))}catch{}};
@@ -110,8 +110,12 @@ async function cloudCheck(){
   if(m&&!dirty()&&quiet()){if(await cloudTake(C.cid)){CLOUD.note=`Loaded your newer save from ${r.device||'another device'}.`;cloudRedraw()}return}
   if(!m||dirty())return cloudPush(true);
  }catch(e){cloudFail(e)}}
+// signed in players are on the leaderboard, see live.js
+async function cloudBoard(){
+ CLOUD.boardTry=Date.now();
+ try{CLOUD.boarded=await liveAccount()}catch(e){console.warn('Leaderboard:',e?.message||e)}}
 async function cloudStart(){
- try{if(await cloudSession())await cloudCheck();else if(cloudKeep.user){CLOUD.state='signin';CLOUD.note='Sign in again to keep saving online.'}}
+ try{if(await cloudSession()){await cloudCheck();await cloudBoard()}else if(cloudKeep.user){CLOUD.state='signin';CLOUD.note='Sign in again to keep saving online.'}}
  catch(e){cloudFail(e)}
  cloudPaint()}
 
@@ -131,11 +135,11 @@ async function cloudSign(create,user,pass){
    :/rate.?limit|too many|429/i.test(k)?'Too many tries. Wait a few minutes.':/signup|provider|confirm|email/i.test(k)?'Accounts aren’t switched on for this game yet.':'That didn’t work. Check your connection and try again.'}
  if(!data?.session)return 'Accounts aren’t switched on for this game yet.';
  cloudKeep.user=user;CLOUD.on=true;CLOUD.ask=null;CLOUD.list=[];cloudStore();cloudGood();
- await cloudCheck();return ''}
+ await cloudCheck();await cloudBoard();return ''}
 async function cloudSignOut(){
  await cloudPush();
  try{await CLOUD.client?.auth.signOut({scope:'local'})}catch{}
- CLOUD.on=false;CLOUD.ask=null;CLOUD.list=[];CLOUD.state='';CLOUD.note='';cloudKeep.user='';cloudStore();cloudPaint()}
+ CLOUD.on=false;CLOUD.ask=null;CLOUD.list=[];CLOUD.state='';CLOUD.note='';CLOUD.boarded=false;cloudKeep.user='';cloudStore();await liveSignedOut();cloudPaint()}
 
 /* ---------- What the player sees ---------- */
 const cloudLine=()=>CLOUD.ask?'Two versions of your career. Choose one':CLOUD.on?(CLOUD.note||`Saving online as ${cloudKeep.user}`):cloudKeep.user?'Sign in again to keep saving online':'Keep your career online';
@@ -167,9 +171,9 @@ function cloudDlg(create){
  const here=inCareer()?C.cid:'',rows=CLOUD.list.map(q=>`<li><b>${careerText(q)}</b><span>Saved ${agoText(q.saved_at)} on ${esc(q.device||'another device')}${q.career===here?'. This is the one you’re playing':''}</span><div class="acts">${q.career===here?'':`<button type="button" class="alt" data-take="${esc(q.career)}">Play on this device</button>`}<button type="button" class="alt" data-hist="${esc(q.career)}">Earlier versions</button></div></li>`).join('');
  openDlg(`<h2 id="dt">Cloud saves</h2><p>Signed in as <b>${esc(cloudKeep.user)}</b>. Your career uploads by itself while you play.</p><p id="cnote" role="status">${esc(CLOUD.note)}</p>
   ${otherOwner()?`<p>${esc(C.name)}’s career on this device belongs to the account ${esc(otherOwner())}.</p><div class="acts"><button type="button" class="alt" id="cadd">Add a copy to mine</button></div>`:''}
-  ${rows?`<ul class="clouds">${rows}</ul>`:'<p>No careers online yet. Yours appears here once you’ve left the back yard.</p>'}
+  ${rows?`<ul class="clouds">${rows}</ul>`:'<p>No careers online yet. Yours appears here once you’ve left the back yard.</p>'}${onDevice()}
   ${acts([['csave','Save now'],['cout','Sign out'],['no','Close']])}`,'no');
- $('no').dataset.esc=1;on('no',cloudClose);
+ $('no').dataset.esc=1;on('no',cloudClose);bindOnDevice();
  on('csave',async()=>{CLOUD.note='';CLOUD.state='';await cloudPush(true);await cloudCheck();if(!CLOUD.ask){const done=!CLOUD.note;keepScroll(cloudDlg);if(done&&$('cnote'))$('cnote').textContent=inCareer()&&!otherOwner()?'Saved.':''}});
  on('cout',async()=>{await cloudSignOut();cloudClose()});
  on('cadd',()=>{cloudKeep.owner[C.cid]=cloudKeep.user;cloudStore();cloudCheck().then(()=>{if(!CLOUD.ask)cloudDlg()})});
@@ -183,12 +187,12 @@ async function historyDlg(cid){
  $('dlg').querySelectorAll('[data-rev]').forEach(b=>b.onclick=async()=>{audio();b.disabled=true;try{if(await cloudRewind(cid,+b.dataset.rev))title();else b.disabled=false}catch(e){cloudFail(e);b.disabled=false}})}
 
 function signDlg(create){
- openDlg(`<h2 id="dt">${create?'Create an account':'Cloud saves'}</h2><p>${create?'Usernames are 3 to 20 letters, numbers or _. Passwords need at least 8 characters. There’s no email, so there’s no reset link: write your password down.':'Sign in to keep your career online and play it on any device.'}</p>
+ openDlg(`<h2 id="dt">${create?'Create an account':'Cloud saves'}</h2><p>${create?'Usernames are 3 to 20 letters, numbers or _. Passwords need at least 8 characters. There’s no email, so there’s no reset link: write your password down. Accounts are shown on the public leaderboard with their shooter’s profile, and you can leave it there.':'Sign in to keep your career online and play it on any device.'}</p>
   <form id="cform" novalidate><label for="cuser">Username</label><input id="cuser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" value="${esc(cloudKeep.user)}">
   <label for="cpass">Password</label><input id="cpass" name="password" type="password" autocomplete="${create?'new-password':'current-password'}" maxlength="72">
   ${create?'<label for="cpass2">Password again</label><input id="cpass2" type="password" autocomplete="new-password" maxlength="72">':''}
-  <p id="cerr" role="status"></p><div class="acts"><button class="go" id="cgo">${create?'Create account':'Sign in'}</button><button type="button" class="alt" id="cswap">${create?'I have an account':'Create an account'}</button><button type="button" class="alt" id="no">Close</button></div></form>`,'cuser');
- $('no').dataset.esc=1;on('no',cloudClose);on('cswap',()=>signDlg(!create));
+  <p id="cerr" role="status"></p><div class="acts"><button class="go" id="cgo">${create?'Create account':'Sign in'}</button><button type="button" class="alt" id="cswap">${create?'I have an account':'Create an account'}</button><button type="button" class="alt" id="no">Close</button></div></form>${create?'':onDevice()}`,'cuser');
+ $('no').dataset.esc=1;on('no',cloudClose);on('cswap',()=>signDlg(!create));bindOnDevice();
  $('cform').onsubmit=async e=>{e.preventDefault();audio();
   const user=$('cuser').value.trim().toLowerCase(),pass=$('cpass').value,say=t=>{const n=$('cerr');if(n)n.textContent=t};
   if(!/^[a-z0-9_]{3,20}$/.test(user))return say('Usernames are 3 to 20 letters, numbers or _.');
@@ -204,7 +208,8 @@ function signDlg(create){
 setInterval(()=>{if(!CLOUD.on||typeof C==='undefined')return;
  if(document.visibilityState==='visible'&&Date.now()-CLOUD.read>60000&&quiet())cloudCheck();
  else if(scr!=='play'&&Date.now()-CLOUD.wrote>10000)cloudPush();
- cloudPrompt()},5000);
+ cloudPrompt();
+ if(!CLOUD.boarded&&Date.now()-CLOUD.boardTry>60000)cloudBoard()},5000);
 document.addEventListener('visibilitychange',()=>{if(!CLOUD.on)return;if(document.visibilityState==='hidden')cloudPush();else cloudCheck()});
 // after every script has run, so that everything a save needs exists
 addEventListener('load',()=>{hub=cloudAsIs(hub);title=cloudAsIs(title);openGroup=cloudAsIs(openGroup);

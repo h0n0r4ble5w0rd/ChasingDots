@@ -28,12 +28,15 @@ const DROPPED=['plan','pace','sponsor']; // weekly calendar, rival pace setting,
  {const [,save]=fixtures().find(([n])=>n==='profiles-720b1f4'),{context,page,errors}=await device(browser,{save,width:390,height:760});
   await page.click('#tband [data-a=new]');await page.click('#yes');await page.fill('#mname','Second');await page.click('#mform .go');await page.waitForTimeout(200);
   await page.click('#dlg [data-s="0"]');await page.waitForTimeout(200);await page.reload();await page.waitForTimeout(300);
-  await page.click('#tband [data-a=code]');await page.click('[data-back]');await page.waitForTimeout(200);
+  check(await page.evaluate(()=>!document.querySelector('#tband [data-a=code]')),'there is no save code button');
+  await page.click('#tband [data-a=acct]');await page.click('[data-back]');await page.waitForTimeout(200);
   check(await page.evaluate(n=>C.name===n,JSON.parse(save).name),'a replaced career can be brought back');
   check(!errors.length,'bringing one back has no errors',errors.join(' | '));await context.close()}
  {const junk='{"name":"Broken",',{context,page}=await device(browser,{save:junk});
   await page.click('#tband [data-a=how]');await page.evaluate(()=>{for(let i=0;i<8;i++)if(!$('veil').hidden)$('go')?.click();saveC()});
   check(await page.evaluate(j=>localStorage.getItem('innerten.career')===j,junk),'an unreadable save is never overwritten or removed');
+  await page.evaluate(()=>{shut();title()});await page.click('#tband [data-a=acct]');
+  check(await page.evaluate(j=>atob($('cbad')?.value||'')===j,junk),'and can still be copied out');
   await context.close()}
 
  const {context,page}=await device(browser),v=JSON.parse(fs.readFileSync(ROOT+'/version.json','utf8')).v;

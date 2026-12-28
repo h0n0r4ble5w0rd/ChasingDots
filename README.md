@@ -41,9 +41,11 @@ where email = 'player.username@h0n0r4ble5w0rd.github.io';
 
 Every upload is kept as a new version, so a player can go back to an earlier one from the Cloud saves screen.
 
+Signed in players are put on the leaderboard by themselves, and can leave from the Leaderboard screen. This needs the end of `setup.sql`, which moves a player's earlier visitor entry and club to their account.
+
 ## Things to know
 
 - Scores are sent by each player's own browser, so someone who edits their game can post a false score. You can delete rows in the Supabase table editor.
 - Supabase pauses free projects after about a week without enough activity. Resume it from the Supabase dashboard.
 - Anyone who plays can join without an email address. To limit automated sign-ups, Supabase recommends turning on CAPTCHA protection, which this game does not support yet.
-- Careers are saved in the browser, and online too once a player signs in to cloud saves. Without an account, the Save code on the title screen moves one to another device.
+- Careers are saved in the browser, and online too once a player signs in to cloud saves. Without an account, a career stays on the device it was made on.
