@@ -112,7 +112,7 @@ function offHub(){
  const o=C.off,i=o.week-1,id=o.plan[i],short=offShort(),have=squadWeeks(o.plan),done=squadWeeks(o.plan.slice(0,i)),n=streakAt(o.plan,i);
  for(const d of $('hbar').querySelectorAll('div'))if(d.textContent.startsWith('Week '))d.innerHTML=`<b>Week ${o.week} of ${OFF_WEEKS}</b><span>Season ${C.season}, year off</span>`;
  const inc=offIncome(o.fee);for(const d of $('hbar').querySelectorAll('div'))if(d.firstElementChild?.textContent===cash(C.money))d.lastElementChild.textContent=inc?`${money(inc)} a week`:'No income';
- const keepNav=['hkit','hsetup','hskill','hcoach','hstat','hcards','hlook'];$('hnav').querySelectorAll('button').forEach(b=>{if(!keepNav.includes(b.id))b.remove()});$('hnav').classList.add('few');
+ const keepNav=['hkit','hsetup','hskill','hcoach','hstat','hboard','hlook'];$('hnav').querySelectorAll('button').forEach(b=>{if(!keepNav.includes(b.id))b.remove()});$('hnav').classList.add('few');
  $('hweek').innerHTML=`<p class="when">Year off, week ${o.week} of ${OFF_WEEKS}</p><h2>${actName(id)}</h2><p>${actAbout(id)}.${n?` ${n+1} weeks running pays ${n*10}% more.`:''}</p>
  ${C.news?`<p class="news">${esc(C.news)}</p>`:''}${short?`<p class="lock">${esc(C.club)} want ${o.need} team practices and your schedule has ${have}. Add ${o.need-have} below to carry on.</p>`:''}
  <div class="acts">${actDrill(id)?`<button class="go" id="odrill"${short?' disabled':''}>Do the drill yourself</button>`:''}<button class="${actDrill(id)?'alt':'go'}" id="orun"${short?' disabled':''}>Let the week run</button><button class="alt" id="oall"${short?' disabled':''}>Run the rest of the year</button></div>

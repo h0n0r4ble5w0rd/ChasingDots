@@ -49,10 +49,10 @@ async function liveRead(){
 /* keeps your presence current, and your saved score when something in it changes */
 function liveTick(){
  if(!LIVE.on||!LIVE.uid||LIVE.state!=='ready')return;
- const card=myCard(),payload={u:LIVE.uid,c:card,act:liveAct()};
- if(LIVE.joined&&card){const j=JSON.stringify(payload,(k,v)=>k==='at'?0:v);if(j!==LIVE.sent){LIVE.sent=j;Promise.resolve(LIVE.channel.track(payload)).catch(()=>{LIVE.sent=''})}}
+ const card=myRow(),payload={u:LIVE.uid,c:card,act:liveAct()};
+ if(LIVE.joined&&card){const j=JSON.stringify(payload);if(j!==LIVE.sent){LIVE.sent=j;Promise.resolve(LIVE.channel.track(payload)).catch(()=>{LIVE.sent=''})}}
  if(!card)return;
- const j=JSON.stringify({...card,at:0});
+ const j=JSON.stringify(card);
  if(!LIVE.writing&&scr!=='play'&&j!==LIVE.kept&&Date.now()-LIVE.wrote>10000){
   LIVE.writing=Promise.resolve(LIVE.client.from('board').upsert({id:LIVE.uid,card}))
    .then(({error})=>{if(error){LIVE.error='Your score couldn’t be saved.';livePaint()}else{LIVE.kept=j;liveRead()}},()=>{}).finally(()=>{LIVE.writing=null;LIVE.wrote=Date.now()})}}
@@ -75,23 +75,23 @@ async function liveLeave(){
 function liveRows(){
  if(!liveSet())return [];
  const rows=new Map();
- for(const r of LIVE.saved){if(r.id===LIVE.uid)continue;const c=cardClean(r.card);if(c.id)rows.set(r.id,{...c,key:r.id,live:false,seen:Date.parse(r.updated_at)||0})}
- for(const p of Object.values(LIVE.online).flat()){if(!p?.u||!p.c||p.u===LIVE.uid)continue;const c=cardClean(p.c);if(c.id)rows.set(p.u,{...c,key:p.u,live:true,act:p.act})}
+ for(const r of LIVE.saved){if(r.id===LIVE.uid)continue;if(r.card?.name)rows.set(r.id,{...playerClean(r.card),key:r.id,live:false,seen:Date.parse(r.updated_at)||0})}
+ for(const p of Object.values(LIVE.online).flat()){if(!p?.u||!p.c||p.u===LIVE.uid)continue;rows.set(p.u,{...playerClean(p.c),key:p.u,live:true,act:p.act})}
  return [...rows.values()]}
 const liveCount=()=>new Set(Object.values(LIVE.online).flat().filter(p=>p?.u&&p.u!==LIVE.uid).map(p=>p.u)).size;
 
-/* ---------- On the Cards menu ---------- */
+/* ---------- On the Leaderboard screen ---------- */
 function livePanelHTML(){
  if(!liveSet())return '';
- return `<section class="scorecard"><h3>Online leaderboard</h3>${LIVE.on&&LIVE.uid?`<p>You’re on it${career()?'':'. Start a career to put a score up'}.</p><button type="button" class="alt" id="lvleave">Leave and remove my score</button>`
+ return `<section class="joinbox"><h3>Online leaderboard</h3>${LIVE.on&&LIVE.uid?`<p>You’re on it${career()?'':'. Start a career to put a score up'}.</p><button type="button" class="alt" id="lvleave">Leave and remove my score</button>`
   :`<p>Join to appear for everyone who plays this game. They can see your name, your records and what you’re shooting. Leaving removes your score.</p><button type="button" class="go" id="lvjoin">Join the online leaderboard</button>`}<p class="mpfine" id="lvnote" role="status">${liveNote()}</p></section>`}
 function liveNote(){return LIVE.error?esc(LIVE.error):LIVE.state==='connecting'?'Connecting.':LIVE.state==='ready'?`${plural(liveCount(),'other player')} connected now.`:''}
 function liveBind(){on('lvjoin',()=>{const b=$('lvjoin');b.disabled=true;b.textContent='Joining';liveJoin()});on('lvleave',()=>{liveLeave().then(liveRedraw);playSound('click');liveRedraw()})}
 const liveOpen=()=>!$('veil').hidden&&!!$('bdlist');
 function liveRedraw(){if(liveOpen())keepScroll(bdDlg);liveBadge()}
 function livePaint(){liveBadge();if(!liveOpen())return;const n=$('lvnote');if(n)n.innerHTML=liveNote();bdPaint()}
-// how many others are on, shown on the Cards button
-function liveBadge(){const b=$('hcards');if(!b)return;const n=LIVE.on?liveCount():0;let e=b.querySelector('em');
+// how many others are on, shown on the Leaderboard button
+function liveBadge(){const b=$('hboard');if(!b)return;const n=LIVE.on?liveCount():0;let e=b.querySelector('em');
  if(!n){e?.remove();return}if(!e){e=document.createElement('em');b.appendChild(e)}if(e.textContent!==String(n)){e.textContent=n;e.setAttribute('aria-label',`${plural(n,'player')} online`)}}
 
 setInterval(()=>{liveTick();liveBadge();if(LIVE.state==='ready'&&liveOpen()&&Date.now()-LIVE.read>30000)liveRead()},2000);

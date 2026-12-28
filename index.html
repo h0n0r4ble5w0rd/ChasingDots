@@ -421,16 +421,15 @@ button.small{min-height:36px;font-size:14px;padding:0 10px}
 .board{list-style:none;margin:12px 0;padding:0}.board li{display:flex;align-items:center;gap:12px;padding:10px 8px;border-top:1px solid var(--line)}.board li.you{background:#fdf0c4}
 .board i{font-style:normal;font-weight:800;width:1.6em;flex:none;text-align:right}.board div{flex:1;min-width:0;line-height:1.3}.board b,.board span{display:block;overflow-wrap:anywhere}.board span{font-size:14px;color:var(--mute)}
 .board strong{font-size:21px;font-weight:800;white-space:nowrap}
-.scorecard{border:2px solid var(--ink);border-radius:4px;padding:0 14px 14px;margin-top:14px;background:#fff}.scorecard h3{margin-top:12px}
-.scorecard label{display:block;font-weight:700;margin:12px 0 4px}.scorecard textarea{display:block;font:600 14px/1.4 Archivo,Arial,sans-serif;word-break:break-all;resize:vertical}.scorecard textarea[readonly]{background:#fdf0c4}
-.cardrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}.cardrow span{font-size:14px;font-weight:600}
-.mpfine{font-size:14px;color:var(--mute)}.board button{flex:none}
+.joinbox{border:2px solid var(--ink);border-radius:4px;padding:0 14px 14px;margin-top:14px;background:#fff}.joinbox h3{margin-top:12px}
+.mpfine{font-size:14px;color:var(--mute)}
 #hnav:not(.few){grid-template-columns:repeat(13,minmax(0,1fr))}
 #hnav.few{grid-template-columns:repeat(7,minmax(0,1fr))}
 @media(max-width:760px){#hnav:not(.few){grid-template-columns:repeat(7,minmax(0,1fr))}#hnav:not(.few) button:last-child{grid-column:span 2}}
 @media(max-width:560px){#hnav:not(.few){grid-template-columns:repeat(4,minmax(0,1fr))!important}#hnav:not(.few) button:last-child{grid-column:span 4}#hnav.few{grid-template-columns:repeat(4,minmax(0,1fr))!important}#hnav.few button:last-child{grid-column:span 2}}
 .board li.live .now{color:var(--ink);font-weight:600}.board li.live .now::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#2f9a66;margin-right:6px}
-#hcards em{background:#2f7550}
+#hboard em{background:#2f7550}
+@media(max-width:360px){#hnav button{font-size:11px!important;padding-left:2px;padding-right:2px}}
 .ns{display:none}@media(max-width:700px){.nl{display:none}.ns{display:inline}}
 #make .figbox{position:sticky;top:3vh;align-self:start;height:min(82vh,620px)}
 #dlg #lfig{position:sticky;top:-16px;z-index:2;background:var(--snow);padding:8px 0;border-bottom:1px solid var(--line)}
@@ -456,7 +455,7 @@ button.small{min-height:36px;font-size:14px;padding:0 10px}
 <script src="auto.js"></script>
 <script src="year.js"></script>
 <script src="config.js"></script>
-<script src="cards.js"></script>
+<script src="board.js"></script>
 <script src="live.js"></script>
 <script src="names.js"></script>
 <script src="look.js"></script>
