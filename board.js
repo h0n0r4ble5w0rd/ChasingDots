@@ -30,6 +30,6 @@ function bdDlg(){
  openDlg(`<h2 id="dt">Leaderboard</h2>${liveSet()?livePanelHTML():'<p>The online leaderboard isn’t set up for this copy of the game.</p>'}
  <fieldset aria-label="Rank by">${[['avg','Best 10 m average'],['ovr','Overall rating'],['medals','Medals'],['cold','Cold bore']].map(([k,n])=>`<button type="button" class="word" data-sort="${k}" aria-pressed="${BD.sort===k}">${n}</button>`).join('')}</fieldset><div id="bdlist"></div>
  <p class="mpfine">Scores come from each player’s own game, so treat it as a friendly board.</p>${acts([['no','Back to the season']])}`,'no',true);
- liveBind();$('no').dataset.esc=1;on('no',hub);bdPaint();
+ liveBind();$('no').dataset.esc=1;secBar('board');on('no',hub);bdPaint();
  $('dlg').querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{audio();BD.sort=b.dataset.sort;playSound('click');$('dlg').querySelectorAll('[data-sort]').forEach(q=>q.setAttribute('aria-pressed',q===b));bdPaint()})}
 ICON.board='M3 21h18M9 21V6h6v15M3 21v-9h6M15 21v-6h6v6';

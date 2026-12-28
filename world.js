@@ -54,7 +54,7 @@ const circuitOpen=i=>C.tier>=CIRCUIT[i].tier&&rating()>=CIRCUIT[i].need;
 const circuitPerks=i=>[`Club upgrades up to level ${i+1}`,i&&`${cash(CIRCUIT[i].grant)} a week from your club`,i&&`Chemistry builds ${10*i}% faster`,i&&`Team prizes ${25*i}% bigger`,i>1&&'One more sighter from the team analyst',i&&`Difficulty +${(.2*i).toFixed(1)}, so prizes and buy-ins rise`,i&&'Stronger opponents'].filter(Boolean);
 const grant=()=>onTeam()?CIRCUIT[C.scene].grant:0;
 const MOVE_COST=()=>[0,150,400,900][C.tier];
-const settled=()=>C.week===1&&!Object.keys(C.done).length; // nothing shot yet, so a move can happen at once
+const settled=()=>C.day===1&&!Object.keys(C.done).length; // nothing shot yet, so a move can happen at once
 function applyMove(){const m=C.move;if(!m)return'';C.move=null;const moved=m.reg!==C.reg||m.sub!==C.sub,was=C.scene;C.scene=m.scene;C.reg=m.reg;C.sub=m.sub;
  if(moved&&C.team==='home'){C.club=teamName(TEAMS[0]).slice(0,40);newSquad(TEAMS[0]);C.chem=40}
  return [moved&&`You now shoot out of ${homeSub().name}.`,was!==m.scene&&`You have joined the ${CIRCUIT[m.scene].name.toLowerCase()}.`].filter(Boolean).join(' ')}
@@ -73,7 +73,7 @@ function worldDlg(tab=worldTab){
   <div class="cards">${CIRCUIT.map((c,i)=>{const now=i===C.scene,booked=i===plan.scene,open=i<=C.scene||circuitOpen(i);return `<article class="card circuit${now?' mine':''}${open?'':' locked'}">${dots(i+1,4)}<div class="who"><h3>${c.name}</h3><span>${c.about}</span></div><ul class="fxlist">${circuitPerks(i).map(t=>`<li>${t}</li>`).join('')}</ul><footer><span>${booked&&!now?'Booked':now?'You are here':open?'Open to you':`Needs ${TIERS[c.tier].name.toLowerCase()}, average ${c.need}`}</span>${booked?'':`<button class="${open?'go':'alt'}" data-sc="${i}"${open?'':' disabled'} aria-label="Move to the ${c.name}">Move</button>`}</footer></article>`}).join('')}</div>
   <h3>Home region</h3>${C.tier<1?'<p>You can move house once you are a club shooter.</p>':`<p>Moving costs ${cash(MOVE_COST())}. ${C.team==='home'?'Your home club goes with the region, so a move means new teammates.':'You keep your club.'}</p><fieldset aria-label="Region">${REGIONS.map((q,i)=>`<button type="button" class="word" data-rg="${i}" aria-pressed="${i===r}">${q.name}</button>`).join('')}</fieldset><div class="kit">${REGIONS[r].subs.map((q,i)=>{const here=r===plan.reg&&i===plan.sub;return `<div><div><b>${q.name}</b><span>${q.where}</span></div><div><b>${LEVEL[q.lv]} field, ${q.lv} of 5</b><span>${q.note}</span></div>${here?'<b>Home</b>':`<button class="${C.money<MOVE_COST()?'alt':'go'}" data-mv="${r}:${i}"${C.money<MOVE_COST()?' disabled':''} aria-label="Move to ${q.name}">Move</button>`}</div>`}).join('')}</div>`}`}
  else body=titlesHTML();
- openDlg(`<h2 id="dt">World</h2><p class="purse">You have <b>${cash(C.money)}</b></p>${tabsHTML(['Scene','Titles'],tab)}${body}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;
+ openDlg(`<h2 id="dt">World</h2><p class="purse">You have <b>${cash(C.money)}</b></p>${tabsHTML(['Scene','Titles'],tab)}${body}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('world');
  on('no',hub);bindTabs(worldDlg);on('unbook',()=>{book({scene:C.scene,reg:C.reg,sub:C.sub});keepScroll(worldDlg)});on('dnow',startDefence);
  const each=(sel,f)=>$('dlg').querySelectorAll(sel).forEach(b=>b.onclick=()=>{audio();f(b);keepScroll(worldDlg)});
  each('[data-sc]',b=>book({scene:+b.dataset.sc}));each('[data-rg]',b=>pickReg=+b.dataset.rg);each('[data-mv]',b=>{const [r,s]=b.dataset.mv.split(':').map(Number);book({reg:r,sub:s})})}
@@ -89,7 +89,7 @@ const TUP=[
  {id:'travel',br:1,icon:'van',name:'Travel office',fx:l=>`Entry fees and dues ${20*l}% lower`},
  {id:'lab',br:2,icon:'board',name:'Performance lab',fx:l=>`Drills teach ${6*l}% more${l>2?', and one more sighter':''}`},
  {id:'suite',br:2,icon:'rest',name:'Recovery suite',fx:l=>`+${3*l} freshness a week`},
- {id:'planner',br:2,icon:'book',name:'Staff planner',fx:l=>`A weekly focus worth ${PLAN[l]}${l>2?', and a second session each week':''}`}];
+ {id:'planner',br:2,icon:'book',name:'Staff planner',fx:l=>`A weekly focus worth ${PLAN[l]}${l>2?', and training takes a day less':''}`}];
 const tu=(id,q=C)=>q?.team?q.tup?.[q.team]?.[id]|0:0;
 const duesOf=t=>t.dues>0&&t.id===C.team?Math.round(t.dues*(1-.2*tu('travel'))):t.dues;
 const chemUp=()=>(1+.1*tu('troom'))*(1+.1*(C.scene||0));
@@ -106,9 +106,6 @@ function weeklyClub(){ // what the club does for you between matches
  if(!onTeam())return;const p=tu('planner'),c=tu('scoach');
  if(c)C.squad.forEach(m=>m.k=clamp(m.k+.25*c,30,100));
  if(p&&C.focus){if(C.focus in STAT)bump(C.focus,PLAN[p]);else if(C.focus==='rest')C.fresh=clamp(C.fresh+3*p,0,100);else C.chem=clamp(C.chem+p,0,100)}}
-// with a good planner there is room for two sessions in a week
-function endWeek(news){if(tu('planner')>=3&&C.extra!==C.season*100+C.week&&C.fresh>=35){C.extra=C.season*100+C.week;C.news=`${news} There’s room for one more session this week.`;saveC();hub()}else nextWeek(news)}
-
 /* ---------- Titles, and the people who want them ---------- */
 const BELTS={world:{name:'World champion'},tour:{name:'Season tour champion'},league:{name:'Private league champion'},
  club:{name:'Club league champions',team:1},postal:{name:'Postal team champions',team:1},regional:{name:'Regional team champions',team:1},national:{name:'National team champions',team:1}};
@@ -123,10 +120,10 @@ function challengeTick(){ // returns a line for the week's news
  C.challenge={id:b.id,from,n:BELTS[b.id].team?`${from} team`:NAMES[anyOf(blockOf(landOf(host)))],left:3};
  return `A challenge for your title has arrived from ${from}.`}
 const challengeHTML=()=>{const ch=C.challenge,b=beltOf(ch);if(!b)return'';
- return `<div class="challenge">${trophy()}<div><b>${esc(ch.n)}${BELTS[b.id].team?'':` of ${esc(ch.from)}`} wants your title</b><span>${BELTS[b.id].name}, ${CLASSES[BELTS[b.id].team?C.cls:b.cls].short}. ${ch.left===1?'This is your last week to answer.':`Answer within ${ch.left} weeks or lose it.`}</span></div><button class="go" id="dnow">Defend</button></div>`};
+ return `<div class="challenge">${trophy()}<div><b>${esc(ch.n)}${BELTS[b.id].team?'':` of ${esc(ch.from)}`} wants your title</b><span>${BELTS[b.id].name}, ${CLASSES[BELTS[b.id].team?C.cls:b.cls].short}. ${ch.left===1?'This is your last week to answer.':`Answer within ${ch.left} weeks or lose it.`}</span></div><button class="go" id="dnow"${freeDays()<2?' disabled':''}>${freeDays()<2?'Needs 2 free days':'Defend, 2 days'}</button></div>`};
 function titlesHTML(){
  const L=heldBelts();
- return `<p>Win a title and you hold it until someone takes it. Shooters from other regions will come for it. A defence costs a little freshness but not your week. You have made ${plural(C.defences,'successful defence')}.</p>${challengeHTML()}${L.length?`<div class="cards">${L.map(b=>`<article class="card belt">${trophy()}<div class="who"><h3>${BELTS[b.id].name}</h3><span>${BELTS[b.id].team?esc(b.club):CLASSES[b.cls].name}</span></div><p class="nums">Held since season ${b.since}. Defended ${plural(b.def,'time')}.</p></article>`).join('')}</div>`:'<p>No titles held yet. The season tour, private leagues, the team championship and the world championship all carry one.</p>'}`}
+ return `<p>Win a title and you hold it until someone takes it. Shooters from other regions will come for it. A defence takes two days and a little freshness. You have made ${plural(C.defences,'successful defence')}.</p>${challengeHTML()}${L.length?`<div class="cards">${L.map(b=>`<article class="card belt">${trophy()}<div class="who"><h3>${BELTS[b.id].name}</h3><span>${BELTS[b.id].team?esc(b.club):CLASSES[b.cls].name}</span></div><p class="nums">Held since season ${b.since}. Defended ${plural(b.def,'time')}.</p></article>`).join('')}</div>`:'<p>No titles held yet. The season tour, private leagues, the team championship and the world championship all carry one.</p>'}`}
 function startDefence(){
  const b=beltOf(C.challenge);if(!b){C.challenge=null;saveC();hub();return}
  const team=BELTS[b.id].team,was={cls:C.cls,hard:C.hard};C.cls=!team&&classOpen(b.cls)?b.cls:C.cls;C.hard=false;skiFloor(); // nothing is saved until the class is put back
@@ -145,7 +142,7 @@ function endDefence(mine){
  if(won){b.def++;C.defences++;const v=pays([60,150,400,1000][C.tier]*(1+.2*Math.min(b.def-1,5)));C.money+=v;C.life.prize+=v;gainSoc('charm',2);if(team)bond(8);after=`The title stays with you, and the organisers pay ${cash(v)}.`}
  else{C.belts=C.belts.filter(x=>x!==b);gainSoc('charm',.5);after=`${esc(D.name)} takes the title home. Win it again to get it back.`}
  saveC();M=null;
- openDlg(`<h2 id="dt">${won?'Title defended':'Title lost'}</h2><div class="res"><div><div class="big">${show(mine)}</div><div>${esc(D.side)}</div></div><div><div class="big">${show(theirs)}</div><div>${esc(D.name)}</div></div></div><p>${after}</p>${changesHTML(changes(before))}${acts([['go','Done']])}`,'go');on('go',hub)}
+ openDlg(`<h2 id="dt">${won?'Title defended':'Title lost'}</h2><div class="res"><div><div class="big">${show(mine)}</div><div>${esc(D.side)}</div></div><div><div class="big">${show(theirs)}</div><div>${esc(D.name)}</div></div></div><p>${after}</p>${changesHTML(changes(before))}${acts([['go','Done']])}`,'go');on('go',()=>passDays(2,won?'You kept your title.':'You lost a title.'))}
 
 /* ---------- Saves ---------- */
 function worldOf(o){

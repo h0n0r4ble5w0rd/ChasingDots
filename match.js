@@ -151,7 +151,7 @@ function finishEvent(place){
   let after='';
   if(ev.kind==='team'){const r=TEAMROUNDS[ev.stage];C.champs=[...C.champs.filter(c=>c.t!==ev.stage),{t:ev.stage,L:L.map(q=>[q.n,q.v,q.me?1:0])}];
    if(tp<=r.need&&!quit){C.teamQ=ev.stage+1;if(ev.stage===2){C.teamTitles.national++;award('national');after=`${esc(C.club)} are national champions.`}else{if(tp===1){C.teamTitles[r.title.toLowerCase()]++;award(r.title.toLowerCase())}after=`You’re through to the ${TEAMROUNDS[ev.stage+1].name.toLowerCase()}.`}}
-   else{C.teamOut=true;C.plan=C.plan.map((x,i)=>i>=C.week&&x>20?0:x);after=ev.stage===2?'The title went elsewhere this year.':'Your club’s run at the championship ends here this season.'}}
+   else{C.teamOut=true;C.cal=C.cal.filter(e=>!(e.k>20&&e.d>ev.day));after=ev.stage===2?'The title went elsewhere this year.':'Your club’s run at the championship ends here this season.'}}
   teamHtml=`<h3>${ev.kind==='team'?'Club standings':`${esc(C.club)}, ${ordinal(tp)} of ${L.length} clubs`}</h3><ol class="miniboard">${around(L)}</ol><p>${M.mates.map(m=>`${esc(m.n)} ${fmt(m.v)}`).join(', ')}. Chemistry ${C.chem}${C.chem!==chemWas?` (${C.chem>chemWas?'+':''}${C.chem-chemWas})`:''}.${tprize?` Team prize ${cash(tprize)}.`:''}${letDown?' You were well off your teammates’ pace, and they noticed.':''}</p>${after?`<p><b>${after}</b></p>`:''}`}
  C.money+=prize+tprize;C.life.prize+=prize+tprize;
  const peakWas=peakRank(C.cls),formWas=formRank(C.cls),capWas=statCap();
@@ -175,7 +175,7 @@ function finishEvent(place){
  const earned=(rankOf(C.cls)>rankWas?`<p><b>${cls().name} mastery ${rankOf(C.cls)}. Your stats can now reach ${statCap()}, and your opponents have got better.</b></p>`:'')+(heat()>heatWas?`<p><b>Hardened ${cls().name} opens next season, and every discipline is now tougher.</b></p>`:'');
  if(!quit&&place>0&&place<=3)scoutNotice(place);
  const passHtml=ev.kind==='away'&&!quit?stampPassport(ev,place):'';
- C.done[C.week]=place||tp;C.bump=0;C.hype=0;saveC();
+ if(ev.kind!=='away')C.done[ev.day]=place||tp;C.day+=evDays(ev);C.bump=0;C.hype=0;saveC();
  const riv=ev.kind==='tour'&&!quit?afterRivals(rivalsHere(),order0,place):'';saveC();
  const other=changes(was,{train:1});saveC();
  const big=ev.kind==='team'?ordinal(tp):ordinal(place),of=ev.kind==='team'?`${ev.field} clubs`:ev.field;
@@ -185,4 +185,4 @@ function finishEvent(place){
  const autoHtml=!auto?'':`<p>Your ${M.auto.old?'recent':'season'} form is ${avgText(M.auto.v)}. Today came out at ${avgText(M.avg)}.</p>${M.shots?`<ol class="chips">${M.shots.map(v=>`<li class="${v>=M.auto.v+.2?'up':v<=M.auto.v-.4?'down':''}">${v.toFixed(1)}</li>`).join('')}</ol>`:''}`;
  openDlg(`<h2 id="dt">${world?'World champion':ev.name}</h2><div class="res">${plot?'<canvas id="plot"></canvas>':''}<div><div class="big">${big}</div><div>of ${of}, ${line}</div><div class="med">${podium?`<i class="medal m${4-place}"></i>${['Gold','Silver','Bronze'][place-1]}`:''}${prize?`${podium?', ':''}${cash(prize)}`:''}</div></div></div>${podiumHTML(standings)}${passHtml}${sabHtml}${plot?`<p>${M.note}${riv}</p>`:riv?`<p>${riv.trim()}</p>`:''}${autoHtml}${scoreHtml}${earned}${earned?`<p>Difficulty is now ×${diffX()}, and prizes and buy-ins rise with it.</p>`:''}${C.up?'<p><b>You’ve done enough to move up next season.</b></p>':''}${teamHtml}${ev.lg?`${lgNote?`<p><b>${lgNote}</b></p>`:''}${tableOf(ev.lg)}`:''}${quit||auto?'':bars(C.stats,gain)+advBars(advGain)}${zeroed?'<p>You sighted in by hand and got it right, which added to your Intel.</p>':''}${other.length?`<h3>Also changed</h3>${changesHTML(other)}`:''}${acts([['go','Continue']])}`,'go',true);
  if(plot)drawMini($('plot'),M.g,M.S);
- on('go',()=>{const news=ev.kind==='team'?`${ordinal(tp)} at the ${ev.name.toLowerCase()}.`:place<=3&&!quit?`${ordinal(place)} at the ${ev.name}.`:riv.trim(),top=!quit&&(ev.kind==='team'?tp:place)<=3;M=null;charmTalk(top?'good':'rest',C.week>=C.plan.length?'Finish the season':'On to next week',()=>nextWeek(news))})}
+ on('go',()=>{const news=ev.kind==='team'?`${ordinal(tp)} at the ${ev.name.toLowerCase()}.`:place<=3&&!quit?`${ordinal(place)} at the ${ev.name}.`:riv.trim(),top=!quit&&(ev.kind==='team'?tp:place)<=3;M=null;charmTalk(top?'good':'rest',seasonOver()?'Finish the season':'Head home',()=>moveOn(news))})}

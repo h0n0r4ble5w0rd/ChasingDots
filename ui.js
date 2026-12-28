@@ -18,11 +18,6 @@ function radar(){
  ${A.map((a,i)=>`<circle cx="${at(i,f(a,i))[0]}" cy="${at(i,f(a,i))[1]}" r="3.6" fill="#cf1f2b" stroke="#fbfaf4" stroke-width="1.5"/>`).join('')}
  ${A.map(([n,v],i)=>{const [x,y]=at(i,1.24),s=i===0||i===3?'middle':i<3?'start':'end';return `<text x="${x}" y="${y}" text-anchor="${s}" dominant-baseline="middle"><tspan>${n}</tspan> <tspan font-weight="900">${Math.round(v)}</tspan></text>`}).join('')}</svg>`}
 
-/* ---------- The season as a trail of dots ---------- */
-function trail(){return C.plan.map((_,i)=>{const w=i+1,e=evAt(w),p=C.done[w],past=w<C.week,now=w===C.week;
- const kind=e?e.kind==='team'?'tm':e.lg?'lg':'ev':'';
- return `<li class="${past?'past':now?'now':''} ${kind}${p&&p<=3?` m${4-p}`:''}" title="Week ${w}${e?`: ${e.name}`:''}"><i>${w}</i>${e?`<span>${e.name}${p?`, <b>${ordinal(p)}</b>`:past?', skipped':''}</span>`:''}</li>`}).join('')}
-
 /* ---------- On the line: every shot for score is a dot ---------- */
 const dotTone=v=>v>=10.3?'gold':v>=9.3?'good':v>=8?'mid':'poor';
 function shotStrip(){

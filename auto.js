@@ -1,4 +1,4 @@
-// Late-game automation: add-ons for the auto sight rig, matches the rig can shoot, and a week planner that runs itself
+// Late-game automation: add-ons for the auto sight rig, matches the rig can shoot, and a planner that fills your free days
 
 /* ---------- Rig add-ons ---------- */
 const lvlOf=id=>C.gear[id]|0,winsAll=()=>Object.values(C.wins).reduce((a,v)=>a+v,0);
@@ -31,37 +31,27 @@ function rigShoot(ev,sa){
   M.fin=fin;M.out=out;place=[...fin,...out].findIndex(q=>q.me)+1}
  finishEvent(ev.kind==='team'?0:place)}
 
-/* ---------- The week planner ---------- */
+/* ---------- The planner ---------- */
 const plannerOpen=()=>C.season>=3||autoOpen();
 const PFOCUS=()=>[['weak','Whatever is weakest'],...ORDER.map(k=>[k,STAT[k]]),...Object.keys(SKILL).map(k=>[k,SKILL[k]]),...Object.keys(ADV).filter(unlocked).map(k=>[k,ADV[k]])];
 const pilotMark=()=>.25+.3*clamp(soc('intel')/100,0,1); // a sharper head gets more from a routine
-let PILOT=null;
-function pilotWeek(){
- const P=C.pilot,cost=Math.max(0,-weekMoney())*3;
- if(C.fresh<P.rest){C.fresh=clamp(C.fresh+45,0,100);return 'Rest'}
- if(C.money<cost){C.money+=WAGE();C.fresh=clamp(C.fresh-tire(14),0,100);return 'Extra shifts'}
- let k=P.focus;if(k==='weak')k=weakest(1)[0];
- const m=pilotMark();C.fresh=clamp(C.fresh-tire(16),0,100);
- if(k in STAT){const g=gainOf(k,m);C.stats[k]=clamp(C.stats[k]+g,1,statCap());return `${STAT[k]} +${g.toFixed(1)}`}
- if(k in SKILL){const g=trainSkill(k,gainSkill(k,m));return `${SKILL[k]} +${g.toFixed(1)}`}
- const g=gainAdv(k,m);C.adv[k]=clamp(C.adv[k]+g,0,statCap());return `${ADV[k]} +${g.toFixed(1)}`}
-const pilotBusy=()=>!!evAt(C.week)&&!(C.week in C.done);
-function pilotStop(){return pilotBusy()?'You have a match this week.':C.week>=C.plan.length?'It’s the last week of the season.':C.offer?'A team wants an answer.':C.challenge&&C.challenge.left<=1?'A title challenge needs an answer.':''}
-function pilotRun(){
- if(pilotStop())return;const start={money:C.money,week:C.week},was=snap();PILOT={log:[],notes:[]};
- while(PILOT.log.length<10&&!(PILOT.log.length&&pilotStop())){const w=C.week,did=pilotWeek();PILOT.log.push([w,did]);nextWeek(`Planner: ${did.toLowerCase()}.`);if(C.week===w)break}
- const {log,notes}=PILOT;PILOT=null;C.news=`The planner ran ${plural(log.length,'week')}.`;saveC();hub();
- const why=pilotStop();
- openDlg(`<h2 id="dt">${plural(log.length,'week')} later</h2>${why?`<p><b>${why}</b></p>`:''}<ul class="log">${log.map(([w,d])=>`<li><b>Week ${w}</b><span>${d}</span></li>`).join('')}</ul>${changesHTML(changes(was,{train:1}))}${notes.length?`<h3>Along the way</h3>${notes.map(t=>`<p>${t}</p>`).join('')}`:''}${acts([['go','Good']])}`,'go');on('go',hub)}
+const pilotStop=()=>!freeDays()?'There are no free days to fill.':C.offer?'A team wants an answer.':urgent();
+function pilotPick(){
+ const P=C.pilot,free=freeDays(),cost=Math.max(0,-weekMoney())*3,rest={id:'rest',i:1};if(!free)return null;
+ if(C.fresh<P.rest)return rest;
+ if(C.money<cost&&free>=daysOf(actOf('work'),1))return {id:'work',i:1};
+ const id=P.focus==='weak'?weakest(1)[0]:P.focus,a=actOf(id),i=a&&[C.intensity,1,0].find(j=>daysOf(a,j)<=free);return !a||i==null?rest:{id,i}}
+function pilotRun(){if(!pilotStop())runRoutine(pilotPick,{quality:pilotMark(),stop:()=>C.offer?'A team wants an answer.':urgent()})}
 function pilotDlg(){
  const P=C.pilot,why=pilotStop(),sel=(attr,v,on_,label)=>`<button type="button" class="word" ${attr}="${v}" aria-pressed="${on_}">${label}</button>`;
- openDlg(`<h2 id="dt">Week planner</h2><p>Set a routine and it runs your open weeks until something needs you: a match, an offer, a title on the line or the end of the season. It practices at ${Math.round(pilotMark()*100)}% of a perfect drill, more as your Intel grows. It rests you when you’re tired and takes shifts when money runs short.</p>
+ openDlg(`<h2 id="dt">Planner</h2><p>Set a routine and it fills your free days until something needs you: a competition, a team offer or a title on the line. It practices at ${Math.round(pilotMark()*100)}% of a perfect drill, more as your Intel grows. It rests you when you’re tired and takes shifts when money runs short.</p>
  <fieldset><legend>Train</legend>${PFOCUS().map(([k,n])=>sel('data-pf',k,P.focus===k,n)).join('')}</fieldset>
+ <fieldset><legend>Intensity</legend>${INTENSITY.map((q,i)=>sel('data-pi',i,C.intensity===i,q.name)).join('')}</fieldset>
  <fieldset><legend>Rest when freshness is under</legend>${[20,40,60,80].map(v=>sel('data-pr',v,P.rest===v,v)).join('')}</fieldset>
- ${why?`<p class="lock">${why}</p>`:''}<div class="acts"><button class="go" id="prun"${why?' disabled':''}>Run the weeks</button><button class="alt" id="no" data-esc="1">Back</button></div>`,'no',true);
+ ${why?`<p class="lock">${why}</p>`:''}<div class="acts"><button class="go" id="prun"${why?' disabled':''}>Fill ${plural(freeDays(),'free day')}</button><button class="alt" id="no" data-esc="1">Back</button></div>`,'no',true);
  on('no',hub);on('prun',pilotRun);
  const set=f=>b=>b.onclick=()=>{audio();f(b);playSound('click');saveC();keepScroll(pilotDlg)};
- $('dlg').querySelectorAll('[data-pf]').forEach(set(b=>C.pilot.focus=b.dataset.pf));$('dlg').querySelectorAll('[data-pr]').forEach(set(b=>C.pilot.rest=+b.dataset.pr))}
+ $('dlg').querySelectorAll('[data-pf]').forEach(set(b=>C.pilot.focus=b.dataset.pf));$('dlg').querySelectorAll('[data-pr]').forEach(set(b=>C.pilot.rest=+b.dataset.pr));$('dlg').querySelectorAll('[data-pi]').forEach(set(b=>C.intensity=+b.dataset.pi))}
 
 /* ---------- Buying in bulk ---------- */
 const reserve=()=>Math.max(200*(C.tier+1),Math.max(0,-weekMoney())*4);

@@ -28,7 +28,7 @@ const FARE=[60,110,220,420],HOP=[.4,1,2.2];
 const travelFee=p=>buyIn(round5(FARE[C.tier]*HOP[farness(p.id)*2]));
 const jetLag=p=>Math.round(farness(p.id)*26*(1-adaptCut()));
 function awayEvent(p){const base=tier().ev[12],lv=(p.lv-3)*.11,far=farness(p.id),top=base.prize[0]*(.55+.12*p.lv+.2*far);
- return {kind:'away',place:p.id,land:p.id,name:`${p.name} open`,n:8,field:14+2*C.tier,bouts:2,avg:tier().ev[9].avg+lv+sceneEdge(),press:.42+.09*C.tier+.03*(p.lv-3),venue:['hall','club','arena','world'][Math.min(3,Math.max(C.tier,p.lv>3?1:0))],
+ return {kind:'away',place:p.id,land:p.id,name:`${p.name} open`,n:8,field:14+2*C.tier,bouts:2,len:p.lv>=4?3:2,trip:farness(p.id)?1:0,avg:tier().ev[9].avg+lv+sceneEdge(),press:.42+.09*C.tier+.03*(p.lv-3),venue:['hall','club','arena','world'][Math.min(3,Math.max(C.tier,p.lv>3?1:0))],
   fee:travelFee(p),lag:jetLag(p),prize:[1,.6,.35].map(x=>pays(round5(top*x))),host:`${p.name}, ${p.region}`}}
 const stamps=(q=C)=>Object.keys(q.pass||{}).length,medalsAway=(q=C)=>Object.values(q.pass||{}).filter(v=>v>0&&v<=3).length;
 /* Milestones for the passport: ranges visited, and ranges where you reached the podium */
@@ -45,12 +45,12 @@ function stampPassport(ev,place){const was=C.pass[ev.place];C.pass[ev.place]=was
 
 let awayReg=null;
 function travelDlg(reg=awayReg??C.reg??0){
- awayReg=reg;const ev=C.plan[C.week-1],busy=!!evAt(C.week)&&!(C.week in C.done),list=places().filter(p=>p.reg===reg);
- openDlg(`<h2 id="dt">Away meets</h2><p class="purse">You have <b>${cash(C.money)}</b></p><p>${busy?'You have a match on your calendar this week, so travel has to wait for an open one.':'Fly out, shoot a meet on a foreign range, and be home for next week. It takes the place of this week’s training.'} Abroad, the conditions work against you until your Adaptability catches up.</p>
+ awayReg=reg;const free=freeDays(),list=places().filter(p=>p.reg===reg);
+ openDlg(`<h2 id="dt">Away meets</h2><p class="purse">You have <b>${cash(C.money)}</b></p><p>A meet takes two or three days, plus a day’s travel each way to another range. You have ${plural(free,'free day')}. Abroad, the conditions work against you until your Adaptability catches up.</p>
  <fieldset aria-label="Region">${REGIONS.map((q,i)=>`<button type="button" class="word" data-reg="${i}" aria-pressed="${i===reg}">${q.name}</button>`).join('')}</fieldset>
- <div class="cards places">${list.map(p=>{const e=awayEvent(p),lag=jetLag(p),got=C.pass[p.id];return `<article class="card place${got?' mine':''}"><canvas data-pc="${p.id}" aria-hidden="true"></canvas><div class="who"><h3>${p.name}</h3><span>${LEVEL[p.lv]} field. Winner takes ${cash(e.prize[0])}</span></div><p class="perk">${condHTML(p.id)}</p><p class="nums">${lag?`Costs ${lag} freshness on the way. `:''}${got?`Best here: ${ordinal(got)}.`:'Not visited.'}</p><footer><span>${e.fee?cash(e.fee):'Free'}</span><button class="${busy||C.money<e.fee?'alt':'go'}" data-go="${p.id}" aria-label="Travel to the ${p.name} open"${busy||C.money<e.fee?' disabled':''}>${farness(p.id)?'Travel':'Shoot'}</button></footer></article>`}).join('')}</div>
+ <div class="cards places">${list.map(p=>{const e=awayEvent(p),lag=jetLag(p),got=C.pass[p.id],days=e.len+2*e.trip,busy=days>free;return `<article class="card place${got?' mine':''}"><canvas data-pc="${p.id}" aria-hidden="true"></canvas><div class="who"><h3>${p.name}</h3><span>${LEVEL[p.lv]} field. Winner takes ${cash(e.prize[0])}</span></div><p class="perk">${condHTML(p.id)}</p><p class="nums">${plural(days,'day')} away. ${lag?`Costs ${lag} freshness on the way. `:''}${got?`Best here: ${ordinal(got)}.`:'Not visited.'}</p><footer><span>${e.fee?cash(e.fee):'Free'}</span><button class="${busy||C.money<e.fee?'alt':'go'}" data-go="${p.id}" aria-label="Travel to the ${p.name} open"${busy||C.money<e.fee?' disabled':''}>${farness(p.id)?'Travel':'Shoot'}</button></footer></article>`}).join('')}</div>
  <h3>Passport, ${stamps()} of 20</h3><ul class="fxlist">${PASSPORT.map(m=>`<li class="${C.claimed.includes(m.id)?'':'off'}">${m.text}: ${cash(pays(m.cash))} and Adaptability${C.claimed.includes(m.id)?' <b>done</b>':` <b>${Math.min(m.of(),m.need)} of ${m.need}</b>`}</li>`).join('')}</ul>${acts([['no','Back to the season']])}`,'no',true);
- $('no').dataset.esc=1;on('no',hub);
+ $('no').dataset.esc=1;secBar('travel');on('no',hub);
  $('dlg').querySelectorAll('[data-pc]').forEach(cv=>postcard(cv,cv.dataset.pc));
  $('dlg').querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>{audio();keepScroll(()=>travelDlg(+b.dataset.reg))});
  $('dlg').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{audio();const e=awayEvent(placeOf(b.dataset.go));if(C.money>=e.fee)enter(e)})}

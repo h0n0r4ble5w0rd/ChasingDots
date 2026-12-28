@@ -90,9 +90,9 @@ function liveBind(){on('lvjoin',()=>{const b=$('lvjoin');b.disabled=true;b.textC
 const liveOpen=()=>!$('veil').hidden&&!!$('bdlist');
 function liveRedraw(){if(liveOpen())keepScroll(bdDlg);liveBadge()}
 function livePaint(){liveBadge();if(!liveOpen())return;const n=$('lvnote');if(n)n.innerHTML=liveNote();bdPaint()}
-// how many others are on, shown on the Leaderboard button
-function liveBadge(){const b=$('hboard');if(!b)return;const n=LIVE.on?liveCount():0;let e=b.querySelector('em');
- if(!n){e?.remove();return}if(!e){e=document.createElement('em');b.appendChild(e)}if(e.textContent!==String(n)){e.textContent=n;e.setAttribute('aria-label',`${plural(n,'player')} online`)}}
+// how many others are on, shown on the World button, where the leaderboard lives
+function liveBadge(){const e=document.querySelector('#hnav em.on');if(!e)return;const n=LIVE.on?liveCount():0;e.hidden=!n;
+ if(n&&e.textContent!==String(n)){e.textContent=n;e.setAttribute('aria-label',`${plural(n,'player')} online`)}}
 
 setInterval(()=>{liveTick();liveBadge();if(LIVE.state==='ready'&&liveOpen()&&Date.now()-LIVE.read>30000)liveRead()},2000);
 // someone who joined before is back on as soon as the game loads

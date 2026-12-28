@@ -34,7 +34,7 @@ function lookDlg(tab=lookTab){
  if(tab===3)body=`${swatch('wall',WALLS,'Wall paint',k.wall)}${swatch('floor',FLOORS,'Floor',k.floor)}`;
  if(tab===4)body=`${swatch('size',SIZES.map(s=>s[0]),'Text and button size',uiSize,'data-sz')}<p>This is kept on this device, not in your save.</p>`;
  const preview=tab===3?`<div class="roomview">${bayScene(k,shown(),null)}</div>`:tab===4||tab===2?'':`<div class="figbox" id="lfig">${figure(k,shown())}</div>`;
- openDlg(`<h2 id="dt">Make it yours</h2>${tabsHTML(['You','Kit colors','Sights','Rooms','Display'],tab)}${preview}${body}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;on('no',hub);bindTabs(lookDlg);
+ openDlg(`<h2 id="dt">Make it yours</h2>${tabsHTML(['You','Kit colors','Sights','Rooms','Display'],tab)}${preview}${body}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('look');on('no',hub);bindTabs(lookDlg);
  const redo=()=>{saveC();playSound('click');keepScroll(lookDlg)};
  if($('lname'))$('lname').onchange=e=>{const v=e.target.value.trim();if(v){C.name=v.slice(0,18);saveC()}else e.target.value=C.name};
  $('dlg').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{audio();C.look[b.dataset.k]=+b.dataset.i;redo()});
