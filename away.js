@@ -29,7 +29,7 @@ const FARE=[60,110,500,1300],HOP=[.3,1,2.2];
 const travelFee=p=>buyIn(round5(FARE[C.tier]*HOP[farness(p.id)*2]));
 const jetLag=p=>Math.round(farness(p.id)*26*(1-adaptCut()));
 function awayEvent(p){const base=tier().ev[12],lv=(p.lv-3)*.11,far=farness(p.id),top=base.prize[0]*(.55+.12*p.lv+.4*far);
- return {kind:'away',place:p.id,land:p.id,name:`${p.name} open`,n:8,field:14+2*C.tier,bouts:2,len:p.lv>=4?3:2,trip:farness(p.id)?1:0,avg:tier().ev[9].avg+lv+sceneEdge(),press:.42+.09*C.tier+.03*(p.lv-3),venue:['hall','club','arena','world'][Math.min(3,Math.max(C.tier,p.lv>3?1:0))],
+ return {kind:'away',place:p.id,land:p.id,name:`${p.name} open`,n:tier().ev[9].n,field:14+2*C.tier,bouts:2,len:p.lv>=4?3:2,trip:farness(p.id)?1:0,avg:tier().ev[9].avg+lv+sceneEdge(),press:.42+.09*C.tier+.03*(p.lv-3),venue:['hall','club','arena','world'][Math.min(3,Math.max(C.tier,p.lv>3?1:0))],
   fee:travelFee(p),lag:jetLag(p),prize:[1,.6,.35].map(x=>pays(round5(top*x))),host:`${p.name}, ${p.region}`}}
 const stamps=(q=C)=>Object.keys(q.pass||{}).length,medalsAway=(q=C)=>Object.values(q.pass||{}).filter(v=>v>0&&v<=3).length;
 /* Milestones for the passport: ranges visited, and ranges where you reached the podium */

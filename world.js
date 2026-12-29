@@ -137,13 +137,13 @@ function titlesHTML(){
 function startDefence(){
  const b=beltOf(C.challenge);if(!b){C.challenge=null;saveC();hub();return}
  const team=BELTS[b.id].team,was={cls:C.cls,hard:C.hard,extreme:C.extreme};C.cls=!team&&classOpen(b.cls)?b.cls:C.cls;C.hard=C.extreme=false;skiFloor(); // nothing is saved until the class is put back
- const ev={kind:'defence',name:'Title defence',n:10,bouts:1,avg:tier().ev[9].avg+.04*Math.min(b.def,5),press:Math.min(1,.7+.04*b.def),venue:C.tier>1?'world':'arena'};
+ const ev={kind:'defence',name:'Title defence',n:Math.max(10,tier().ev[3].n),bouts:1,avg:tier().ev[9].avg+.04*Math.min(b.def,5),press:Math.min(1,.7+.04*b.def),venue:C.tier>1?'world':'arena'};
  const merge=L=>({q:L[0].q.map((_,j)=>sum(L.map(x=>x.q[j]))),v:r1(sum(L.map(x=>x.v)))}),one=()=>simulate(ev.avg+gauss()*.1,ev);
  M={ev,field:[],mates:[],clubs:[],hits:0,off:{x:0,y:0}};
  M.duel={name:C.challenge.n,title:`${BELTS[b.id].name} defence`,side:team?C.club:C.name,was,cls:C.cls,belt:b,stake:0,
   o:team?merge(Array.from({length:lineupSize()},one)):one(),ally:team?merge(teamLineup().map(m=>simulate(tmAvg(m.e),ev,1))):null};
  const who=M.duel.name,go=()=>isBia()?duelBia():duelLine();
- openDlg(`<h2 id="dt">${BELTS[b.id].name}</h2>${versus(M.duel.side,who,team)}<p>${isBia()?'One ski loop and five targets prone, fastest side wins.':`${C.cls==='p3'?'Nine':'Ten'} shots, ${team?'team total':'shot for shot'}.`} A tie keeps the title with you.</p>${acts([['go','Walk out'],['no','Not yet']])}`,'go');$('no').dataset.esc=1;
+ openDlg(`<h2 id="dt">${BELTS[b.id].name}</h2>${versus(M.duel.side,who,team)}<p>${isBia()?'One ski loop and five targets prone, fastest side wins.':`${shotsFor(ev)} shots, ${team?'team total':'shot for shot'}.`} A tie keeps the title with you.</p>${acts([['go','Walk out'],['no','Not yet']])}`,'go');$('no').dataset.esc=1;
  on('go',go);on('no',()=>{C.cls=was.cls;C.hard=was.hard;C.extreme=was.extreme;M=null;hub()})}
 function endDefence(mine){
  const D=M.duel,b=D.belt,bia=isBia(),theirs=bia?D.theirs:r1(D.o.v),won=mine!=null&&(bia?mine<=theirs:mine>=theirs),before=snap(),team=BELTS[b.id].team;

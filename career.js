@@ -5,40 +5,40 @@ const STATNOTE={b:'longer steady breath',c:'smaller sway, cleaner trigger',s:'sl
 // Six stages. The save keeps the money level (tier 0 to 3) and a step within it, so older careers keep their place
 const LADDER=[
  {name:'Independent',mood:'morning',pay:10,coach:1,place:'place',need:0,what:'Tour matches, training days, the shop and your own kit.',ev:{
-  3:{name:'Village hall open',n:8,field:12,avg:8.5,fee:10,prize:[60,35,20],press:.35,venue:'hall'},
-  6:{name:'County league',n:8,field:14,avg:8.75,fee:15,prize:[90,55,30],press:.45,venue:'hall'},
-  9:{name:'Harvest cup',n:8,field:16,avg:8.95,fee:25,prize:[150,90,50],press:.5,venue:'club'},
-  12:{name:'County selection',n:8,field:18,avg:9.08,fee:35,prize:[240,140,80],press:.6,venue:'club',up:3}},
+  3:{name:'Village hall open',n:6,field:12,avg:8.45,fee:10,prize:[60,35,20],press:.35,venue:'hall'},
+  6:{name:'County league',n:6,field:14,avg:8.65,fee:15,prize:[90,55,30],press:.45,venue:'hall'},
+  9:{name:'Harvest cup',n:6,field:16,avg:8.85,fee:25,prize:[150,90,50],press:.5,venue:'club'},
+  12:{name:'County selection',n:6,field:18,avg:9.0,fee:35,prize:[240,140,80],press:.6,venue:'club',up:3}},
   goal:'Top 3 at the county selection earns a county place.'},
  {name:'County shooter',mood:'morning',pay:20,coach:1.1,place:'county place',need:0,what:'Sponsors, rivals and your first elimination finals.',ev:{
-  3:{name:'Market town open',n:8,field:14,avg:9.02,fee:15,prize:[120,75,45],press:.4,venue:'hall'},
-  6:{name:'County championship',n:8,field:16,avg:9.15,fee:20,prize:[180,110,65],press:.5,venue:'club'},
-  9:{name:'County cup',n:8,field:18,avg:9.25,fee:30,prize:[260,160,90],press:.55,venue:'club',final:1},
-  12:{name:'Regional qualifier',n:8,field:20,avg:9.35,fee:40,prize:[360,220,130],press:.65,venue:'club',final:1,up:3}},
+  3:{name:'Market town open',n:8,field:14,avg:9.1,fee:15,prize:[120,75,45],press:.4,venue:'hall'},
+  6:{name:'County championship',n:8,field:16,avg:9.25,fee:20,prize:[180,110,65],press:.5,venue:'club'},
+  9:{name:'County cup',n:8,field:18,avg:9.35,fee:30,prize:[260,160,90],press:.55,venue:'club',final:1},
+  12:{name:'Regional qualifier',n:8,field:20,avg:9.45,fee:40,prize:[360,220,130],press:.65,venue:'club',final:1,up:3}},
   goal:'Top 3 at the regional qualifier earns a club place.'},
  {name:'Club shooter',mood:'noon',pay:40,coach:1.2,place:'club place',need:40,what:'A club and a squad, the team championship, moving house and titles.',ev:{
-  3:{name:'Club shield',n:8,field:16,avg:9.4,fee:20,prize:[180,110,60],press:.45,venue:'club'},
-  6:{name:'Lakeside cup',n:8,field:18,avg:9.5,fee:30,prize:[260,150,90],press:.55,venue:'club',final:1},
-  9:{name:'Regional championship',n:8,field:20,avg:9.6,fee:40,prize:[380,220,130],press:.62,venue:'club',final:1},
-  12:{name:'National qualifier',n:8,field:24,avg:9.7,fee:50,prize:[520,320,200],press:.72,venue:'arena',final:1,up:3}},
+  3:{name:'Club shield',n:10,field:16,avg:9.5,fee:20,prize:[180,110,60],press:.45,venue:'club'},
+  6:{name:'Lakeside cup',n:10,field:18,avg:9.6,fee:30,prize:[260,150,90],press:.55,venue:'club',final:1},
+  9:{name:'Regional championship',n:10,field:20,avg:9.72,fee:40,prize:[380,220,130],press:.62,venue:'club',final:1},
+  12:{name:'National qualifier',n:10,field:24,avg:9.82,fee:50,prize:[520,320,200],press:.72,venue:'arena',final:1,up:3}},
   goal:'Top 3 at the national qualifier earns a squad place.'},
  {name:'National squad',mood:'evening',pay:120,coach:1.4,place:'squad place',need:85,what:'Squad coaching, free entries and finals in the big arenas.',ev:{
-  3:{name:'Winter grand prix',n:8,field:24,avg:9.85,fee:0,prize:[600,360,220],press:.6,venue:'arena',final:1},
-  6:{name:'Nations match',n:8,field:24,avg:9.93,fee:0,prize:[800,480,300],press:.7,venue:'arena',final:1},
-  9:{name:'Continental open',n:8,field:28,avg:10,fee:0,prize:[1100,650,400],press:.75,venue:'arena',final:1},
-  12:{name:'National championship',n:8,field:28,avg:10.05,fee:0,prize:[1500,900,550],press:.82,venue:'arena',final:1,up:3}},
+  3:{name:'Winter grand prix',n:12,field:24,avg:9.92,fee:0,prize:[600,360,220],press:.6,venue:'arena',final:1},
+  6:{name:'Nations match',n:12,field:24,avg:10.0,fee:0,prize:[800,480,300],press:.7,venue:'arena',final:1},
+  9:{name:'Continental open',n:12,field:28,avg:10.06,fee:0,prize:[1100,650,400],press:.75,venue:'arena',final:1},
+  12:{name:'National championship',n:12,field:28,avg:10.12,fee:0,prize:[1500,900,550],press:.82,venue:'arena',final:1,up:3}},
   goal:'Top 3 at the national championship earns a place on the continental circuit.'},
  {name:'Continental circuit',mood:'evening',pay:180,coach:1.5,place:'continental place',need:108,what:'Meets abroad, stronger fields and the last step before the world.',ev:{
-  3:{name:'Continental cup, spring',n:8,field:28,avg:10,fee:0,prize:[1400,850,500],press:.72,venue:'arena',final:1},
-  6:{name:'Continental cup, summer',n:8,field:30,avg:10.03,fee:0,prize:[1600,1000,600],press:.76,venue:'arena',final:1},
-  9:{name:'Continental grand final',n:8,field:30,avg:10.06,fee:0,prize:[1900,1150,700],press:.8,venue:'world',final:1},
-  12:{name:'Continental championship',n:8,field:32,avg:10.09,fee:0,prize:[2800,1700,950],press:.86,venue:'world',final:1,up:3}},
+  3:{name:'Continental cup, spring',n:16,field:28,avg:10.1,fee:0,prize:[1400,850,500],press:.72,venue:'arena',final:1},
+  6:{name:'Continental cup, summer',n:16,field:30,avg:10.14,fee:0,prize:[1600,1000,600],press:.76,venue:'arena',final:1},
+  9:{name:'Continental grand final',n:16,field:30,avg:10.18,fee:0,prize:[1900,1150,700],press:.8,venue:'world',final:1},
+  12:{name:'Continental championship',n:16,field:32,avg:10.22,fee:0,prize:[2800,1700,950],press:.86,venue:'world',final:1,up:3}},
   goal:'Top 3 at the continental championship puts you on the world circuit.'},
  {name:'World circuit',mood:'glow',pay:260,coach:1.6,place:'place on the world circuit',need:132,what:'The world circuit and the world championship.',ev:{
-  3:{name:'World circuit, first leg',n:8,field:32,avg:10.05,fee:0,prize:[2000,1200,700],press:.8,venue:'world',final:1},
-  6:{name:'World circuit, second leg',n:8,field:32,avg:10.07,fee:0,prize:[2000,1200,700],press:.82,venue:'world',final:1},
-  9:{name:'World circuit, last leg',n:8,field:32,avg:10.1,fee:0,prize:[2400,1400,800],press:.86,venue:'world',final:1},
-  12:{name:'World championship',n:8,field:36,avg:10.13,fee:0,prize:[5000,3000,1800],press:1,venue:'world',final:1,top:1}},
+  3:{name:'World circuit, first leg',n:20,field:32,avg:10.2,fee:0,prize:[2000,1200,700],press:.8,venue:'world',final:1},
+  6:{name:'World circuit, second leg',n:20,field:32,avg:10.23,fee:0,prize:[2000,1200,700],press:.82,venue:'world',final:1},
+  9:{name:'World circuit, last leg',n:20,field:32,avg:10.26,fee:0,prize:[2400,1400,800],press:.86,venue:'world',final:1},
+  12:{name:'World championship',n:20,field:36,avg:10.32,fee:0,prize:[5000,3000,1800],press:1,venue:'world',final:1,top:1}},
   goal:'Win the world championship.'}];
 /* Moving up: top 3 at the season's qualifier, or a whole season of good results on the tour. Keep missing and the
    selectors settle for a little less. Either way the move waits until your Overall is ready for the stage */
@@ -90,10 +90,13 @@ const REGIONS=[
   {name:'Oceania',where:'Australia, New Zealand, Pacific islands',lv:2,note:'Good clubs, few shooters'}]}];
 /* Private leagues: each round takes two of your free days. purse and round are shares of the tier's second tour prize */
 const LEAGUES=[
- {id:'hay',name:'Hayloft league',rounds:3,n:8,sight:1,secs:18,avg:-.15,press:.2,fee:.2,purse:[1,.6,.3],round:.15,rule:'One sighter, relaxed company'},
- {id:'quick',name:'Quickfire league',rounds:4,n:8,sight:3,secs:12,avg:-.05,press:.35,fee:.35,purse:[1.7,1,.5],round:.2,rule:'A third less time for every shot'},
- {id:'lamp',name:'Lamplight invitational',rounds:5,n:8,sight:3,secs:18,avg:.12,press:.5,fee:.6,purse:[3.2,1.9,1.1],round:.3,rule:'Stronger shooters, biggest purse',inv:1}];
+ {id:'hay',name:'Hayloft league',rounds:3,sight:1,secs:18,avg:-.15,press:.2,fee:.2,purse:[1,.6,.3],round:.15,rule:'One sighter, relaxed company'},
+ {id:'quick',name:'Quickfire league',rounds:4,sight:3,secs:12,avg:-.05,press:.35,fee:.35,purse:[1.7,1,.5],round:.2,rule:'A third less time for every shot'},
+ {id:'lamp',name:'Lamplight invitational',rounds:5,sight:3,secs:18,avg:.12,press:.5,fee:.6,purse:[3.2,1.9,1.1],round:.3,rule:'Stronger shooters, biggest purse',inv:1}];
 const PTS=[10,8,6,5,4,3,2,1],SAVE='innerten.career';
+// league rounds are as long as your stage's matches, a little shorter in the relaxed one
+const leagueShots=d=>Math.max(6,tier().ev[3].n-(d.id==='hay'?2:0));
+
 let C=null;
 /* ---------- One session only teaches so much. Each day spent can add at most PERDAY to any one number;
  gains well under that count in full, bigger ones shrink as they close on it. A drill played poorly, or left
@@ -289,10 +292,10 @@ const evAt=x=>{const e=baseEv(x);if(!e)return null;
  const out={...e,avg:e.kind==='league'?e.avg:e.avg+sceneEdge(),fee:buyIn(e.fee),prize:e.prize.map(pays),day:x.d};out.len=lenOf(out);out.trip=tripOf(out);return out};
 const baseEv=x=>{const p=x.k;
  if(p>30)return fixEv(x);
- if(p>20){const i=p-21,r=TEAMROUNDS[i],h=homeSub(),round=i?0:C.cal.filter(q=>q.k===21&&q.d<=x.d).length;return {kind:'team',stage:i,name:i?r.name:`Local series, round ${round}`,n:10,bouts:2,field:r.field,fee:0,prize:[],press:r.press+C.tier*.05,venue:tier().ev[3].venue,avg:[8.9,9.2,9.6,9.9][C.tier]+(h?(h.lv-3)*.08:0)+i*.1+Math.min(.25,.05*C.teamTitles.national)}} // champions get hunted
+ if(p>20){const i=p-21,r=TEAMROUNDS[i],h=homeSub(),round=i?0:C.cal.filter(q=>q.k===21&&q.d<=x.d).length;return {kind:'team',stage:i,name:i?r.name:`Local series, round ${round}`,n:tier().ev[3].n,bouts:2,field:r.field,fee:0,prize:[],press:r.press+C.tier*.05,venue:tier().ev[3].venue,avg:[9.0,9.45,9.85,10.15][C.tier]+(h?(h.lv-3)*.08:0)+i*.1+Math.min(.25,.05*C.teamTitles.national)}} // champions get hunted
  if(!(p<0)){const e=evOf(p);return e&&{...e,kind:'tour',bouts:e.final?4:2}}
  const g=C.leagues[-p-1],d=defOf(g),r=C.cal.filter(q=>q.k===p&&q.d<=x.d).length;
- return {kind:'league',name:`${d.name}, round ${r}`,n:d.n,bouts:2,field:8,fee:0,prize:[share(d.round)],press:d.press+C.tier*.1,venue:tier().ev[3].venue,avg:mean(g.av,v=>v),lg:g,last:r===d.rounds,sight:d.sight,secs:d.secs}};
+ return {kind:'league',name:`${d.name}, round ${r}`,n:leagueShots(d),bouts:2,field:8,fee:0,prize:[share(d.round)],press:d.press+C.tier*.1,venue:tier().ev[3].venue,avg:mean(g.av,v=>v),lg:g,last:r===d.rounds,sight:d.sight===1?1:undefined,secs:d.secs}};
 const standing=g=>[...g.who.map((n,i)=>({n:NAMES[n],v:g.pts[i]})),{n:C.name,v:g.me,me:1}].sort((a,b)=>b.v-a.v||(a.me?-1:b.me?1:0));
 const placeIn=g=>standing(g).findIndex(q=>q.me)+1,begun=g=>g.me+g.pts.reduce((a,b)=>a+b,0)>0;
 const tableOf=g=>`<h3>${defOf(g).name} table</h3><ul class="log table">${standing(g).map((q,i)=>`<li${q.me?' class="me"':''}><b>${i+1}. ${esc(q.n)}</b><span>${plural(q.v,'point')}</span></li>`).join('')}</ul>`;
@@ -314,7 +317,7 @@ function join(d){
  const code=-C.leagues.length;C.cal=[...days.reduce((L,d)=>makeRoom(L,d,2),C.cal),...days.map(x=>({d:x,k:code}))].sort(byDay);saveC()}
 function privateHTML(){
  return `<p>Eight shooters, the same faces every round. A round takes two of your days, and one you skip scores nothing. Points go ${PTS.join(', ')}.${canSight()?'':' You get no sighters until you have a coach.'}${payX()>1?` Each round also has a ${cash(buyIn(0))} buy-in.`:''}</p><p>You have ${cash(C.money)}.${C.titles?` You have won ${plural(C.titles,'private league')}.`:''}</p><div class="kit">${LEAGUES.map((d,i)=>{const g=C.leagues.find(q=>q.id===d.id),fee=buyIn(share(d.fee)),lock=d.inv&&!C.inv,full=!g&&!leagueDays(d.rounds),no=lock||full||C.money<fee;
-  return `<div><div><b>${d.name}</b><span>${d.rounds} rounds of ${d.n} shots</span></div><div><b>${d.rule}</b><span>${lock?'Finish top 3 in another private league to be invited':full?'Not enough of the season left to fit it in':`Winner takes ${cash(pays(share(d.purse[0])))}, each round pays ${cash(pays(share(d.round)))}`}</span></div>${g?`<b>${begun(g)?ordinal(placeIn(g)):'Joined'}</b>`:`<button class="${no?'alt':'go'}" data-l="${i}" aria-label="Join the ${d.name} for ${cash(fee)}"${no?' disabled':''}>${cash(fee)}</button>`}</div>`}).join('')}</div>${C.leagues.filter(begun).map(tableOf).join('')}`}
+  return `<div><div><b>${d.name}</b><span>${d.rounds} rounds of ${leagueShots(d)} shots</span></div><div><b>${d.rule}</b><span>${lock?'Finish top 3 in another private league to be invited':full?'Not enough of the season left to fit it in':`Winner takes ${cash(pays(share(d.purse[0])))}, each round pays ${cash(pays(share(d.round)))}`}</span></div>${g?`<b>${begun(g)?ordinal(placeIn(g)):'Joined'}</b>`:`<button class="${no?'alt':'go'}" data-l="${i}" aria-label="Join the ${d.name} for ${cash(fee)}"${no?' disabled':''}>${cash(fee)}</button>`}</div>`}).join('')}</div>${C.leagues.filter(begun).map(tableOf).join('')}`}
 const gainOf=(k,m)=>8*(.35+.65*m)*(1-C.stats[k]/(statCap()+8))*tier().coach*(C.fresh>=30?1:.55)*lift(k)*traitTrain(k);
 const lift=k=>{const h=homeSub();return coachLift(k)*(1+gearFx('train')/100)*(h?1+(h.lv-3)*.05:1)*(1+(C.staff.length?12:coachNow()?C.bond:0)*.01)*(1+.2*chemX())*(1+synFx('train')/100)*offBoost()*(1+.06*tu('lab'))};
 function coachDlg(){
