@@ -166,7 +166,7 @@ board:()=>fBoard(false),tick,quit:()=>{shut();finishEvent(M.fin.length)},quitTex
   const m=M.fin.find(q=>q.me);m.last=s.score;m.v+=s.score;mine=s.score;run.locked=true;
   if(waiting()){say('Waiting for other shooters',2.5);fBoard(true)}else{settle();fBoard(false)}}});
  M.place=0;st.opt={F:sabFeel(classFeel()),pressure:Math.min(1.1+.05*heat(),.05*heat()+ev.press*1.15),arms,off:M.off,e,w};begin(st,st.opt);run.locked=true;shut()}
-function fBoard(waiting){const L=M.fin.slice().sort((a,b)=>b.v-a.v);paintBoard(`${waiting?'<p class="wait" role="status">Waiting for other shooters</p>':''}<ol>${L.map((q,i)=>row1(i+1,q.name,q.v.toFixed(1),q.me?'me':q.shot?'':'aiming')).join('')}${M.out.map((q,i)=>row1(M.fin.length+1+i,q.name,'out',q.me?'me out':'out')).join('')}</ol>`)}
+function fBoard(waiting){const L=M.fin.slice().sort((a,b)=>b.v-a.v);paintBoard(`${waiting?'<p class="wait" role="status">Waiting for other shooters</p>':''}<ol>${L.map((q,i)=>row1(i+1,q.name,q.v.toFixed(1),(q.me?'me':q.shot?'':'aiming')+(i===L.length-1?' risk':''))).join('')}${M.out.map((q,i)=>row1(M.fin.length+1+i,q.name,'out',q.me?'me out':'out')).join('')}</ol>`)}
 
 /* ---------- Biathlon: you ski by pacing, and shoot every bout yourself ---------- */
 const trackArt=(done,of)=>`<svg class="track" viewBox="0 0 320 70" aria-label="Loop ${Math.min(done+1,of)} of ${of}"><path d="M0 62L50 24l30 24 46-40 52 44 34-22 40 30 68-36v46H0z" fill="#bfe0f0"/><path d="M8 58H312" stroke="#14213d" stroke-width="3" stroke-dasharray="7 5"/>${Array.from({length:of+1},(_,i)=>{const x=8+304*i/of;return `<circle cx="${x}" cy="58" r="6" fill="${i<=done?'#cf1f2b':'#fbfaf4'}" stroke="#14213d" stroke-width="2.5"/>`}).join('')}</svg>`;

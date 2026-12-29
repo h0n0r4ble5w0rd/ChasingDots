@@ -518,7 +518,45 @@ button.link{background:none;border:0;padding:0;font:inherit;color:inherit;font-w
 #make .figbox{position:sticky;top:3vh;align-self:start;height:min(82vh,620px)}
 #dlg #lfig{position:sticky;top:-16px;z-index:2;background:#a94a0c;padding:8px 0;border-bottom:1px solid var(--rim)}
 @media(max-width:700px){#make .figbox{top:0;height:clamp(150px,26vh,230px);z-index:2;background:linear-gradient(#d8782a,#a4470b);margin-bottom:8px}#dlg #lfig{height:170px}}
-@media(max-width:560px){body.touch #tools #focusb{display:none}}
+body.touch #tools #focusb{display:none}
+
+/* match buttons on a touch screen: one thumb-sized block in the corner the player picks (Pause to move it) */
+body.touch #touch,body.touch #touch.three,body.touch #touch.focus,body.touch #touch.three.focus{grid-template-columns:1fr 1fr;grid-template-areas:"rest focus" "hold hold" "fire fire";grid-template-rows:auto auto 1fr;gap:8px;width:clamp(148px,42vw,200px)}
+#touch #trest{grid-area:rest}#touch #tfocus{grid-area:focus;font-size:16px;white-space:nowrap;padding:0 4px}#touch #thold{grid-area:hold}#touch #tfire{grid-area:fire;min-height:104px;border-radius:26px;font-size:22px}
+body.touch #touch button{min-height:52px}body.touch #touch #tfire{min-height:104px}
+body.touch #touch:not(.three) #tfocus{grid-column:1/-1}body.touch #touch:not(.focus) #trest{grid-column:1/-1}
+body.touch[data-corner^=t] #touch{grid-template-areas:"fire fire" "hold hold" "rest focus";grid-template-rows:1fr auto auto}
+@media(max-width:999px){
+ body.touch #panel{display:contents}
+ body.touch #hud{grid-template:"info tools" auto "box box" minmax(0,1fr) "strip strip" auto "trace trace" 50px "dials touch" auto "board touch" auto / minmax(0,1fr) auto}
+ body.touch[data-corner=bl] #hud{grid-template:"info tools" auto "box box" minmax(0,1fr) "strip strip" auto "trace trace" 50px "touch dials" auto "touch board" auto / auto minmax(0,1fr)}
+ body.touch[data-corner=tr] #hud{grid-template:"info tools" auto "dials touch" auto "board touch" auto "box box" minmax(0,1fr) "strip strip" auto "trace trace" 50px / minmax(0,1fr) auto}
+ body.touch[data-corner=tl] #hud{grid-template:"info tools" auto "touch dials" auto "touch board" auto "box box" minmax(0,1fr) "strip strip" auto "trace trace" 50px / auto minmax(0,1fr)}
+ body.touch #dials{grid-area:dials;align-self:end}body.touch #board,body.touch #card{grid-area:board;align-self:start}
+ body.touch #string{position:static;grid-area:box;align-self:start;justify-self:end;width:86px;padding:4px}
+ body.touch #touch{grid-area:touch;align-self:stretch}
+ body.touch .dial{grid-template-columns:1fr 40px 40px}body.touch .dial+.dial{margin-top:4px}body.touch .dial button{height:36px;font-size:20px}body.touch .dial span{font-size:12px}body.touch .dial b{font-size:18px}
+ body.touch #meters{gap:3px;margin-top:5px}body.touch .meter{font-size:12.5px}body.touch .meter i{font-size:14px}body.touch .nodial #meters{margin-top:0}
+ body.touch #panel .paper{padding:7px 8px}
+ /* standings cut to the leaders, you, and whoever is about to go */
+ body.touch #board ol{font-size:12.5px}body.touch #board li{padding:2px 3px}body.touch #board li:nth-child(n+4):not(.me):not(.risk){display:none}body.touch #board .key{display:none}body.touch #board .aim{font-size:12px;margin-top:3px;padding-top:3px}
+}
+@media(min-width:1000px){
+ body.touch #touch{position:fixed;right:18px;bottom:18px;height:250px}
+ body.touch[data-corner$=l] #touch{right:auto;left:18px}
+ body.touch[data-corner^=t] #touch{bottom:auto;top:90px}
+ body.touch[data-corner=br] #string{align-self:start;margin-top:64px}
+ body.touch[data-corner=bl] #dials,body.touch[data-corner=bl] #card{margin-bottom:264px}
+ body.touch[data-corner=tr] #board{margin-bottom:220px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ body.touch #hud,body.touch[data-corner] #hud{grid-template:"info box tools" auto "dials box touch" minmax(0,1fr) "board box touch" auto / minmax(150px,1fr) minmax(0,1.5fr) auto;gap:6px;padding:6px}
+ body.touch[data-corner$=l] #hud{grid-template:"info box tools" auto "touch box dials" minmax(0,1fr) "touch box board" auto / auto minmax(0,1.5fr) minmax(150px,1fr)}
+ body.touch #trace{display:none}body.touch #string{display:none}
+}
+#dlg .corners{margin:12px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:6px}#dlg .corners p{grid-column:1/-1;font-weight:700;margin:0}
+#dlg .corners button{width:100%;min-width:0;min-height:44px;padding:6px 4px;white-space:nowrap;border:2px solid var(--edge);border-radius:8px;background:none;color:var(--text);font-weight:700}#dlg .corners button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--night)}
+body:not(.touch) .corners{display:none}
 
 /* main menu, account page, stories and the junior years */
 #tband .tmore{display:flex;flex-wrap:wrap;gap:0;border-bottom:2px solid var(--edge)}

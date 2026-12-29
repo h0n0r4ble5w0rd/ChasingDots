@@ -13,7 +13,7 @@ const TUT_PICS={
 const TUT_RANGE=[
  ['aim','Aim',()=>`The sight never sits still. ${isTouch()?'Drag on the round view':'Move the mouse'} to bring it back to the middle and let it settle. The very center of a target scores 10.9.`],
  ['breath','Hold your breath',()=>`${isTouch()?'Tap Hold breath':'Press the right mouse button, or F'}, and the wobble calms down. The arc around the view shows how long you have. Past that it gets worse than before, so let go and start again.`],
- ['squeeze','Squeeze the trigger',()=>`${isTouch()?'Press Squeeze':'Hold the left mouse button or Space'} and keep it there. The shot breaks once the trigger has had enough, so keep your aim while you wait. Letting go early starts it over.`],
+ ['squeeze','Squeeze the trigger',()=>`${isTouch()?'Press Squeeze':'Hold the left mouse button or Space'} and keep it there. The shot breaks once the trigger has had enough, so keep your aim while you wait. Letting go early starts it over.${isTouch()?' Would another corner suit your thumb? Pause and move the buttons.':''}`],
  ['beat','Watch your heart, later on',()=>`The back yard is forgiving. In real matches each heartbeat nudges the sight, and the dot under it turns red. Start your squeeze just after a beat and the shot breaks in the quiet.`]];
 
 function rangeCards(i,done,skip){
