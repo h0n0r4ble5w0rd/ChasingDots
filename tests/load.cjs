@@ -24,6 +24,12 @@ const DROPPED=['plan','pace','sponsor']; // weekly calendar, rival pace setting,
   check(!errors.length,`${name} has no errors`,errors.slice(0,2).join(' | '));
   await context.close()}
 
+ // a save from before the career map: its stops are worked out from the match log
+ {const [,save]=fixtures().find(([n])=>n==='before-overhaul-d7dd84c'),{context,page,errors}=await device(browser,{save});
+  const road=await page.evaluate(()=>C.road.map(q=>q&&[q.n,q.w]));
+  check(JSON.stringify(road)==='[[3,3],[2,2],null,null,null,null]','the career map picks up matches already shot',JSON.stringify(road));
+  check(!errors.length,'and has no errors',errors.join(' | '));await context.close()}
+
  // replacing a career keeps the old one, and a save that can't be read is left alone
  {const [,save]=fixtures().find(([n])=>n==='profiles-720b1f4'),{context,page,errors}=await device(browser,{save,width:390,height:760,setup:signedIn});
   await page.click('#tband [data-a=new]');await page.click('#yes');await page.fill('#mname','Second');await page.click('#mform .go');await page.waitForTimeout(200);

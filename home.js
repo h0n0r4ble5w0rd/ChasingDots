@@ -95,15 +95,6 @@ function roomDlg(){
 let hubView='plan';
 function showView(v){hubView=v;$('hub').dataset.view=v;$('hswitch').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
 
-/* ---------- Your path: all six stages, what each brings, and where you are ---------- */
-function pathDlg(){
- const at=stageOf(),early=doorsOf(C);
- const row=(n,title,sub,state)=>`<li class="${state}"${state==='now'?' aria-current="step"':''}><i>${n}</i><div><b>${title}</b><span>${sub}</span></div></li>`;
- openDlg(`<h2 id="dt">Your path</h2><p>${goalText()}</p><ol class="path">${row('✓','Junior years','Two short seasons to learn the basics.','did')}${LADDER.map((q,i)=>row(i<at?'✓':i+1,q.name,`${q.what}${i>at&&q.need?` Needs Overall ${q.need}.`:''}`,i<at?'did':i===at?'now':'')).join('')}</ol>
- ${early.length?`<h3>Where your stages overlap</h3><ul class="fxlist">${early.map(id=>{const from=DOORAT[id];return `<li class="${at>=from?'':'off'}">${storyOf()&&DOORS.story[C.story]===id?'Your story':'Your trait'} opens ${DOORNAME[id]} early, from the ${LADDER[from].name.toLowerCase()} stage${at>=from?'':' <b>not there yet</b>'}.</li>`}).join('')}</ul>`:''}
- <p class="key">World ${worldSeed().toString(36).toUpperCase()}. ${temperOf().name} this year. Your opponents, their clubs and your seasons all come from this world.</p>${acts([['no','Back to the season']])}`,'no',true);
- $('no').dataset.esc=1;on('no',hub)}
-
 /* ---------- One plain suggestion, so nobody has to guess what to do ---------- */
 function nextStep(){
  if(C.off)return null;
@@ -132,7 +123,7 @@ function hub(){
  const navBtn=([id,g])=>`<button data-g="${id}"${g.view?' class="view"':pagesOf(id).length?'':' class="locked"'}>${ic(g.icon)}<span>${g.name}${g.view?'<small>Look only</small>':pagesOf(id).length?'':'<small>Next season</small>'}</span>${g.view?'<em class="on" hidden></em>':badge(id)}</button>`;
  $('hnav').innerHTML=`<div class="navdo">${Object.entries(GROUPS).filter(([,g])=>!g.view).map(navBtn).join('')}</div>${Object.entries(GROUPS).filter(([,g])=>g.view).map(navBtn).join('')}`;
  const tt=tourTable(),ct=clubTable();
- $('hday').innerHTML=`<div class="daynum"><h2>Day <b>${Math.min(C.day,SEASON)}</b></h2><p>of ${SEASON}, season ${C.season}${C.off?', year off':''}</p></div>${C.off?'':weekHTML()}<p class="goal">${C.off?'A year off. Titles and standings start again when you come back.':[goalText(),posOf(tt)?`Season tour: ${ordinal(posOf(tt))}.`:'',onTeam()&&posOf(ct)?`Club league: ${ordinal(posOf(ct))}.`:''].filter(Boolean).join(' ')}</p><button type="button" class="pathbtn" id="hpath" aria-label="Your path, stage ${stageOf()+1} of ${LADDER.length}">${LADDER.map((q,i)=>`<i class="${i<stageOf()?'did':i===stageOf()?'now':''}"></i>`).join('')}<b>Stage ${stageOf()+1} of ${LADDER.length}: ${tier().name}</b></button>`;
+ $('hday').innerHTML=`<div class="daynum"><h2>Day <b>${Math.min(C.day,SEASON)}</b></h2><p>of ${SEASON}, season ${C.season}${C.off?', year off':''}</p></div>${C.off?'':weekHTML()}<p class="goal">${C.off?'A year off. Titles and standings start again when you come back.':[goalText(),posOf(tt)?`Season tour: ${ordinal(posOf(tt))}.`:'',onTeam()&&posOf(ct)?`Club league: ${ordinal(posOf(ct))}.`:''].filter(Boolean).join(' ')}</p><button type="button" class="pathbtn" id="hpath" aria-label="Career map, stage ${stageOf()+1} of ${LADDER.length}">${LADDER.map((q,i)=>`<i class="${i<stageOf()?'did':i===stageOf()?'now':''}"></i>`).join('')}<b>Stage ${stageOf()+1} of ${LADDER.length}: ${tier().name}<em>Career map</em></b></button>`;
  const tip=nextStep();if(tip)$('hday').insertAdjacentHTML('beforeend',`<div class="nextstep"><p>${tip.text}</p><button type="button" class="alt" id="htip">${tip.go}</button></div>`);
  $('halerts').innerHTML=(C.off?'':challengeHTML()+offerHTML()+dealsHTML())+(C.news?`<p class="news">${esc(C.news)}</p>`:'');
  $('hswitch').innerHTML=`<button type="button" data-v="plan">Plan my days</button><button type="button" data-v="stats">My stats, ${score}</button>`;

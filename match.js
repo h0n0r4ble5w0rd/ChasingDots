@@ -252,7 +252,7 @@ function finishEvent(place){
  let sabHtml='';if(sabNow()){const who=soc('intel')>=50;sabHtml=`<p class="sab"><b>Sabotage.</b> ${SAB[sabNow()].t} ${who?`You’re fairly sure it was ${NAMES[M.sab.by]}.`:'You can’t tell who did it.'}</p>`;gainSoc('intel',1);M.sab.kind=null}
  C.fresh=clamp(C.fresh-tire(auto?10:isBia()?28:22),0,100);
  if(!quit&&!auto&&ev.kind!=='team'&&place===1)C.wins[C.cls]++;
- if(!quit){C.log.push({s:C.season,e:ev.name,p:place,a:M.avg,auto:auto?1:0,cls:C.cls,tp});C.log=C.log.slice(-60)}
+ if(!quit){C.log.push({s:C.season,e:ev.name,p:place,a:M.avg,auto:auto?1:0,cls:C.cls,tp});C.log=C.log.slice(-60);noteRoad(place,M.avg,C.cls,auto)}
  if(ev.up&&stageOf()<5&&place<=upNeed())C.up=true;const world=ev.top&&place===1;if(world){C.champ++;C.crowns[C.cls]=true;award('world')}
  // wins on the harder versions open what comes after them
  if(!quit&&!auto&&(ev.kind==='team'?tp:place)===1&&lvWas){const W=lvWas===2?C.xwins:C.hwins;W[C.cls]=(W[C.cls]|0)+1;if(world&&lvWas===1)C.hwins[C.cls]=Math.max(C.hwins[C.cls],EXWINS)}
