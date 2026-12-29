@@ -90,7 +90,7 @@ function sessionCap(days,m=1){return PERDAY*days*(C&&C.off?1.5:1)*(.6+.4*m)} // 
 const taper=(g,cap)=>g<=cap*KNEE?g:cap-cap*(1-KNEE)*Math.exp(-(g-cap*KNEE)/(cap*(1-KNEE)));
 const numbersNow=()=>Object.fromEntries(MARKED.map(g=>[g,{...C[g]}]));
 function limitSession(before,days,m=1){const cap=sessionCap(days,m);
- for(const g of MARKED)for(const k in C[g]){const d=C[g][k]-before[g][k];if(d>0)C[g][k]=before[g][k]+taper(d,cap)}}
+ for(const g of MARKED)for(const k in C[g]){const d=C[g][k]-before[g][k];if(d>0)C[g][k]=before[g][k]+taper(d,cap*traitTrain(k))}} // a trait raises or lowers the limit too
 // where every number stood as the season began, for the Stats page
 const freshMark=q=>({season:q.season,off:q.off?1:0,stats:{...q.stats},skill:{...q.skill},adv:{...q.adv},soc:{...q.soc}});
 function markSeason(){if(!C||C.kid!=null||!C.stats)return;const m=C.mark;if(!m||m.season!==C.season||m.off!==(C.off?1:0))C.mark=freshMark(C)}
@@ -126,7 +126,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
  const nm=namesOf(o);o=migrateClubs(o,OLDNAMES);const people=peopleOf(o);const k=o.look||{},s=o.stats||{},g=o.gear||{},int=(v,a,b)=>Math.round(num(v,a,b));
  let leagues=(Array.isArray(o.leagues)?o.leagues:[]).slice(0,3).map(q=>{const seven=(L,a,b,f)=>Array.from({length:7},(_,i)=>f(L?.[i],a,b));return {id:String(q?.id),who:seven(q?.who,0,NAMES.length-1,int),av:seven(q?.av,6,10.6,num),pts:seven(q?.pts,0,99,int),me:int(q?.me,0,99)}});
  const time=timeOf(o,leagues);leagues=time.leagues;
- const out={v:1,nm,cid:cidOf(o,nm),...extrasOf(o),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),name:o.name.slice(0,18),look:lookOf(k),
+ const out={v:1,nm,cid:cidOf(o,nm),...mindOf(o),...juniorOf(o),...extrasOf(o),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),name:o.name.slice(0,18),look:lookOf(k),
   kid:o.kid==null?null:int(o.kid,0,4),marks:(Array.isArray(o.marks)?o.marks:[]).slice(0,4).map(x=>num(x,0,1)),
   age:int(o.age,16,99),season:int(o.season,1,99),week:weekOf(time.day),day:time.day,cal:time.cal,done:time.done,intensity:int(o.intensity??1,0,2),leagues,reg:o.reg==null?null:int(o.reg,0,4),sub:int(o.sub,0,3),coach:COACHES.some(q=>q.id===o.coach)&&!(Array.isArray(o.staff)&&o.staff.includes(o.coach))?o.coach:null,staff:COACHES.map(q=>q.id).filter(id=>Array.isArray(o.staff)&&o.staff.includes(id)),life:lifeOf(o),inv:!!o.inv,titles:int(o.titles,0,999),tier:int(o.tier,0,3),money:int(o.money,0,1e6),fresh:int(o.fresh,0,100),
   stats:Object.fromEntries(Object.keys(STAT).map(i=>[i,num(s[i],1,MAXSTAT,20)])),gear:Object.fromEntries(KIT.map(q=>[q.id,int(g[q.id],0,q.ups.length)])),
@@ -153,7 +153,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
  return out}
 
 /* Proficiency and kit become feel here */
-function feel(q=C){const g=q.gear,G=k=>gearFx(k,g),wx=worth(q),raw=k=>clamp(q.stats[k]+G(k),0,statCap(q))*wx,u=k=>clamp(raw(k)/100,0,1),b=u('b'),c=u('c'),s=u('s'),e=u('e'),gw=G('sway');
+function feel(q=C){const g=q.gear,G=k=>gearFx(k,g),wx=worth(q),raw=k=>clamp((q.stats[k]+G(k))*traitEdge(k,q),0,statCap(q))*wx,u=k=>clamp(raw(k)/100,0,1),b=u('b'),c=u('c'),s=u('s'),e=u('e'),gw=G('sway');
  const oc=overLess(raw('c')),oe=raw('e'),sy=k=>synFx(k,q);
  const f=tuned({...F0,breath:lerp(.8,.4,b)*G('breath')*overLess(raw('b')),window:lerp(2.8,7,b)*G('window')*overMore(raw('b'))*(1+sy('window')),cycle:lerp(3.9,4.8,b),wobble:lerp(.5,.17,c)*gw*oc*sy('sway'),held:lerp(.5,.05,Math.pow(c,.72))*gw*oc*sy('sway'),flinch:lerp(.16,.008,Math.pow(c,.8))*G('flinch')*oc,
   spread:Math.hypot(G('rsp'),G('psp'))*G('spread'),nerve:lerp(1.1,.2,s)*overLess(raw('s'))*G('nerve')*(staffOf(q).some(x=>x.perks.includes('calm'))?.78:1)*(q.team?1-.2*(q.chem-50)/50:1)*sy('nerve'),pulse:.05*G('pulse'),
@@ -193,12 +193,17 @@ function title(){
  shut();stage=null;run=null;mood=C&&C.kid==null?TIERS[C.tier].mood:'morning';go('title');
  const on=C&&C.kid==null,med=Object.values(best).filter(b=>b&&b.m).length;
  $('tfig').innerHTML=on?figure(C.look,shown()):figure({skin:2,hair:0,top:0,cut:1},{rifle:3,sights:3,butt:2,jacket:2,trousers:2,boots:2,glove:2});
- $('tband').innerHTML=(C?`<button class="lead" data-a="cont"><b>Continue</b><span>${esc(C.name)}, ${on?`age ${C.age}, ${TIERS[C.tier].name.toLowerCase()}`:'age 10, in the back yard'}. ${playTime(Math.floor((C.secs||0)/60))} played</span></button>`:'')
-  +`<button data-a="new"${C?'':' class="lead"'}><b>New career</b><span>Start as a kid with an airsoft rifle</span></button><button data-a="how"><b>How to play</b><span>Shooting, training, rest and more</span></button><button data-a="cold"><b>Cold bore</b><span>The mountain mini game${med?`, ${plural(med,'medal')}`:''}</span></button>${liveSet()?`<button data-a="acct"><b>Cloud saves</b><span id="acctline">${!C&&stored(SAVE)?'Your saved career couldn’t be read. It’s kept here':esc(cloudLine())}</span></button>`:''}`;
+ const where=C?C.jr?`junior, age ${C.age}`:on?`age ${C.age}, ${TIERS[C.tier].name.toLowerCase()}`:'age 10, in the back yard':'';
+ $('tband').innerHTML=`<button class="lead" data-a="cont"><b>Start Chasing</b><span>${C?`${esc(C.name)}, ${where}. ${playTime(Math.floor((C.secs||0)/60))} played`:'Create your shooter and begin'}</span></button>`
+  +`<button data-a="cold"><b>Test it out</b><span>Try the shooting on a mountain range${med?`, ${plural(med,'medal')} so far`:''}</span></button>`
+  +`<div class="tmore"><button data-a="how">How to play</button>${liveSet()?'<button data-a="acct">Account</button>':''}${C?'<button data-a="new">New career</button>':''}</div>`
+  +(liveSet()?`<p id="acctline">${!C&&stored(SAVE)?'Your saved career couldn’t be read. It’s kept under Account':esc(cloudLine())}</p>`:'');
  patchLabel();chase();layout();
 }
+// straight into the game: your career if there is one, a new shooter if not
+function enterGame(){if(!C)make();else if(C.kid==null)hub();else kidHub()}
 $('tver').onclick=()=>{audio();notesDlg();patchLabel()};
-$('tband').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;audio();if(a==='cont')C.kid==null?hub():kidHub();if(a==='cold'){cbCareer=false;menu()}if(a==='how')howToPlay();if(a==='acct')cloudDlg();
+$('tband').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;audio();if(a==='cont')startChasing();if(a==='cold'){cbCareer=false;menu()}if(a==='how')howToPlay();if(a==='acct')cloudDlg();
  if(a==='new'){if(C||stored(SAVE)){openDlg(`<h2 id="dt">Start over?</h2><p>${C?esc(C.name)+'’s':'Your saved'} career will be replaced as soon as the new shooter picks up the airsoft rifle. A copy stays on this device, under Cloud saves.</p>${acts([['yes','Start a new career'],['no','Keep this one']])}`,'no');on('yes',make);on('no',title)}else make()}};
 // careers this device has kept: ones that were replaced, and one that couldn't be read
 function onDevice(){
@@ -236,9 +241,9 @@ function kidHub(){
  const said=prev?`<p class="said">“${DRILL[prev].say[grade(C.marks[i-1])]}”</p>`:'';
  if(!fin)$('make').innerHTML=`<div class="figbox">${figure(C.look,{},true)}</div><div class="paper big"><h2>${i?STAT[k]:'Age ten'}</h2>${i?said:`<p>Your aunt shot for her county once. This summer she lines up cans on the back fence, checks your safety glasses, and hands you an airsoft rifle. How you do today decides what you’re naturally good at.</p>`}${i?'':`<h3>First, ${STAT[k].toLowerCase()}</h3>`}<p>${DRILL[k].kidText}</p>${list}${keysHelp({nofire:k==='c'})}<div class="acts"><button class="go" id="kgo">Pick up the airsoft rifle</button><button class="alt" id="kback">Menu</button></div></div>`;
  else{const st=Object.fromEntries(ORDER.map((q,j)=>[q,START(C.marks[j])])),top=ORDER.slice().sort((a,b)=>st[b]-st[a]);
-  $('make').innerHTML=`<div class="figbox">${figure(C.look,{})}</div><div class="paper big">${said}<h2>Six years later</h2><p>You’re 16. No club, no coach, no sponsor. You have a hand-me-down 10 m air rifle, a hoodie, a tin of bulk pellets, and $120 saved up.</p><p>What stayed with you from the back yard is your ${STAT[top[0]].toLowerCase()}. Your ${STAT[top[3]].toLowerCase()} needs the most work.</p>${bars(st)}<div class="acts"><button class="go" id="kgo">Start your first season</button><button class="alt" id="kredo">Do the back yard again</button></div></div>`}
+  $('make').innerHTML=`<div class="figbox">${figure(C.look,{})}</div><div class="paper big">${said}<h2>Six years later</h2><p>You’re 16. You’ve got a borrowed junior rifle, a hoodie and a tin of pellets, and two junior seasons before anyone calls you a grown-up.</p><p>What stayed with you from the back yard is your ${STAT[top[0]].toLowerCase()}. Your ${STAT[top[3]].toLowerCase()} needs the most work.</p>${bars(st)}<div class="acts"><button class="go" id="kgo">Start your junior years</button><button class="alt" id="kredo">Do the back yard again</button></div></div>`}
  on('kback',title);on('kredo',()=>{C.kid=0;C.marks=[];saveC();kidHub()});
- on('kgo',()=>{if(fin){ORDER.forEach((q,j)=>C.stats[q]=START(C.marks[j]));Object.assign(C,{skill:skillSeed(C.stats),kid:null,mark:null,age:16,season:1,week:1,day:1,cal:baseCal(),done:{},tier:0,money:120,fresh:100,news:'Your aunt: “The village hall open starts on day 18. Go and see what a real match feels like.”'});saveC();hub();return}
+ on('kgo',()=>{if(fin){ORDER.forEach((q,j)=>C.stats[q]=START(C.marks[j]));Object.assign(C,{skill:skillSeed(C.stats),kid:null,mark:null,age:16,season:1,week:1,day:1,cal:baseCal(),done:{},tier:0,money:120,fresh:100,jr:jrFirst(),story:null,trait:null,news:'Your aunt: “Juniors first. Learn it properly while nobody’s counting.”'});saveC();storyScreen(()=>{C.jr.cr=storyOf().allow||20;saveC();jrHub()});return}
   const st={...DRILL[k].kid,quit:kidHub,quitText:'Back to your aunt',done:r=>{C.marks[i]=clamp(DRILL[k].mark(r,true),0,1);C.kid=i+1;saveC();kidHub()}};st.opt={F:F_KID,pressure:DRILL[k].press||0};begin(st,st.opt);if(k==='s')say('Your cousins: “Five cans! Go!”',2.4)});
  layout();$('make').scrollTop=0;
  if(C.tut.on&&!C.tut.range)rangeTour();
@@ -292,7 +297,7 @@ function join(d){
 function privateHTML(){
  return `<p>Eight shooters, the same faces every round. A round takes two of your days, and one you skip scores nothing. Points go ${PTS.join(', ')}.${canSight()?'':' You get no sighters until you have a coach.'}${payX()>1?` Each round also has a ${cash(buyIn(0))} buy-in.`:''}</p><p>You have ${cash(C.money)}.${C.titles?` You have won ${plural(C.titles,'private league')}.`:''}</p><div class="kit">${LEAGUES.map((d,i)=>{const g=C.leagues.find(q=>q.id===d.id),fee=buyIn(share(d.fee)),lock=d.inv&&!C.inv,full=!g&&!leagueDays(d.rounds),no=lock||full||C.money<fee;
   return `<div><div><b>${d.name}</b><span>${d.rounds} rounds of ${d.n} shots</span></div><div><b>${d.rule}</b><span>${lock?'Finish top 3 in another private league to be invited':full?'Not enough of the season left to fit it in':`Winner takes ${cash(pays(share(d.purse[0])))}, each round pays ${cash(pays(share(d.round)))}`}</span></div>${g?`<b>${begun(g)?ordinal(placeIn(g)):'Joined'}</b>`:`<button class="${no?'alt':'go'}" data-l="${i}" aria-label="Join the ${d.name} for ${cash(fee)}"${no?' disabled':''}>${cash(fee)}</button>`}</div>`}).join('')}</div>${C.leagues.filter(begun).map(tableOf).join('')}`}
-const gainOf=(k,m)=>8*(.35+.65*m)*(1-C.stats[k]/(statCap()+8))*tier().coach*(C.fresh>=30?1:.55)*lift(k);
+const gainOf=(k,m)=>8*(.35+.65*m)*(1-C.stats[k]/(statCap()+8))*tier().coach*(C.fresh>=30?1:.55)*lift(k)*traitTrain(k);
 const lift=k=>{const h=homeSub();return coachLift(k)*(1+gearFx('train')/100)*(h?1+(h.lv-3)*.05:1)*(1+(C.staff.length?12:coachNow()?C.bond:0)*.01)*(1+.2*chemX())*(1+synFx('train')/100)*offBoost()*(1+.06*tu('lab'))};
 function coachDlg(){
  const avg=mean(ORDER,k=>C.stats[k]),pc=x=>Math.round((x-1)*100);

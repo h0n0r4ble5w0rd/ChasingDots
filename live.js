@@ -27,7 +27,7 @@ function liveAct(){
 function liveStatus(a){
  if(a?.s==='match'){const ev=String(a.ev||'a match').slice(0,40),n=Math.max(0,a.n|0),of=Math.max(0,a.of|0),t=Number(a.t)||0;
   return `Shooting the ${ev}: ${a.sight?'sighting in':n?`${n}${of?` of ${of}`:''} shots${t?`, ${t.toFixed(1)}`:''}`:'on the line'}`}
- return {drill:'On the practice range',cold:'Playing Cold bore',club:'In the club house',year:'Taking a year off'}[a?.s]||'Here now'}
+ return {drill:'On the practice range',cold:'Trying the mountain range',club:'In the club house',year:'Taking a year off'}[a?.s]||'Here now'}
 const liveSeen=at=>{const d=Math.floor((Date.now()-at)/864e5);return !at?'Not here now':d<1?'Played today':d===1?'Played yesterday':`Played ${d} days ago`};
 
 /* ---------- Connecting ---------- */
@@ -136,7 +136,7 @@ function liveRows(){
 const liveCount=()=>new Set(Object.values(LIVE.online).flat().filter(p=>p?.u&&p.u!==LIVE.uid).map(p=>p.u)).size;
 
 /* ---------- On the Leaderboard screen ---------- */
-const PROFILE='your shooter’s name, look, home, club, stats, records and what you’re shooting';
+const PROFILE='your shooter’s name, look, home, club, stats, trait, records and what you’re shooting';
 function livePanelHTML(){
  if(!liveSet())return '';
  const who=accountHere();

@@ -8,7 +8,7 @@ const GROUPS={
  world:{name:'World',icon:'world',pages:[['leagues','Private leagues',()=>leaguesDlg(),1],['travel','Away meets',()=>travelDlg(),1],['world','Scene and titles',()=>worldDlg(),1]]},
  records:{name:'Records',icon:'stats',view:1,pages:[['stats','Stats',()=>statsDlg()],['stand','Standings',()=>standDlg(),1],['board','Leaderboard',()=>bdDlg()]]}};
 ICON.person='M12 3a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7';
-const pagesOf=g=>GROUPS[g].pages.filter(p=>!(C.off&&p[3])); // nothing to do with competing during a year off
+const pagesOf=g=>GROUPS[g].pages.filter(p=>!((C.off||C.jr)&&p[3])&&!(C.jr&&(p[0]==='kit'||p[0]==='setup'))); // nothing to do with competing during a year off, and juniors buy from the junior kit only
 const lastPage={};
 function openGroup(g){const L=pagesOf(g),p=L.find(q=>q[0]===lastPage[g]&&!isLocked(q[0]))||L.find(q=>!isLocked(q[0]))||L[0];
  if(g==='world'&&C.challenge&&!C.off)worldDlg(1);else if(g==='people'&&C.offer&&!C.off)teamsDlg(0);else if(g==='people'&&!C.off&&dealsHTML())sponsorDlg();else p[2]()}
@@ -96,6 +96,8 @@ function showView(v){hubView=v;$('hub').dataset.view=v;$('hswitch').querySelecto
 
 /* ---------- The screen ---------- */
 function hub(){
+ if(!C.trait){storyScreen(hub);return} // careers from before stories pick theirs once
+ if(C.jr){if(!C.jr.cr&&C.jr.w===1&&C.jr.y===1&&!C.jh.n){C.jr.cr=storyOf()?.allow||20;saveC()}jrHub();return}
  shut();stage=null;run=null;mood=tier().mood;go('hub');ensureClub();skiFloor();sweepFix();
  if(C.week<weekOf(C.day)){catchUp(arrive);return} // left in the middle of a day passing
  if(seasonOver()){seasonEnd();return}
@@ -113,7 +115,7 @@ function hub(){
  $('hnext').innerHTML=C.off?offCardHTML():ev?eventHTML(ev):`<div class="event soon"><p class="when">Next up</p><h2>Season ${C.season+1}</h2><p>No competitions left this season. It ends after day ${SEASON}.</p></div>`;
  $('htime').innerHTML=timeHTML();
  $('hstats').innerHTML=`<div class="rating"><i${score>99?' class="three"':''}>${score}</i><div><b>Overall</b>${mastery()?`<span>Mastery ${mastery()}, stats up to ${statCap()}</span>`:''}<span>${onTeam()?esc(C.club):'Independent'}, ${cls().short}${C.medals.some(Boolean)?`<em>${C.medals.map((n,i)=>n?`<i class="medal m${3-i}"></i>${n}`:'').join(' ')}</em>`:''}</span></div></div>
- ${chemBar()}<div class="wheels"><section><h3>Proficiencies</h3>${radar()}</section><section><h3>Skills</h3>${skillWheel()}</section></div><button class="alt" id="hwhat">What these do</button>`;
+ ${confBar()}${chemBar()}<div class="wheels"><section><h3>Proficiencies</h3>${radar()}</section><section><h3>Skills</h3>${skillWheel()}</section></div>${traitOf(C)?`<p class="who-you"><b>${traitOf(C).name}.</b> ${traitText(traitOf(C))} ${storyOf()?.name||''}.</p>`:''}<button class="alt" id="hwhat">What these do</button>`;
  $('hswitch').querySelectorAll('button').forEach(b=>b.onclick=()=>{audio();playSound('click');showView(b.dataset.v)});showView(hubView);
  on('hwhat',()=>statsDlg(2));
  on('hmenu',title);on('hcal',calendarDlg);$('hnav').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{audio();openGroup(b.dataset.g)});liveBadge();

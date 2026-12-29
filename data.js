@@ -24,7 +24,7 @@ const STAGES=[
   brief:'Wind carries the bullet the way the flags fly. Multiply the wind speed by the card’s figure for 300 meters and dial that many clicks against it. Wind from the left means dial left. You have two sighters.'},
  {id:'steel',name:'Steel',sub:'200 to 600 m, 75 seconds',steel:1,time:75,n:9,sight:0,wind:[.3,1,.2],pal:'evening',medals:[3,5,6],
   brief:'Six plates, nine rounds, 75 seconds. Dial for each distance, or leave the turrets alone and aim high using the marks in the scope: each mark is 10 clicks.'},
- {id:'cold',name:'Cold bore',sub:'600 m, one shot',d:600,rs:.08,n:1,sight:0,wind:[2,4.3,.8],pal:'glow',medals:[6,8.5,10],
+ {id:'cold',name:'One shot',sub:'600 m, one shot',d:600,rs:.08,n:1,sight:0,wind:[2,4.3,.8],pal:'glow',medals:[6,8.5,10],
   brief:'One round, 600 meters, no sighters, and nobody calls the wind. A flag straight out means 6 m/s. Halfway up means 3.'},
  {id:'match',name:'The match',sub:'500 m, shifting wind',d:500,rs:.07,n:10,sight:3,wind:[1.2,3.4,1.3],pal:'morning',medals:[70,84,94],
   brief:'Ten shots for score after three sighters. The wind will change on you, so look at the flags before every shot, not just the first.'},

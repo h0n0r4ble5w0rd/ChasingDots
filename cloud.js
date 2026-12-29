@@ -1,7 +1,7 @@
 // Cloud saves: a username and password, and a copy of each career kept in Supabase (see cloud-saves.sql).
 // Rules this file keeps: the career on this device is the one being played; nothing here blocks the game;
 // nothing is replaced without the old copy being set aside; and two different versions are the player's choice.
-const BUILD=2026122808; // matches version.json, 2026-12-28.8. Raise both with every release
+const BUILD=2026122901; // matches version.json, 2026-12-28.8. Raise both with every release
 const ACCOUNT_DOMAIN='h0n0r4ble5w0rd.github.io'; // never change this: accounts are stored as player.name@ it. No mail is sent
 const CLOUDKEY='chasingdots.cloud',CLOUD={client:null,conn:null,on:false,state:'',note:'',ask:null,busy:null,list:[],read:0,wrote:0,boarded:false,boardTry:0};
 let cloudKeep={user:'',marks:{},owner:{}}; // what this device last synced, kept apart from the career itself
@@ -193,16 +193,42 @@ function signDlg(create){
   ${create?'<label for="cpass2">Password again</label><input id="cpass2" type="password" autocomplete="new-password" maxlength="72">':''}
   <p id="cerr" role="status"></p><div class="acts"><button class="go" id="cgo">${create?'Create account':'Sign in'}</button><button type="button" class="alt" id="cswap">${create?'I have an account':'Create an account'}</button><button type="button" class="alt" id="no">Close</button></div></form>${create?'':onDevice()}`,'cuser');
  $('no').dataset.esc=1;on('no',cloudClose);on('cswap',()=>signDlg(!create));bindOnDevice();
- $('cform').onsubmit=async e=>{e.preventDefault();audio();
-  const user=$('cuser').value.trim().toLowerCase(),pass=$('cpass').value,say=t=>{const n=$('cerr');if(n)n.textContent=t};
-  if(!/^[a-z0-9_]{3,20}$/.test(user))return say('Usernames are 3 to 20 letters, numbers or _.');
-  if(!pass||create&&pass.length<8)return say(create?'Use at least 8 characters for your password.':'Type your password.');
-  if(create&&pass!==$('cpass2').value)return say('Those two passwords don’t match.');
-  $('cgo').disabled=true;say('One moment.');
-  const bad=await cloudSign(create,user,pass);
-  if($('cgo'))$('cgo').disabled=false;
-  if(bad)return say(bad);
-  if(CLOUD.ask)askDlg();else cloudDlg()}}
+ $('cform').onsubmit=e=>{e.preventDefault();audio();accountSubmit('c',create,()=>{if(CLOUD.ask)askDlg();else cloudDlg()})}}
+
+/* ---------- The account page: between Start Chasing and the game ---------- */
+let acctSkipped=false; // asked once a visit: a career already here is never locked behind it
+async function startChasing(){
+ if(!liveSet()||CLOUD.on||acctSkipped)return enterGame();
+ if(cloudKeep.user){if(!await cloudConnect()||await cloudSession())return enterGame();return accountPage(false)} // offline, or still signed in
+ accountPage(true)}
+function accountPage(create){
+ shut();stage=null;run=null;mood='morning';go('make');
+ $('make').innerHTML=`<div class="figbox">${figure(C?C.look:draft,{},true)}</div><div class="paper big account"><h2>${create?'Create your account':'Sign in'}</h2>
+  <p>${C?`${esc(C.name)}’s career is safe on this device. ${create?'An account keeps a copy online as well, so it can’t be lost and follows you to any device.':'Sign in to keep a copy online too.'}`:create?'A username and password keep your shooter safe, on this device or any other.':'Sign in and pick up where you left off.'}</p>
+  <form id="aform" novalidate><label for="auser">Username</label><input id="auser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" value="${esc(cloudKeep.user)}">
+  <label for="apass">Password</label><input id="apass" name="password" type="password" autocomplete="${create?'new-password':'current-password'}" maxlength="72">
+  ${create?'<label for="apass2">Password again</label><input id="apass2" type="password" autocomplete="new-password" maxlength="72"><p class="fine">3 to 20 letters, numbers or _ for the name, and at least 8 characters for the password. There’s no email, so there’s no reset link: write it down. Accounts appear on the public leaderboard, and you can leave it there.</p>':''}
+  <p id="aerr" role="status"></p><div class="acts"><button class="go" id="ago">${create?'Create account':'Sign in'}</button><button type="button" class="alt" id="aswap">${create?'I have an account':'Create an account'}</button><button type="button" class="alt" id="askip"${C?'':' hidden'}>${C?'Not now':'Play without an account'}</button><button type="button" class="alt" id="aback">Main menu</button></div></form></div>`;
+ on('aswap',()=>accountPage(!create));on('aback',title);on('askip',()=>{acctSkipped=true;enterGame()});
+ $('aform').onsubmit=e=>{e.preventDefault();audio();accountSubmit('a',create,()=>{
+  if(CLOUD.ask){title();askDlg()}
+  else if(!C&&CLOUD.list.length){title();cloudDlg()} // they've played before: let them pick the career up
+  else enterGame()})};
+ // nobody is locked out of the game because the accounts can't be reached
+ cloudConnect().then(async c=>{const open=!!c&&(!create||await cloudOpen()),b=$('askip');if(open||!b||scr!=='make')return;
+  b.hidden=false;const n=$('aerr');if(n&&!n.textContent)n.textContent=c?'New accounts aren’t switched on right now.':'Accounts can’t be reached right now. You can play without one and sign up later.'});
+ layout();$('make').scrollTop=0}
+// the same checks for the account page and the dialog. Field ids start with p
+async function accountSubmit(p,create,done){
+ const user=$(p+'user').value.trim().toLowerCase(),pass=$(p+'pass').value,say=t=>{const n=$(p+'err');if(n)n.textContent=t};
+ if(!/^[a-z0-9_]{3,20}$/.test(user))return say('Usernames are 3 to 20 letters, numbers or _.');
+ if(!pass||create&&pass.length<8)return say(create?'Use at least 8 characters for your password.':'Type your password.');
+ if(create&&pass!==$(p+'pass2').value)return say('Those two passwords don’t match.');
+ $(p+'go').disabled=true;say('One moment.');
+ const bad=await cloudSign(create,user,pass);
+ if($(p+'go'))$(p+'go').disabled=false;
+ if(bad)return say(bad);
+ done()}
 
 /* ---------- Keeping up ---------- */
 setInterval(()=>{if(!CLOUD.on||typeof C==='undefined')return;

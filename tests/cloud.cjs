@@ -215,4 +215,18 @@ const PASS='test-password-1';
  await v.page.reload();await settle(v);check(mine('mover_1').length===1&&!rows('u.email is null').length,'nothing doubles after a reload',JSON.stringify(rows()));
 
  for(const [i,d] of [a,b,c,d1,d2,v].entries())check(!d.errors.length,`device ${i+1} has no errors`,d.errors.slice(0,3).join(' | '));
+ /* Start Chasing: account first, then the game */
+ {const d=await player(browser);await d.page.click('#tband [data-a=cont]');await d.wait(900);
+  check(await d.page.isVisible('#auser')&&!(await d.page.isVisible('#askip')),'a new player is asked for an account first');
+  await d.page.fill('#auser','fresh_1');await d.page.fill('#apass',PASS);await d.page.fill('#apass2',PASS);await d.page.click('#ago');await d.wait(1500);
+  check(await d.page.isVisible('#mname'),'and goes straight into making a shooter',await d.text());
+  check(!d.errors.length,'no errors making a first account',d.errors.join(' | '))}
+ {const save=saves['before-juniors-959bf3e'],d=await player(browser,{save}),was=JSON.parse(save);await d.page.click('#tband [data-a=cont]');await d.wait(900);
+  check(await d.page.isVisible('#auser'),'an existing career is asked to make an account');
+  await d.page.fill('#auser','old_hand');await d.page.fill('#apass',PASS);await d.page.fill('#apass2',PASS);await d.page.click('#ago');await d.wait(1500);
+  check(await d.page.locator('[data-trait]').count()===6,'then picks a trait',await d.text());
+  await d.page.click('[data-trait=ice]');await d.page.click('#tgo');await d.wait(900);await d.run(()=>cloudPush());await d.wait(900);
+  const kept=latest(was.cid,'old_hand');
+  check(kept&&kept.name===was.name&&kept.season===was.season&&kept.money===was.money&&kept.trait==='ice','and the whole career is online',JSON.stringify(kept&&{n:kept.name,s:kept.season,m:kept.money,t:kept.trait}));
+  check(!d.errors.length,'no errors bringing a career into an account',d.errors.join(' | '))}
  await browser.close();finish('cloud saves')})().catch(e=>{console.log(e);process.exit(1)});

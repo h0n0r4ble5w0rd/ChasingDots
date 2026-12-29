@@ -14,7 +14,7 @@ const TUT_RANGE=[
  ['aim','Aim',()=>`The sight never sits still. ${isTouch()?'Drag on the round view':'Move the mouse'} to bring it back to the middle and let it settle. The very center of a target scores 10.9.`],
  ['breath','Hold your breath',()=>`${isTouch()?'Tap Hold breath':'Press the right mouse button, or F'}, and the wobble calms down. The arc around the view shows how long you have. Past that it gets worse than before, so let go and start again.`],
  ['squeeze','Squeeze the trigger',()=>`${isTouch()?'Press Squeeze':'Hold the left mouse button or Space'} and keep it there. The shot breaks once the trigger has had enough, so keep your aim while you wait. Letting go early starts it over.`],
- ['beat','Watch your heart, later on',()=>`The back yard is forgiving. In real matches every heartbeat bumps the sight, and the dot under it turns red. Start your squeeze just after a beat so the shot breaks in the quiet.`]];
+ ['beat','Watch your heart, later on',()=>`The back yard is forgiving. In real matches each heartbeat nudges the sight, and the dot under it turns red. Start your squeeze just after a beat and the shot breaks in the quiet.`]];
 
 function rangeCards(i,done,skip){
  const [pic,title,text]=TUT_RANGE[i],last=i===TUT_RANGE.length-1;
@@ -27,6 +27,12 @@ function rangeTour(){
 /* ---------- The guide: short chapters, readable any time ---------- */
 const lines=L=>`<ul class="tips">${L.map(([b,t])=>`<li><b>${b}</b> ${t}</li>`).join('')}</ul>`;
 const CHAPTERS={
+ junior:{name:'Junior years',sub:'Ages 16 and 17',cards:()=>[
+  ['Two short seasons',lines([['14 weeks each,','and one thing to do each week.'],['Four meets','a season. Nothing rides on them but confidence and pocket money.'],['An allowance','of credits comes every week. It buys junior kit.'],['Coaches, teams, sponsors and travel','open at 18. Spare credits turn into starting money.']])],
+  ['Your story and trait',lines([['Your story','sets your allowance and how sure of yourself you start.'],['Your trait','makes one proficiency train faster and count for more.'],['It also','makes another one train slower.']])]]},
+ nerve:{name:'Confidence and form',sub:'Why some days are better than others',cards:()=>[
+  ['Confidence',lines([['Shoot better than your usual','and it rises. Shoot worse and it drops.'],['Duels and walking out','move it too.'],['It drifts back','toward the middle over time.']])],
+  ['Shooting form',lines([['A hidden stat.','Every shot in a match, it can click or slip.'],['When it clicks','the sight is unusually calm.'],['When it slips','the shot can get away from you.'],['It comes from','confidence, freshness, and your Focus and Balance skills.']])]]},
  days:{name:'Days and training',sub:'What to do between matches',cards:()=>[
   ['A season is 100 days',lines([['Matches','fall on fixed days. Everything before them is yours to plan.'],['Each activity','takes days. Pick its tile under Plan your days to see how many.'],['Optional dates','in the calendar can be skipped if you’d rather train.'],['After day 100','you choose how to spend the break.']])],
   ['Training is how you improve',lines([['Press a tile','such as Breathing, choose how hard to work, then play the drill or take routine practice.'],['Playing the drill','well teaches up to twice as much as routine practice.'],['Hard sessions','take longer and tire you more. Light ones are quick.'],['Every stat','can only climb so far in one season, so spread your days around.']])],
@@ -35,7 +41,7 @@ const CHAPTERS={
   ['Freshness runs out',lines([['Training, shifts and matches','all wear it down.'],['Under 30','training pays about half, and your arms give out sooner on the line.'],['It comes back','a little every seven days, and faster when you rest.']])],
   ['Rest on purpose',lines([['Rest a day','gives back '+REST+' freshness. The button sits right under the bar.'],['Arrive rested.','Ease off in the days before a big match.'],['Rest until then','jumps straight to the next match with the bar filling up.']])]]},
  match:{name:'Matches and moving up',sub:'Where the season is heading',cards:()=>[
-  ['Reading a match',lines([['Take your sighters','first if you get them. A coach gets you sighters.'],['Breathe, settle, squeeze','between heartbeats.'],['A tired or nervous shooter','shakes more. Freshness and Stress both matter.']])],
+  ['Reading a match',lines([['Take your sighters','first if you get them. A coach gets you sighters.'],['Breathe, settle, squeeze','between heartbeats. A shot on the beat jumps a little.'],['A tired or nervous shooter','shakes more. Freshness and Stress both matter.']])],
   ['Moving up',lines([['Four levels:','independent, club shooter, national squad, world circuit.'],['Your goal','is written under the calendar on the main screen.'],['Teams, rivals, sponsors and travel','open as you climb. A locked page says what it needs.']])]]},
  money:{name:'Money, gear and people',sub:'What to spend on, and who helps',cards:()=>[
   ['Money',lines([['Prizes, sponsors and shifts','bring it in. Entry fees, coaches and kit take it out.'],['Gear','helps in every match and shows on your shooter.'],['You can’t buy it all,','so start with what you feel on the line: rifle, sights, jacket.']])],

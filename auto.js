@@ -22,7 +22,7 @@ function rigShoot(ev,sa){
  C.money-=ev.fee;C.life.fees+=ev.fee;M=setup(ev);M.auto=sa;M.sab={};const n=shotsFor(ev),tired=C.fresh<30;
  if(ev.lag)C.fresh=clamp(C.fresh-ev.lag,0,100);
  if(isBia()){M.mine=r1(sa.v*(ev.bouts+.8)*(.995+gauss()*.022+(tired?.02:0)));M.avg=M.mine/(ev.bouts+.8)}
- else{const form=sa.v+.04+gauss()*.1-(tired?.12:0)-.15*hardLv()-.06*(diffX()-1)-(ev.land?.12*condK(ev.land):0);M.shots=Array.from({length:n},()=>oppShot({avg:clamp(form,6,10.65)}));M.mine=r1(sum(M.shots));M.avg=M.mine/n}
+ else{const form=sa.v+.04+gauss()*.1-(tired?.12:0)-.15*hardLv()-.06*(diffX()-1)-(ev.land?.12*condK(ev.land):0)+formShift();M.shots=Array.from({length:n},()=>oppShot({avg:clamp(form,6,10.65)}));M.mine=r1(sum(M.shots));M.avg=M.mine/n}
  M.table=order([...M.field.map(o=>({n:o.n,v:o.v,a:o.a,mate:o.mate})),{n:C.name,v:M.mine,me:1}]);
  let place=M.table.findIndex(q=>q.me)+1;
  if(ev.final&&!isBia()&&place<=8){ // the elimination final, run shot by shot

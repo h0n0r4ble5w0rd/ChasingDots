@@ -1,6 +1,6 @@
 // Everything around the matches: chemistry, teams, scouting, weekly events, standings and the stats page
 const onTeam=()=>!!C&&!!C.team, chemX=()=>onTeam()?(C.chem-50)/50:0;
-const effStat=(k,q=C)=>clamp((k in q.stats?q.stats[k]:k in q.adv?q.adv[k]:k in q.skill?q.skill[k]:q.soc[k])+(FX[k]?gearFx(k,q.gear):0),0,k in SOC?100:statCap(q));
+const effStat=(k,q=C)=>clamp(((k in q.stats?q.stats[k]:k in q.adv?q.adv[k]:k in q.skill?q.skill[k]:q.soc[k])+(FX[k]?gearFx(k,q.gear):0))*traitEdge(k,q),0,k in SOC?100:statCap(q));
 const tire=n=>Math.round(n*gearFx('tired'));
 const classOpen=id=>{const g=CLASSES[id].gate;return !g||C.stats[g[0]]>=g[1]};
 const skiFloor=()=>{if(classOpen('bia'))C.adv.ski=Math.max(C.adv.ski,20)}; // anyone fit enough can already ski a bit

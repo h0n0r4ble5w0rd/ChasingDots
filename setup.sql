@@ -37,6 +37,42 @@ drop trigger if exists board_touch on public.board;
 create trigger board_touch before insert or update on public.board
   for each row execute function public.board_touch();
 
+-- Numbers the game can't produce are turned away. This stops the obvious fakes. It can't prove that a score
+-- was shot fairly, because every score is worked out on the player's own device
+create or replace function public.board_check() returns trigger
+language plpgsql set search_path = '' as $$
+declare c jsonb := new.card;
+begin
+  if c ? 'name' and (jsonb_typeof(c -> 'name') <> 'string' or char_length(c ->> 'name') > 18) then
+    raise exception 'bad_card: name';
+  end if;
+  if exists (
+    select 1 from (values ('tier', 3), ('age', 99), ('season', 99), ('ovr', 999), ('avg', 10.9), ('g', 999), ('s', 999), ('b', 999),
+      ('worlds', 99), ('titles', 20), ('cold', 18), ('pt', 10000000), ('mx', 35), ('sp', 10), ('jr', 2)) as r (key, top)
+    where jsonb_typeof(c -> r.key) <> 'null'
+      and case when jsonb_typeof(c -> r.key) <> 'number' then true else (c ->> r.key)::numeric not between 0 and r.top end
+  ) then
+    raise exception 'bad_card: number';
+  end if;
+  -- there is one world final a season
+  if jsonb_typeof(c -> 'worlds') = 'number' and jsonb_typeof(c -> 'season') = 'number'
+     and (c ->> 'worlds')::numeric > (c ->> 'season')::numeric + 1 then
+    raise exception 'bad_card: worlds';
+  end if;
+  -- rifle averages, bests and form are in hundredths of a point a shot (biathlon is a time)
+  if jsonb_typeof(c -> 'd') = 'object' and exists (
+    select 1 from jsonb_each(c -> 'd') as e, (values (1), (2), (3)) as i (n)
+    where e.key <> 'bia' and jsonb_typeof(e.value -> i.n) = 'number' and (e.value ->> i.n)::numeric not between 0 and 1090
+  ) then
+    raise exception 'bad_card: score';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists board_check on public.board;
+create trigger board_check before insert or update on public.board
+  for each row execute function public.board_check();
+
 -- ---------------------------------------------------------------------------
 -- Player clubs. A player needs to be on the board to be in one, and needs an
 -- Overall of 200 to found one. Leaving the board takes you out of your club.

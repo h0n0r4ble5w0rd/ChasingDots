@@ -143,17 +143,19 @@ const setRest=v=>{if(!run||!F.drain)return;run.down=v;if(!v)run.mount=1;else{set
 /* ---------- Timing: the two things no amount of training does for you ---------- */
 // heartbeat and breath count in matches and grown-up drills. The back yard and the mountain mini game stay as they were
 const timed=()=>!!(stage.career||stage.venue&&stage.venue!=='garden');
-const thumping=()=>run.ph<.17||run.ph>.95;
+const thumping=()=>run.ph<.11||run.ph>.97; // the part of each beat that bumps the shot
 const lineEdge=()=>typeof C!=='undefined'&&C&&C.kid==null?edge():1;
 // what a badly timed shot adds, in mils, and what a clean one takes away
 function timing(){const h=half(),k=lineEdge(),s={onBeat:false,clean:false,up:0,side:0,loose:0,calm:1,why:''};
  if(!timed())return s;
  const over=run.held?Math.max(0,run.heldFor-run.window):0;
- if(thumping()){s.onBeat=true;s.up=h*(.1+.09*run.stress)*k;s.side=(Math.random()<.5?-1:1)*h*.05*k;s.why='on a heartbeat'}
+ const steady=run.held&&!over&&run.b<=.2,kb=1+(k-1)*.5; // the beat bites half as much harder with difficulty as breathing does
+ if(thumping()){s.onBeat=true;s.up=h*(.045+.035*run.stress)*kb;s.side=(Math.random()<.5?-1:1)*h*.022*kb;s.why='on a heartbeat'}
  if(!run.held){s.loose=h*.09*k;s.why=s.why||'while breathing'}
  else if(over>0){s.loose=h*.07*Math.min(2,.5+over)*k;s.why=s.why||'held too long'}
  else if(run.b>.2){s.loose=h*.11*run.b*k;s.why=s.why||'off the breathing pause'}
  if(!s.why){s.clean=true;s.calm=.55;s.why='clean break'}
+ else if(s.onBeat&&steady)s.calm=.8; // good breathing still counts for something
  return s}
 
 /* ---------- The shot ---------- */
@@ -162,8 +164,9 @@ function fire(){
  const near=knock()?run.plates.filter(q=>!q.down).sort((a,b)=>miss(a,a.d)-miss(b,b.d))[0]||run.plates[0]:null;
  const d=near?near.d:stage.d,r=rowOf(stage,d),w=stage.wind?windAt(run.t):0,fl=F.flinch*(1+run.stress*.8);
  const dx=run.w+run.off.x+w*r[2]*(F.wind??1)*(1-(stage.autosight?.lead||0)),dy=run.e+run.off.y-r[1]; // sight error, in clicks
- const fk=stage.release?.5:1,T=timing(),sp=F.spread*T.calm,to={x:run.view.x+dx*ck+gauss()*sp+gauss()*fl*fk*T.calm+T.side+gauss()*T.loose,y:run.view.y+dy*ck+gauss()*sp+gauss()*fl*fk*T.calm+T.up+gauss()*T.loose};
- const s={onBeat:T.onBeat,clean:T.clean,timing:timed()?T.why:'',t:run.t,to,near,wind:w,dx,dy,held:run.held,over:run.held?run.heldFor-run.window:0,b:run.b,e:run.e,w:run.w,stress:run.stress,sighter:run.sight>0,x:0,y:0,score:0,landed:false};
+ const fk=stage.release?.5:1,T=timing(),form=timed()&&!run.sight?formRoll():'',zone=form==='zone'?.35:1,sp=F.spread*T.calm*zone,to={x:run.view.x+dx*ck+gauss()*sp+gauss()*fl*fk*T.calm*zone+T.side*zone+gauss()*T.loose*zone,y:run.view.y+dy*ck+gauss()*sp+gauss()*fl*fk*T.calm*zone+T.up*zone+gauss()*T.loose*zone};
+ if(form==='whiff'){const a=Math.random()*TAU,r=half()*(.22+.25*Math.random());to.x+=Math.cos(a)*r;to.y+=Math.sin(a)*r}
+ const s={form,onBeat:T.onBeat,clean:T.clean,timing:timed()?T.why:'',t:run.t,to,near,wind:w,dx,dy,held:run.held,over:run.held?run.heldFor-run.window:0,b:run.b,e:run.e,w:run.w,stress:run.stress,sighter:run.sight>0,x:0,y:0,score:0,landed:false};
  run.shots.push(s);if(run.sight)run.sight--;else run.left--;
  run.bullet={t0:run.t,tof:r[3],from:{x:run.view.x,y:run.view.y},to,s};
  const k=stage.venue?(stage.air||stage.tins==='disc'?.22:.14):1;run.kick=k;run.rec=(calm.matches?.5:2.6)*k;run.bolt=F.bolt;run.pull=0;run.armed=false;run.npa.x=clamp(run.npa.x+(Math.random()-.5)*.7*(F.npa??1),-.8,.8);run.npa.y=clamp(run.npa.y+(Math.random()-.5)*.5*(F.npa??1),-.6,.6);
@@ -189,6 +192,7 @@ function land(s){
    if(t)m+=`. Your sights are off: dial ${t}`}
   else if(stage.teach&&!stage.air&&s.score<9){if(Math.abs(s.dy)>=3)m+=`. You need ${Math.abs(s.dy)} ${s.dy<0?'more':'fewer'} clicks up`;else if(stage.called&&Math.abs(s.dx)>=2)m+=`. The wind moved it ${Math.abs(Math.round(s.dx))} clicks, so dial ${s.dx>0?'left':'right'}`;else if(!s.held)m+='. Hold your breath before you squeeze'}
   if(s.timing)m+=`. ${s.timing[0].toUpperCase()+s.timing.slice(1)}`;
+  if(s.form)m+=s.form==='zone'?'. Everything lined up':'. That one got away from you';
   if(stage.venue&&!s.sighter)run.jolt=clamp(run.jolt+(s.score<8.5?.16:s.score<9.5?.05:-.06)*(s.score<9.5?F.jolt??1:1),-.1,.45);
   if(stage.venue&&!s.sighter){run.streak=s.score>=10?(run.streak||0)+1:0;
    if(run.streak&&run.streak%3===0){const back=F.focus&&run.focus.n<F.focus.n;if(back){run.focus.n++;focusBtns()}run.jolt=Math.max(-.1,run.jolt-.15);m+=`. ${run.streak} tens running: you settle${back?', and a Focus comes back':''}`;playSound('cheer')}}
@@ -215,7 +219,7 @@ function step(dt){
  if(run.focus.t>0&&(run.focus.t-=dt)<=0){run.focus.t=0;focusBtns()}
  if(st.autofocus&&run.held&&run.stress>.4&&run.focus.n&&!run.focus.t&&!run.over)focus();
  run.puff*=Math.exp(-dt/(run.down?5:10));
- run.stress=lerp(run.stress,goal,1-Math.exp(-dt/(run.focus.t>0?1:run.down?F.calm||2.5:4)));run.jolt*=Math.exp(-dt*.05);run.bpm=62+88*run.stress;
+ run.stress=lerp(run.stress,goal,1-Math.exp(-dt/(run.focus.t>0?1:run.down?F.calm||2.5:4)));run.jolt*=Math.exp(-dt*.05);run.bpm=62+72*run.stress;
  const ph=run.ph;run.ph=(ph+run.bpm/60*dt)%1;if(run.ph<ph){if(run.stress>.3||timed()&&run.held)playSound('heart');run.beats.push(run.t);while(run.beats[0]<run.t-11.5)run.beats.shift()}run.beat=Math.exp(-run.ph*9);
  // arms: a rifle held up gets heavier
  const up=!run.down&&run.bolt<.4;if(F.drain&&!run.over){if(up)run.arms=Math.max(0,run.arms-F.drain*dt);else run.arms=Math.min(run.cap,run.arms+F.recover*dt)}
@@ -232,14 +236,14 @@ function step(dt){
  run.rec*=Math.exp(-dt*6.5);run.kick*=Math.exp(-dt*8);if(run.kick<.004)run.kick=0;
  const t=run.t,tired=1-run.arms/100,o=(1+run.puff*.8)*run.wob*(run.focus.t>0?F.focus.sway:1)*(1+.9*run.stress)*(1+(F.drain?1.1*tired*tired:0))*(1+1.5*run.mount)*(st.sway?st.sway(run):1);
  run.view.x=run.aim.x+o*(.6*Math.sin(t*1.31+1)+.45*Math.sin(t*2.17)+.22*Math.sin(t*4.7+2));
- run.view.y=run.aim.y+o*(.55*Math.sin(t*1.63)+.4*Math.sin(t*2.71+4)+.22*Math.sin(t*5.3))-run.b*F.breath*(1+run.debt*.4+run.puff*1.2)+F.pulse*(1+4.5*run.stress)*(run.focus.t>0?.35:1)*run.beat+run.rec;
+ run.view.y=run.aim.y+o*(.55*Math.sin(t*1.63)+.4*Math.sin(t*2.71+4)+.22*Math.sin(t*5.3))-run.b*F.breath*(1+run.debt*.4+run.puff*1.2)+F.pulse*.65*(1+4.5*run.stress)*(run.focus.t>0?.35:1)*run.beat+run.rec;
  if(st.track&&!run.over){const g=st.drift;run.tgt.x=g*(.95*Math.sin(t*.61)+.5*Math.sin(t*1.13+1));run.tgt.y=g*(.5*Math.sin(t*.83+2)+.35*Math.sin(t*1.47));if(run.go<=0){const q=Math.hypot(run.view.x-run.tgt.x,run.view.y-run.tgt.y);run.on+=clamp(1.25*(1-q/st.reach),0,1)*dt/st.time}}
  // a running target: across and back, easing into each turn
  if(st.mover&&!run.over){const {a,v}=st.mover;run.tgt.x=a*Math.asin(.97*Math.sin(t*v*1.45/a))/Math.asin(.97)}
  // trigger: a steady squeeze that breaks when it breaks
  run.bolt=Math.max(0,run.bolt-dt);
  run.waiting=false;
- if(inp.fire&&run.armed&&!run.bolt&&!run.over&&!run.down&&!st.track&&run.go<=0&&run.left>0){if(!run.pull)run.need=lerp(F.squeeze[0],F.squeeze[1],Math.random());run.pull+=dt/run.need;if(run.pull>=1){if(st.release&&(!onTarget()||thumping())){run.pull=1;run.waiting=true}else fire()}}
+ if(inp.fire&&run.armed&&!run.bolt&&!run.over&&!run.down&&!st.track&&run.go<=0&&run.left>0){if(!run.pull)run.need=lerp(F.squeeze[0],F.squeeze[1],.25+.5*Math.random());run.pull+=dt/run.need;if(run.pull>=1){if(st.release&&(!onTarget()||thumping())){run.pull=1;run.waiting=true}else fire()}}
  else if(!inp.fire){if(run.pull>.05&&run.shots.length<2)say('Keep squeezing until the shot breaks',2.5);run.pull=0;run.armed=true}
  if(run.bullet&&run.t-run.bullet.t0>=run.bullet.tof){const s=run.bullet.s;run.bullet=null;land(s)}
  run.trace.push({t:run.t,b:run.b,k:run.held?(run.heldFor>run.window?2:1):0,up:run.p<.34});while(run.trace[0].t<run.t-11.5)run.trace.shift();

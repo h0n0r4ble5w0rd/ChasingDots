@@ -75,11 +75,11 @@ const study=k=>1-C.soc[k]/110;
 const TIP={b:'Your breathing is where the points are leaking.',c:'Let’s quiet that front sight down.',s:'You tighten up when it matters. We work on that.',e:'You tire too fast. Economy first.'};
 const workPay=()=>Math.round(WAGE()*(C.off?1.2:.6)/5)*5,REST=15;
 // what a drill is worth after the session limit, and whether that limit is what's holding it back
-const gainText=(g,days)=>{const up=m=>taper(g(m),sessionCap(days,m)).toFixed(1),cap=sessionCap(days);
+const gainText=(g,days,k)=>{const t=traitTrain(k),up=m=>taper(g(m),sessionCap(days,m)*t).toFixed(1),cap=sessionCap(days)*t;
  return g(1)<.05?'This can’t teach you any more for now.':`Do it well for up to +${up(1)}, or +${up(C.off?.6:.25)} from routine practice.${g(1)>cap*KNEE?` A session this long can add ${+cap.toFixed(1)} at most.`:''}`};
 function actOf(id){
  if(ORDER.includes(id)){const d=DRILL[id];return {id,name:STAT[id],icon:id,base:2,levels:true,text:d.proText,keys:{nofire:id==='c'},value:()=>`Now ${Math.round(C.stats[id])}`,
-  best:(sh,days)=>gainText(m=>gainOf(id,m)*sh,days),run:(m,sh)=>{C.stats[id]=clamp(C.stats[id]+gainOf(id,m)*sh,1,statCap())},
+  best:(sh,days)=>gainText(m=>gainOf(id,m)*sh,days,id),run:(m,sh)=>{C.stats[id]=clamp(C.stats[id]+gainOf(id,m)*sh,1,statCap())},
   play:()=>({st:{...d.pro,venue:C.tier?'club':'hall'},opt:{F:feel(),pressure:d.press||0}}),mark:r=>d.mark(r,false)}}
  if(id in COMBO){const d=COMBO[id];return {id,name:d.name,icon:{hold:'sights',position:'bal',ski:'ski'}[id],base:3,levels:true,sub:d.sub,text:d.text,keys:{nofire:!d.puff},value:()=>`${ADV[id]} ${Math.round(C.adv[id])}`,
   best:(sh,days)=>gainText(m=>gainAdv(id,m)*sh,days),run:(m,sh)=>{C.adv[id]=clamp(C.adv[id]+gainAdv(id,m)*sh,0,statCap());for(const x of d.trains)C.stats[x]=clamp(C.stats[x]+gainOf(x,m*.5)*sh,1,statCap())},
@@ -113,7 +113,7 @@ function actOf(id){
   text:`Three days of shifts. You earn ${cash(workPay())}.`,run:()=>{C.money+=workPay()}};
  if(id==='rest')return {id,name:'Rest',icon:'rest',days:1,tire:0,repeat:true,doName:'Rest for a day',value:()=>`+${REST} freshness`,
   text:`A quiet day brings back ${REST} freshness.`,run:()=>{C.fresh=clamp(C.fresh+REST,0,100)}};
- if(id==='cold')return {id,name:'Cold bore',icon:'peak',days:2,value:()=>'Mini game, prize money',go:()=>{cbCareer=true;menu()}};
+ if(id==='cold')return {id,name:'Mountain weekend',icon:'peak',days:2,value:()=>'Mini game, prize money',go:()=>{cbCareer=true;menu()}};
  if(id==='off')return canTakeOff()?{id,name:'Take the year off',icon:'rest',days:1,value:()=>'Train with no matches',go:offDlg}:null;
  return null}
 // intensity changes the length; a staff planner at its best takes a day off the longer ones

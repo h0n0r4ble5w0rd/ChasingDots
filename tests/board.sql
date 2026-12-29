@@ -54,3 +54,18 @@ select pg_temp.sure(not exists (select 1 from public.board where card ->> 'name'
 select pg_temp.sure(exists (select 1 from public.club_members where user_id = auth.uid()), 'club place moved');
 reset role;
 \echo 'leaderboard database: all passed'
+
+-- a card with numbers the game can't produce is turned away; an ordinary one is taken
+reset role;
+insert into auth.users values ('55555555-0000-0000-0000-000000000005', 'e');
+set role authenticated;
+select pg_temp.as_user('55555555-0000-0000-0000-000000000005');
+select pg_temp.refused($q$insert into public.board (id, card) values (auth.uid(), '{"name":"Faker","ovr":100000}')$q$, 'bad_card');
+select pg_temp.refused($q$insert into public.board (id, card) values (auth.uid(), '{"name":"Faker","avg":11.5}')$q$, 'bad_card');
+select pg_temp.refused($q$insert into public.board (id, card) values (auth.uid(), '{"name":"Faker","season":2,"worlds":9}')$q$, 'bad_card');
+select pg_temp.refused($q$insert into public.board (id, card) values (auth.uid(), '{"name":"Faker","d":{"ar10":[5,1200,1200,1200]}}')$q$, 'bad_card');
+select pg_temp.refused($q$insert into public.board (id, card) values (auth.uid(), '{"name":"A name far longer than the game allows"}')$q$, 'bad_card');
+insert into public.board (id, card) values (auth.uid(), '{"name":"Honest","tier":3,"age":30,"season":14,"ovr":246,"avg":10.89,"worlds":7,"titles":7,"reg":null,"mx":null,"jr":0,"jh":null,"d":{"ar10":[40,1050,1089,1060,12,9,1,10],"bia":[3,9200,8800,9100,1,0,0,200]}}');
+select pg_temp.sure((select card ->> 'name' = 'Honest' from public.board where id = auth.uid()), 'an ordinary card is taken');
+delete from public.board where id = auth.uid();
+reset role;

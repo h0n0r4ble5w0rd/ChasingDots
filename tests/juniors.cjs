@@ -1,0 +1,48 @@
+// The opening and the junior years, played through the screens. Then an existing career meeting the new story screen.
+// Match shots are stood in for; everything else is pressed as a player would.
+const {chromium,fixtures,device,check,finish}=require('./lib.cjs');
+(async()=>{
+ const browser=await chromium.launch({args:['--no-sandbox']});
+ const {context,page,errors}=await device(browser,{width:390,height:760}),wait=(ms=250)=>page.waitForTimeout(ms);
+ check(/Start Chasing[\s\S]*Test it out/.test(await page.textContent('#tband'))&&!/Cold bore/i.test(await page.textContent('body')),'the main menu has its new names');
+ await page.click('#tband [data-a=cont]');await wait(900);
+ check(await page.isVisible('#auser'),'starting leads to an account page');
+ await page.click('#askip'); // accounts can't be reached from a test, so it can be passed over
+ await page.fill('#mname','Robin');await page.click('#mform .go');await wait();
+ await page.click('#dlg [data-s="0"]');await wait();
+ await page.evaluate(()=>{shut();C.kid=4;C.marks=[.6,.5,.4,.5];C.tut.range=1;saveC();kidHub()}); // the four drills
+ await page.click('#kgo');await wait();
+ check(await page.locator('[data-trait]').count()===6,'six traits to choose from');
+ check(await page.isDisabled('#tgo'),'a trait has to be picked');
+ await page.click('[data-trait=hands]');await page.click('#tgo');await wait();
+ check(await page.evaluate(()=>C.jr&&C.age===16&&JR.weeks===14&&C.jr.cr>=10&&C.jr.cr<=50),'junior season begins at 16 with an allowance');
+ check(await page.locator('#hnav button.locked').count()===4,'most of the club house is locked');
+ await page.click('#hnav [data-j=look]');await wait();
+ check(!(await page.locator('#dlg [data-sec=kit], #dlg [data-sec=setup]').count()),'the adult shop stays shut to juniors');
+ await page.evaluate(()=>{shut();hub()});await wait();
+ const meet=async()=>{await page.evaluate(()=>{while(run.shots.filter(s=>!s.sighter).length<stage.n)run.shots.push({score:9.5,landed:true,x:.1,y:.1});run.left=0;run.sight=0;finish()});await wait();await page.click('#go');await wait()};
+ let sawReload=false;
+ for(let k=0;k<40;k++){const s=await page.evaluate(()=>C.jr&&{w:C.jr.w,y:C.jr.y,meet:!!jrMeet()});if(!s)break;
+  if(s.meet){await page.click('#jgo');await wait();await meet()}else{await page.click('#jrun');await wait()}
+  if(!sawReload&&s.y===2){sawReload=true;const before=await page.evaluate(()=>JSON.stringify([C.jr,C.jh,C.trait,C.story,C.conf]));
+   await page.reload();await wait(400);await page.click('#tband [data-a=cont]');await wait(900);if(await page.isVisible('#askip'))await page.click('#askip');await wait();
+   check(await page.evaluate(()=>JSON.stringify([C.jr,C.jh,C.trait,C.story,C.conf]))===before,'a junior season reads back after a reload')}}
+ check(await page.evaluate(()=>!C.jr&&C.age===18&&C.season===1&&C.tier===0&&C.money>=120&&C.money<=420&&C.jh.n===8),'two seasons later they’re 18, with their record');
+ check(!errors.length,'no errors on the way',errors.slice(0,2).join(' | '));await context.close();
+
+ {const save=fixtures().find(([n])=>n==='before-juniors-959bf3e')[1],was=JSON.parse(save),{context,page,errors}=await device(browser,{save}),wait=(ms=250)=>page.waitForTimeout(ms);
+  await page.click('#tband [data-a=cont]');await wait(900);if(await page.isVisible('#askip'))await page.click('#askip');await wait();
+  check(await page.locator('[data-trait]').count()===6,'an existing career gets a story and picks a trait');
+  await page.click('[data-trait=lungs]');await page.click('#tgo');await wait(400);
+  const now=await page.evaluate(()=>({season:C.season,day:C.day,age:C.age,money:C.money,jr:C.jr,stats:JSON.stringify(C.stats),trait:C.trait,scr}));
+  check(now.season===was.season&&now.day===was.day&&now.age===was.age&&now.money===was.money&&!now.jr&&now.scr==='hub','and carries on where it was, not as a junior',JSON.stringify(now));
+  check(now.trait==='lungs'&&JSON.parse(now.stats).b===was.stats.b+6&&['c','s','e'].every(k=>JSON.parse(now.stats)[k]===was.stats[k]),'with the trait’s head start and nothing taken away',`${JSON.stringify(was.stats)} -> ${now.stats}`);
+  // every leaderboard tab and every way of sorting it
+  await page.evaluate(()=>{C.jh={n:4,best:9.6,m:[2,1,0],champ:1};saveC();shut();bdDlg()});await wait();
+  const tabs=await page.$$eval('#dlg [data-bt]',b=>b.map(x=>x.dataset.bt));
+  for(const t of tabs){await page.click(`#dlg [data-bt="${t}"]`);await wait(60);
+   const sorts=await page.$$eval('#dlg [data-sort]',b=>b.map(x=>x.dataset.sort));
+   for(const k of sorts){await page.click(`#dlg [data-sort="${k}"]`);await wait(60)}}
+  check(tabs.includes('jr')&&!errors.length,'every leaderboard view opens',errors.slice(0,2).join(' | '));
+  check(!errors.length,'no errors for an existing career',errors.join(' | '));await context.close()}
+ await browser.close();finish('opening and juniors')})().catch(e=>{console.log(e.message.slice(0,900));process.exit(1)});

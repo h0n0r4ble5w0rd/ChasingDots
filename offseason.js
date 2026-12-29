@@ -4,10 +4,10 @@ const BREAKDAYS=365-SEASON;
 const grown=(v,base,cap)=>clamp(v+base*Math.max(.12,1-v/(cap+8)),0,cap);
 const breakSkills=()=>Object.keys(SKILL),breakAdv=()=>Object.keys(ADV).filter(unlocked);
 function trainAll(base){
- for(const k of ORDER)C.stats[k]=grown(C.stats[k],base,statCap());
+ for(const k of ORDER)C.stats[k]=grown(C.stats[k],base*traitTrain(k),statCap());
  for(const k of breakSkills())C.skill[k]=grown(C.skill[k],base,statCap());
  for(const k of breakAdv())C.adv[k]=grown(C.adv[k],base,statCap());
- for(const k in SOC)C.soc[k]=grown(C.soc[k],base/3,100)}
+ for(const k in SOC)C.soc[k]=grown(C.soc[k],base/3*traitTrain(k),100)}
 function rust(stats,skills=0){
  for(const k of ORDER)C.stats[k]=Math.max(1,C.stats[k]-stats);
  if(skills)for(const k of breakSkills())C.skill[k]=Math.max(1,C.skill[k]-skills)}

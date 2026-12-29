@@ -137,12 +137,12 @@ function habitsHTML(r,you){
 function profileDlg(r,back,you){
  if(!r)return;
  const sub=REGIONS[r.reg]?.subs[r.sub],club=MP.members.find(m=>m.user_id===(you?LIVE.uid:r.key)),name=club&&clubRow(club.club_id)?clubName(clubRow(club.club_id)):r.club;
- const facts=[['Level',TIERS[r.tier].name],['Age',r.age],['Season',r.season],sub&&['Home',sub.name],r.cls&&['Shoots',CLASSES[r.cls].short],['Club',name||'Independent']].filter(Boolean);
- const records=[['Medals, gold, silver, bronze',`${r.g}, ${r.s}, ${r.b}`],['World titles',r.worlds],['Titles held',r.titles],r.mx!=null&&['Mastery stars',r.mx],r.sp!=null&&['Sponsors',r.sp],['Cold bore medals',r.cold],r.pt!=null&&['Time played',playTime(r.pt)]].filter(Boolean);
+ const facts=[['Level',levelName_(r)],['Age',r.age],r.jr?['Junior season',r.jr]:['Season',r.season],TRAITS.find(t=>t.id===r.tr)&&['Trait',TRAITS.find(t=>t.id===r.tr).name],sub&&['Home',sub.name],r.cls&&['Shoots',CLASSES[r.cls].short],['Club',name||'Independent']].filter(Boolean);
+ const records=[['Medals, gold, silver, bronze',`${r.g}, ${r.s}, ${r.b}`],['World titles',r.worlds],['Titles held',r.titles],r.mx!=null&&['Mastery stars',r.mx],r.sp!=null&&['Sponsors',r.sp],['Mountain medals',r.cold],r.pt!=null&&['Time played',playTime(r.pt)]].filter(Boolean);
  const rows=L=>`<dl class="facts">${L.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
  openDlg(`<h2 id="dt">${esc(r.name)}${you?' (you)':''}</h2><p>${esc(you?(LIVE.on&&LIVE.uid?'This is what other players see.':'Only you can see this until you join the leaderboard.'):r.live?liveStatus(r.act):liveSeen(r.seen))}</p>
  <div class="profile">${r.look?`<div class="figbox">${figure(lookOf(r.look),{rifle:2,sights:2,jacket:2,trousers:2,boots:1,glove:1})}</div>`:''}<div><div class="rating"><i${r.ovr>99?' class="three"':''}>${r.ovr}</i><div><b>Overall</b></div></div>${rows(facts)}</div></div>
- ${disciplinesHTML(r,you)}${habitsHTML(r,you)}${r.st?`<h3>Proficiencies</h3>${bars(Object.fromEntries(ORDER.map((k,i)=>[k,r.st[i]])))}`:''}<h3>Records</h3>${rows(records)}${acts([['no','Back']])}`,'no',true);
+ ${r.jh?`<h3>Junior record</h3><dl class="facts">${[['Meets',r.jh[0]],['Best a shot',(r.jh[1]/100).toFixed(2)],['Gold, silver, bronze',`${r.jh[2]}, ${r.jh[3]}, ${r.jh[4]}`],['Championships',r.jh[5]]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`:''}${disciplinesHTML(r,you)}${habitsHTML(r,you)}${r.st?`<h3>Proficiencies</h3>${bars(Object.fromEntries(ORDER.map((k,i)=>[k,r.st[i]])))}`:''}<h3>Records</h3>${rows(records)}${acts([['no','Back']])}`,'no',true);
  $('no').dataset.esc=1;on('no',back)}
 
 /* ---------- Warnings before an update, for players who've joined ---------- */

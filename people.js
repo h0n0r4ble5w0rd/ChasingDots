@@ -1,7 +1,7 @@
 // People and know-how: Intel, Charm, the setup bench, auto sight-in, rivals, 1v1s and sabotage
 const SOC={intel:'Intel',charm:'Charm'},SOCNOTE={intel:'reads your sights, fine-tunes the kit',charm:'sponsors, squad and rivals'};
 const soc=k=>effStat(k);
-const gainSoc=(k,n)=>{const v=C.soc[k],g=n*(1-v/110)*offBoost();C.soc[k]=clamp(v+g,0,100);return g};
+const gainSoc=(k,n)=>{const v=C.soc[k],g=n*(1-v/110)*offBoost()*traitTrain(k);C.soc[k]=clamp(v+g,0,100);return g};
 const charmX=()=>clamp(1+(soc('charm')-40)/150,.75,1.4); // team chemistry rises faster and falls slower
 const weekKey=()=>C.season*100+C.week;
 const socBars=gain=>`<div class="stats soc">${Object.keys(SOC).map(k=>`<div data-k="${k}"><b>${ic(k)}${SOC[k]}</b><i>${Math.floor(soc(k))}${gain?.[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${soc(k)}%"></u></span><small>${SOCNOTE[k]}</small></div>`).join('')}</div>`;
@@ -203,7 +203,7 @@ function endDuel(mine){
  if(M.duel.belt){endDefence(mine==null?null:r1(mine+(M.duel.ally?(isBia()?M.duel.ally.q[0]+M.duel.ally.q[1]:M.duel.ally.v):0)));return}
  const pre=snap(),D=M.duel,bia=isBia(),theirs=bia?D.theirs:r1(D.o.v),res=mine==null?-1:mine===theirs?0:(bia?mine<theirs:mine>theirs)?1:-1;
  const show=v=>v==null?'conceded':bia?raceTime(v):v.toFixed(1),shot=CLASSES[D.cls].name;
- C.cls=D.was.cls;C.hard=D.was.hard;C.extreme=D.was.extreme;C.dueled=weekKey();C.money=Math.max(0,C.money+res*D.stake);C.fresh=clamp(C.fresh-tire(8),0,100);
+ C.cls=D.was.cls;C.hard=D.was.hard;C.extreme=D.was.extreme;C.dueled=weekKey();if(res)C.conf=clamp(confOf()+(res>0?4:-3),0,100);C.money=Math.max(0,C.money+res*D.stake);C.fresh=clamp(C.fresh-tire(8),0,100);
  if(res>0){C.duels.w++;C.life.prize+=D.stake}else if(res<0){C.duels.l++;C.life.fees+=D.stake}
  const before={...C.soc};if(mine!=null){gainSoc('charm',res>0?2:.8);gainSoc('intel',.8)}
  const zeroed=M.zeroed&&mine!=null;if(zeroed)gainSoc('intel',1.2);

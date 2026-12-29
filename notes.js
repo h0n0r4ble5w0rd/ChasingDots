@@ -1,5 +1,12 @@
 // Patch notes, newest first. The newest version here must match version.json: tests/load.cjs checks it
 const PATCHES=[
+ {v:'2026-12-29.1',date:'December 29, 2026',title:'Junior years, confidence and a new start',notes:[
+  ['A new start',['The main menu now opens with Start Chasing, which leads to making an account and then into your career','If you already have a career, you’re asked to make an account too. Your save stays on this device either way','Cold bore is now called Test it out']],
+  ['Your story and trait',['Five stories for how you got into shooting','Pick one of six traits: one proficiency counts for more and trains faster, another trains slower','Existing careers get a story that fits their stage, and pick a trait']],
+  ['Junior years',['New careers have two junior seasons at 16 and 17, each 14 weeks long','A weekly allowance of 10 to 50 credits, a small kit shop and four meets a season','Coaches, teams, sponsors and travel open at 18']],
+  ['Confidence and form',['Better results than usual build confidence, worse ones wear it down','A hidden shooting form can make a shot feel locked in or get away from you. It comes from confidence, freshness, Focus and Balance']],
+  ['Gentler heartbeat',['The beat covers less of each cycle and bumps the sight less than half as hard at the start','A calmer pulse, and a squeeze that’s easier to time']],
+  ['Leaderboard',['A Juniors list, and new ways to rank: match wins and titles held','See where you stand, and read how the board works','Profiles show trait and junior record','Numbers the game can’t produce are turned away']]]},
  {v:'2026-12-28.8',date:'December 28, 2026',title:'Limits by session, not by season',notes:[
   ['Training',['The season limit on stats is gone: train as much as your days and freshness allow','One session can now add at most 1.5 to any one number for each day it takes, and half as much again on a year off','Big gains shrink as they near that limit','At the limit, playing a drill well still beats routine practice']],
   ['Knowledge',['Range homework and clubhouse evenings teach less the more Intel or Charm you already have']]]},

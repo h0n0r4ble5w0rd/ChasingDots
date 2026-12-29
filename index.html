@@ -174,7 +174,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:16px 0 0}dt{f
 </style>
 <section id="menu" hidden>
   <header>
-    <h1>Cold bore</h1>
+    <h1>Test it out</h1>
     <p id="cbtext"></p>
     <div class="acts"><button class="go" id="start">Start with the first stage</button><button class="go" id="cbback">Main menu</button></div>
   </header>
@@ -494,6 +494,28 @@ button.link{background:none;border:0;padding:0;font:inherit;color:inherit;font-w
 #dlg #lfig{position:sticky;top:-16px;z-index:2;background:var(--snow);padding:8px 0;border-bottom:1px solid var(--line)}
 @media(max-width:700px){#make .figbox{top:0;height:clamp(150px,26vh,230px);z-index:2;background:linear-gradient(#bfe0f0,#dcebd0);margin-bottom:8px}#dlg #lfig{height:170px}}
 @media(max-width:560px){body.touch #tools #focusb{display:none}}
+
+/* main menu, account page, stories and the junior years */
+#tband .tmore{display:flex;flex-wrap:wrap;gap:0;border-bottom:2px solid var(--ink)}
+#tband .tmore button{flex:1 1 auto;border:0;min-height:44px;padding:8px 14px;font-weight:700;font-size:15px;justify-content:center}
+#tband #acctline{color:var(--mute);font-size:13px;padding:8px 14px 0}
+#tband .lead b{font-size:clamp(26px,4.4vh,36px)}
+#tband>button[data-a=cold],#tband .tmore,#tband #acctline{grid-column:1/-1}
+@media(max-width:760px){#tband .tmore{grid-column:1/-1;border:0}#tband .tmore button{min-height:44px;padding:6px}#tband #acctline{grid-column:1/-1;padding:4px 6px 0}}
+.account form{margin-top:12px}.account label{display:block;font-weight:700;margin-top:10px}.account input{width:100%}.fine{font-size:14px;color:var(--mute)}
+.story .allow{background:#e6eaec;border-radius:3px;padding:8px 12px}
+.traits{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:12px}
+.traits button{text-align:left;background:#fff;border:2px solid var(--line);border-radius:5px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.traits button[aria-checked=true]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);background:#fff6d6}
+.traits b{font-size:18px}.traits span{font-size:14px;line-height:1.3;color:var(--mute)}
+.traits small{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;font-weight:700;margin-top:auto}.traits em{font-style:normal;color:#1d7a45}.traits i{font-style:normal;color:#a5161f}
+.fresh.conf{margin-top:12px}.fresh.conf u{background:#c9860b}.who-you{font-size:14px;color:var(--mute);margin-top:12px}.confline{font-weight:700}
+.weeks{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(14,1fr);gap:3px}
+.weeks li{text-align:center;font-size:13px;font-weight:700;background:#e6eaec;border-radius:2px;padding:6px 0}
+.weeks .done{background:var(--mute);color:#fff}.weeks .meet{box-shadow:inset 0 -4px 0 var(--red)}.weeks .now{background:var(--yellow);color:var(--ink)}
+@media(max-width:480px){.weeks{grid-template-columns:repeat(7,1fr)}}
+#hnav button.locked{opacity:.72}
+.bdhow{margin-top:14px}.bdhow summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;justify-content:flex-start;gap:8px}.bdhow summary::before{content:"+"}.bdhow[open] summary::before{content:"\2212"}.mine{font-size:17px;margin-top:10px}
 </style>
 <script src="data.js"></script>
 <script src="art.js"></script>
@@ -528,6 +550,8 @@ button.link{background:none;border:0;padding:0;font:inherit;color:inherit;font-w
 <script src="features.js"></script>
 <script src="tutorial.js"></script>
 <script src="notes.js"></script>
+<script src="mind.js"></script>
+<script src="junior.js"></script>
 <script src="career.js"></script>
 </body>
 </html>
