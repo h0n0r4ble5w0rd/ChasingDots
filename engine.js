@@ -27,7 +27,7 @@ function draw(){
  c.fillStyle='#14213d26';c.fillRect(0,0,W,H);
  const S=scope,R=S.r,room=S.x-R;
  if(stage.wind&&room>70){const L=Math.min(104,room*.5),y=S.y-R*.55;for(const q of [-1,1]){const x=S.x+q*(R+Math.min(126,room*.56));pole(c,x,S.y+R*.5,y,5);pennant(c,x,y+13,L,L*.24,windAt(run.t,q>0?.5:0),now+q)}}
- const ppm=R/fieldOf()*run.zoom,v=run.view,kick=run.kick,ox=S.x+kick*4,oy=S.y+kick*16;
+ const ppm=R/fieldOf()*run.zoom*run.tz,v=run.view,kick=run.kick,ox=S.x+kick*4,oy=S.y+kick*16;
  c.save();c.beginPath();c.arc(S.x,S.y,R,0,TAU);c.clip();c.fillStyle='#0a1020';c.fillRect(S.x-R,S.y-R,R*2,R*2);
  const sx=m=>ox+(m-v.x)*ppm,sy=m=>oy-(m-v.y)*ppm; // m.y up
  if(closeCv)c.drawImage(closeCv,sx(-CB.x),sy(CB.y),CB.x*2*ppm,CB.y*2*ppm);
@@ -57,7 +57,14 @@ function draw(){
  if(timed()&&!run.over){const q=thumping();c.beginPath();c.arc(S.x,S.y+R*1.03,R*(q?.042:.022),0,TAU);c.fillStyle=q?'#cf1f2b':'#fbfaf4';c.fill();if(q){c.lineWidth=R*.012;c.strokeStyle='#fbfaf4';c.stroke()}}
  if(run.focus.t>0){const q=run.focus.t/F.focus.len;c.lineWidth=R*.018;c.strokeStyle='#ffd45e';c.beginPath();c.arc(S.x,S.y,R*1.085,-Math.PI/2,-Math.PI/2+TAU*q);c.stroke()}
  if(stage.track&&run.on>.02)arc(-.9*run.on,.9*run.on,'#ffd45e');
+ if(run.tempo.ref&&tempoCard()&&!run.over&&!run.locked)drawTempo(c,S);
 }
+// your count, low in the sight: the dot runs along, and the bright part is where the last shots broke
+function drawTempo(c,S){const T=run.tempo,tol=tempoTol(T.ref),end=T.ref+tol,R=S.r,h=clamp(R*.03,4,8),w=R*.56,lab=44,x=S.x-(w+lab)/2+lab,y=S.y+R*(R<180?.6:.73),at=t=>x+w*clamp(t/end,0,1);
+ c.fillStyle='#150a05d9';c.beginPath();c.roundRect(x-lab-10,y-13,w+lab+20,26+h/2,13);c.fill();
+ c.font='600 12px Archivo,Arial';c.textAlign='left';c.textBaseline='middle';c.fillStyle='#ffdfc6';c.fillText('Tempo',x-lab,y+1);
+ c.fillStyle='#ffffff38';c.fillRect(x,y-h/2,w,h);c.fillStyle=T.n>=2?'#ffd45e':'#c9d3ee';c.fillRect(at(T.ref-tol),y-h/2,at(end)-at(T.ref-tol),h);
+ c.beginPath();c.arc(at(T.t),y,h*.95,0,TAU);c.fillStyle=T.t>end?'#ff4a3d':'#fbfaf4';c.fill();c.lineWidth=1.5;c.strokeStyle='#150a05';c.stroke()}
 function drawSteel(c,sx,sy,ppm){for(const q of run.plates){const x=sx(q.x),y=sy(q.y),R=q.r*ppm,f=q.down?clamp((run.t-q.down)*5,0,1):0,g=y+R*3.3;
  c.fillStyle='#5a3a26';c.fillRect(x-R*.13,y,R*.26,g-y);c.fillStyle='#fbfaf4';c.fillRect(x-R*.95,g-R*1.2,R*1.9,R*.95);c.fillStyle='#14213d';c.font=`800 ${R*.8}px Archivo,Arial`;c.textAlign='center';c.textBaseline='middle';c.fillText(q.d,x,g-R*.69);
  if(f<1){c.save();c.translate(x,y+R);c.scale(1,1-f*.92);c.beginPath();c.arc(0,-R,R,0,TAU);c.fillStyle=f?'#ffd45e':'#fbfaf4';c.fill();c.lineWidth=Math.max(1,R*.1);c.strokeStyle='#14213d';c.stroke();c.beginPath();c.arc(0,-R,R*.4,0,TAU);c.fillStyle='#cf1f2b';c.fill();c.restore()}
@@ -109,7 +116,7 @@ function drawMini(cv=$('mini'),group,shots=run.shots){
 const perOf=i=>Array.isArray(stage.per)?stage.per[Math.min(i,stage.per.length-1)]:stage.per||0;
 function begin(st,opt={}){
  stage=st;F=opt.F||F0;const sg=Math.random()<.5?-1:1,[a,b,vary]=st.wind||[0,0,0];
- run={t:0,shots:[],left:st.n,sight:st.sight||0,e:opt.e||0,w:opt.w||0,zoom:1,aim:{x:0,y:0},view:{x:0,y:0},npa:{x:(Math.random()-.5)*1.2,y:(Math.random()-.5)*.9},
+ run={t:0,tz:1,tempo:{t:0,ref:0,n:0},shots:[],left:st.n,sight:st.sight||0,e:opt.e||0,w:opt.w||0,zoom:1,aim:{x:0,y:0},view:{x:0,y:0},npa:{x:(Math.random()-.5)*1.2,y:(Math.random()-.5)*.9},
   p:0,b:0,held:false,heldFor:0,window:1,debt:0,wob:F.wobble,pull:0,need:0,armed:true,kick:0,rec:0,bolt:0,bullet:null,trace:[],over:0,clock:st.time||0,go:st.time&&!st.air?3:0,
   pressure:opt.pressure||0,stress:(opt.pressure||0)*F.nerve*.6+(opt.puff||0)*.6,puff:opt.puff||0,jolt:0,ph:0,beat:0,arms:opt.arms??100,cap:opt.arms??100,down:false,low:0,mount:1,off:opt.off||{x:0,y:0},cur:0,per:0,on:0,tgt:{x:0,y:0},
   beats:[],wind:{base:sg*lerp(a,b,Math.random()),vary,a:Math.random()*9,b:Math.random()*9},
@@ -162,20 +169,41 @@ const CALM_BPM=76,beatLoad=()=>lowRung()?clamp((run.bpm-66)/32,0,1):null; // nul
 const thumping=()=>{const l=beatLoad(),w=l==null?1:.7+.5*l;return run.ph<.11*w||run.ph>1-.03*w}; // the part of each beat that bumps the shot
 const lineEdge=()=>typeof C!=='undefined'&&C&&C.kid==null?edge():1;
 const STANDING={breath:1,pulse:1,drain:1};
+// 2.0 asks a little more of your technique than 1.x did. The back yard, the mountain and the junior years are left alone
+const pastJunior=()=>timed()&&!(typeof C!=="undefined"&&C&&(C.jr||C.kid!=null)),grit=g=>!pastJunior()?1:typeof C!=="undefined"&&C&&stageOf()<2?1+(g-1)/2:g;   // half as much for the first two stages
 // what a badly timed shot adds, in mils, and what a clean one takes away
 function timing(){const h=half(),k=lineEdge(),low=stage.stance?.(run)||STANDING,s={onBeat:false,clean:false,up:0,side:0,loose:0,calm:1,why:''};
  if(!timed())return s;
  const over=run.held?Math.max(0,run.heldFor-run.window):0;
- const steady=run.held&&!over&&run.b<=.2,kb=1+(k-1)*.5; // the beat bites half as much harder with difficulty as breathing does
+ const steady=run.held&&!over&&run.b<=.2,kb=1+(k-1)*.5,miss=grit(1.2); // the beat bites half as much harder with difficulty as breathing does
  if(thumping()){const l=beatLoad(),m=l==null?1:.35+.85*l;s.onBeat=true;s.up=h*(.045+.035*run.stress)*kb*m;s.side=(Math.random()<.5?-1:1)*h*.022*kb*m;s.why=l>.65?'on a racing heart':'on a heartbeat'}
- if(!run.held){s.loose=h*.09*k;s.why=s.why||'while breathing'}
- else if(over>0){s.loose=h*.07*Math.min(2,.5+over)*k;s.why=s.why||'held too long'}
- else if(run.b>.2){s.loose=h*.11*run.b*k;s.why=s.why||'off the breathing pause'}
+ if(!run.held){s.loose=h*.09*k*miss;s.why=s.why||'while breathing'}
+ else if(over>0){s.loose=h*.07*Math.min(2,.5+over)*k*miss;s.why=s.why||'held too long'}
+ else if(run.b>.2){s.loose=h*.11*run.b*k*miss;s.why=s.why||'off the breathing pause'}
  // lower positions shrug off more of both
  s.up*=low.pulse;s.side*=low.pulse;s.loose*=low.breath;
  if(!s.why){s.clean=true;s.calm=.55;s.why='clean break'}
  else if(s.onBeat&&steady)s.calm=.8; // good breathing still counts for something
  return s}
+
+/* ---------- Tempo: the same count from ready to the break, shot after shot ---------- */
+// three on one count and you're in rhythm. A sure shooter's eye closes in and near misses creep to the middle;
+// a doubting one can keep the count and still shoot no better
+const TEMPO_MIN=2,TEMPO_MAX=45,tempoTol=r=>Math.max(1.5,r*.2);
+const inRhythm=()=>run.tempo.n>=2&&run.tempo.t<=run.tempo.ref+tempoTol(run.tempo.ref);   // the count is still running
+const onCount=()=>inRhythm()&&run.tempo.t>=run.tempo.ref-tempoTol(run.tempo.ref);
+const sureness=()=>typeof C!=='undefined'&&C&&C.kid==null?confOf():50,SURE=55,DOUBT=45;
+const tempoCard=()=>timed()&&carded()&&!stage.mover;
+function keepTempo(){const T=run.tempo,t=T.t,was=onCount();T.t=0;
+ if(t<TEMPO_MIN||t>TEMPO_MAX){T.n=0;T.ref=0}
+ else if(T.ref&&Math.abs(t-T.ref)<=tempoTol(T.ref)){T.n++;T.ref=lerp(T.ref,t,.35)}
+ else{T.n=0;T.ref=t}
+ return was}
+// what rhythm does to the shot: up to half a ring toward the middle when sure, a touch of scatter when not
+function tempoTouch(to){const h=half(),c=sureness();
+ if(c>=SURE){const k=clamp((c-SURE)/30,0,1),dx=to.x-run.tgt.x,dy=to.y-run.tgt.y,d=Math.hypot(dx,dy),m=Math.min(d*(.15+.15*k),h*(.02+.025*k));if(d){to.x-=dx/d*m;to.y-=dy/d*m}return 'sharp'}
+ if(c<DOUBT){to.x+=gauss()*h*.02;to.y+=gauss()*h*.02;return 'flat'}
+ return 'held'}
 
 /* ---------- The shot ---------- */
 function fire(){
@@ -185,7 +213,8 @@ function fire(){
  const dx=run.w+run.off.x+w*r[2]*(F.wind??1)*(1-(stage.autosight?.lead||0)),dy=run.e+run.off.y-r[1]; // sight error, in clicks
  const fk=stage.release?.5:1,T=timing(),form=timed()&&!run.sight?formRoll():'',zone=form==='zone'?.35:1,jit=stage.stance?.(run).jit||0,sp=Math.hypot(F.spread*T.calm*zone,jit*zone),to={x:run.view.x+dx*ck+gauss()*sp+gauss()*fl*fk*T.calm*zone+T.side*zone+gauss()*T.loose*zone,y:run.view.y+dy*ck+gauss()*sp+gauss()*fl*fk*T.calm*zone+T.up*zone+gauss()*T.loose*zone};
  if(form==='whiff'){const a=Math.random()*TAU,r=half()*(.22+.25*Math.random());to.x+=Math.cos(a)*r;to.y+=Math.sin(a)*r}
- const s={form,bpm:run.bpm,onBeat:T.onBeat,clean:T.clean,timing:timed()?T.why:'',t:run.t,to,near,wind:w,dx,dy,held:run.held,over:run.held?run.heldFor-run.window:0,b:run.b,e:run.e,w:run.w,stress:run.stress,sighter:run.sight>0,x:0,y:0,score:0,landed:false};
+ const beat=timed()&&keepTempo(),tempo=beat&&tempoCard()&&form!=='whiff'?tempoTouch(to):'';
+ const s={form,tempo,bpm:run.bpm,onBeat:T.onBeat,clean:T.clean,timing:timed()?T.why:'',t:run.t,to,near,wind:w,dx,dy,held:run.held,over:run.held?run.heldFor-run.window:0,b:run.b,e:run.e,w:run.w,stress:run.stress,sighter:run.sight>0,x:0,y:0,score:0,landed:false};
  run.shots.push(s);if(run.sight)run.sight--;else run.left--;
  run.bullet={t0:run.t,tof:r[3],from:{x:run.view.x,y:run.view.y},to,s};
  const k=stage.venue?(stage.air||stage.tins==='disc'?.22:.14):1;run.kick=k;run.rec=(calm.matches?.5:2.6)*k;run.bolt=F.bolt;run.pull=0;run.armed=false;run.npa.x=clamp(run.npa.x+(Math.random()-.5)*.7*(F.npa??1),-.8,.8);run.npa.y=clamp(run.npa.y+(Math.random()-.5)*.5*(F.npa??1),-.6,.6);
@@ -213,6 +242,8 @@ function land(s){
   if(s.timing)m+=`. ${s.timing[0].toUpperCase()+s.timing.slice(1)}`;
   const moved=!s.sighter&&stage.changeover?.(run);if(moved)m+=`. ${moved}`;
   if(s.form)m+=s.form==='zone'?'. Everything lined up':'. That one got away from you';
+  if(s.tempo)m+={sharp:'. In rhythm',held:'. On your count',flat:'. On your count, but the doubt stays'}[s.tempo];
+  else if(run.tempo.n===2&&!run.tempo.told&&tempoCard()){run.tempo.told=true;m+='. That’s a rhythm: take the next one on the same count'}
   if(stage.venue&&!s.sighter)run.jolt=clamp(run.jolt+(s.score<8.5?.16:s.score<9.5?.05:-.06)*(s.score<9.5?F.jolt??1:1),-.1,.45);
   if(stage.venue&&!s.sighter){run.streak=s.score>=10?(run.streak||0)+1:0;
    if(run.streak&&run.streak%3===0){const back=F.focus&&run.focus.n<F.focus.n;if(back){run.focus.n++;focusBtns()}run.jolt=Math.max(-.1,run.jolt-.15);m+=`. ${run.streak} tens running: you settle${back?', and a Focus comes back':''}`;playSound('cheer')}}
@@ -223,7 +254,7 @@ function land(s){
  if(!stage.order&&!run.locked&&(knock()&&run.plates.every(q=>q.down)||!run.left)&&!run.over)run.over=1.5;
 }
 function nextTin(){run.cur++;run.left=stage.n-run.cur;run.per=perOf(run.cur);if(!run.left)run.over=1.4;status()}
-function tooSlow(){say('Too slow',1.6);run.jolt+=.12;run.pull=0;if(stage.order){nextTin();return}
+function tooSlow(){say('Too slow',1.6);run.jolt+=.12;run.pull=0;run.tempo.n=0;run.tempo.t=0;if(stage.order){nextTin();return}
  const s={t:run.t,landed:true,miss:true,score:0,x:9,y:9,dx:0,dy:0,held:false,over:0,b:0,sighter:false,stress:run.stress};run.shots.push(s);run.left--;if(stage.onLand)stage.onLand(s);run.per=perOf(run.shots.length);status();if(!run.left&&!run.locked)run.over=1.4}
 
 /* would this shot land near the middle? release assist waits until it would */
@@ -235,6 +266,9 @@ function step(dt){
  else if(st.time&&!run.over){const a=Math.ceil(run.clock);run.clock=Math.max(0,run.clock-dt);if(Math.ceil(run.clock)!==a)statline();if(!run.clock){say('Time',2);run.over=1.2}}
  if(st.tick&&(run.tk=(run.tk??.25)+dt)>=.25){run.tk=0;st.tick()}
  if(st.per&&run.go<=0&&!run.over&&!run.locked&&!run.bullet&&run.bolt<=0){const a=Math.ceil(run.per);run.per-=dt;if(Math.ceil(run.per)!==a){statline();if(run.per<4&&run.per>0)playSound('click')}if(run.per<=0)tooSlow()}
+ // the count runs while you're ready to shoot. Resting the rifle starts it again, so a breather never breaks your rhythm
+ if(run.down)run.tempo.t=0;else if(run.go<=0&&!run.over&&!run.locked&&!run.bullet&&run.bolt<=0)run.tempo.t+=dt;
+ run.tz=lerp(run.tz,tempoCard()&&!run.over&&inRhythm()&&sureness()>=SURE?1.16:1,1-Math.exp(-dt*3));
  // nerves: pressure climbs over the last shots, bad shots add to it, resting takes it off
  const last=st.n<99&&run.left<=3&&!run.sight?(4-run.left)*.07:0,closer=F.closer&&(st.final||last)?F.closer:1,goal=clamp((run.pressure*(run.sight?.5:1+last)+(run.pressure?run.jolt:0))*F.nerve*closer+run.puff,0,1.1)*(run.down?.7:1)*(run.focus.t>0?.55:1);
  if(run.focus.t>0&&(run.focus.t-=dt)<=0){run.focus.t=0;focusBtns()}
@@ -255,7 +289,7 @@ function step(dt){
  const K=inp.keys,sp=spanOf(),nud=dt*1.6;inp.mx+=((K.d?1:0)-(K.a?1:0))*nud/sp[0];inp.my+=((K.s?1:0)-(K.w?1:0))*nud/sp[1];
  const e=1-Math.exp(-dt*11);run.aim.x=lerp(run.aim.x,clamp(inp.mx,-1.3,1.3)*sp[0]+run.npa.x,e);run.aim.y=lerp(run.aim.y,-clamp(inp.my,-1.3,1.3)*sp[1]+run.npa.y,e);
  run.rec*=Math.exp(-dt*6.5);run.kick*=Math.exp(-dt*8);if(run.kick<.004)run.kick=0;
- const t=run.t,tired=1-run.arms/100,o=(1+run.puff*.8)*run.wob*(run.focus.t>0?F.focus.sway:1)*(1+.9*run.stress)*(1+(F.drain?1.1*tired*tired:0))*(1+1.5*run.mount)*(st.sway?st.sway(run):1);
+ const t=run.t,tired=1-run.arms/100,o=(1+run.puff*.8)*run.wob*(run.focus.t>0?F.focus.sway:1)*(1+.9*run.stress)*(1+(F.drain?1.1*tired*tired:0))*(1+1.5*run.mount)*(st.sway?st.sway(run):1)*grit(1.1);
  run.view.x=run.aim.x+o*(.6*Math.sin(t*1.31+1)+.45*Math.sin(t*2.17)+.22*Math.sin(t*4.7+2));
  run.view.y=run.aim.y+o*(.55*Math.sin(t*1.63)+.4*Math.sin(t*2.71+4)+.22*Math.sin(t*5.3))-run.b*F.breath*low.breath*(1+run.debt*.4+run.puff*1.2)+F.pulse*low.pulse*.65*(1+4.5*run.stress)
 *(run.focus.t>0?.35:1)*run.beat+run.rec;
@@ -325,7 +359,7 @@ cv.addEventListener('pointerdown',e=>{if(scr!=='play'||paused)return;audio();
  if(e.pointerType==='touch'){drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
  e.preventDefault();document.activeElement?.blur?.();aimAt(e);buttons(e)});
 addEventListener('pointermove',e=>{buttons(e);if(scr!=='play'||paused)return;
- if(e.pointerType==='touch'){if(!drag||drag.id!==e.pointerId)return;const s=spanOf(),k=fieldOf()/run.zoom*.75/scope.r;inp.mx=clamp(inp.mx+(e.clientX-drag.x)*k/s[0],-1.3,1.3);inp.my=clamp(inp.my+(e.clientY-drag.y)*k/s[1],-1.3,1.3);drag.x=e.clientX;drag.y=e.clientY}
+ if(e.pointerType==='touch'){if(!drag||drag.id!==e.pointerId)return;const s=spanOf(),k=fieldOf()/(run.zoom*run.tz)*.75/scope.r;inp.mx=clamp(inp.mx+(e.clientX-drag.x)*k/s[0],-1.3,1.3);inp.my=clamp(inp.my+(e.clientY-drag.y)*k/s[1],-1.3,1.3);drag.x=e.clientX;drag.y=e.clientY}
  else if(e.target===cv)aimAt(e)});
 const up=e=>{if(drag&&drag.id===e.pointerId)drag=null;buttons(e)};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);
