@@ -80,7 +80,7 @@ function worldDlg(tab=worldTab){
  each('[data-sc]',b=>book({scene:+b.dataset.sc}));each('[data-rg]',b=>pickReg=+b.dataset.rg);each('[data-mv]',b=>{const [r,s]=b.dataset.mv.split(':').map(Number);book({reg:r,sub:s})})}
 
 /* ---------- Club upgrades: they stay with the club you buy them for ---------- */
-const BRANCH=['Squad','Money','Training'],PSHOP=[0,25,70,160,340],PLAN=[0,.6,1,1.2,1.5],TUPCOST=[400,1500,5000,15000];
+const BRANCH=['Squad','Money','Training','Depth'],PSHOP=[0,25,70,160,340],PLAN=[0,.6,1,1.2,1.5],TUPCOST=[400,1500,5000,15000];
 const TUP=[
  {id:'scoach',br:0,icon:'coach',name:'Squad coach',fx:l=>`Teammates gain ${(.25*l).toFixed(2)} of a level each week`},
  {id:'trange',br:0,icon:'sights',name:'Team range',fx:l=>`Teammates shoot ${(.04*l).toFixed(2)} a shot better`},
@@ -90,17 +90,26 @@ const TUP=[
  {id:'travel',br:1,icon:'van',name:'Travel office',fx:l=>`Entry fees and dues ${20*l}% lower`},
  {id:'lab',br:2,icon:'board',name:'Performance lab',fx:l=>`Drills teach ${6*l}% more${l>2?', and one more sighter':''}`},
  {id:'suite',br:2,icon:'rest',name:'Recovery suite',fx:l=>`+${3*l} freshness a week`},
- {id:'planner',br:2,icon:'book',name:'Staff planner',fx:l=>`A weekly focus worth ${PLAN[l]}${l>2?', and training takes a day less':''}`}];
+ {id:'planner',br:2,icon:'book',name:'Staff planner',fx:l=>`A weekly focus worth ${PLAN[l]}${l>2?', and training takes a day less':''}`},
+ // deeper upgrades, for the world's own clubs. Each level asks for something first
+ {id:'physio',br:3,icon:'care',name:'Team physio',max:3,fx:l=>`Teammates are ill or hurt ${20*l}% less often and heal sooner${l>2?', with no rust after':''}`,
+  needs:l=>[[`Recovery suite level ${l}`,tu('suite')>=l]]},
+ {id:'academy',br:3,icon:'team',name:'Youth academy',max:3,fx:l=>`Junior stand-ins shoot ${4*l} points better${l>1?', and the roster has one more place':''}`,
+  needs:l=>[[`Squad coach level ${l}`,tu('scoach')>=l],[`Chemistry ${40+10*l}`,C.chem>=40+10*l]]},
+ {id:'bench',br:3,icon:'brush',name:'Armorer’s bench',max:3,fx:l=>`Your whole lineup shoots ${(.03*l).toFixed(2)} a shot better`,
+  needs:l=>[[`Team range level ${l}`,tu('trange')>=l],...(l>1?[[['','A local series title','A regional title'][l-1],C.teamTitles[['','postal','regional'][l-1]]>0]]:[])]},
+ {id:'analyst',br:3,icon:'stats',name:'Match analyst',max:3,fx:l=>`Specialists get a further +${2*l} in their own discipline`,
+  needs:l=>[[`Performance lab level ${l}`,tu('lab')>=l],['Team room level 1',tu('troom')>=1]]}];
 const tu=(id,q=C)=>q?.team?q.tup?.[q.team]?.[id]|0:0;
 const duesOf=t=>t.dues>0&&t.id===C.team?Math.round(t.dues*(1-.2*tu('travel'))):t.dues;
 const chemUp=()=>(1+.1*tu('troom'))*(1+.1*(C.scene||0));
 function upgradesHTML(){
  if(!onTeam())return'<p>Join a club first. Upgrades are bought for your club.</p>';
  const cap=C.scene+1;
- return `<p>You pay for these, and they stay with ${esc(C.club)}. The ${CIRCUIT[C.scene].name.toLowerCase()} allows level ${cap}${cap<4?'. Move up under World to go further':''}.</p>${BRANCH.map((b,i)=>`<h3>${b}</h3><div class="cards">${TUP.filter(u=>u.br===i).map(u=>{const lv=tu(u.id),cost=TUPCOST[lv],locked=lv>=cap,can=lv<4&&!locked&&C.money>=cost;
-  return `<article class="card up${lv>=4?' mine':''}">${ic(u.icon)}<div class="who"><h3>${u.name}</h3>${dots(lv,4)}</div><p class="nums">${lv?`Now: ${u.fx(lv)}`:'Not built yet'}</p>${lv<4?`<p class="perk">${u.fx(lv+1)}</p><footer><span>${locked?`Level ${lv+1} needs the ${CIRCUIT[lv].name.toLowerCase()}`:cash(cost)}</span><button class="${can?'go':'alt'}" data-up="${u.id}"${can?'':' disabled'} aria-label="Build ${u.name} level ${lv+1} for ${cash(cost)}">${locked?'Locked':'Build'}</button></footer>`:'<p class="perk">Fully built.</p>'}</article>`}).join('')}</div>`).join('')}`}
-function bindUpgrades(again){$('dlg').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{audio();const id=b.dataset.up,lv=tu(id),cost=TUPCOST[lv];if(lv>=4||lv>=C.scene+1||C.money<cost)return;
- C.money-=cost;(C.tup[C.team]||={})[id]=lv+1;playSound('cheer');saveC();keepScroll(again)})}
+ return `<p>You pay for these, and they stay with ${esc(C.club)}. The ${CIRCUIT[C.scene].name.toLowerCase()} allows level ${cap}${cap<4?'. Move up under World to go further':''}.</p>${BRANCH.map((b,i)=>i===3&&C.team==='mp'?'':`<h3>${b}</h3>${i===3?'<p>These build on the others and on what your club has done.</p>':''}<div class="cards">${TUP.filter(u=>u.br===i).map(u=>{const lv=tu(u.id),max=u.max||4,cost=TUPCOST[lv],locked=lv>=cap,needs=lv<max&&u.needs?u.needs(lv+1):[],can=lv<max&&!locked&&C.money>=cost&&needs.every(n=>n[1]);
+  return `<article class="card up${lv>=max?' mine':''}">${ic(u.icon)}<div class="who"><h3>${u.name}</h3>${dots(lv,max)}</div><p class="nums">${lv?`Now: ${u.fx(lv)}`:'Not built yet'}</p>${lv<max?`<p class="perk">${u.fx(lv+1)}</p>${needs.length?`<ul class="needs">${needs.map(([t,ok])=>`<li class="${ok?'met':''}">${ok?'Done':'Needs'}: ${t.toLowerCase()}</li>`).join('')}</ul>`:''}<footer><span>${locked?`Level ${lv+1} needs the ${CIRCUIT[lv].name.toLowerCase()}`:cash(cost)}</span><button class="${can?'go':'alt'}" data-up="${u.id}"${can?'':' disabled'} aria-label="Build ${u.name} level ${lv+1} for ${cash(cost)}">${locked?'Locked':'Build'}</button></footer>`:'<p class="perk">Fully built.</p>'}</article>`}).join('')}</div>`).join('')}`}
+function bindUpgrades(again){$('dlg').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{audio();const id=b.dataset.up,lv=tu(id),cost=TUPCOST[lv],u=TUP.find(q=>q.id===id);if(lv>=(u.max||4)||lv>=C.scene+1||C.money<cost||u.needs&&C.team==='mp'||u.needs&&!u.needs(lv+1).every(n=>n[1]))return;
+ C.money-=cost;(C.tup[C.team]||={})[id]=lv+1;fillSquad();playSound('cheer');saveC();keepScroll(again)})}
 const FOCUS=()=>[...ORDER.map(k=>[k,STAT[k]]),['rest','Recovery'],['squad','Squad']];
 const focusHTML=()=>!tu('planner')?'':`<div class="focus"><b>Staff focus this week</b><fieldset aria-label="Staff focus">${FOCUS().map(([k,n])=>`<button type="button" class="word" data-fo="${k}" aria-pressed="${C.focus===k}">${n}</button>`).join('')}</fieldset></div>`;
 function weeklyClub(){ // what the club does for you between matches
@@ -109,7 +118,7 @@ function weeklyClub(){ // what the club does for you between matches
  if(p&&C.focus){if(C.focus in STAT)bump(C.focus,PLAN[p]);else if(C.focus==='rest')C.fresh=clamp(C.fresh+3*p,0,100);else C.chem=clamp(C.chem+p,0,100)}}
 /* ---------- Titles, and the people who want them ---------- */
 const BELTS={world:{name:'World champion'},tour:{name:'Season tour champion'},league:{name:'Private league champion'},
- club:{name:'Club league champions',team:1},postal:{name:'Postal team champions',team:1},regional:{name:'Regional team champions',team:1},national:{name:'National team champions',team:1}};
+ club:{name:'Club league champions',team:1},postal:{name:'Local series champions',team:1},regional:{name:'Regional team champions',team:1},national:{name:'National team champions',team:1},continental:{name:'Continental Cup winners',team:1}};
 function award(id,cls=C.cls){const b=C.belts.find(b=>b.id===id);if(b){b.cls=cls;if(BELTS[id].team&&b.club!==C.club){b.club=C.club;b.def=0}return}C.belts.push({id,cls,def:0,since:C.season,club:BELTS[id].team?C.club:''})}
 const heldBelts=()=>C.belts.filter(b=>!BELTS[b.id].team||onTeam()&&b.club===C.club);
 const beltOf=ch=>heldBelts().find(b=>b.id===ch?.id);
@@ -132,7 +141,7 @@ function startDefence(){
  const merge=L=>({q:L[0].q.map((_,j)=>sum(L.map(x=>x.q[j]))),v:r1(sum(L.map(x=>x.v)))}),one=()=>simulate(ev.avg+gauss()*.1,ev);
  M={ev,field:[],mates:[],clubs:[],hits:0,off:{x:0,y:0}};
  M.duel={name:C.challenge.n,title:`${BELTS[b.id].name} defence`,side:team?C.club:C.name,was,cls:C.cls,belt:b,stake:0,
-  o:team?merge([one(),one(),one()]):one(),ally:team?merge(C.squad.map(m=>simulate(tmAvg(m.k),ev,1))):null};
+  o:team?merge(Array.from({length:lineupSize()},one)):one(),ally:team?merge(teamLineup().map(m=>simulate(tmAvg(m.e),ev,1))):null};
  const who=M.duel.name,go=()=>isBia()?duelBia():duelLine();
  openDlg(`<h2 id="dt">${BELTS[b.id].name}</h2>${versus(M.duel.side,who,team)}<p>${isBia()?'One ski loop and five targets prone, fastest side wins.':`${C.cls==='p3'?'Nine':'Ten'} shots, ${team?'team total':'shot for shot'}.`} A tie keeps the title with you.</p>${acts([['go','Walk out'],['no','Not yet']])}`,'go');$('no').dataset.esc=1;
  on('go',go);on('no',()=>{C.cls=was.cls;C.hard=was.hard;C.extreme=was.extreme;M=null;hub()})}
@@ -150,7 +159,7 @@ function worldOf(o){
  const int=(v,a,b,d=a)=>Math.round(num(v,a,b,d)),ids=Object.keys(CLASSES);
  const move=o.move&&REGIONS[o.move.reg]?{scene:int(o.move.scene,0,3),reg:int(o.move.reg,0,4),sub:int(o.move.sub,0,3)}:null;
  const staff=Array.isArray(o.staff)?o.staff:[],alumni=Array.isArray(o.alumni)?o.alumni:staff;
- const team=o.teamTitles||{},had={world:o.champ,tour:o.tourTitles,league:o.titles,club:o.clubTitles,postal:team.postal,regional:team.regional,national:team.national};
+ const team=o.teamTitles||{},had={world:o.champ,tour:o.tourTitles,league:o.titles,club:o.clubTitles,postal:team.postal,regional:team.regional,national:team.national,continental:team.continental};
  const belts=Array.isArray(o.belts)?o.belts:Object.keys(BELTS).filter(id=>had[id]>0).map(id=>({id,cls:o.cls,def:0,since:o.season,club:BELTS[id].team?o.club:''}));
  return {scene:int(o.scene,0,3),move,
   tup:Object.fromEntries(Object.entries(o.tup||{}).filter(([id,v])=>v&&(id==='mp'||validClub(id,o))).slice(0,40).map(([id,v])=>[id,Object.fromEntries(TUP.map(u=>[u.id,int(v[u.id],0,4)]))])),

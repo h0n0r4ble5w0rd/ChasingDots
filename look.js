@@ -13,8 +13,7 @@ function lookOf(k={}){const n=(v,L,d=0)=>Number.isInteger(+v)&&+v>=0&&+v<L.lengt
  return {...Object.fromEntries(Object.entries(lists).map(([key,L])=>[key,n(k[key],L,lookDef[key]<L.length?lookDef[key]:0)])),
   kit:Object.fromEntries(KITPARTS.map(([id])=>[id,n(k.kit?.[id],[0,...KITCOL])]))}}
 const kitColor=(k,id)=>k?.kit?.[id]?KITCOL[k.kit[id]-1]:null;
-// the little portrait has four hair shapes
-const myFace=()=>portrait([C.look.skin,C.look.hair,C.look.top,[0,1,2,0,1,2,1,0,0][C.look.cut]]);
+const myFace=()=>bust(C.look,shown());
 
 /* ---------- How big the menus read, kept per device ---------- */
 const SIZES=[['Standard',1],['Large',1.12],['Largest',1.25]];

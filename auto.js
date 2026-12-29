@@ -14,7 +14,7 @@ function modsHTML(){
 const bindMods=()=>$('dlg').querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>{audio();C.mods[b.dataset.mod]=C.mods[b.dataset.mod]===false;playSound('click');saveC();keepScroll(setupDlg)});
 
 /* ---------- The rig shoots a match ---------- */
-const rigCan=ev=>!!ev&&hardLv()<2&&!ev.lg&&!ev.top&&!(ev.kind==='team'&&ev.stage===2)&&modOn('match');
+const rigCan=ev=>!!ev&&hardLv()<2&&!ev.lg&&!ev.top&&!(ev.kind==='team'&&ev.stage>=2)&&modOn('match');
 function rigMatch(ev){const sa=seasonAvg();if(!sa||!rigCan(ev)||C.money<ev.fee)return;
  openDlg(`<h2 id="dt">Let the rig shoot it?</h2><p>The ${esc(ev.name)} is shot from your ${sa.old?'recent':'season'} form of ${avgText(sa.v)}, with a little help from the rig. It tires you less than shooting it yourself, but you learn nothing from it.</p>${acts([['go',ev.fee?`Enter for ${cash(ev.fee)}`:'Enter'],['no','Back']])}`,'go');$('no').dataset.esc=1;
  on('no',hub);on('go',()=>charmTalk('before','Start the rig',()=>rigShoot(ev,sa)))}

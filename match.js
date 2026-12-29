@@ -1,6 +1,6 @@
 // Match day: every competition in every class, with the team result that rides along
 let M=null;
-const solo=ev=>ev.kind==='away'||ev.kind==='open'; // matches you shoot for yourself
+const solo=ev=>ev.kind==='away'; // the only matches you shoot for yourself
 const pen=()=>[25,40,55][hardLv()],BIA_AT=[[-4.4,0],[-2.2,0],[0,0],[2.2,0],[4.4,0]];
 const oppShot=o=>Math.floor(clamp(o.avg+gauss()*((10.95-o.avg)*.52+.1),4,10.9)*10)/10;
 const venueFor=()=>['hall','club','arena','world'][C.tier];
@@ -12,7 +12,7 @@ const order=L=>L.sort((a,b)=>(isBia()?a.v-b.v:b.v-a.v)||(a.me?-1:b.me?1:0));
 // who is good is settled by the world seed. Some are on the rise over the seasons and some are fading
 const skill=i=>{const r=seeded(worldSeed(),'sk',i),v=(r()-.5)*.44,arc=r();return v+(arc<.18?.014:arc>.84?-.012:0)*Math.min(12,(C.season||1)-1)};
 const clubEdge=n=>(seeded(worldSeed(),'club',n)()-.5)*.4;
-const tmAvg=k=>clamp(7.7+k/100*2.6+C.chem/100*.5+.04*tu('trange'),7,10.6);
+const tmAvg=k=>clamp(7.7+k/100*2.6+C.chem/100*.5+.04*tu('trange')+.03*tu('bench'),7,10.6);
 const shotsFor=ev=>isBia()?ev.bouts*5:C.cls==='p3'?Math.max(6,Math.round(ev.n/3)*3):ev.n;
 const loopTime=ski=>(250-.8*Math.min(100,ski))*overLess(ski,.15); // seconds for one ski loop
 
@@ -29,12 +29,12 @@ function simulate(avg,ev,mate){ // opponents rise with your mastery, world title
  for(let i=0;i<=ev.bouts;i++){q.push(loopTime(ski)*(1+gauss()*.015));if(i<ev.bouts){let m=0;for(let j=0;j<5;j++)if(Math.random()>(i%2?ps:pp))m++;q.push(m*pen()+28+Math.random()*16)}}
  return {a,q,v:r1(sum(q))}}
 function setup(ev){
- const mates=onTeam()&&!solo(ev)?C.squad.map(m=>({n:m.n,mate:1,...simulate(tmAvg(m.k),ev,1)})):[];let field=[];
+ const mates=onTeam()&&!solo(ev)?teamLineup().map(m=>({n:m.n,mate:1,...simulate(tmAvg(m.e),ev,1)})):[];let field=[];
  if(ev.kind==='league')field=ev.lg.who.map((i,j)=>({n:NAMES[i],i,...simulate(ev.lg.av[j],ev)}));
- else if(ev.kind==='tour'||solo(ev)){const riv=ev.kind==='tour'?rivalsHere():[],ids=riv.map(r=>r.i),taken=new Set([...mates.map(m=>m.n),...ids.map(i=>NAMES[i])]);if(C.sabWeek?.k===weekKey()&&C.sabWeek.out>=0)taken.add(NAMES[C.sabWeek.out]);
+ else if(ev.kind!=='team'){const riv=ev.kind==='tour'?rivalsHere():[],ids=riv.map(r=>r.i),taken=new Set([...mates.map(m=>m.n),...ids.map(i=>NAMES[i])]);if(C.sabWeek?.k===weekKey()&&C.sabWeek.out>=0)taken.add(NAMES[C.sabWeek.out]);
   const pool=pickShooters(ev.land||homeLand(),Math.max(0,ev.field-1-mates.length-ids.length),taken,C.scene>=2?3:C.tier,seeded(worldSeed(),'field',C.season,ev.day,ev.name));
   field=[...[...ids,...pool].map(i=>({n:NAMES[i],i,...simulate(ev.avg+skill(i)+(ids.includes(i)?.1+rivalEdge(i):0)+gauss()*.12,ev)})),...mates]}
- const clubs=onTeam()&&!solo(ev)?CLUBS.filter(n=>n!==C.club).slice(0,(ev.kind==='team'?ev.field:8)-1).map(n=>{const three=[0,1,2].map(()=>simulate(ev.avg+clubEdge(n)+gauss()*.15,ev)),q=three[0].q.map((_,j)=>sum(three.map(t=>t.q[j])));return {n,q,v:r1(sum(q))}}):[];
+ const clubs=onTeam()&&!solo(ev)?(ev.stage===3?cupClubs():CLUBS).filter(n=>n!==C.club).slice(0,(ev.kind==='team'?ev.field:8)-1).map(n=>{const them=Array.from({length:lineupSize()},()=>simulate(ev.avg+clubEdge(n)+gauss()*.15,ev)),q=them[0].q.map((_,j)=>sum(them.map(t=>t.q[j])));return {n,q,v:r1(sum(q))}}):[];
  return {ev,field,mates,clubs,hits:0}}
 
 /* ---------- Everyone else shoots at their own pace ---------- */
@@ -95,7 +95,7 @@ function enter(ev){
  M=setup(ev);M.sab=sab;M.goal=matchGoal(ev);M.talk=talkPlan(ev);const n=shotsFor(ev),sg=isBia()?0:sighters(ev.sight||3),z=isBia()||rigOn()?0:(knocked()+(C.bump&&!perk('zero')?4:0))*knockEase(),r=()=>Math.round((Math.random()*2-1)*z);M.off={x:r(),y:r()};M.sg=sg;
  const what=isBia()?`${ev.bouts} shooting bouts of five targets, prone then standing, with a ski loop before each and one to the finish. Every miss adds ${pen()} seconds, and the fastest total wins.`
    :`${n} shots for score${C.cls==='p3'?', a third in each position':''}${C.cls==='ft'?`, each at a different range. Find it on the range card and dial before you fire`:isOut()?` at ${rangeNow()} m${C.cls==='r300'?`. Dial ${row(rangeNow())[1]} clicks up before you fire`:''}`:''}. ${rigOn()?`Auto sight-in is on, so there is no sighting stage and every shot counts from the first. ${rigText(autoRig(sighterCount(ev.sight||3)))}`:sg?`You get ${plural(sg,'sighter')}.`:'You get no sighters, so every shot counts from the first. A coach gets you sighters.'}`;
- const team=onTeam()&&!solo(ev)?ev.kind==='team'?`${esc(C.club)} fields three: you, ${M.mates.map(m=>esc(m.n)).join(' and ')}. ${ev.stage===0?'Everyone shoots at home and sends the scores in.':''} ${TEAMROUNDS[ev.stage].goal}`:`Your result also counts for ${esc(C.club)}, with ${M.mates.map(m=>esc(m.n)).join(' and ')} shooting alongside.`:'';
+ const team=onTeam()&&!solo(ev)?ev.kind==='team'?`${esc(C.club)} fields ${M.mates.length+1}: you, ${M.mates.map(m=>esc(m.n)).join(', ')}. ${ev.stage===0?'One day, against the clubs near you.':''} ${TEAMROUNDS[ev.stage].goal}`:`Your result also counts for ${esc(C.club)}, with ${M.mates.map(m=>esc(m.n)).join(' and ')} shooting alongside.`:'';
  openDlg(`<h2 id="dt">${ev.name}</h2><p class="said">You’re shooting ${cls().name}${VERSION[hardLv()]}.</p>${hardLv()?`<p>${[HARD,EXTREME][hardLv()-1][C.cls]}</p>`:''}<p class="timing">Break your shots between heartbeats, at the bottom of a breath.</p>${lineup(ev)}<p>${what}</p>${M.goal?`<p class="aim"><b>Your target:</b> ${M.goal.text}. Worth ${cash(M.goal.pay)}.</p>`:''}${ev.land&&farness(ev.land)?`<p class="cond"><b>${placeOf(ev.land).name}.</b> ${condHTML(ev.land)}${ev.lag?` The journey costs ${ev.lag} freshness.`:''}</p>`:''}${team?`<p>${team}</p>`:''}${ev.kind==='tour'&&nemesisHere()?`<p class="sab">${NAMES[nemesis().i]}, your nemesis, is on the line. It adds to the pressure, and beating them pays.</p>`:''}${Math.round(z)?'<p>Your rifle has taken a knock, so its sights are probably off.</p>':''}${ev.final&&!isBia()?'<p>The top eight go through to a final that starts from zero.</p>':''}${keysHelp({rest:!isBia(),zoom:isOut(),dial:!isBia()&&'Sights'})}${acts([['go',ev.fee?`Pay $${ev.fee} and ${isBia()?'go to the start':'go to the line'}`:isBia()?'Go to the start':'Go to the line'],['no','Back']])}`,'go');$('no').dataset.esc=1;
  on('no',()=>{M=null;hub()});on('go',()=>{C.money-=ev.fee;C.life.fees+=ev.fee;if(ev.lag)C.fresh=clamp(C.fresh-ev.lag,0,100);saveC();charmTalk('before',isBia()?'Go to the start':'Go to the line',()=>isBia()?biaStart():shootLine(),M.talk.before)})}
 function shootLine(){const ev=M.ev,n=shotsFor(ev),sg=M.sg;
@@ -197,16 +197,16 @@ function finishEvent(place){
   const own=quit?(isBia()?mean(M.mates,m=>m.v)*1.6:0):M.mine, // a withdrawal leaves the club a score short
   mates=sum(M.mates.map(m=>m.v));
   const L=order([...M.clubs.map(c=>({n:c.n,v:c.v})),{n:C.club,v:r1(own+mates),me:1}]);tp=L.findIndex(q=>q.me)+1;
-  const weight=ev.kind==='team'?2:ev.kind==='league'?.5:1;L.slice(0,8).forEach((q,j)=>C.cpts[q.n]=(C.cpts[q.n]||0)+Math.round(PTS[j]*weight));
-  if(ev.kind!=='league')tprize=Math.round([40,70,130,240][C.tier]*(ev.kind==='team'?2+ev.stage:1)*([1,.6,.35][tp-1]||0)*(1+.5*Math.max(0,chemX()))*(1+gearFx('prize')/100)*(1+.25*C.scene)*(1+.08*tu('desk'))*payX()/5)*5;
+  const weight=ev.kind==='team'?2:ev.kind==='league'?.5:1;if(ev.stage!==3)L.slice(0,8).forEach((q,j)=>C.cpts[q.n]=(C.cpts[q.n]||0)+Math.round(PTS[j]*weight));
+  tprize=teamPrize(tp,TEAMWEIGHT(ev));
   // a good team day pulls people together, and leaning on them wears it thin
   const each=mean(M.mates,m=>m.v),letDown=!quit&&(isBia()?own>each*1.07:own<each*.95);
   let d=(tp===1?6:tp<=3?3:1)*(ev.kind==='team'?2:1)*teamOf().rate*(1+gearFx('chem')/100)*charmX()*chemUp();if(letDown)d=-3/charmX();if(quit)d=-6/charmX(); // walking off on your club costs you
   C.chem=clamp(C.chem+Math.round(d),0,100);
   let after='';
-  if(ev.kind==='team'){const r=TEAMROUNDS[ev.stage];C.champs=[...C.champs.filter(c=>c.t!==ev.stage),{t:ev.stage,L:L.map(q=>[q.n,q.v,q.me?1:0])}];
-   if(tp<=r.need&&!quit){C.teamQ=ev.stage+1;if(ev.stage===2){C.teamTitles.national++;award('national');after=`${esc(C.club)} are national champions.`}else{if(tp===1){C.teamTitles[r.title.toLowerCase()]++;award(r.title.toLowerCase())}after=`You’re through to the ${TEAMROUNDS[ev.stage+1].name.toLowerCase()}.`}}
-   else{C.teamOut=true;C.cal=C.cal.filter(e=>!(e.k>20&&e.k<24&&e.d>ev.day));after=ev.stage===2?'The title went elsewhere this year.':'Your club’s run at the championship ends here this season.'}}
+  if(ev.kind==='team'){C.done[ev.day]=tp;const q=teamStage(ev,L,quit);after=q.after;
+   if(ev.stage===0&&q.done){const extra=teamPrize(q.place,3);tprize+=extra;after=`The series is over and you finished ${ordinal(q.place)}${extra?`, worth another ${cash(extra)}`:''}. ${after}`}
+   else if(ev.stage===0)after=`${ordinal(q.place)} in the series so far. ${after}`}
   teamHtml=`<h3>${ev.kind==='team'?'Club standings':`${esc(C.club)}, ${ordinal(tp)} of ${L.length} clubs`}</h3><ol class="miniboard">${around(L)}</ol><p>${M.mates.map(m=>`${esc(m.n)} ${fmt(m.v)}`).join(', ')}. Chemistry ${C.chem}${C.chem!==chemWas?` (${C.chem>chemWas?'+':''}${C.chem-chemWas})`:''}.${tprize?` Team prize ${cash(tprize)}.`:''}${letDown?' You were well off your teammates’ pace, and they noticed.':''}</p>${after?`<p><b>${after}</b></p>`:''}`}
  C.money+=prize+tprize;C.life.prize+=prize+tprize;
  let goalHtml='';if(M.goal&&!quit&&!auto){const hit=M.goal.ok();if(hit){C.money+=M.goal.pay;C.life.prize+=M.goal.pay;gainSoc('charm',.3)}goalHtml=`<p class="aim ${hit?'met':''}"><b>${hit?'Target met':'Target missed'}:</b> ${M.goal.text.toLowerCase()}.${hit?` ${cash(M.goal.pay)} and a little Charm.`:''}</p>`}

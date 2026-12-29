@@ -1,6 +1,6 @@
 // The people: your shooter at the line, and the faces of everyone else. Flat tones, one hard shadow on the side
 // toward the target, a fine ink line. Every level of jacket, trousers, boots, glove and headgear is drawn differently.
-const {figure,portrait}=(()=>{
+const {figure,portrait,bust}=(()=>{
 const IK='#1c2334',SH='#00000030';
 const P=(d,f,w=2.4)=>`<path d="${d}" fill="${f}" stroke="${IK}" stroke-width="${w}" stroke-linejoin="round"/>`;
 const N=(d,f=SH)=>`<path d="${d}" fill="${f}"/>`;
@@ -147,4 +147,8 @@ function portrait([skin,hairC,top,style]){
   p('M27 38h10v12H27z',sk[1])}${p('M8 64q1-15 19-17l5 5 5-5q18 2 19 17z',tp[0])}${N('M37 47q18 2 19 17H42z')}${
   p('M20 24q0-13 12-13t12 13l-1 9q-2 8-11 11-9-3-11-11z',sk[0])}${N('M36 14q9 2 8 12l-1 7q-2 8-11 11 7-7 6-18z',sk[1])}${front}${
   S('M24 26q3-1.6 6 0M34 26q3-1.6 6 0',hr,1.8)}${S('M25 30h4M35 30h4',IK,1.8)}${S('M32 30v5l-2 1',sk[1],1.3)}${S('M28 39q4 1.4 8 0','#7a3a36',1.5)}</svg>`}
-return {figure,portrait}})();
+/* head and shoulders cut from the full figure, so a face matches what its owner wears */
+function bust(k,g={}){const s=[1,1.03,.95][k.height|0]||1;
+ return figure(k,g).replace(/^<svg viewBox="[^"]*" role="img" aria-label="[^"]*">/,`<svg class="face" viewBox="${k.hand?244:142} ${Math.round(589-(589-54)*s)} 130 130" aria-hidden="true"><rect x="0" y="0" width="600" height="600" fill="#aec6d6"/>`)}
+
+return {figure,portrait,bust}})();

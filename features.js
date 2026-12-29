@@ -20,7 +20,7 @@ const LOCKS={
   intro:'Companies will now pay you to carry their name. Offers turn up on their own, or spend two days seeking them under People, then Sponsors. More Charm means more deals at once.',go:()=>sponsorDlg()},
  teams:{lock:1,name:'Teams',open:q=>stageOf(q)>=2||door('teams',q)||!!q.team,
   need:'Become a club shooter. Your home screen says what it takes.',what:'Shoot for a club, with a squad, a league and team championships.',
-  intro:'Clubs will take you now. Your squad shoots in every competition with you, and the club climbs a team championship: postal, regional, then national. Better chemistry means steadier nerves.',go:()=>teamsDlg(0)},
+  intro:'Clubs will take you now. Your squad shoots in every competition with you, and the club climbs a team championship: a local series, regionals, nationals, then a cup between countries. Better chemistry means steadier nerves.',go:()=>teamsDlg(1)},
  rivals:{lock:1,name:'Rivals',open:q=>stageOf(q)>=1||door('rivals',q),
   need:'Become a county shooter. Your home screen says what it takes.',what:'Shooters in your discipline who follow your matches, challenge you, and sometimes interfere.',
   intro:'You’re worth noticing. Rivals follow the same matches, call you out for 1v1s, and a few will tamper with your kit. Charm wins them round. Intel helps you catch them.',go:()=>rivalsDlg()},
@@ -31,7 +31,7 @@ const LOCKS={
   need:'Reach the continental circuit. Your home screen says what it takes.',what:'Fly to ranges around the world for prize money and passport stamps.',
   intro:'You can now shoot abroad. A trip is a real outlay, so pick the ones you can place in. Every range has its own conditions, and Adaptability takes the edge off them.',go:()=>travelDlg()},
  mpclubs:{name:'Founding a player club',open:q=>ovrOf(q)>=200,
-  intro:'Your Overall has reached 200, so you can found a club that other players join. It’s under People, then Team, then Player clubs.',go:()=>teamsDlg(2)},
+  intro:'Your Overall has reached 200, so you can found a club that other players join. It’s under People, then Team, then Player clubs.',go:()=>teamsDlg(3)},
  titles:{name:'Title defences',open:q=>!!q.belts?.length,
   intro:'You hold a title. Shooters from anywhere can now challenge you for it. Defend it under World, then Scene and titles, before the challenge runs out.',go:()=>worldDlg(1)}};
 const featureOpen=(id,q=C)=>!!q&&LOCKS[id].open(q);

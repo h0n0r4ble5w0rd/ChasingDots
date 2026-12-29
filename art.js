@@ -20,10 +20,11 @@ function makePan(){
  const p=PAL[stage?.pal||mood],cv=pan||document.createElement('canvas'),c=cv.getContext('2d'),r=rng(7);
  cv.width=W*D;cv.height=H*D;c.setTransform(D,0,0,D,0,0);
  const hy=H*(scr==='play'?.56:.6),s=Math.max(W*.62,H*.8),cx=W/2;
- const match=scr==='play'&&stage.career,id=scr==='play'?(match&&stage.land||'alps'):'alps',winter=stage?.pal==='winter';
+ const match=scr==='play'&&stage.career,id=scr==='play'?(match&&stage.land||'alps'):homeLand(),winter=stage?.pal==='winter';
  scenery(c,id,p,W,H,hy,s,r,winter);
+ weatherNow='clear';
  if(garden){backyard(c,p,hy,s,r);pan=cv;return}
- if(scr!=='play'){pan=cv;return}
+ if(scr!=='play'){dressOutdoor(c,{id,W,H,hy,s,winter});pan=cv;return}
  for(let i=-2;i<3;i++){c.fillStyle=p.snow[0];c.fillRect(cx+i*20-5,hy+5,10,10);c.fillStyle='#14213d';c.beginPath();c.arc(cx+i*20,hy+10,3,0,TAU);c.fill()}
  // range hut, in the host's colors
  const [ha,hb]=match?(LANDS[id]||LANDS.alps).accent:['#a9592a','#6e331b'];
@@ -32,6 +33,7 @@ function makePan(){
  c.fillStyle='#ffe9ad';c.fillRect(hx+hh*.32,b-hh*.62,hh*.4,hh*.32);
  if(match){const px=hx+hh*3.1;pole(c,px,b,b-hh*3.2,3);poly(c,[[px,b-hh*3.2],[px+hh*1.4,b-hh*2.9],[px,b-hh*2.5]],ha);poly(c,[[px,b-hh*2.85],[px+hh*.9,b-hh*2.7],[px,b-hh*2.5]],hb)}
  frameTrees(c,id,p,W,H,hy,s,r,winter);
+ if(match)dressOutdoor(c,{id,W,H,hy,s,winter,match,final:/final|championship|Cup/i.test(stage.name||'')});
  if(match&&warmth[stage.pal]){c.fillStyle=warmth[stage.pal];c.fillRect(0,0,W,H)}
  pan=cv;
 }
@@ -103,7 +105,8 @@ function makeHall(v){
  for(let i=0;i<=n;i++){const x=L+g*i;c.strokeStyle='#ffffff2e';c.lineWidth=2;c.beginPath();c.moveTo(x,B);c.lineTo(cx+(x-cx)*W/bw*.62,H);c.stroke()}
  venueDress(c,v,{cx,cy,bw,bh,T,L,R,W,H,y,r});
  hallTouches(c,land,{cx,T,B,L,R,W,H,bh});
- sideShooters(c,{cx,cy,bw,bh,W,H},rng(23));
+ const seed=sceneSeed();weatherNow='clear';dressHall(c,v,{cx,T,B,L,R,W,H,bh},land,seed);
+ sideShooters(c,{cx,cy,bw,bh,W,H},rng(seed%9973+1));
  if(v.screen){const q=bw*.62;c.fillStyle='#0a1020';c.fillRect(cx-q,T+6,q*2,bh*.44);for(let i=0;i<4;i++){c.fillStyle=i?'#8fa3c8':v.trim;c.fillRect(cx-q+10,T+13+i*bh*.095,q*(1.6-i*.22),bh*.05)}}
  if(v.bunting)for(const f of [.2,.55]){const a=at(f,0,H*.1),b=at(f,W,H*.1),m=16;for(let i=0;i<m;i++){const u=(i+.5)/m,x=lerp(a[0],b[0],u),yy=a[1]+Math.sin(u*Math.PI)*H*.05*(1+f),w=(b[0]-a[0])/m*.36;poly(c,[[x-w,yy],[x+w,yy],[x,yy+w*2]],['#cf1f2b','#fbfaf4','#ffd45e','#1c74b0'][i%4])}}
  if(v.crowd){const f=frontRow=document.createElement('canvas'),g=f.getContext('2d');f.top=Math.floor(H-74);f.width=cv.width;f.height=Math.ceil((H-f.top)*D);g.setTransform(D,0,0,D,0,-f.top*D); // in front of the line, only as tall as the heads

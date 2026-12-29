@@ -1,5 +1,5 @@
 // Time: a season is 100 days and everything you do takes some of them. Pay, fees and recovery still settle every seventh day
-const SEASON=100,TOURDAY={3:18,6:42,9:68,12:97},TEAMDAY=[30,55,82];
+const SEASON=100,TOURDAY={3:18,6:42,9:68,12:97},TEAMDAY=[8,55,80,89],SERIESDAYS=[8,26,35],TEAMLEN=[1,2,3,3];
 const INTENSITY=[{name:'Light',add:-1,yld:.9,tire:4},{name:'Steady',add:0,yld:1,tire:6},{name:'Hard',add:2,yld:1.12,tire:8}];
 const weekOf=d=>Math.floor((Math.min(d,SEASON)-1)/7)+1;
 
@@ -28,7 +28,7 @@ function calFromWeeks(plan,week,done,season,seed){
 /* ---------- What's coming ---------- */
 const pending=()=>C.cal.find(e=>!(e.d in C.done));
 const tripOf=ev=>ev.land&&farness(ev.land)>0?1:0; // a foreign range costs a day each way
-const lenOf=ev=>ev.kind==='fix'?ev.days:ev.kind==='team'?(ev.stage===2?3:2):ev.kind==='league'?2:ev.final?3:2;
+const lenOf=ev=>ev.kind==='fix'?ev.days:ev.kind==='team'?TEAMLEN[ev.stage]:ev.kind==='league'?2:ev.final?3:2;
 const nextEv=()=>{if(C.off)return null;const x=pending();return x?evAt(x):null};
 // the next competition that will happen with or without you: free days run up to it, and optional dates don't count
 const mustEv=()=>{if(C.off)return null;const x=C.cal.find(e=>!optional(e)&&!(e.d in C.done));return x?evAt(x):null};
@@ -49,7 +49,7 @@ function weekTick(){ // what settles every seventh day
   if(tu('troom')<2&&C.trained!==C.week-1&&C.chem>40&&!(soc('charm')>=60&&C.week%2))C.chem--}
  sponsorTick(lines);
  if(C.offer&&--C.offer.left<=0)C.offer=null;
- synergyTick();weeklyClub();lines.push(challengeTick());
+ synergyTick();weeklyClub();rosterTick(lines);lines.push(challengeTick());
  C.fresh=clamp(C.fresh+weekFresh(),0,100);driftRivals();
  return lines}
 function catchUp(then){ // settle any weeks that have gone by, then let whatever happened in them happen
@@ -121,7 +121,6 @@ const fullDays=(a,i)=>a.levels?clamp(a.base+INTENSITY[i].add,1,5):a.days;
 const daysOf=(a,i)=>a.levels&&tu('planner')>=3?Math.max(1,fullDays(a,i)-1):fullDays(a,i);
 const shareOf=(a,i)=>a.levels?fullDays(a,i)*INTENSITY[i].yld/7:1; // of what a whole week of it used to teach
 const tireOf=(a,i)=>tire(a.levels?INTENSITY[i].tire*fullDays(a,i):a.tire|0);
-const canRoutine=a=>!!(a.play||a.flow||a.doName);
 
 /* do it: m is how well it went, 0 to 1, or null for things that can't be played */
 function spendOn(a,i,m){

@@ -11,7 +11,7 @@ ICON.person='M12 3a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9M4 21c0-4.5 3.5-7 8-7s8 2.
 const pagesOf=g=>GROUPS[g].pages.filter(p=>!((C.off||C.jr)&&p[3])&&!(C.jr&&(p[0]==='kit'||p[0]==='setup'))); // nothing to do with competing during a year off, and juniors buy from the junior kit only
 const lastPage={};
 function openGroup(g){const L=pagesOf(g),p=L.find(q=>q[0]===lastPage[g]&&!isLocked(q[0]))||L.find(q=>!isLocked(q[0]))||L[0];
- if(g==='world'&&C.challenge&&!C.off)worldDlg(1);else if(g==='people'&&C.offer&&!C.off)teamsDlg(0);else if(g==='people'&&!C.off&&dealsHTML())sponsorDlg();else p[2]()}
+ if(g==='world'&&C.challenge&&!C.off)worldDlg(1);else if(g==='people'&&C.offer&&!C.off)teamsDlg(1);else if(g==='people'&&!C.off&&dealsHTML())sponsorDlg();else p[2]()}
 // the row of neighbouring pages at the top of a page
 function secBar(id){
  const g=Object.keys(GROUPS).find(k=>GROUPS[k].pages.some(p=>p[0]===id)),h=$('dt');if(!g||!h)return;lastPage[g]=id;
@@ -49,7 +49,7 @@ function calendarDlg(){
  $('no').dataset.esc=1;on('no',hub);
  $('dlg').querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{audio();const d=+b.dataset.cal;if(C.done[d]===0)delete C.done[d];else C.done[d]=0;saveC();playSound('click');keepScroll(calendarDlg)})}
 
-const kindName=ev=>ev.kind==='fix'?'Season activity':ev.kind==='open'?'Open match':ev.kind==='team'?'Team championship':ev.kind==='league'?'Private league':'Season tour';
+const kindName=ev=>ev.kind==='fix'?'Season activity':ev.kind==='open'?'Open match':ev.kind==='team'?ev.stage?'Team championship':'Local series':ev.kind==='league'?'Private league':'Season tour';
 
 /* ---------- The competition ahead, or the one you're at ---------- */
 function eventHTML(ev){

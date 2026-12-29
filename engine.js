@@ -126,6 +126,17 @@ function begin(st,opt={}){
 const focusBtns=()=>{const on_=!!F.focus&&(!stage.track||!!stage.career);for(const id of ['focusb','tfocus']){const b=$(id);b.hidden=!on_;if(on_){b.textContent=run.focus.t>0?'Focusing':`Focus ${run.focus.n}`;b.disabled=!run.focus.n||run.focus.t>0}}$('touch').classList.toggle('focus',!!on_)};
 function focus(){if(!run||paused||run.over||!F.focus||!run.focus.n||run.focus.t>0)return;run.focus.n--;run.focus.t=F.focus.len;playSound('click');focusBtns()}
 let callT=0;const say=(s,hold=4)=>{$('call').textContent=s;callT=hold};
+/* the next thing to do, for someone who has never shot before: aim, breathe, squeeze */
+function coachLine(){
+ if(!run||run.over||run.go>0||run.locked||run.bullet||run.bolt>0)return '';
+ const touch=isTouch(),st=stage,move=touch?'Drag on the round view':'Move the mouse',off=q=>Math.hypot(run.view.x-q.x,run.view.y-q.y);
+ if(st.track)return off(run.tgt)>half()?`${move} to keep your front sight on the balloon`:'That’s it. Stay with it';
+ if(run.pull>.05)return 'Keep holding until the shot breaks';
+ if(run.held&&run.heldFor>run.window)return 'Too long. Let your breath go and start again';
+ const tins=!!st.tins,L=tins?(st.order?[run.plates[run.cur]]:run.plates.filter(q=>!q.down)):[run.tgt];
+ if(!L.some(q=>q&&off(q)<(tins?.8:half()*.5)))return `1. ${move} to put your front sight on ${tins?'the '+(st.order?'lit can':'next can'):'the red middle'}`;
+ if(!tins&&!run.held)return run.b>.2?'2. Wait until you’ve breathed out':`2. ${touch?'Tap Hold breath':'Press F or the right button'}`;
+ return `${tins?2:3}. ${touch?'Press and hold Squeeze':'Hold Space or the left button'}`}
 const dials=()=>{const a=stage.air;$('ev').textContent=run.e?Math.abs(run.e)+(run.e>0?' up':' down'):'0';$('wv').textContent=run.w?Math.abs(run.w)+(run.w<0?' left':' right'):'0'};
 const total=()=>run.shots.reduce((a,s)=>a+(s.sighter||!s.landed?0:s.score),0);
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`, mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
@@ -252,6 +263,7 @@ function step(dt){
  if(run.bullet&&run.t-run.bullet.t0>=run.bullet.tof){const s=run.bullet.s;run.bullet=null;land(s)}
  run.trace.push({t:run.t,b:run.b,k:run.held?(run.heldFor>run.window?2:1):0,up:run.p<.34});while(run.trace[0].t<run.t-11.5)run.trace.shift();
  if(callT>0&&(callT-=dt)<=0)$('call').textContent='';
+ if(st.coach&&(callT<3.5||!$('call').textContent)){const c=coachLine();if($('call').textContent!==c)$('call').textContent=c;callT=0}
  if(st.wind){const w=windAt(run.t),read=st.career&&!st.called&&!st.free?Math.min(F.read||0,st.hard?1:2):0;$('wind').textContent=read===1&&st.wind[1]?`About ${Math.round(Math.abs(w))} m/s from the ${w>0?'left':'right'}`:st.called||st.free||read===2?(Math.abs(w)<.25?'No wind':`Wind ${Math.abs(w).toFixed(1)} m/s from the ${w>0?'left':'right'}`):st.wind[1]?'Read the flags':'No wind'}
  $('mbeat').classList.toggle('on',thumping());const L_=beatLoad();$('mheart').textContent=Math.round(run.bpm)+(L_==null?'':run.bpm<CALM_BPM?' calm':L_<.7?' up':' racing');$('mheartb').style.width=clamp((run.bpm-50),0,100)+'%';$('marms').textContent=Math.round(run.arms);$('marmsb').style.width=run.arms+'%';$('marmsb').className=run.arms<40?'lowbar':'';$('armrow').hidden=!F.drain;
  if(run.over&&!run.bullet&&(run.over-=dt)<=0)finish();

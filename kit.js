@@ -16,7 +16,6 @@ const S=(d,c=IK,w=1.5,dash)=>`<path d="${d}" fill="none" stroke="${c}" stroke-wi
 const Tx=(x,y,t,size=8,f=IK,anchor='middle')=>`<text x="${x}" y="${y}" font-size="${size}" font-weight="800" text-anchor="${anchor}" fill="${f}" font-family="Archivo,Arial">${t}</text>`;
 const ghost=d=>`<path d="${d}" fill="none" stroke="#1c233466" stroke-width="1.5" stroke-dasharray="4 4" stroke-linejoin="round"/>`;
 const range=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
-const mirror=s=>`<g transform="matrix(-1 0 0 1 100 0)">${s}</g>`;
 const at=(x,y,k,s)=>`<g transform="translate(${x} ${y}) scale(${k})">${s}</g>`;
 const tag=(x,y,c=M.gold)=>`<path data-tag d="M${x} ${y-7}l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="${c}" stroke="${IK}" stroke-width="1" stroke-linejoin="round"/>`; // the mark of a trophy item
 const pelletAt=(x,y)=>P(`M${x-3} ${y-3}h6l-1.2 2.4 1.8 3.6h-7.2l1.8-3.6z`,M.steel,.9);
@@ -126,7 +125,6 @@ ART.under=[
  S('M50 90v6M34 96h32',IK,3)+P('M36 10q14 9 28 0l18 12-7 16-9-4q-6 24 2 56H32q8-32 2-56l-9 4-7-16z',M.navy)+S('M36 12q14 22 0 76M64 12q-14 22 0 76M34 34h32M38 60h24',M.gold,1.8)+O(50,46,7,M.gold,1)+Tx(50,49.5,'1',9,M.navy)+tag(84,58)];
 
 /* ---------- Protection ---------- */
-const headProfile=(hair=M.walnut)=>P('M34 96V78q-16-8-16-32 0-32 32-32 30 0 30 30l6 14-8 3q2 6-2 9 2 16-18 16l-2 10z',M.skin)+P('M19 50Q10 12 50 12q28 0 30 26-12-9-26-6-6 12-14 12-2 12-10 18l-6 6q-5-8-5-18z',hair)+E(44,52,6,9,M.skin)+S('M68 46h7M66 68h8',IK,1.6);
 ART.ears=[
  ghost('M20 58q0-44 30-44t30 44M8 56h24v30H8zM68 56h24v30H68z'),
  // foam plugs on a cord

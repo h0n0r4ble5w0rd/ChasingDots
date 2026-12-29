@@ -13,6 +13,7 @@ function playerClean(x){const n=(v,a,b)=>{const q=+v;return Number.isFinite(q)?M
   // the rest fills out a profile, and older cards don't have it
   reg:x?.reg==null?null:i(x.reg,0,4),sub:i(x?.sub,0,3),cls:x?.cls in CLASSES?x.cls:null,club:String(x?.club||'').slice(0,40),
   look:x?.look&&typeof x.look==='object'?Object.fromEntries(['skin','hair','top','cut','beard'].map(k=>[k,i(x.look[k],0,20)])):null,
+  eq:typeof x?.eq==='string'&&/^[0-9a-z]{26}$/.test(x.eq)?x.eq:null,
   st:Array.isArray(x?.st)?[0,1,2,3].map(j=>i(x.st[j],0,999)):null,mx:x?.mx==null?null:i(x.mx,0,35),sp:x?.sp==null?null:i(x.sp,0,10),
   // a discipline each: matches, average, best, last ten, wins, stars, what's been beaten, swing. Scores are in hundredths
   d:x?.d&&typeof x.d==='object'?Object.fromEntries(Object.keys(CLASSES).filter(k=>Array.isArray(x.d[k])).map(k=>[k,[99999,SCOREMAX(k),SCOREMAX(k),SCOREMAX(k),9999,15,7,9999].map((top,j)=>i(x.d[k][j],0,top))])):null,
@@ -27,9 +28,20 @@ function myHabits(c){const all=Object.entries(c.life.tally),sum=(L,k)=>L.reduce(
 function myRow(){const c=career();if(!c)return null;
  return playerClean({name:c.name,tier:c.tier,sg:stageOf(c),lg:c.legend?1:0,age:c.age,season:c.season,ovr:Math.floor(rating()),avg:c.life.best.ar10||0,g:c.medals[0],s:c.medals[1],b:c.medals[2],
   worlds:c.champ,titles:c.belts.length,cold:Object.values(best).reduce((a,q)=>a+(q?.m|0),0),
-  reg:c.reg,sub:c.sub,cls:c.cls,club:onTeam()?c.club:'',look:c.look,st:ORDER.map(k=>c.stats[k]),mx:mastery(),sp:c.sponsors.length,
+  reg:c.reg,sub:c.sub,cls:c.cls,club:onTeam()?c.club:'',look:c.look,eq:equipCode(c),st:ORDER.map(k=>c.stats[k]),mx:mastery(),sp:c.sponsors.length,
   d:myRecord(c),hb:myHabits(c),dx:Math.round(diffX()*100),pt:Math.floor((c.secs||0)/60),
   jr:c.jr?c.jr.y:0,tr:c.trait,jh:c.jh.n?[c.jh.n,Math.round(c.jh.best*100),...c.jh.m,c.jh.champ]:null})}
+
+/* ---------- Looks: the gear on your back, your kit colors and the rest of your face, a character each ---------- */
+const EQGEAR=['jacket','trousers','boots','glove','sling','glasses','cap','visor','ears','rifle','trigger','stock','sights','barrel','butt'],EQLOOK=['extra','eyes','hand','height','emblem'];
+const equipCode=c=>[...EQGEAR.map(id=>c.gear[id]|0),...KITPARTS.map(([id])=>c.look.kit?.[id]|0),...EQLOOK.map(k=>c.look[k]|0)].map(v=>Math.min(35,v).toString(36)).join('');
+// a card back into a look and a set of gear. Cards from before this only know the face, so they wear the basics
+function outfit(r){
+ const v=r.eq?[...r.eq].map(ch=>parseInt(ch,36)):null,n=EQGEAR.length,m=KITPARTS.length;
+ const gear=Object.fromEntries(EQGEAR.map((id,i)=>[id,v?Math.min(v[i],KIT.find(q=>q.id===id)?.ups.length??0):0]));
+ const look=lookOf({...r.look,...(v&&{kit:Object.fromEntries(KITPARTS.map(([id],i)=>[id,v[n+i]])),...Object.fromEntries(EQLOOK.map((k,i)=>[k,v[n+m+i]]))})});
+ return {look,gear}}
+const rowFace=r=>{if(!r.look)return '';const o=outfit(r);return bust(o.look,o.gear)};
 
 /* ---------- Reading a row ---------- */
 // one discipline off a card. A card from an older version of the game only knows its best 10 m match
@@ -79,7 +91,7 @@ function bdStanding(L){
  return i<0?'':ranked.length<2?'':`<p class="mine">You’re <b>${ordinal(i+1)} of ${ranked.length}</b> by ${sortName()}.</p>`}
 const BDHOW=`<details class="bdhow"><summary>How the leaderboard works</summary>
  <ul class="tips"><li><b>Who’s on it.</b> Every player with an account.</li>
- <li><b>What’s shared.</b> Your shooter’s name and look, age, level, proficiencies, trait, scores in each discipline, medals, titles, junior record and time played. Never your password.</li>
+ <li><b>What’s shared.</b> Your shooter’s name, look and kit, age, level, proficiencies, trait, scores in each discipline, medals, titles, junior record and time played. Never your password.</li>
  <li><b>When it updates.</b> Within seconds of a change, whenever you’re not shooting.</li>
  <li><b>Overall</b> is the average of your four shooting proficiencies. <b>Average</b> and <b>last ten</b> need ${RANKED} matches to take a place. Matches the rig shoots for you don’t count toward scores.</li>
  <li><b>Fair play.</b> The database turns away numbers the game can’t produce, but each score comes from that player’s own game, so treat it as a friendly board.</li></ul></details>`;
@@ -88,7 +100,7 @@ function bdListHTML(){
  const L=bdRows(),one=kindOf()==='one';
  if(!L.length)return one?`<p>Nobody on the board has shot ${CLASSES[BD.tab].name.toLowerCase()} yet.</p>`:BD.tab==='jr'?'<p>No junior meets on the board yet. They appear once someone shoots one.</p>':'<p>Nobody is on the board yet.</p>';
  let place=0;
- return `${bdStanding(L)}<ol class="board">${L.map(q=>{const r=q.r,won=q.d&&beaten(q.d.flags);return `<li class="${r.you?'you':''}${r.live?' live':''}"><i>${q.ranked?++place:'–'}</i><div><b><button type="button" class="link" data-p="${r.you?'me':esc(r.key)}">${esc(r.name)}${r.you?' (you)':''}</button>${r.lg?' <em class="legend">Legend</em>':''}</b><span>${esc(one?[levelName_(r),won].filter(Boolean).join(', '):bdAbout(r))}</span><span${r.live?' class="now"':''}>${esc(bdWhere(r))}</span></div><strong>${esc(bdScore(q))}${one?`<small>${esc(bdSample(q))}</small>`:''}</strong></li>`}).join('')}</ol>${L.length>1?'':'<p>Only you so far.</p>'}${!one&&BD.sort[kindOf()]==='medals'?'<p class="mpfine">Medals are gold, silver, then bronze.</p>':''}${one?`<p class="mpfine">${BD.tab==='bia'?'Scores are the time for one loop with its shooting, so lower is better.':'Scores are points a shot, out of 10.9.'} An average or last ten needs ${RANKED} matches to take a place.</p>`:''}`}
+ return `${bdStanding(L)}<ol class="board">${L.map(q=>{const r=q.r,won=q.d&&beaten(q.d.flags);return `<li class="${r.you?'you':''}${r.live?' live':''}"><i>${q.ranked?++place:'–'}</i>${rowFace(r)}<div><b><button type="button" class="link" data-p="${r.you?'me':esc(r.key)}">${esc(r.name)}${r.you?' (you)':''}</button>${r.lg?' <em class="legend">Legend</em>':''}</b><span>${esc(one?[levelName_(r),won].filter(Boolean).join(', '):bdAbout(r))}</span><span${r.live?' class="now"':''}>${esc(bdWhere(r))}</span></div><strong>${esc(bdScore(q))}${one?`<small>${esc(bdSample(q))}</small>`:''}</strong></li>`}).join('')}</ol>${L.length>1?'':'<p>Only you so far.</p>'}${!one&&BD.sort[kindOf()]==='medals'?'<p class="mpfine">Medals are gold, silver, then bronze.</p>':''}${one?`<p class="mpfine">${BD.tab==='bia'?'Scores are the time for one loop with its shooting, so lower is better.':'Scores are points a shot, out of 10.9.'} An average or last ten needs ${RANKED} matches to take a place.</p>`:''}`}
 function bdPaint(){const L=$('bdlist'),html=bdListHTML();if(L.dataset.html===html)return;L.dataset.html=html;L.innerHTML=html}
 
 function bdDlg(){

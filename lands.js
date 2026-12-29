@@ -187,6 +187,7 @@ function sideShooters(c,{cx,cy,bw,bh,W,H},r){ // the line carries on either side
 }
 // each breathes at their own pace, and now and then lets one go
 function drawLine(c,t){
+ drawWeather(c,t);
  for(const q of lineUp){const still=calm.matches,since=still?9:(t+q.ph*3)%q.every,kick=since<.25?1-since/.25:0,br=still||since>q.every-1.6?0:Math.sin(t*1.5+q.ph)*1.6*q.k;
   c.drawImage(q.sp,q.x+kick*3*q.k*q.s,q.y+br,q.w,q.h);
   if(since<.6){const f=since/.6;c.fillStyle=`rgba(251,250,244,${.55*(1-f)})`;for(let i=0;i<3;i++){c.beginPath();c.arc(q.mx-q.s*(f*26+i*7)*q.k,q.my+(i-1)*3*q.k-f*6*q.k,(3+f*7-i)*q.k,0,TAU);c.fill()}}}

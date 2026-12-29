@@ -28,23 +28,30 @@ const rating=()=>mean(ORDER,k=>C.stats[k]);
 function newMate(off,t=teamOf()){const taken=new Set([NAMES[C.rival],...allRivals().map(r=>NAMES[r.i]),...(C.squad||[]).map(m=>m.n)]),
  land=t.tier>1&&Math.random()<.3?anyOf(ALLLANDS().filter(x=>x!==t.land)):t.land;
  return {n:NAMES[pickShooters(land,1,taken,0)[0]],k:clamp(rating()+off+gauss()*3,30,98),...(land!==t.land&&{from:subName(land)})}}
-// in a player club the squad is the two best of the others; stand-ins fill any gap
+// in a player club the squad is the best of the others; stand-ins fill any gap. Reserves come after
 function newSquad(t){C.squad=[];
- if(t.id==='mp'){for(const q of C.mp.list.slice(0,2))C.squad.push({n:q.n,k:clamp(q.k,30,100),u:q.u});while(C.squad.length<2)C.squad.push({...newMate(-6,t),stand:true})}
- else for(let i=0;i<2;i++)C.squad.push(newMate(t.mates[i],t));
- return C.squad}
-const dropTeamWeeks=()=>{C.cal=C.cal.filter(e=>!(e.k>20&&e.k<24&&!(e.d in C.done)))};
-function bookTeamWeeks(){ // the championship is on the calendar as soon as you have a team
+ if(t.id==='mp'){for(const q of C.mp.list.slice(0,rosterSize(t)))C.squad.push(mateOf({n:q.n,k:clamp(q.k,30,100),u:q.u}));while(C.squad.length<2)C.squad.push(mateOf({...newMate(-6,t),stand:true}))}
+ else for(let i=0;i<2;i++)C.squad.push(mateOf(newMate(t.mates[i],t)));
+ for(const m of C.squad)m.sp=specialtyOf(m.n);
+ while(C.squad.length<rosterSize(t))C.squad.push(reserveMate(t,C.squad.length));
+ C.squad=C.squad.map(mateOf);return C.squad}
+const dropTeamWeeks=()=>{C.cal=C.cal.filter(e=>!(e.k>20&&e.k<25&&!(e.d in C.done)))};
+// the championship is on the calendar as soon as you have a team. The cup is booked once you've earned it
+function bookTeamDate(k,target,from,len){
+ const booked=C.cal.filter(e=>!optional(e)),d=findSlot(booked,Math.max(from,target),from,len);
+ if(d!=null)C.cal=[...makeRoom(C.cal,d,len),{d,k}].sort(byDay);return d}
+function bookTeamWeeks(){
  if(!onTeam()||C.teamOut||C.off)return;
- for(let s=C.teamQ;s<3;s++){if(C.cal.some(e=>e.k===21+s))continue;
-  const prev=C.cal.find(e=>e.k===20+s),from=Math.max(C.day+1,prev?prev.d+5:1),len=s===2?3:2;
-  const booked=C.cal.filter(e=>!optional(e)),d=findSlot(booked,Math.max(from,TEAMDAY[s]),from,len)??Math.max(from,...booked.map(e=>e.d+5));
-  C.cal=[...makeRoom(C.cal,d,len),{d,k:21+s}].sort(byDay)}}
+ for(let s=C.teamQ;s<(C.teamQ===3?4:3);s++){if(C.cal.some(e=>e.k===21+s))continue;
+  if(s===0){ // the local series: one day a round, as many of the three as there's still time for
+   const rounds=SERIESDAYS.filter(d=>d>C.day);for(const d of rounds.length?rounds:[C.day+2])bookTeamDate(21,d,C.day+1,1);continue}
+  const before=C.cal.filter(e=>e.k===20+s).map(e=>e.d),from=Math.max(C.day+1,before.length?Math.max(...before)+5:1);
+  bookTeamDate(21+s,TEAMDAY[s],from,TEAMLEN[s])}}
 function joinTeam(t){ // you can't carry a championship run from one club to another
  if(C.champs.length){C.teamOut=true;dropTeamWeeks()}
- C.team=t.id;C.club=t.name.slice(0,40);C.squad=[];newSquad(t);C.chem=40;bookTeamWeeks();saveC()}
+ C.team=t.id;C.club=t.name.slice(0,40);C.squad=[];C.chem=40;newSquad(t);bookTeamWeeks();saveC()}
 function ensureClub(){if(!C||C.kid!=null||C.off&&!C.team)return;if(!C.team&&C.tier>0)C.team='home';if(!C.team)return;
- if(!C.club)C.club=teamName(teamOf()).slice(0,40);if(!C.squad||!C.squad.length)newSquad(teamOf());bookTeamWeeks()}
+ if(!C.club)C.club=teamName(teamOf()).slice(0,40);if(!C.squad||!C.squad.length)newSquad(teamOf());else fillSquad();bookTeamWeeks()}
 // a club a long way off wants to see a bit more before it takes you
 const needOf=t=>t.need+(clubAway(t)?10:0),tierOf=t=>Math.max(t.tier,clubAway(t)?2:1);
 // a story or trait can open a club's door while you're still a county shooter
@@ -52,18 +59,19 @@ const clubLevel=()=>Math.max(C.tier,door('teams')?1:0);
 const canJoin=t=>clubLevel()>=tierOf(t)&&rating()>=needOf(t);
 const duesText=t=>t.dues>0?`Dues ${cash(duesOf(t))} a week`:t.dues<0?`Pays you ${cash(-t.dues)} a week`:'No dues';
 const switchWarn=()=>`${onTeam()?`Chemistry goes from ${C.chem} back to 40, and you get new teammates.`:'You get teammates, and chemistry starts at 40.'}${C.champs.length?' Your new club can’t enter you in this season’s championship.':''}`;
-let teamTab=0,teamLand=null;
-const squadText=()=>C.squad.map(m=>`${esc(m.n)} ${Math.round(m.k)}${m.from?`, from ${m.from}`:m.stand?', stand-in':''}`).join('. ');
+let teamTab=null,teamLand=null;
+const squadText=()=>{const out=C.squad.filter(m=>m.out).length;return `${C.squad.length} teammates, ${out?`${out} out`:'all fit'}`};
 function clubCard(t){const mine=t.id===C.team,locked=!mine&&!canJoin(t),avg=rating(),why=clubLevel()<tierOf(t)?`Opens as a ${LADDER[[0,2,3,5][tierOf(t)]].name.toLowerCase()}`:avg<needOf(t)?`Needs an average of ${needOf(t)}`:'Will take you';
  return `<article class="card${mine?' mine':''}${locked?' locked':''}">${crest(t.col)}<div class="who"><h3>${esc(t.name)}</h3><span>${duesText(t)}${travelDues(t)?', travel included':''}</span></div><p class="perk">${t.note}</p>${mine?`<p class="nums">${squadText()}</p>`:`<p class="nums">Teammates about ${Math.round(clamp(avg+mean(t.mates,x=>x),30,98))}</p>`}<footer><span>${mine?'Your team':why}</span>${mine?'':`<button class="${locked?'alt':'go'}" data-j="${t.id}"${locked?' disabled':''} aria-label="Join ${esc(t.name)}">Join</button>`}</footer></article>`}
 function teamsDlg(tab=teamTab){
  if(isLocked('teams'))return lockedDlg('teams');
- teamTab=tab;ensureClub();const head=`<h2 id="dt">Teams</h2><p class="purse">You have <b>${cash(C.money)}</b></p>${tabsHTML(['Clubs','Upgrades','Player clubs'],tab)}`,done=()=>{$('no').dataset.esc=1;secBar('teams');on('no',hub);bindTabs(teamsDlg)};
- if(tab===1){openDlg(`${head}${upgradesHTML()}${acts([['no','Back to the season']])}`,'no',true);done();bindUpgrades(teamsDlg);return}
- if(tab===2){openDlg(`${head}<div id="mpclubs">${mpHTML()}</div>${acts([['no','Back to the season']])}`,'no',true);done();mpBind();mpRefresh();return}
+ ensureClub();tab=tab??(onTeam()?0:1);teamTab=tab;const head=`<h2 id="dt">Teams</h2><p class="purse">You have <b>${cash(C.money)}</b></p>${tabsHTML(['Squad','Clubs','Upgrades','Player clubs'],tab)}`,done=()=>{$('no').dataset.esc=1;secBar('teams');on('no',hub);bindTabs(teamsDlg)};
+ if(tab===0){openDlg(`${head}${onTeam()?`${squadHTML()}<h3>Chemistry is ${C.chem}</h3><ul class="fxlist">${chemEffects().map(e=>`<li class="${e.on?'':'off'}">${e.t}${e.on?'':` (${typeof e.at==='number'?`from ${e.at}`:e.at})`}</li>`).join('')}</ul>`:'<p>You shoot alone for now. Teams open once you move up to club shooter, or sooner if a scout likes what they see. Look under Clubs.</p>'}${acts([['no','Back to the season']])}`,'no',true);done();return}
+ if(tab===2){openDlg(`${head}${upgradesHTML()}${acts([['no','Back to the season']])}`,'no',true);done();bindUpgrades(teamsDlg);return}
+ if(tab===3){openDlg(`${head}<div id="mpclubs">${mpHTML()}</div>${acts([['no','Back to the season']])}`,'no',true);done();mpBind();mpRefresh();return}
  const land=teamLand&&LANDS[teamLand]?teamLand:homeLand(),mine=onTeam()?teamOf():null,L=clubsIn(land);
  if(mine&&!L.some(t=>t.id===mine.id))L.unshift(mine);
- openDlg(`${head}<p>${onTeam()?`You shoot for ${esc(C.club)}. Your results count for the club in every competition, and the championship is on your calendar.`:'You shoot alone for now. Teams open once you move up to club shooter, or sooner if a scout likes what they see.'}</p>${onTeam()?`<h3>Chemistry is ${C.chem}</h3><ul class="fxlist">${chemEffects().map(e=>`<li class="${e.on?'':'off'}">${e.t}${e.on?'':` <b>at ${e.at}</b>`}</li>`).join('')}</ul>`:''}
+ openDlg(`${head}<p>${onTeam()?`You shoot for ${esc(C.club)}. Your results count for the club in every competition, and the championship is on your calendar.`:'You shoot alone for now. Teams open once you move up to club shooter, or sooner if a scout likes what they see.'}</p>
  <label class="pick">Show the clubs of <select id="tland">${REGIONS.map(q=>`<optgroup label="${q.name}">${q.subs.map(s=>`<option value="${landOf(s)}"${landOf(s)===land?' selected':''}>${s.name}${landOf(s)===homeLand()?' (home)':''}</option>`).join('')}</optgroup>`).join('')}</select></label>
  ${land===homeLand()?'':`<p>Clubs a long way off take squad shooters and better, ask a little more, and add travel to the dues until you’re well past what they ask.</p>`}
  <div class="cards">${L.map(clubCard).join('')}</div>${acts([['no','Back to the season']])}`,'no',true);done();
@@ -136,11 +144,10 @@ function missedEvent(ev){
  if(ev.kind==='league')text=`The ${defOf(ev.lg).name} shot a round without you. `+scoreRound(ev,null,M.field.map(o=>isBia()?-o.v:o.v));
  if(ev.kind==='tour'){order(M.field.map(o=>({n:o.n,v:o.v}))).slice(0,8).forEach((q,j)=>{const k=NAMES.indexOf(q.n);C.tour[k]=(C.tour[k]||0)+PTS[j]});text=`The ${ev.name} went ahead without you.`}
  if(onTeam()){const L=order([...M.clubs.map(c=>({n:c.n,v:c.v})),{n:C.club,v:r1(sum(M.mates.map(m=>m.v))+worst(mean(M.mates,m=>m.v))),me:1}]),tp=L.findIndex(q=>q.me)+1;
-  L.slice(0,8).forEach((q,j)=>C.cpts[q.n]=(C.cpts[q.n]||0)+Math.round(PTS[j]*(ev.kind==='team'?2:ev.kind==='league'?.5:1)));
-  C.chem=clamp(C.chem-(ev.kind==='team'?9:2),0,100);
-  if(ev.kind==='team'){C.champs=[...C.champs.filter(c=>c.t!==ev.stage),{t:ev.stage,c:C.cls,L:L.map(q=>[q.n,q.v,q.me?1:0])}];const r=TEAMROUNDS[ev.stage];
-   if(tp<=r.need&&ev.stage<2)C.teamQ=ev.stage+1;else{C.teamOut=true;dropTeamWeeks()}
-   text=`${C.club} shot the ${ev.name.toLowerCase()} with a reserve in your place and came ${ordinal(tp)}.`}}
+  if(ev.stage!==3)L.slice(0,8).forEach((q,j)=>C.cpts[q.n]=(C.cpts[q.n]||0)+Math.round(PTS[j]*(ev.kind==='team'?2:ev.kind==='league'?.5:1)));
+  C.chem=clamp(C.chem-(ev.kind==='team'?ev.stage?9:4:2),0,100);
+  if(ev.kind==='team'){C.done[ev.day]=0;const q=teamStage(ev,L,false);
+   text=`${C.club} shot the ${ev.name} with a reserve in your place and came ${ordinal(tp)}. ${q.after}`}}
  M=null;return text}
 
 /* ---------- Standings ---------- */
@@ -150,12 +157,17 @@ const posOf=L=>L.findIndex(q=>q.me)+1;
 const pointsList=L=>`<ul class="log table">${L.map((q,i)=>`<li${q.me?' class="me"':''}><b>${i+1}. ${esc(q.n)}</b><span>${plural(q.v,'point')}</span></li>`).join('')}</ul>`;
 const tabsHTML=(L,now)=>`<div class="tabs" role="tablist">${L.map((t,i)=>`<button role="tab" data-tab="${i}" aria-selected="${i===now}">${t}</button>`).join('')}</div>`;
 const bindTabs=f=>$('dlg').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{audio();keepScroll(()=>f(+b.dataset.tab))});
+function championshipHTML(){
+ const q=C.teamQ,r=TEAMROUNDS[q],next=C.cal.find(e=>e.k===21+q&&!(e.d in C.done)),T=C.teamTitles,n=e=>plural(e,'title');
+ const state=!onTeam()?'The championship is for club teams.':C.teamOut?'Your club is out of this season’s championship.':q>=4||q===3&&!next?'Your club has finished this season’s championship.':`Next for ${esc(C.club)}: the ${r.name}${next?`, day ${next.d}`:''}. ${r.goal}`;
+ return `<h3>Team championship</h3><ol class="road">${TEAMROUNDS.map((t,i)=>`<li class="${i<q?'done':i===q&&!C.teamOut?'now':''}"><b>${t.name}</b><span>${i<q?'Through':i===q&&!C.teamOut?'Next':''}</span></li>`).join('')}</ol><p>${state}</p>
+ <p>Titles: ${n(T.postal)} in the local series, ${T.regional} regional, ${T.national} national, ${T.continental} Continental Cup.</p>${C.champs.slice().sort((a,b)=>b.t-a.t).map(c=>`<h3>${TEAMROUNDS[c.t].name}</h3><ul class="log table">${c.L.map((x,i)=>`<li${x[2]?' class="me"':''}><b>${i+1}. ${esc(x[0])}</b><span>${c.t===0?plural(x[1],'point'):c.c==='bia'?raceTime(x[1]):x[1].toFixed(1)}</span></li>`).join('')}</ul>`).join('')}`}
 let standTab=0;
 function standDlg(tab=standTab){
  standTab=tab;let body='';
  if(tab===0){const L=tourTable();body=`<h3>Season tour</h3><p>The main league: every open match on your calendar pays points to its first eight (${PTS.join(', ')}). Championship rounds and private leagues score separately. The top three share a bonus when the season ends.</p>${L.length?pointsList(L.slice(0,12))+(posOf(L)>12?`<p>You’re ${ordinal(posOf(L))}.</p>`:''):'<p>No points yet. They start with the first match of the season.</p>'}${L.length&&!posOf(L)?'<p>You have no points yet.</p>':''}`}
- if(tab===1){const L=clubTable();body=`<h3>Club league</h3><p>${onTeam()?'Three shooters a club, in every competition. Tour matches count in full, championship rounds count double and private league rounds count half.':'Join a team and your results start counting for a club.'}</p>${L.length?pointsList(L):onTeam()?'<p>No club points yet.</p>':''}`}
- if(tab===2){body=`<h3>Team championship</h3><p>${!onTeam()?'The championship is for club teams.':C.teamOut?'Your club is out of this season’s championship.':C.teamQ>=3?'Your club has finished this season’s championship.':`Next for ${esc(C.club)}: the ${TEAMROUNDS[C.teamQ].name.toLowerCase()}${C.cal.some(e=>e.k===21+C.teamQ)?`, day ${C.cal.find(e=>e.k===21+C.teamQ).d}`:''}. ${TEAMROUNDS[C.teamQ].goal}`}</p><p>Titles: ${C.teamTitles.postal} postal, ${C.teamTitles.regional} regional, ${C.teamTitles.national} national.</p>${C.champs.slice().sort((a,b)=>b.t-a.t).map(r=>`<h3>${TEAMROUNDS[r.t].name}</h3><ul class="log table">${r.L.map((q,i)=>`<li${q[2]?' class="me"':''}><b>${i+1}. ${esc(q[0])}</b><span>${r.c==='bia'?raceTime(q[1]):q[1].toFixed(1)}</span></li>`).join('')}</ul>`).join('')}`}
+ if(tab===1){const L=clubTable();body=`<h3>Club league</h3><p>${onTeam()?'Every club enters a full lineup in every competition. Tour and open matches count in full, championship rounds count double and private league rounds count half.':'Join a team and your results start counting for a club.'}</p>${L.length?pointsList(L):onTeam()?'<p>No club points yet.</p>':''}`}
+ if(tab===2)body=championshipHTML();
  if(tab===3){const L=C.log.slice().reverse();body=`<h3>Your results</h3><p>${C.medals[0]} gold, ${C.medals[1]} silver, ${C.medals[2]} bronze. Best single shot ${C.high.toFixed(1)}.</p>${C.hist.length?`<h3>Past seasons</h3><ul class="log">${C.hist.slice().reverse().map(h=>`<li><b>Season ${h.s}</b><span>${[h.tour&&`tour ${ordinal(h.tour)}`,h.club&&`club ${ordinal(h.club)}`].filter(Boolean).join(', ')||'no points'}</span></li>`).join('')}</ul>`:''}${L.length?`<div class="scroll"><table class="sheet"><thead><tr><th>Season</th><th>Competition</th><th>Class</th><th>You</th><th>Score</th><th>Team</th></tr></thead><tbody>${L.map(q=>`<tr><td>${q.s}</td><td>${esc(q.e)}</td><td>${CLASSES[q.cls].short}</td><td>${q.p?ordinal(q.p):'–'}</td><td>${q.cls==='bia'?raceTime(q.a)+' a loop':q.a.toFixed(2)}${q.auto?', auto':''}</td><td>${q.tp?ordinal(q.tp):''}</td></tr>`).join('')}</tbody></table></div>`:'<p>Nothing shot yet.</p>'}`}
  openDlg(`<h2 id="dt">Standings</h2>${tabsHTML(['Season tour','Club league','Championship','Results'],tab)}${body}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('stand');
  on('no',hub);bindTabs(standDlg)}
@@ -175,7 +187,7 @@ let statTab=0;
 const giftsHTML=()=>{const got=earned();return `<h3>Milestone gear, ${got.length} of ${Object.keys(GIFTS).length*MILES.length}</h3><p>Not for sale. Each discipline hands out five pieces, and every one you earn helps in all of them.</p><div class="cards">${Object.entries(CLASSES).map(([id,c])=>`<article class="card">${ic(c.icon)}<div class="who"><h3>${c.name}</h3><span>${got.filter(g=>g.id===id).length} of ${MILES.length}</span></div><ul class="gifts">${MILES.map((m,i)=>{const has=got.some(g=>g.id===id&&g.i===i),[name,fx]=GIFTS[id][i];return `<li class="${has?'on':''}"><i style="--g:${GCOLOR[id]}"></i><span><b>${name}</b> ${giftText(fx)}<em>${has?'Earned':m[1]}</em></span></li>`}).join('')}</ul></article>`).join('')}</div>`};
 const sheet=(head,rows)=>`<div class="scroll"><table class="sheet"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<th scope="row">${c}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 function recordRows(){const T=C.teamTitles,wins=Object.values(C.wins).reduce((a,n)=>a+n,0);
- return [['Medals, gold, silver, bronze',C.medals.join(', ')],['Match wins',wins],['World titles',C.champ],['Season tour titles',C.tourTitles],['Club league titles',C.clubTitles],['Team championships',T.postal+T.regional+T.national]].filter((q,i)=>i<3||+q[1]>0)}
+ return [['Medals, gold, silver, bronze',C.medals.join(', ')],['Match wins',wins],['World titles',C.champ],['Season tour titles',C.tourTitles],['Club league titles',C.clubTitles],['Team championships',T.postal+T.regional+T.national+T.continental]].filter((q,i)=>i<3||+q[1]>0)}
 function statsDlg(tab=statTab){
  statTab=tab=clamp(tab,0,3);let body='';
  if(tab===0){const form=Object.entries(CLASSES).map(([id,c])=>{const L=C.log.filter(q=>q.cls===id);return L.length?[c.name,L.length,id==='bia'?raceTime(mean(L.slice(-5),q=>q.a))+' a loop':mean(L.slice(-5),q=>q.a).toFixed(2),id==='bia'?raceTime(Math.min(...L.map(q=>q.a))):Math.max(...L.map(q=>q.a)).toFixed(2)]:null}).filter(Boolean);

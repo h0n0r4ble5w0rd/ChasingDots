@@ -11,7 +11,6 @@ const dt=(x,y,r,f,more='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${m
 const fl=(d,f,more='')=>`<path d="${d}" fill="${f}"${more}/>`;
 const ln=(d,s,w,more='')=>`<path d="${d}" stroke="${s}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"${more}/>`;
 const none=d=>`<path d="${d}" fill="#14213d0d" stroke="#14213d55" stroke-width="2.5" stroke-dasharray="5 5"/>`;
-const starAt=(x,y,r,f=GOLD[0])=>fl(Array.from({length:10},(_,i)=>{const a=Math.PI*(i/5-.5),q=i%2?r*.45:r;return `${i?'L':'M'}${(x+Math.cos(a)*q).toFixed(1)} ${(y+Math.sin(a)*q).toFixed(1)}`}).join('')+'z',f,` stroke="${GOLD[1]}" stroke-width="1"`);
 const shirt=(x,y,w,a,b)=>`<g transform="translate(${x} ${y}) scale(${w/60})">${fl('M20 0q10 8 20 0l20 10-7 18-9-4v40H16V24l-9 4-7-18z',a)}${fl('M44 24l9 4 7-18-9-4.5z M44 24v40h-8V20z',b)}</g>`;
 
 /* A shop picture of one slot at one level, everything else as you own it */

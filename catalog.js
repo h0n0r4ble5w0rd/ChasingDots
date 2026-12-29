@@ -80,7 +80,7 @@ const TROPHY={
  league:[c=>c.titles,'private league title','private league titles'],
  tour:[c=>c.tourTitles,'season tour title','season tour titles'],
  club:[c=>c.clubTitles,'club league title','club league titles'],
- postal:[c=>c.teamTitles.postal,'postal team title','postal team titles'],
+ postal:[c=>c.teamTitles.postal,'local series title','local series titles'],
  regional:[c=>c.teamTitles.regional,'regional team title','regional team titles'],
  national:[c=>c.teamTitles.national,'national team title','national team titles'],
  shot:[c=>c.high>=10.8?1:0,'shot of 10.8 or better','shots of 10.8 or better']};
@@ -115,8 +115,6 @@ function lockOn(q,c=C){const i=c.gear[q.id],nx=q.ups[i];if(!nx)return null;
  const t=tierFor(nx[1]);return c.tier<t?`Sold to ${['independents','club shooters','national squad shooters','world circuit shooters'][t]} and up`:null}
 const trophyText=q=>{const [,one,many]=TROPHY[q.master.trophy],n=q.master.need;return n>1?`${n} ${many}`:`a ${one}`};
 const SHELVES=['Rifle','Ammo','Clothing','Protection','Resting','Practice','Mind','Skiing','Team'];
-const SLOTICON={barrel:'barrel',butt:'stock',sling:'sling',cylinder:'cylinder',cleaning:'brush',under:'shirt',glasses:'glasses',cap:'visor',mat:'mat',sleep:'rest',meals:'apple',gym:'gym',board:'board',book:'book',breather:'b',monitor:'s',journal:'book',skis:'ski',poles:'ski',wax:'brush',suit:'shirt',teamkit:'shirt',travel:'van',media:'star',pellets:'pellets'};
-const slotIcon=id=>SLOTICON[id]||id;
 
 const GCOLOR={ar10:'#cf1f2b',r50:'#1c74b0',r300:'#14213d',p3:'#e8a913',bia:'#2f8f6b',rt:'#d4641c',ft:'#7b4f9e'};
 const giftText=fx=>Object.entries(fx).map(([k,v])=>fxText(k,v)).filter(Boolean).join(', ');
@@ -214,7 +212,8 @@ const XSPREAD={ar10:.1,p3:.1,r50:.1,r300:.15,rt:.12,ft:.15};
 
 /* ---------- The club table. Who's in it is drawn with the names, see clubs.js ---------- */
 const CLUBS=[];
-const TEAMROUNDS=[
- {name:'Postal team qualifier',title:'Postal',field:8,press:.4,need:4,goal:'The top four clubs go to the regionals.'},
- {name:'Regional team championship',title:'Regional',field:10,press:.55,need:3,goal:'The top three clubs go to the nationals.'},
- {name:'National team championship',title:'National',field:12,press:.72,need:1,goal:'Win it and the national title is yours.'}];
+const TEAMROUNDS=[ // the road: a local series, then regionals, nationals and a cup between countries
+ {name:'Local club series',key:'postal',champs:'local series champions',field:8,press:.35,need:4,goal:'Points add up over the rounds. The top four in the series go to the regionals.'},
+ {name:'Regional team championship',key:'regional',champs:'regional champions',field:10,press:.55,need:3,goal:'The top three clubs go to the nationals.'},
+ {name:'National team championship',key:'national',champs:'national champions',field:12,press:.72,need:3,goal:'The top three clubs go on to the Continental Club Cup.'},
+ {name:'Continental Club Cup',key:'continental',champs:'Continental Cup winners',field:12,press:.85,need:1,goal:'The strongest clubs from other countries. There’s one winner.'}];

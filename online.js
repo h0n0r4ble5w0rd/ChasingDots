@@ -40,10 +40,11 @@ function mpSync(){
  const was=JSON.stringify([c.mp,c.squad]),names=c.squad.map(m=>m.n).join();
  c.mp={id:mine.id,name:clubName(mine),col:mine.color|0,list:squadList(mine.id)};c.club=c.mp.name.slice(0,40);
  const old=c.squad,spare=old.filter(m=>m.stand);
- c.squad=c.mp.list.slice(0,2).map(q=>({n:q.n,u:q.u,k:clamp(Math.max(q.k,old.find(m=>m.u===q.u)?.k||0),30,100)}));
- while(c.squad.length<2)c.squad.push(spare.shift()||{...newMate(-6),stand:true});
+ c.squad=c.mp.list.slice(0,rosterSize(clubOf('mp'))).map(q=>{const m=old.find(m=>m.u===q.u);return mateOf({...m,n:q.n,u:q.u,k:clamp(Math.max(q.k,m?.k||0),30,100)})});
+ while(c.squad.length<2)c.squad.push(mateOf(spare.shift()||{...newMate(-6),stand:true}));
+ fillSquad();
  if(JSON.stringify([c.mp,c.squad])===was)return;
- if(c.squad.map(m=>m.n).join()!==names)note(`Your squad at ${c.club} is now ${c.squad.map(m=>m.n).join(' and ')}.`);
+ if(c.squad.map(m=>m.n).join()!==names)note(`Your squad at ${c.club} is now ${c.squad.filter(m=>m.u).map(m=>m.n).join(', ')||'all stand-ins'}.`);
  saveC()}
 function leftClub(why){
  if(!C||C.team!=='mp')return;
@@ -85,8 +86,8 @@ function mpHTML(){
  const mine=mpMine(),young=C.tier<1,owner=mine&&mine.owner===LIVE.uid;let top='';
  if(mine){const L=roster(mine.id),here=C.team==='mp'&&C.mp?.id===mine.id;
   top=`<section class="myclub">${crest(CLUBCOLS[mine.color]||CLUBCOLS[0])}<div><h3>${esc(clubName(mine))}</h3><p>${clubFacts(L)}. ${owner?'You run it.':''}</p></div></section>
-  ${here?`<p>You shoot for them. Your two strongest clubmates make up your squad${C.squad.some(m=>m.stand)?', with stand-ins until more people join':''}.</p>`:young?'<p>You’re a member. You can shoot for them once you’re a club shooter.</p>':`<p>You’re a member, but this career shoots for ${onTeam()?esc(C.club):'nobody'}.</p><div class="acts"><button class="go" id="mpshoot">Shoot for them</button></div>`}
-  <ul class="roster">${L.map(q=>`<li><button type="button" class="link" data-who="${q.id}">${esc(q.row.name)}${q.me?' (you)':''}</button><span>Overall ${q.row.ovr}${q.id===mine.owner?', founder':''}</span>${owner&&!q.me?`<button type="button" class="alt" data-kick="${q.id}" aria-label="Remove ${esc(q.row.name)}">Remove</button>`:''}</li>`).join('')}</ul>
+  ${here?`<p>You shoot for them. Your strongest clubmates make up your squad${C.squad.some(m=>m.stand)?', with stand-ins until more people join':''}.</p>`:young?'<p>You’re a member. You can shoot for them once you’re a club shooter.</p>':`<p>You’re a member, but this career shoots for ${onTeam()?esc(C.club):'nobody'}.</p><div class="acts"><button class="go" id="mpshoot">Shoot for them</button></div>`}
+  <ul class="roster">${L.map(q=>`<li>${rowFace(q.row)}<button type="button" class="link" data-who="${q.id}">${esc(q.row.name)}${q.me?' (you)':''}</button><span>Overall ${q.row.ovr}${q.id===mine.owner?', founder':''}</span>${owner&&!q.me?`<button type="button" class="alt" data-kick="${q.id}" aria-label="Remove ${esc(q.row.name)}">Remove</button>`:''}</li>`).join('')}</ul>
   <div class="acts">${owner?`<button class="alt" id="mpopen">${mine.open?'Stop taking new members':'Take new members again'}</button><button class="alt" id="mpclose">Close the club</button>`:''}<button class="alt" id="mpleave">Leave the club</button></div>`}
  const can=Math.floor(rating())>=FOUND_AT;
  const found=mine?'':`<h3>Found a club</h3>${can?`<form id="mpform"><label for="mpname">Club name</label><input id="mpname" maxlength="32" autocomplete="off" value="${esc(MP.draft.name)}"><div class="acts"><button type="button" class="alt" id="mpsuggest">Suggest a name</button></div>
@@ -102,11 +103,11 @@ function mpPaint(force){
  const html=mpHTML();if(!force&&box.dataset.html===html)return;box.dataset.html=html;box.innerHTML=html;mpBind()}
 function mpAsk(title,text,yes,f){
  openDlg(`<h2 id="dt">${title}</h2><p>${text}</p>${acts([['yes',yes],['no','Not now']])}`,'no');$('no').dataset.esc=1;
- on('no',()=>teamsDlg(2));on('yes',()=>{teamsDlg(2);f()})}
+ on('no',()=>teamsDlg(3));on('yes',()=>{teamsDlg(3);f()})}
 function mpBind(){
  const box=$('mpclubs');if(!box)return;const each=(sel,f)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>{audio();f(b)});
  on('mpboard',bdDlg);on('mpagain',()=>{MP.state='idle';mpPaint(true);mpRead().then(()=>mpPaint(true))});
- each('[data-who]',b=>{const id=b.dataset.who;profileDlg(id===LIVE.uid?myRow():MP.cards.get(id),()=>teamsDlg(2),id===LIVE.uid)});
+ each('[data-who]',b=>{const id=b.dataset.who;profileDlg(id===LIVE.uid?myRow():MP.cards.get(id),()=>teamsDlg(3),id===LIVE.uid)});
  each('[data-mj]',b=>{const c=clubRow(b.dataset.mj);if(c)mpAsk(`Join ${esc(clubName(c))}?`,switchWarn(),'Join the club',()=>mpJoin(c.id))});
  each('[data-kick]',b=>{const q=MP.cards.get(b.dataset.kick);mpAsk(`Remove ${esc(q?.name||'this shooter')}?`,'They lose their place in the club. They can join again if you’re taking members.','Remove them',()=>mpRemove(b.dataset.kick))});
  const mine=mpMine();
@@ -141,7 +142,7 @@ function profileDlg(r,back,you){
  const records=[['Medals, gold, silver, bronze',`${r.g}, ${r.s}, ${r.b}`],['World titles',r.worlds],['Titles held',r.titles],r.mx!=null&&['Mastery stars',r.mx],r.sp!=null&&['Sponsors',r.sp],['Mountain medals',r.cold],r.pt!=null&&['Time played',playTime(r.pt)]].filter(Boolean);
  const rows=L=>`<dl class="facts">${L.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
  openDlg(`<h2 id="dt">${esc(r.name)}${you?' (you)':''}</h2><p>${esc(you?(LIVE.on&&LIVE.uid?'This is what other players see.':'Only you can see this until you make an account.'):r.live?liveStatus(r.act):liveSeen(r.seen))}</p>
- <div class="profile">${r.look?`<div class="figbox">${figure(lookOf(r.look),{rifle:2,sights:2,jacket:2,trousers:2,boots:1,glove:1})}</div>`:''}<div><div class="rating"><i${r.ovr>99?' class="three"':''}>${r.ovr}</i><div><b>Overall</b></div></div>${rows(facts)}</div></div>
+ <div class="profile">${r.look?`<div class="figbox">${(o=>figure(o.look,o.gear))(outfit(r))}</div>`:''}<div><div class="rating"><i${r.ovr>99?' class="three"':''}>${r.ovr}</i><div><b>Overall</b></div></div>${rows(facts)}</div></div>
  ${r.jh?`<h3>Junior record</h3><dl class="facts">${[['Meets',r.jh[0]],['Best a shot',(r.jh[1]/100).toFixed(2)],['Gold, silver, bronze',`${r.jh[2]}, ${r.jh[3]}, ${r.jh[4]}`],['Championships',r.jh[5]]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`:''}${disciplinesHTML(r,you)}${habitsHTML(r,you)}${r.st?`<h3>Proficiencies</h3>${bars(Object.fromEntries(ORDER.map((k,i)=>[k,r.st[i]])))}`:''}<h3>Records</h3>${rows(records)}${acts([['no','Back']])}`,'no',true);
  $('no').dataset.esc=1;on('no',back)}
 
