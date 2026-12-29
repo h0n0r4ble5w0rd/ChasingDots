@@ -107,14 +107,19 @@ function landmark(c,id,x,y,u){ // u: a building is a few of these wide
 function scenery(c,id,p0,W,H,hy,s,r,winter){
  const L=LANDS[id]||LANDS.alps,p=landPal(p0,id,winter),cx=W/2;
  c.fillStyle=grad(c,0,hy,p.sky[0],p.sky[1]);c.fillRect(0,0,W,H);
- disk(c,cx-s*.46,hy-s*.5,s*.045,'#fff6d855');disk(c,cx-s*.46,hy-s*.5,s*.028,'#fff3c4');
+ const sx=cx-s*.46,sy=hy-s*.5,halo=c.createRadialGradient(sx,sy,0,sx,sy,s*.34);halo.addColorStop(0,'#fff3c48c');halo.addColorStop(.25,'#ffdf9a33');halo.addColorStop(1,'#ffdf9a00');c.fillStyle=halo;c.fillRect(0,0,W,hy);
+ disk(c,sx,sy,s*.045,'#fff6d855');disk(c,sx,sy,s*.028,'#fff3c4');
  clouds(c,p,W,hy,s);
  farLand(c,L,p,W,H,hy,s,r);
+ // air between you and the far ground
+ c.fillStyle=grad(c,hy-s*.14,hy+6,'#fff0dc00','#fff0dc59');c.fillRect(0,hy-s*.14,W,s*.14+6);
  const hill=(o,a,col,y)=>{c.beginPath();c.moveTo(0,H);for(let x=0;x<=W+8;x+=8)c.lineTo(x,y-a*(.5+.5*Math.sin(x/s*4.2+o))*(.3+.7*Math.min(1,Math.abs(x-cx)/s*2.2)));c.lineTo(W,H);c.fillStyle=col;c.fill()};
  const flat=L.far==='flat'||L.far==='dunes'||L.far==='sea'||L.far==='lake'||L.far==='fjord'||L.far==='karst'||L.far==='domes'||L.far==='table';
  hill(1.2,s*(flat?.05:.13),p.hill[0],hy+8);hill(4.4,s*(flat?.035:.08),p.hill[1],hy+14);
  c.fillStyle=grad(c,hy,H,p.mead[0],p.mead[1]);c.beginPath();c.moveTo(0,hy+14);c.quadraticCurveTo(cx,hy-4,W,hy+14);c.lineTo(W,H);c.lineTo(0,H);c.fill();
  const kind=winter?'fir':L.tree,col=winter?p.fir:L.tree==='maple'?[L.fir[0],L.fir[1]]:p.fir,open=['palm','date','acacia','gum'].includes(kind);
+ // the sun is over your left shoulder: the meadow catches it on that side
+ const lit=c.createRadialGradient(sx,hy+s*.2,0,sx,hy+s*.2,s*.9);lit.addColorStop(0,'#ffe2a040');lit.addColorStop(1,'#ffe2a000');c.fillStyle=lit;c.fillRect(0,hy,W,H-hy);
  landmark(c,L.mark,cx+s*.24,hy+s*.014,s*.019);
  for(let i=0;i<(open?30:72);i++){const u=r()*2-1,x=cx+u*W*.56;if(Math.abs(u)<.14||Math.abs(x-cx-s*.24)<s*.09)continue;tree(c,kind,x,hy+8+Math.abs(u)*14+r()*8,s*(.028+.05*Math.abs(u)*r()+.014)*(open?1.35:1),kind==='maple'&&r()<.4?['#4c8a4a','#346b38']:col)}
  // mown lanes run to the butts, and grass or grit breaks up the foreground

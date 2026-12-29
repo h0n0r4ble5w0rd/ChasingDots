@@ -48,11 +48,12 @@ function draw(){
  // the edge of the eye: it darkens, slides with the kick, and closes in under pressure
  const st=run.stress*(.6+.4*run.beat),g=c.createRadialGradient(S.x-kick*10,S.y-kick*46,R*(.86-kick*.16-st*.24),S.x,S.y,R);g.addColorStop(0,'#0a102000');g.addColorStop(1,'#0a1020');c.fillStyle=g;c.fillRect(S.x-R,S.y-R,R*2,R*2);
  drawImpact(c,sx,sy);
+ c.lineCap='round';c.lineWidth=R*.03;c.strokeStyle='#ffffff1f';c.beginPath();c.arc(S.x,S.y,R*.92,Math.PI*1.1,Math.PI*1.36);c.stroke();c.lineCap='butt';
  c.restore();
  drawBezel(c);drawScore(c);
- const arc=(a0,a1,col)=>{c.lineWidth=R*.026;c.strokeStyle=col;c.lineCap='round';c.beginPath();c.arc(S.x,S.y,R*1.03,a0,a1);c.stroke();c.lineCap='butt'};
- if(run.held){const q=clamp(1-run.heldFor/run.window,0,1);if(q>0)arc(Math.PI-.7*q,Math.PI+.7*q,q>.35?'#fbfaf4':'#ffd45e');else arc(Math.PI-.7,Math.PI+.7,Math.sin(now*14)>0?'#cf1f2b':'#7a1019')}
- if(run.pull>0)arc(-.7*run.pull,.7*run.pull,run.waiting?'#ffd45e':'#cf1f2b');
+ const arc=(a0,a1,col)=>{c.lineCap='round';for(const [w,k] of [[.044,'#150a05b3'],[.026,col]]){c.lineWidth=R*w;c.strokeStyle=k;c.beginPath();c.arc(S.x,S.y,R*1.034,a0,a1);c.stroke()}c.lineCap='butt'};
+ if(run.held){const q=clamp(1-run.heldFor/run.window,0,1);if(q>0)arc(Math.PI-.7*q,Math.PI+.7*q,q>.35?'#fbfaf4':'#ffd45e');else arc(Math.PI-.7,Math.PI+.7,Math.sin(now*14)>0?'#ff4a3d':'#8f1c22')}
+ if(run.pull>0)arc(-.7*run.pull,.7*run.pull,run.waiting?'#ffd45e':'#ff4a3d');
  if(timed()&&!run.over){const q=thumping();c.beginPath();c.arc(S.x,S.y+R*1.03,R*(q?.042:.022),0,TAU);c.fillStyle=q?'#cf1f2b':'#fbfaf4';c.fill();if(q){c.lineWidth=R*.012;c.strokeStyle='#fbfaf4';c.stroke()}}
  if(run.focus.t>0){const q=run.focus.t/F.focus.len;c.lineWidth=R*.018;c.strokeStyle='#ffd45e';c.beginPath();c.arc(S.x,S.y,R*1.085,-Math.PI/2,-Math.PI/2+TAU*q);c.stroke()}
  if(stage.track&&run.on>.02)arc(-.9*run.on,.9*run.on,'#ffd45e');
@@ -80,17 +81,18 @@ function reticle(c,S,ppm){ // one mark per mil, half marks between
  c.lineWidth=5;c.beginPath();const e=S.r*.92;c.moveTo(S.x-S.r,S.y);c.lineTo(S.x-e,S.y);c.moveTo(S.x+e,S.y);c.lineTo(S.x+S.r,S.y);c.moveTo(S.x,S.y+e);c.lineTo(S.x,S.y+S.r);c.stroke();
  c.beginPath();c.arc(S.x,S.y,1.7,0,TAU);c.fillStyle='#cf1f2b';c.fill();
  c.font='700 13px Archivo,Arial';c.textAlign='left';c.textBaseline='middle';for(const i of [2,4,6,8]){const p=i*ppm;if(p>S.r*.86)break;const t=i*10+'';c.lineWidth=3;c.strokeStyle='#fbfaf4cc';c.strokeText(t,S.x+11,S.y+p);c.fillStyle='#0a1020';c.fillText(t,S.x+11,S.y+p)}}
+const TRACE=['#a8dbff','#ffc845','#ff6a5c'];   // breathing, held, held too long
 const tc=$('trace').getContext('2d');let tw=0,th=0;
 function drawTrace(){
  const c=tc,span=11;c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,tw,th);const y=b=>th-13-b*(th-24),x=t=>tw-46-(run.t-t)/span*(tw-120);
- c.font='600 13px Archivo,Arial';c.textBaseline='middle';c.fillStyle='#4b5876';c.textAlign='left';c.fillText('Breath',10,th/2);
- c.strokeStyle='#c9cfd6';c.lineWidth=1;c.setLineDash([3,4]);c.beginPath();c.moveTo(64,y(0));c.lineTo(tw-46,y(0));c.stroke();c.setLineDash([]);
+ c.font='600 13px Archivo,Arial';c.textBaseline='middle';c.fillStyle='#ffdfc6';c.textAlign='left';c.fillText('Breath',10,th/2);
+ c.strokeStyle='#ffe2c659';c.lineWidth=1;c.setLineDash([3,4]);c.beginPath();c.moveTo(64,y(0));c.lineTo(tw-46,y(0));c.stroke();c.setLineDash([]);
  c.lineJoin='round';let k=-1;const T=run.trace;
- for(let i=0;i<T.length;i++){const q=T[i];if(q.k!==k){if(i)c.stroke();c.beginPath();c.strokeStyle=['#1c74b0','#14213d','#cf1f2b'][q.k];k=q.k;c.lineWidth=k?4:2.5;if(i)c.moveTo(x(T[i-1].t),y(T[i-1].b))}c.lineTo(x(q.t),y(q.b))}c.stroke();
- if(timed()){c.fillStyle='#cf1f2b';for(const t of run.beats){const u=x(t);if(u<66)continue;c.beginPath();c.moveTo(u-4,th);c.lineTo(u,th-9);c.lineTo(u+4,th);c.fill()}}
- c.textAlign='center';for(const s of run.shots){const u=x(s.t);if(u<70||s.miss)continue;c.fillStyle='#cf1f2b';c.fillRect(u-1,4,2,th-8);if(s.landed&&carded()){c.fillStyle='#fbfaf4';c.fillRect(u-15,3,30,16);c.fillStyle='#14213d';c.font='700 13px Archivo,Arial';c.fillText(s.score.toFixed(1),u,12)}}
- const n=T[T.length-1];if(n){c.beginPath();c.arc(x(n.t),y(n.b),5,0,TAU);c.fillStyle=['#1c74b0','#14213d','#cf1f2b'][n.k];c.fill()}
- c.textAlign='left';c.font='600 13px Archivo,Arial';c.fillStyle='#4b5876';if(n)c.fillText(n.k===2?'Breathe':n.k?'Held':n.b<.06?'Now':n.up?'In':'Out',tw-37,th/2);
+ for(let i=0;i<T.length;i++){const q=T[i];if(q.k!==k){if(i)c.stroke();c.beginPath();c.strokeStyle=TRACE[q.k];k=q.k;c.lineWidth=k?4:2.5;if(i)c.moveTo(x(T[i-1].t),y(T[i-1].b))}c.lineTo(x(q.t),y(q.b))}c.stroke();
+ if(timed()){c.fillStyle='#ff6a5c';for(const t of run.beats){const u=x(t);if(u<66)continue;c.beginPath();c.moveTo(u-4,th);c.lineTo(u,th-9);c.lineTo(u+4,th);c.fill()}}
+ c.textAlign='center';for(const s of run.shots){const u=x(s.t);if(u<70||s.miss)continue;c.fillStyle='#ffd45e';c.fillRect(u-1,4,2,th-8);if(s.landed&&carded()){c.fillStyle='#fbfaf4';c.fillRect(u-15,3,30,16);c.fillStyle='#14213d';c.font='700 13px Archivo,Arial';c.fillText(s.score.toFixed(1),u,12)}}
+ const n=T[T.length-1];if(n){c.beginPath();c.arc(x(n.t),y(n.b),5,0,TAU);c.fillStyle=TRACE[n.k];c.fill()}
+ c.textAlign='left';c.font='600 13px Archivo,Arial';c.fillStyle='#ffdfc6';if(n)c.fillText(n.k===2?'Breathe':n.k?'Held':n.b<.06?'Now':n.up?'In':'Out',tw-37,th/2);
 }
 function drawMini(cv=$('mini'),group,shots=run.shots){
  const s=cv.clientWidth||150,c=cv.getContext('2d');cv.width=cv.height=s*D;c.setTransform(D,0,0,D,0,0);
@@ -141,7 +143,7 @@ const dials=()=>{const a=stage.air;$('ev').textContent=run.e?Math.abs(run.e)+(ru
 const total=()=>run.shots.reduce((a,s)=>a+(s.sighter||!s.landed?0:s.score),0);
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`, mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 function statline(){const s=stage,n=run.left,t=Math.ceil(run.clock);
- $('istat').textContent=(s.free?`${run.shots.length} fired`:s.track?`${t} s left`:s.air&&s.time?`${run.sight?plural(run.sight,'sighter')+', ':''}${n} to score, ${mmss(run.clock)}`:s.per?`${plural(n,s.tins==='tin'?'can':'shot')} left, ${Math.max(0,Math.ceil(run.per))} s`:knock()?`${plural(n,s.unit||(s.tins==='tin'?'BB':s.tins?'pellet':'round'))}, ${t} s`:run.sight?`${plural(run.sight,'sighter')}, ${n} to score`:`${plural(n,'shot')} left`)+(s.phase?' · '+s.phase(run):'')}
+ $('istat').textContent=(s.free?`${run.shots.length} fired`:s.track?`${t} s left`:s.air&&s.time?`${run.sight?plural(run.sight,'sighter')+', ':''}${n} to score, ${mmss(run.clock)}`:s.per?`${plural(n,s.tins==='tin'?'can':'shot')} left, ${Math.max(0,Math.ceil(run.per))} s`:knock()?`${plural(n,s.unit||(s.tins==='tin'?'BB':s.tins?'pellet':'round'))}, ${t} s`:run.sight?`${plural(run.sight,'sighter')}, ${n} to score`:`${plural(n,'shot')} left`)+(s.phase?'. '+s.phase(run):'')}
 function status(){
  const s=stage;$('iname').innerHTML=esc(s.name)+(s.steel||s.venue?'':`<i>, ${s.d} m</i>`);statline();
  const L=run.shots.filter(q=>q.landed);$('tally').textContent=knock()?`${run.plates.filter(q=>q.down).length} of ${run.plates.length} down`:s.free?(L.length?`Last ${L[L.length-1].score.toFixed(1)}`:'No shots yet'):L.some(q=>!q.sighter)?`${total().toFixed(1)} points`:L.length?'Sighting in':'No shots yet';
@@ -202,7 +204,7 @@ function land(s){
   let m=other?'That hit someone else’s target':s.score?`${s.sighter?'Sighter: ':''}${s.score.toFixed(1)}${s.score>=10.5?'':', '+where(s.x,s.y)}`:`${s.sighter?'Sighter: ':''}off the card, ${where(s.x/3,s.y/3)}`;
   if(stage.autosight&&(Math.abs(s.dx)>=1||Math.abs(s.dy)>=1)){const k=stage.autosight.fix??1;run.w=clamp(run.w-Math.round(s.dx*k),-60,60);run.e=clamp(run.e-Math.round(s.dy*k),stage.air?-40:0,80);dials();m+='. Sights corrected'}
   else if(stage.advice){ // the sighting device: level 1 gives the direction, level 2 the clicks
-   const exact=stage.advice>1,tip=(v,a,b)=>Math.abs(v)>=(exact?1:2)?(exact?Math.abs(v)+' ':'')+(v<0?a:b):'',t=[tip(s.dy,'up','down'),tip(s.dx,'right','left')].filter(Boolean).join(' and ');
+   const exact=stage.advice>1,tip=(v,a,b)=>Math.abs(v)>=(exact?1:2)?(exact?Math.round(Math.abs(v))+' ':'')+(v<0?a:b):'',t=[tip(s.dy,'up','down'),tip(s.dx,'right','left')].filter(Boolean).join(' and ');
    if(t)m+=`. Your sights are off: dial ${t}`}
   else if(stage.teach&&!stage.air&&s.score<9){if(Math.abs(s.dy)>=3)m+=`. You need ${Math.abs(s.dy)} ${s.dy<0?'more':'fewer'} clicks up`;else if(stage.called&&Math.abs(s.dx)>=2)m+=`. The wind moved it ${Math.abs(Math.round(s.dx))} clicks, so dial ${s.dx>0?'left':'right'}`;else if(!s.held)m+='. Hold your breath before you squeeze'}
   if(s.timing)m+=`. ${s.timing[0].toUpperCase()+s.timing.slice(1)}`;
@@ -292,7 +294,7 @@ function coach(S,g){ // reads the group the way a coach would: where it sits, th
   const off=(gx?g.x:g.y)*half()/clickOf(),sight=on.reduce((a,s)=>a+(gx?s.dx:s.dy),0)/on.length,n=Math.round(Math.abs(sight)),side=where(gx?g.x:0,gx?0:g.y);
   const head=`Your group was good for ${(sum+lost).toFixed(1)}, but it sat ${dist} ${unit} ${where(g.x,g.y)||'off center'}. `;
   if(sight*off>0&&Math.abs(sight)>Math.abs(off)*.5&&n)return head+(stage.wind?.[1]&&gx?`That is the wind: your windage averaged ${plural(n,'click')} too far ${side}.`:`That is your ${gx?'windage':'elevation'}: it was ${plural(n,'click')} too ${gx?'far '+side:side}.`);
-  return head+`Your sights were right, so you were aiming ${side}. `+(loose?`${loose} of ${S.length} shots broke while you were still breathing, and that moves the sights.`:'Settle on the middle before you start the squeeze.')}
+  return head+`Your sights were right, so ${side?`you were aiming ${side}`:'it was the aim'}. `+(loose?`${loose} of ${S.length} shots broke while you were still breathing, and that moves the sights.`:'Settle on the middle before you start the squeeze.')}
  if(loose)return `Your group is centered. ${loose} of ${S.length} shots broke while you were still breathing, so the points are in the hold.`;
  if(late)return `Your group is centered. ${late} of ${S.length} shots came after your steady time ran out. Let go, breathe, and start again when that happens.`;
  const beat=S.filter(s=>s.onBeat).length;

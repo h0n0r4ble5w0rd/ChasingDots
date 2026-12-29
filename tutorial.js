@@ -3,7 +3,7 @@
 // Every step can be skipped.
 
 const tutRings=(cx,cy)=>[54,45,36,27,18,9].map((r,i)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${i>2?'#14213d':'#fbfaf4'}" stroke="${i>2?'#fbfaf4':'#14213d'}" stroke-width="1"/>`).join('')+`<circle cx="${cx}" cy="${cy}" r="2.5" fill="#cf1f2b"/>`;
-const tutPic=body=>`<svg class="tutpic" viewBox="0 0 320 130" aria-hidden="true"><rect width="320" height="130" fill="#e6ecef"/>${body}</svg>`;
+const tutPic=body=>`<svg class="tutpic" viewBox="0 0 320 130" aria-hidden="true"><rect width="320" height="130" fill="#fff1df"/>${body}</svg>`;
 const TUT_PICS={
  aim:tutPic(tutRings(160,65)+`<path d="M62 100C90 70 96 40 130 44s14 50 44 44 6-40-10-36-16 18-4 13" fill="none" stroke="#cf1f2b" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6"/><circle cx="160" cy="65" r="13" fill="none" stroke="#cf1f2b" stroke-width="3"/>`),
  breath:tutPic(`<path d="M10 78q20-52 40 0t40 0" fill="none" stroke="#4b5876" stroke-width="3"/><path d="M90 78h130" stroke="#1c74b0" stroke-width="6"/><path d="M220 78c8 0 10-10 16 6s8-24 14 2 10-26 16 8 10-22 16 4 12-6 28-4" fill="none" stroke="#cf1f2b" stroke-width="3"/><g font-size="13" font-weight="700" fill="#14213d" text-anchor="middle"><text x="50" y="118">Breathing</text><text x="155" y="118">Held and steady</text><text x="270" y="118">Too long</text></g>`),

@@ -23,8 +23,8 @@ function makePan(){
  const match=scr==='play'&&stage.career,id=scr==='play'?(match&&stage.land||'alps'):homeLand(),winter=stage?.pal==='winter';
  scenery(c,id,p,W,H,hy,s,r,winter);
  weatherNow='clear';
- if(garden){backyard(c,p,hy,s,r);pan=cv;return}
- if(scr!=='play'){dressOutdoor(c,{id,W,H,hy,s,winter});pan=cv;return}
+ if(garden){backyard(c,p,hy,s,r);if(scr!=='play')dusk(c,W,H);else vignette(c,W,H);pan=cv;return}
+ if(scr!=='play'){dressOutdoor(c,{id,W,H,hy,s,winter});dusk(c,W,H);pan=cv;return}
  for(let i=-2;i<3;i++){c.fillStyle=p.snow[0];c.fillRect(cx+i*20-5,hy+5,10,10);c.fillStyle='#14213d';c.beginPath();c.arc(cx+i*20,hy+10,3,0,TAU);c.fill()}
  // range hut, in the host's colors
  const [ha,hb]=match?(LANDS[id]||LANDS.alps).accent:['#a9592a','#6e331b'];
@@ -35,8 +35,13 @@ function makePan(){
  frameTrees(c,id,p,W,H,hy,s,r,winter);
  if(match)dressOutdoor(c,{id,W,H,hy,s,winter,match,final:/final|championship|Cup/i.test(stage.name||'')});
  if(match&&warmth[stage.pal]){c.fillStyle=warmth[stage.pal];c.fillRect(0,0,W,H)}
- pan=cv;
+ vignette(c,W,H);pan=cv;
 }
+// the eye goes to the middle: corners fall away a little
+function vignette(c,W,H){const g=c.createRadialGradient(W/2,H*.48,Math.min(W,H)*.34,W/2,H*.48,Math.hypot(W,H)*.6);g.addColorStop(0,'#1a080000');g.addColorStop(1,'#1a080070');c.fillStyle=g;c.fillRect(0,0,W,H)}
+// behind the menus the day is always ending, so the view goes over to the same orange as the panels
+function dusk(c,W,H){c.save();c.globalCompositeOperation='multiply';c.fillStyle=grad(c,0,H,'#d9793b','#712a0a');c.fillRect(0,0,W,H);
+ c.globalCompositeOperation='screen';const g=c.createRadialGradient(W*.8,H*.16,0,W*.8,H*.16,Math.max(W,H)*.66);g.addColorStop(0,'#ffa94670');g.addColorStop(1,'#ffa94600');c.fillStyle=g;c.fillRect(0,0,W,H);c.restore();vignette(c,W,H)}
 function pennant(c,x,y,len,wid,w,t){ // tapered range flag; its angle off the pole reads the wind
  const n=10,dir=w<0?-1:1,lift=clamp(Math.abs(w)/FULL_FLAG,0,1),base=(1-lift)*Math.PI/2*.97,P=[[x,y]];
  for(let i=1;i<=n;i++){const a=base+Math.sin(t*(2.2+lift*7)-i*.85)*(.05+.2*lift)*(i/n),q=P[i-1];P.push([q[0]+Math.cos(a)*dir*len/n,q[1]+Math.sin(a)*len/n])}
@@ -105,14 +110,28 @@ function makeHall(v){
  for(let i=0;i<=n;i++){const x=L+g*i;c.strokeStyle='#ffffff2e';c.lineWidth=2;c.beginPath();c.moveTo(x,B);c.lineTo(cx+(x-cx)*W/bw*.62,H);c.stroke()}
  venueDress(c,v,{cx,cy,bw,bh,T,L,R,W,H,y,r});
  hallTouches(c,land,{cx,T,B,L,R,W,H,bh});
+ hallLight(c,v,{cx,T,B,L,R,W,H,bh,bw});
  const seed=sceneSeed();weatherNow='clear';dressHall(c,v,{cx,T,B,L,R,W,H,bh},land,seed);
  sideShooters(c,{cx,cy,bw,bh,W,H},rng(seed%9973+1));
  if(v.screen){const q=bw*.62;c.fillStyle='#0a1020';c.fillRect(cx-q,T+6,q*2,bh*.44);for(let i=0;i<4;i++){c.fillStyle=i?'#8fa3c8':v.trim;c.fillRect(cx-q+10,T+13+i*bh*.095,q*(1.6-i*.22),bh*.05)}}
  if(v.bunting)for(const f of [.2,.55]){const a=at(f,0,H*.1),b=at(f,W,H*.1),m=16;for(let i=0;i<m;i++){const u=(i+.5)/m,x=lerp(a[0],b[0],u),yy=a[1]+Math.sin(u*Math.PI)*H*.05*(1+f),w=(b[0]-a[0])/m*.36;poly(c,[[x-w,yy],[x+w,yy],[x,yy+w*2]],['#cf1f2b','#fbfaf4','#ffd45e','#1c74b0'][i%4])}}
  if(v.crowd){const f=frontRow=document.createElement('canvas'),g=f.getContext('2d');f.top=Math.floor(H-74);f.width=cv.width;f.height=Math.ceil((H-f.top)*D);g.setTransform(D,0,0,D,0,-f.top*D); // in front of the line, only as tall as the heads
   for(let k=0;k<3;k++)for(let x=-10+k*9;x<W+20;x+=30+k*5){if(Math.abs(x-cx)<W*.12*(3-k)*.7)continue;const q=11+k*3+r()*4,Y=H-54+k*24+r()*6;g.fillStyle=[v.side[1],v.roof,'#0a1020'][k];g.beginPath();g.arc(x,Y,q,0,TAU);g.fill();g.beginPath();g.ellipse(x,Y+q*2.1,q*1.7,q*1.5,0,0,TAU);g.fill()}}
- pan=cv;
+ vignette(c,W,H);pan=cv;
 }
+// what makes a room read as deep: shade where walls meet, light from above and its shine on a polished floor
+function hallLight(c,v,{cx,T,B,L,R,W,H,bh,bw}){
+ const across=(x0,x1,a,b)=>{const g=c.createLinearGradient(x0,0,x1,0);g.addColorStop(0,a);g.addColorStop(1,b);return g};
+ for(const [X,edge] of [[0,L],[W,R]]){poly(c,[[X,0],[edge,T],[edge,B],[X,H]],across(edge,lerp(edge,X,.55),'#12060070','#12060000'))}
+ poly(c,[[0,0],[W,0],[R,T],[L,T]],grad(c,0,T,'#12060000','#12060066'));
+ c.fillStyle=grad(c,T,T+bh*.55,'#12060059','#12060000');c.fillRect(L,T,R-L,bh*.55);
+ c.fillStyle=grad(c,B-3,B+bh*.3,'#12060066','#12060000');c.fillRect(L,B,R-L,bh*.3);
+ c.save();c.globalCompositeOperation='screen';
+ // the lit target boxes lie on the floor as long soft streaks
+ const g=bw*2/7;for(let i=0;i<7;i++){const x=L+g*(i+.5),k=(x-cx)/bw;
+  poly(c,[[x-g*.14,B+2],[x+g*.14,B+2],[x+g*.3+k*bw*.5,H],[x-g*.3+k*bw*.5,H]],grad(c,B,H,'#ffe9c233','#ffe9c200'))}
+ for(const q of [-1,0,1]){const x=cx+q*bw*1.25,y=lerp(B,H,.45),rx=bw*.62;c.save();c.translate(x,y);c.scale(1,.3);const s=c.createRadialGradient(0,0,0,0,0,rx);s.addColorStop(0,v.crowd?'#bcd4ff2e':'#ffdca033');s.addColorStop(1,'#ffdca000');c.fillStyle=s;c.beginPath();c.arc(0,0,rx,0,TAU);c.fill();c.restore()}
+ c.restore()}
 /* ---------- The back yard where it starts ---------- */
 function backyard(c,p,hy,s,r){
  const y=hy+s*.03,h=s*.13;c.fillStyle='#6b3b22';c.fillRect(0,y+h*.2,W,h*.09);c.fillRect(0,y+h*.68,W,h*.09);

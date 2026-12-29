@@ -12,9 +12,9 @@ function wheel(A,label){ // [name, value, what full is]
  const n=A.length,at=(i,f)=>{const a=-Math.PI/2+i*TAU/n;return [(130+Math.cos(a)*72*f).toFixed(1),(100+Math.sin(a)*72*f).toFixed(1)]},ring=f=>A.map((_,i)=>at(i,f).join(',')).join(' ');
  const f=([,v,full],i)=>clamp(v/full,.03,1);
  return `<svg class="radar" viewBox="0 0 260 200" role="img" aria-label="${label}: ${A.map(([n,v])=>`${n} ${Math.round(v)}`).join(', ')}">
- ${[1,.75,.5,.25].map((r,i)=>`<polygon points="${ring(r)}" fill="${i%2?'#fbfaf4':'#eaf1f4'}" stroke="#c9d6dd"/>`).join('')}${A.map((_,i)=>`<path d="M130 100L${at(i,1).join(' ')}" stroke="#c9d6dd"/>`).join('')}
- <polygon points="${A.map((a,i)=>at(i,f(a,i)).join(',')).join(' ')}" fill="#1c74b055" stroke="#14213d" stroke-width="2" stroke-linejoin="round"/>
- ${A.map((a,i)=>`<circle cx="${at(i,f(a,i))[0]}" cy="${at(i,f(a,i))[1]}" r="3.6" fill="#cf1f2b" stroke="#fbfaf4" stroke-width="1.5"/>`).join('')}
+ ${[1,.75,.5,.25].map((r,i)=>`<polygon points="${ring(r)}" fill="${i%2?'#3a100033':'#3a100059'}" stroke="#ffe2c655"/>`).join('')}${A.map((_,i)=>`<path d="M130 100L${at(i,1).join(' ')}" stroke="#ffe2c640"/>`).join('')}
+ <polygon points="${A.map((a,i)=>at(i,f(a,i)).join(',')).join(' ')}" fill="#ffc84566" stroke="#ffd45e" stroke-width="2" stroke-linejoin="round"/>
+ ${A.map((a,i)=>`<circle cx="${at(i,f(a,i))[0]}" cy="${at(i,f(a,i))[1]}" r="3.6" fill="#fff4e8" stroke="#14213d" stroke-width="1.5"/>`).join('')}
  ${A.map(([n,v],i)=>{const [x,y]=at(i,1.24),c=Math.cos(-Math.PI/2+i*TAU/A.length),s=Math.abs(c)<.2?'middle':c>0?'start':'end';return `<text x="${x}" y="${y}" text-anchor="${s}" dominant-baseline="middle"><tspan>${n}</tspan> <tspan font-weight="900">${Math.round(v)}</tspan></text>`}).join('')}</svg>`}
 function radar(){
  const scale=Math.max(100,...ORDER.map(k=>effStat(k)));
@@ -47,22 +47,25 @@ function drawScore(c){ // the number rises off the top of the scope
  c.save();c.globalAlpha=clamp((1-q)*2.2,0,1);c.font=`900 ${size}px Archivo,Arial`;c.textAlign='center';c.textBaseline='middle';
  const t=f.v.toFixed(1),w=c.measureText(t).width+size*.8;c.fillStyle=f.sighter?'#4b5876':f.v>=10.3?'#f2b824':f.v>=9.3?'#14213d':'#cf1f2b';c.beginPath();c.roundRect(S.x-w/2,y-size*.66,w,size*1.32,size*.66);c.fill();
  c.fillStyle=f.v>=10.3&&!f.sighter?'#14213d':'#fbfaf4';c.fillText(t,S.x,y+1);c.restore()}
-function drawBezel(c){ // the sight housing, its click marks, and the clock for this shot
- const S=scope,R=S.r;
- const g=c.createLinearGradient(S.x-R,S.y-R,S.x+R,S.y+R);g.addColorStop(0,'#4a5a80');g.addColorStop(.45,'#14213d');g.addColorStop(1,'#090f1f');
- c.lineWidth=R*.075;c.strokeStyle=g;c.beginPath();c.arc(S.x,S.y,R*1.03,0,TAU);c.stroke();
- c.strokeStyle='#fbfaf455';c.lineWidth=1.2;c.beginPath();for(let i=0;i<72;i++){const a=i/72*TAU,o=R*(i%6?1.042:1.028);c.moveTo(S.x+Math.cos(a)*o,S.y+Math.sin(a)*o);c.lineTo(S.x+Math.cos(a)*R*1.058,S.y+Math.sin(a)*R*1.058)}c.stroke();
- if(run.stress>.3){c.strokeStyle=`rgba(207,31,43,${clamp((run.stress-.3)*1.4,0,.9)*run.beat})`;c.lineWidth=R*.03;c.beginPath();c.arc(S.x,S.y,R*1.085,0,TAU);c.stroke()}
+function drawBezel(c){ // an anodized orange sight housing, its click marks, and the clock for this shot
+ const S=scope,R=S.r,ring=(q,w,col,a0=0,a1=TAU)=>{c.lineWidth=R*w;c.strokeStyle=col;c.beginPath();c.arc(S.x,S.y,R*q,a0,a1);c.stroke()};
+ // it stands in front of the range, so it throws a shadow on it
+ c.save();c.translate(0,R*.035);ring(1.085,.05,'#14060059');c.restore();
+ const g=c.createLinearGradient(S.x-R,S.y-R,S.x+R,S.y+R);g.addColorStop(0,'#ffb46b');g.addColorStop(.26,'#d8681c');g.addColorStop(.6,'#9c3f08');g.addColorStop(1,'#4a1902');
+ ring(1.034,.085,g);ring(.997,.02,'#150a05');ring(1.078,.008,'#2c0f02');
+ c.lineCap='round';ring(1.056,.014,'#fff1dcc0',Math.PI*1.08,Math.PI*1.43);ring(1.056,.009,'#fff1dc66',Math.PI*.14,Math.PI*.3);c.lineCap='butt';
+ c.strokeStyle='#fff0e070';c.lineWidth=1.2;c.beginPath();for(let i=0;i<72;i++){const a=i/72*TAU,o=R*(i%6?1.026:1.012);c.moveTo(S.x+Math.cos(a)*o,S.y+Math.sin(a)*o);c.lineTo(S.x+Math.cos(a)*R*1.042,S.y+Math.sin(a)*R*1.042)}c.stroke();
+ if(run.stress>.3)ring(1.1,.03,`rgba(255,48,48,${clamp((run.stress-.3)*1.4,0,.9)*run.beat})`);
  const per=stage.per&&run.per>0&&run.go<=0?clamp(run.per/perOf(run.shots.length),0,1):0;
- if(per){c.strokeStyle=run.per<4?'#cf1f2b':'#ffd45e';c.lineWidth=R*.022;c.lineCap='round';c.beginPath();c.arc(S.x,S.y,R*1.085,-Math.PI/2,-Math.PI/2+TAU*per);c.stroke();c.lineCap='butt'}}
+ if(per){c.lineCap='round';ring(1.1,.034,'#14060080',-Math.PI/2,-Math.PI/2+TAU*per);ring(1.1,.022,run.per<4?'#ff4a3d':'#ffd45e',-Math.PI/2,-Math.PI/2+TAU*per);c.lineCap='butt'}}
 
 /* ---------- Title: sighters walking into the center ---------- */
 function chase(){ // a 10 m target as big as the page, and a string of shots closing on the ten
- const holes=[[118,292],[279,296],[284,143],[143,150],[164,238],[238,172],[184,186]],ink='#14213d',paper='#f3f0e8';
+ const holes=[[118,292],[279,296],[284,143],[143,150],[164,238],[238,172],[184,186]],ink='#14213d',paper='#fff1df',out='#ffe9d4';
  const num=(r,n,c)=>[[0,-1],[1,0],[0,1],[-1,0]].map(([x,y])=>`<text x="${200+x*r}" y="${200+y*r+4}" fill="${c}">${n}</text>`).join('');
  $('chase').innerHTML=`<svg viewBox="0 0 400 400" font-family="Archivo,Arial" font-size="11" font-weight="700" text-anchor="middle">
- ${[196,174,152].map(r=>`<circle cx="200" cy="200" r="${r}" fill="none" stroke="${ink}" stroke-width="1.4"/>`).join('')}${num(185,1,ink)}${num(163,2,ink)}${num(141,3,ink)}
- <circle cx="200" cy="200" r="130" fill="${ink}"/>${[108,86,64,42,20].map(r=>`<circle cx="200" cy="200" r="${r}" fill="none" stroke="${paper}" stroke-width="1.2"/>`).join('')}${[119,97,75,53,31].map((r,i)=>num(r,4+i,paper)).join('')}
+ ${[196,174,152].map(r=>`<circle cx="200" cy="200" r="${r}" fill="none" stroke="${out}" stroke-opacity=".55" stroke-width="1.4"/>`).join('')}${num(185,1,out)}${num(163,2,out)}${num(141,3,out)}
+ <defs><radialGradient id="mark10" cx=".34" cy=".28" r=".8"><stop offset="0" stop-color="#3a4d7e"/><stop offset=".55" stop-color="#172343"/><stop offset="1" stop-color="#0c1328"/></radialGradient></defs><circle cx="200" cy="208" r="132" fill="#2e0e00" fill-opacity=".28"/><circle cx="200" cy="200" r="130" fill="url(#mark10)"/>${[108,86,64,42,20].map(r=>`<circle cx="200" cy="200" r="${r}" fill="none" stroke="${paper}" stroke-width="1.2"/>`).join('')}${[119,97,75,53,31].map((r,i)=>num(r,4+i,paper)).join('')}
  ${holes.map(([x,y],i)=>`<circle class="hole" style="animation-delay:${(.2+i*.19).toFixed(2)}s" cx="${x}" cy="${y}" r="7" fill="#ffd45e" stroke="${ink}" stroke-width="2"/>`).join('')}
  <circle class="ring" cx="200" cy="200" r="10" fill="none" stroke="#ffd45e" stroke-width="2.5" opacity="0"/><circle class="hole" style="animation-delay:1.62s" cx="200" cy="200" r="9" fill="#cf1f2b" stroke="${paper}" stroke-width="2.5"/></svg>`}
 

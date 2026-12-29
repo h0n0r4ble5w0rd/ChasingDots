@@ -1,6 +1,10 @@
 // Patch notes, newest first. The newest v here must match version.json: tests/load.cjs checks it.
 // ver is the number players see: a major update raises the middle number, a small one adds a third. The overhaul will be 2.0
 const PATCHES=[
+ {ver:'1.10',major:1,v:'2026-12-29.5',date:'December 29, 2026',title:'Burnt orange',notes:[
+  ['New look',['Glossy burnt orange with navy and gold replaces the white pages','Lacquered buttons and panels, sunk meters and lit cards','Shop pictures sit on light cards so the kit is easier to see']],
+  ['Graphics',['A burnt orange sight housing with clearer breathing and pull arcs','Ranges have floor shine, pools of light and shaded ceilings','A warmer sky outdoors and dusk light behind the menus','Medal colors burst over a podium finish']],
+  ['Fixes',['The World menu no longer breaks during a year off','The Menu button stays on the top row on phones','Sight advice outdoors gives whole clicks','Championship steps, match standings, tabs and tips fit small screens']]]},
  {ver:'1.9',major:1,v:'2026-12-29.4',date:'December 29, 2026',title:'Real squads and a longer road to the cup',notes:[
   ['Your team',['Each discipline fields its own number of shooters, from 3 to 5 with you','Teammates can fall ill or get injured, and juniors stand in','Four new club upgrades that need other upgrades, chemistry or titles first: physio, youth academy, armorer’s bench and match analyst']],
   ['Championship',['A local series of one-day rounds replaces the postal qualifier','A new Continental Club Cup after nationals','Team prizes now come from leagues and open matches as well']],

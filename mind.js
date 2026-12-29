@@ -62,7 +62,7 @@ function confAfter({avg,place,field,quit,gentle,past}){
  if(d<0&&gentle)d*=.5;
  C.conf=clamp(Math.round(was+(50-was)*.08+d),0,100); // and it drifts back toward the middle
  return C.conf-was}
-const confNote=d=>`Confidence ${C.conf}${d?` (${d>0?'+':''}${d})`:''}, ${confWord(C.conf).toLowerCase()}.`;
+const confNote=d=>`Confidence ${C.conf}${d?` (${d>0?'+':'−'}${Math.abs(d)})`:''}, ${confWord(C.conf).toLowerCase()}.`;
 const confBar=()=>`<div class="fresh conf"><b>Confidence</b><i>${confOf()}</i><span><u style="width:${confOf()}%"></u></span><small>${confWord(confOf())}. Results better than your usual lift it.</small></div>`;
 
 /* ---------- Shooting form: confidence, freshness, and how developed Focus and Balance are ---------- */
