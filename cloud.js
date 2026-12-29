@@ -82,6 +82,8 @@ async function cloudTake(cid,rev){
  if(g.build>BUILD){CLOUD.state='old';CLOUD.note='A newer version of the game saved that career. Reload the page, then try again.';cloudPaint();return false}
  const was=C;let o=null;try{o=tidy(JSON.parse(g.data))}catch(e){console.warn('Cloud save:',e.message)}
  if(!o){if(was)namesOf(was);CLOUD.state='refused';CLOUD.note='That save can’t be read, so nothing was changed.';cloudPaint();return false}
+ if(oldCareer(o)){o.cid=cid;const ok=legacyKeep(o,JSON.stringify({...JSON.parse(g.data),cid}),{up:1});if(was)namesOf(was);
+  if(ok){cloudKeep.owner[cid]=cloudKeep.user;cloudStore();cloudGood()}return ok?'retired':false}
  o.cid=cid;setAside();C=o;saveC();
  cloudKeep.owner[cid]=cloudKeep.user;cloudKeep.marks[markKey(cid)]=synced(g.rev,C,g.saved_at);cloudStore();
  if(CLOUD.ask?.cid===cid)CLOUD.ask=null;
@@ -107,15 +109,36 @@ async function cloudCheck(){
   if(!r){if(m){delete cloudKeep.marks[key];cloudStore()}return cloudPush()}
   if(m&&m.rev===r.rev)return cloudPush();
   // the cloud has moved on. With nothing unsaved here, take it; otherwise the upload finds out and asks
-  if(m&&!dirty()&&quiet()){if(await cloudTake(C.cid)){CLOUD.note=`Loaded your newer save from ${r.device||'another device'}.`;cloudRedraw()}return}
+  if(m&&!dirty()&&quiet()){if(await cloudTake(C.cid)===true){CLOUD.note=`Loaded your newer save from ${r.device||'another device'}.`;cloudRedraw()}return}
   if(!m||dirty())return cloudPush(true);
  }catch(e){cloudFail(e)}}
 // signed in players are on the leaderboard, see live.js
 async function cloudBoard(){
  CLOUD.boardTry=Date.now();
  try{CLOUD.boarded=await liveAccount()}catch(e){console.warn('Leaderboard:',e?.message||e)}}
+/* Retired careers belong to the account too: any this device holds that the cloud hasn't seen go up,
+   and any in the cloud that this device doesn't hold come down, so the Legacy page is there on every device */
+const lookedAt=new Set();
+async function cloudLegacy(){
+ if(!CLOUD.on)return false;let came=false;
+ try{
+  for(const r of legacyMine()){if(r.up&&legacyOwner(r))continue;
+   const o=peek(r.raw);if(!o)continue;
+   let base=cloudKeep.marks[markKey(r.cid)]?.rev||0,res=await cloudCall('save_put',{p_career:r.cid,p_base:base,p_data:r.raw,p_build:BUILD,p_device:deviceName()});
+   if(!res.ok&&res.reason==='conflict'){ // played further on another device: keep whichever got further
+    const g=await cloudCall('save_get',{p_career:r.cid,p_rev:null}),far=peek(g.data);
+    if(far&&(far.secs||0)>=(o.secs||0)){legacySet(r.cid,{raw:g.data,rank:null});res={ok:true,rev:g.rev}}
+    else res=await cloudCall('save_put',{p_career:r.cid,p_base:res.rev,p_data:r.raw,p_build:BUILD,p_device:deviceName()})}
+   if(res.ok){cloudKeep.owner[r.cid]=cloudKeep.user;cloudStore();legacySet(r.cid,{up:1})}}
+  for(const q of CLOUD.list){if(retired(q.career)||lookedAt.has(q.career)||C&&C.cid===q.career)continue;
+   const g=await cloudCall('save_get',{p_career:q.career,p_rev:null});lookedAt.add(q.career);
+   let d=null;try{d=JSON.parse(g.data)}catch{}
+   if(!d||d.legend===false||d.kid!=null||typeof d.name!=='string')continue;
+   if(legacyKeep({cid:q.career},JSON.stringify({...d,cid:q.career}),{up:1,seen:1})){cloudKeep.owner[q.career]=cloudKeep.user;cloudStore();came=true}}
+ }catch(e){cloudFail(e)}
+ return came}
 async function cloudStart(){
- try{if(await cloudSession()){await cloudCheck();await cloudBoard()}else if(cloudKeep.user){CLOUD.state='signin';CLOUD.note='Sign in again to keep saving online.'}}
+ try{if(await cloudSession()){await cloudCheck();if(await cloudLegacy()&&scr==='title'&&$('veil').hidden)title();await cloudBoard()}else if(cloudKeep.user){CLOUD.state='signin';CLOUD.note='Sign in again to keep saving online.'}}
  catch(e){cloudFail(e)}
  cloudPaint()}
 
@@ -135,7 +158,7 @@ async function cloudSign(create,user,pass){
    :/rate.?limit|too many|429/i.test(k)?'Too many tries. Wait a few minutes.':/signup|provider|confirm|email/i.test(k)?'Accounts aren’t switched on for this game yet.':'That didn’t work. Check your connection and try again.'}
  if(!data?.session)return 'Accounts aren’t switched on for this game yet.';
  cloudKeep.user=user;cloudKeep.had=true;CLOUD.on=true;CLOUD.ask=null;CLOUD.list=[];cloudStore();cloudGood();
- await cloudCheck();await cloudBoard();return ''}
+ await cloudCheck();await cloudLegacy();await cloudBoard();return ''}
 async function cloudSignOut(){
  await cloudPush();
  try{await CLOUD.client?.auth.signOut({scope:'local'})}catch{}
@@ -168,7 +191,7 @@ const careerText=q=>`${esc(q.name||'Career')}, season ${q.season|0}`;
 function cloudDlg(create){
  if(!CLOUD.on)return signDlg(create===true);
  if(asking()){CLOUD.ask.later=false;return askDlg()}
- const here=inCareer()?C.cid:'',rows=CLOUD.list.map(q=>`<li><b>${careerText(q)}</b><span>Saved ${agoText(q.saved_at)} on ${esc(q.device||'another device')}${q.career===here?'. This is the one you’re playing':''}</span><div class="acts">${q.career===here?'':`<button type="button" class="alt" data-take="${esc(q.career)}">Play on this device</button>`}<button type="button" class="alt" data-hist="${esc(q.career)}">Earlier versions</button></div></li>`).join('');
+ const here=inCareer()?C.cid:'',rows=CLOUD.list.map(q=>`<li><b>${careerText(q)}</b><span>${retired(q.career)?'Retired to your Legacy page':`Saved ${agoText(q.saved_at)} on ${esc(q.device||'another device')}${q.career===here?'. This is the one you’re playing':''}`}</span><div class="acts">${retired(q.career)?`<button type="button" class="alt" data-legacy="${esc(q.career)}">See the career</button>`:`${q.career===here?'':`<button type="button" class="alt" data-take="${esc(q.career)}">Play on this device</button>`}<button type="button" class="alt" data-hist="${esc(q.career)}">Earlier versions</button>`}</div></li>`).join('');
  openDlg(`<h2 id="dt">Account</h2><p>Signed in as <b>${esc(cloudKeep.user)}</b>. Your career uploads by itself while you play.</p><p id="cnote" role="status">${esc(CLOUD.note)}</p>
   ${otherOwner()?`<p>${esc(C.name)}’s career on this device belongs to the account ${esc(otherOwner())}.</p><div class="acts"><button type="button" class="alt" id="cadd">Add a copy to mine</button></div>`:''}
   ${rows?`<ul class="clouds">${rows}</ul>`:'<p>No careers online yet. Yours appears here once you’ve left the back yard.</p>'}${onDevice()}
@@ -178,7 +201,8 @@ function cloudDlg(create){
  on('cout',async()=>{await cloudSignOut();title()});
  on('cadd',()=>{cloudKeep.owner[C.cid]=cloudKeep.user;cloudStore();cloudCheck().then(()=>{if(!CLOUD.ask)cloudDlg()})});
  $('dlg').querySelectorAll('[data-take]').forEach(b=>b.onclick=async()=>{audio();b.disabled=true;try{await cloudPush();if(await cloudTake(b.dataset.take))title();else b.disabled=false}catch(e){cloudFail(e);b.disabled=false}});
- $('dlg').querySelectorAll('[data-hist]').forEach(b=>b.onclick=()=>{audio();historyDlg(b.dataset.hist)})}
+ $('dlg').querySelectorAll('[data-hist]').forEach(b=>b.onclick=()=>{audio();historyDlg(b.dataset.hist)});
+ $('dlg').querySelectorAll('[data-legacy]').forEach(b=>b.onclick=()=>{audio();legacyDlg(b.dataset.legacy)})}
 
 async function historyDlg(cid){
  let L;try{L=await cloudCall('save_history',{p_career:cid})}catch(e){return cloudFail(e)}
@@ -213,8 +237,11 @@ async function startChasing(){
 // into the game as whoever is signed in: their own career, or a new shooter if they have none
 async function enterAccount(){
  if(C&&!otherOwner())return enterGame();
- if(CLOUD.list.length===1){try{if(await cloudTake(CLOUD.list[0].career))return enterGame()}catch(e){cloudFail(e)}}
- if(CLOUD.list.length||CLOUD.state){title();return cloudDlg()} // several to choose from, or theirs couldn't be fetched
+ await cloudLegacy(); // retired careers are filed first: they aren't ones to play
+ let open=CLOUD.list.filter(q=>!retired(q.career));
+ if(open.length===1){try{const got=await cloudTake(open[0].career);if(got===true)return enterGame();if(got==='retired')open=[]}catch(e){cloudFail(e)}}
+ if(open.length||CLOUD.state){title();return cloudDlg()} // several to choose from, or theirs couldn't be fetched
+ const fresh=legacyMine().find(r=>!r.seen);if(fresh){title();return} // the farewell comes first, then Start Chasing makes the new shooter
  make()}
 function accountPage(create){
  shut();stage=null;run=null;mood='morning';go('make');

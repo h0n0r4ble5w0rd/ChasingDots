@@ -209,6 +209,26 @@ const PASS='test-password-1';
  await v.page.reload();await settle(v);check(mine('mover_1').length===1&&!rows('u.email is null').length,'nothing doubles after a reload',JSON.stringify(rows()));
 
  for(const [i,d] of [a,b,c,d1,d2,v].entries())check(!d.errors.length,`device ${i+1} has no errors`,d.errors.slice(0,3).join(' | '));
+ /* 2.0: a career from before it retires to Legacy, wherever its account is used */
+ {psql('delete from public.board; delete from public.board_legacy;\n');
+  // two other Legends in the kept standings, one ahead and one behind
+  for(const [name,ovr] of [['Ahead',990],['Behind',1]]){const id=randomUUID();psql(`insert into auth.users values (:'id', null);\ninsert into public.board_legacy (id, card) values (:'id', :'card');\n`,{id,card:JSON.stringify({name,lg:1,ovr,g:0,s:0,b:0,worlds:0})})}
+  const old=await player(browser,{save:saves['late-game'],asIs:true}),who=await old.run(()=>legacyAll()[0]&&peek(legacyAll()[0].raw).name);
+  check(who&&await old.run(()=>C===null&&!localStorage.getItem('innerten.career')),'a device’s old career is filed and its slot freed');
+  check(/retires a Legend/.test(await old.text()),'and the player is told',await old.text());
+  await old.page.click('#no');await old.wait(300);
+  await old.sign('legend_1',PASS,true);await old.wait(900);
+  check(count('legend_1')===1,'making an account takes the retired career with it',count('legend_1'));
+  const other=await player(browser,{width:390,height:760});await other.sign('legend_1',PASS);await other.wait(900);
+  check(await other.run(()=>C===null&&legacyMine().length===1),'another device gets it as Legacy, not as a career to play');
+  check(/Retired to your Legacy/.test(await other.text())&&!/Play on this device/.test(await other.text()),'the account lists it as retired',await other.text());
+  await other.page.click('[data-legacy]');await other.wait(1500);
+  check(/of the game completed/.test(await other.text()),'and its page opens',await other.text());
+  check(/1st of 3|2nd of 3/.test(await other.run(()=>$('lgrank').textContent))&&!/today’s leaderboard/.test(await other.run(()=>$('lgrank').textContent)),'with its place in the kept standings',await other.run(()=>$('lgrank').textContent));
+  const n=count('legend_1');await other.run(async()=>{await cloudCheck();await cloudLegacy()});
+  check(count('legend_1')===n,'looking adds no versions');
+  for(const d of [old,other])check(!d.errors.length,'no errors on the Legacy path',d.errors.slice(0,3).join(' | '))}
+
  /* Start Chasing: account first, then the game */
  {const d=await player(browser);await d.page.click('#tband [data-a=cont]');await d.wait(900);
   check(await d.page.isVisible('#auser')&&!(await d.page.isVisible('#askip')),'a new player is asked for an account first');

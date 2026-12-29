@@ -1,8 +1,8 @@
 // What stays locked until you've earned it, the short explainer each thing gets when it opens,
 // and the time-played counter. Loaded before career.js, which needs extrasOf while it reads the save.
 const ovrOf=q=>ORDER.reduce((a,k)=>a+(q.stats?.[k]||0),0)/ORDER.length;
-// careers begun before the coming overhaul keep this mark for good
-const legendTag=(q=C)=>q?.legend?' <em class="legend" title="A career from before the next overhaul">Legend</em>':'';
+// careers begun before 2.0 are Legends, and are retired to the Legacy page. The ones that follow them are Legacies
+const legendTag=(q=C)=>q?.legend?' <em class="legend" title="A career from before 2.0">Legend</em>':q?.heir?' <em class="legend" title="Follows a retired Legend career">Legacy</em>':'';
 // the six stages, as [tier, step]. tier is the money level the save has always kept
 const STAGEAT=[[0,0],[0,1],[1,0],[2,0],[2,1],[3,0]];
 const stageOf=(q=C)=>{const t=q.tier|0;return t<=0?(q.step?1:0):t===1?2:t===2?(q.step?4:3):5};

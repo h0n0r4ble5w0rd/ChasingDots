@@ -144,7 +144,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
  const nm=namesOf(o);o=migrateClubs(o,OLDNAMES);const people=peopleOf(o);const k=o.look||{},s=o.stats||{},g=o.gear||{},int=(v,a,b)=>Math.round(num(v,a,b));
  let leagues=(Array.isArray(o.leagues)?o.leagues:[]).slice(0,3).map(q=>{const seven=(L,a,b,f)=>Array.from({length:7},(_,i)=>f(L?.[i],a,b));return {id:String(q?.id),who:seven(q?.who,0,NAMES.length-1,int),av:seven(q?.av,6,10.6,num),pts:seven(q?.pts,0,99,int),me:int(q?.me,0,99)}});
  const time=timeOf(o,leagues,nm);leagues=time.leagues;
- const out={v:1,legend:o.legend!==false,heard:(Array.isArray(o.heard)?o.heard:[]).slice(-30).map(x=>String(x).slice(0,8)),nm,cid:cidOf(o,nm),...mindOf(o),...juniorOf(o),...roadOf(o),...extrasOf(o),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),name:o.name.slice(0,18),look:lookOf(k),
+ const out={v:1,legend:o.legend!==false,heir:o.heir?1:0,heard:(Array.isArray(o.heard)?o.heard:[]).slice(-30).map(x=>String(x).slice(0,8)),nm,cid:cidOf(o,nm),...mindOf(o),...juniorOf(o),...roadOf(o),...extrasOf(o),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),name:o.name.slice(0,18),look:lookOf(k),
   kid:o.kid==null?null:int(o.kid,0,4),marks:(Array.isArray(o.marks)?o.marks:[]).slice(0,4).map(x=>num(x,0,1)),
   age:int(o.age,16,99),season:int(o.season,1,99),week:weekOf(time.day),day:time.day,cal:time.cal,done:time.done,intensity:int(o.intensity??1,0,2),leagues,reg:o.reg==null?null:int(o.reg,0,4),sub:int(o.sub,0,3),coach:COACHES.some(q=>q.id===o.coach)&&!(Array.isArray(o.staff)&&o.staff.includes(o.coach))?o.coach:null,staff:COACHES.map(q=>q.id).filter(id=>Array.isArray(o.staff)&&o.staff.includes(id)),life:lifeOf(o),inv:!!o.inv,titles:int(o.titles,0,999),tier:int(o.tier,0,3),step:o.step&&(o.tier|0)%2===0?1:0,money:int(o.money,0,1e6),fresh:int(o.fresh,0,100),
   stats:Object.fromEntries(Object.keys(STAT).map(i=>[i,num(s[i],1,MAXSTAT,20)])),gear:Object.fromEntries(KIT.map(q=>[q.id,int(g[q.id],0,q.ups.length)])),
@@ -216,14 +216,14 @@ function title(){
  const where=C&&!away?C.jr?`junior, age ${C.age}`:on?`age ${C.age}, ${tier().name.toLowerCase()}`:'age 10, in the back yard':'';
  $('tband').innerHTML=`<button class="lead" data-a="cont"><b>Start Chasing</b><span>${away?(cloudKeep.user?`Continue as ${esc(cloudKeep.user)}`:'Sign in to keep playing'):C?`${esc(C.name)}${legendTag()}, ${where}. ${playTime(Math.floor((C.secs||0)/60))} played`:'Create your shooter and begin'}</span></button>`
   +`<button data-a="cold"><b>Test it out</b><span>Try the shooting on a mountain range${med?`, ${plural(med,'medal')} so far`:''}</span></button>`
-  +`<div class="tmore"><button data-a="how">How to play</button>${liveSet()?'<button data-a="acct">Account</button>':''}${C&&!away&&(cloudKeep.user||!liveSet())?'<button data-a="new">New career</button>':''}</div>`
+  +`<div class="tmore">${legacyMine().length?'<button data-a="legacy">Legacy</button>':''}<button data-a="how">How to play</button>${liveSet()?'<button data-a="acct">Account</button>':''}${C&&!away&&(cloudKeep.user||!liveSet())?'<button data-a="new">New career</button>':''}</div>`
   +(liveSet()?`<p id="acctline">${!C&&stored(SAVE)?'Your saved career couldn’t be read. It’s kept under Account':esc(cloudLine())}</p>`:'');
- patchLabel();chase();layout();
+ patchLabel();chase();layout();retiredNews();
 }
 // straight into the game: your career if there is one, a new shooter if not
 function enterGame(){if(!C)make();else if(C.kid==null)hub();else kidHub()}
 $('tver').onclick=()=>{audio();notesDlg();patchLabel()};
-$('tband').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;audio();if(a==='cont')startChasing();if(a==='cold'){cbCareer=false;menu()}if(a==='how')howToPlay();if(a==='acct')cloudDlg();
+$('tband').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;audio();if(a==='cont')startChasing();if(a==='cold'){cbCareer=false;menu()}if(a==='how')howToPlay();if(a==='legacy')legacyDlg();if(a==='acct')cloudDlg();
  if(a==='new'){if(C||stored(SAVE)){openDlg(`<h2 id="dt">Start over?</h2><p>${C?esc(C.name)+'’s':'Your saved'} career will be replaced as soon as the new shooter picks up the airsoft rifle. A copy stays on this device, under Account.</p>${acts([['yes','Start a new career'],['no','Keep this one']])}`,'no');on('yes',make);on('no',title)}else make()}};
 // careers this device has kept: ones that were replaced, and one that couldn't be read
 function onDevice(){
@@ -232,6 +232,7 @@ function onDevice(){
   +(L.length?`<p>Careers replaced on this device</p><div class="acts">${L.map(([o,i])=>`<button class="alt" type="button" data-back="${i}">Bring back ${esc(String(o.name).slice(0,18))}, season ${o.season|0||1}</button>`).join('')}</div>`:'')}
 function bringBack(i){let o=null;try{o=tidy(JSON.parse(readAside()[i]))}catch(e){console.error(e)}
  if(!o){const n=$('cnote')||$('cerr');if(n)n.textContent='That career can’t be read.';return}
+ if(oldCareer(o)){if(legacyKeep(o,readAside()[i],{seen:1})){if(C)namesOf(C);legacyDlg(o.cid)}return}
  setAside();C=o;saveC();title()}
 const bindOnDevice=()=>$('dlg').querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{audio();bringBack(+b.dataset.back)});
 
@@ -242,7 +243,7 @@ function make(){
  $('make').innerHTML=`<div class="figbox" id="mfig">${figure(draft,{},true)}</div><form class="paper big" id="mform"><h2>Who’s this?</h2><label for="mname">Name</label><input id="mname" maxlength="18" autocomplete="off" value="${esc(draft.name||'')}" placeholder="Robin">${faceSwatches(draft,true)}<div class="acts"><button class="go">Out to the back yard</button><button class="alt" type="button" id="mback">Back</button></div></form>`;
  $('mname').oninput=e=>draft.name=e.target.value;$('mback').onclick=title;
  $('mform').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;draft[b.dataset.k]=+b.dataset.i;$('mfig').innerHTML=figure(draft,{},true);$('mform').querySelectorAll(`[data-k=${b.dataset.k}]`).forEach(x=>x.setAttribute('aria-pressed',x===b))};
- $('mform').onsubmit=e=>{e.preventDefault();audio();const {name,...look}=draft;regionDlg(0,(reg,sub)=>{setAside();C=tidy({name:(name||'').trim()||'Robin',look,reg,sub,kid:0,intro:{},tut:{on:1,six:1},rival:Math.floor(Math.random()*PER),age:16});saveC();kidHub()},shut)};
+ $('mform').onsubmit=e=>{e.preventDefault();audio();const {name,...look}=draft;regionDlg(0,(reg,sub)=>{setAside();C=tidy({name:(name||'').trim()||'Robin',legend:false,heir:legacyMine().length?1:0,look,reg,sub,kid:0,intro:{},tut:{on:1,six:1},rival:Math.floor(Math.random()*PER),age:16});saveC();kidHub()},shut)};
  layout();
 }
 
@@ -264,7 +265,7 @@ function kidHub(){
  else{const st=Object.fromEntries(ORDER.map((q,j)=>[q,START(C.marks[j])])),top=ORDER.slice().sort((a,b)=>st[b]-st[a]);
   $('make').innerHTML=`<div class="figbox">${figure(C.look,{})}</div><div class="paper big">${said}<h2>Six years later</h2><p>You’re 16. You’ve got a borrowed junior rifle, a hoodie and a tin of pellets, and two junior seasons before anyone calls you a grown-up.</p><p>What stayed with you from the back yard is your ${STAT[top[0]].toLowerCase()}. Your ${STAT[top[3]].toLowerCase()} needs the most work.</p>${bars(st)}<div class="acts"><button class="go" id="kgo">Start your junior years</button><button class="alt" id="kredo">Do the back yard again</button></div></div>`}
  on('kback',title);on('kredo',()=>{C.kid=0;C.marks=[];saveC();kidHub()});
- on('kgo',()=>{if(fin){ORDER.forEach((q,j)=>C.stats[q]=START(C.marks[j]));Object.assign(C,{skill:skillSeed(C.stats),kid:null,mark:null,age:16,season:1,week:1,day:1,cal:baseCal(),done:{},tier:0,step:0,money:120,fresh:100,jr:jrFirst(),story:null,trait:null,news:'Your aunt: “Juniors first. Learn it properly while nobody’s counting.”'});saveC();storyScreen(()=>{C.jr.cr=storyOf().allow||20;saveC();jrHub()});return}
+ on('kgo',()=>{if(fin){ORDER.forEach((q,j)=>C.stats[q]=START(C.marks[j])+(C.heir?HEIR.stats:0));Object.assign(C,{skill:skillSeed(C.stats),kid:null,mark:null,age:16,season:1,week:1,day:1,cal:baseCal(),done:{},tier:0,step:0,money:120+(C.heir?HEIR.money:0),fresh:100,jr:jrFirst(),story:null,trait:null,news:'Your aunt: “Juniors first. Learn it properly while nobody’s counting.”'});saveC();storyScreen(()=>{C.jr.cr=storyOf().allow||20;saveC();jrHub()});return}
   const st={...DRILL[k].kid,coach:!!C.tut?.on,quit:kidHub,quitText:'Back to your aunt',done:r=>{C.marks[i]=clamp(DRILL[k].mark(r,true),0,1);C.kid=i+1;saveC();kidHub()}};st.opt={F:F_KID,pressure:DRILL[k].press||0};begin(st,st.opt);if(k==='s')say('Your cousins: “Five cans! Go!”',2.4)});
  layout();$('make').scrollTop=0;
  if(C.tut.on&&!C.tut.range)rangeTour();
@@ -439,7 +440,10 @@ function setAside(){const raw=stored(SAVE);if(!raw||peek(raw)?.kid!=null)return;
  try{localStorage.setItem(ASIDE,JSON.stringify([raw,...readAside().filter(x=>!sameAs(x,raw))].slice(0,3)))}catch{}}
 function loadCareer(){const raw=stored(SAVE);if(!raw)return;
  try{C=tidy(JSON.parse(raw))}catch(e){console.error(e)}
- if(!C)setAside()}
+ if(!C)return setAside();
+ // a career from before 2.0 retires to Legacy and frees the slot, but only once its copy is safely kept
+ if(oldCareer(C)){if(legacyKeep(C,raw)){try{localStorage.removeItem(SAVE)}catch{}C=null}}
+ else if(C.legend)C.legend=false} // only tried the back yard: that one carries on as a new career
 loadCareer();
 
 /* ---------- Boot ---------- */

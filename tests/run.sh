@@ -21,6 +21,9 @@ psql -X -q -t -v ON_ERROR_STOP=1 -f tests/cloud.sql | grep -v '^\s*$'
 sql -f setup.sql
 sql -f setup.sql
 psql -X -q -t -v ON_ERROR_STOP=1 -f tests/board.sql | grep -v '^\s*$'
+sql -f legacy.sql
+sql -f legacy.sql
 node tests/load.cjs
 node tests/juniors.cjs
 node tests/cloud.cjs
+node tests/legacy.cjs

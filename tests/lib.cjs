@@ -8,7 +8,11 @@ const serve=()=>server||(server=new Promise(ok=>{const s=http.createServer((q,r)
  s.listen(0,'127.0.0.1',()=>{s.unref();ok(`http://127.0.0.1:${s.address().port}/`)})}));
 const fixtures=()=>fs.readdirSync(__dirname+'/saves').filter(f=>f.endsWith('.json')).map(f=>[f.slice(0,-5),fs.readFileSync(__dirname+'/saves/'+f,'utf8').trim()]);
 // a device: its own storage, optionally already holding a save before the game's first script runs
-async function device(browser,{save,width=1200,height=850,setup}={}){
+// Saves from before 2.0 retire to Legacy when the page opens (tests/legacy.cjs). The other tests are about careers
+// that carry on, so unless `asIs` is set the save is marked as one of those
+const carriesOn=raw=>{try{return JSON.stringify({...JSON.parse(raw),legend:false})}catch{return raw}};
+async function device(browser,{save,width=1200,height=850,setup,asIs}={}){
+ if(save&&!asIs)save=carriesOn(save);
  const context=await browser.newContext({viewport:{width,height}}),page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='error'&&!/net::|Failed to load/.test(m.text()))errors.push(m.text().slice(0,300))});

@@ -647,6 +647,14 @@ body:has(#veil:not([hidden])) #hub{transform:scale(.97);filter:blur(3px) brightn
 #tfig svg{filter:drop-shadow(-2px -1px 0 #ffcb94) drop-shadow(14px 12px 14px #2e0e0080) drop-shadow(46px 8px 9px #2e0e0038)}
 #tline{background:linear-gradient(180deg,#3d568f 0,#1f2d54 22%,#0e1630);box-shadow:0 -10px 24px #2e0e0073}
 #tfig::after{content:"";position:absolute;left:14%;right:14%;bottom:-6px;height:16px;border-radius:50%;background:radial-gradient(closest-side,#050a18b3,#050a1800);z-index:-1}
+/* the Legacy page */
+.legacytop{display:grid;grid-template-columns:minmax(130px,200px) minmax(0,1fr);gap:16px;align-items:center;margin-top:14px;padding:14px;border-radius:12px;background:var(--well);box-shadow:var(--sunk)}
+.legacyfig svg{display:block;width:100%;height:auto;max-height:300px;filter:drop-shadow(8px 8px 8px #10040099)}
+.done b{font-size:34px;font-weight:900;color:var(--gold);margin-right:4px}.legacytop .meter{margin-top:6px}
+.medals3{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px;text-align:center}
+.medals3>div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:10px;background:var(--lac);box-shadow:var(--raise)}.medals3 b{font-size:24px;font-weight:900;line-height:1}.medals3 span{font-size:12px;color:var(--mute);line-height:1.2}
+#lgrank~h3,#dlg .legacytop~h3{margin-top:18px}
+@media(max-width:520px){.legacytop{grid-template-columns:1fr}.legacyfig svg{max-height:220px}.medals3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* on the line the panels are slabs too */
 #hud .paper{box-shadow:inset 0 1px 0 #ffe9d48c,inset -1px 0 0 #2e0e004d,0 5px 0 #4f1c00,0 14px 22px -8px #100400cc}
 @media(max-width:760px){#hcols{gap:18px}#hnav{gap:8px}#hnav .navdo{gap:5px}}
@@ -690,6 +698,7 @@ body:has(#veil:not([hidden])) #hub{transform:scale(.97);filter:blur(3px) brightn
 <script src="mind.js"></script>
 <script src="junior.js"></script>
 <script src="road.js"></script>
+<script src="legacy.js"></script>
 <script src="career.js"></script>
 </body>
 </html>
