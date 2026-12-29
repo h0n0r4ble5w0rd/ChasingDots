@@ -97,6 +97,7 @@ const BDHOW=`<details class="bdhow"><summary>How the leaderboard works</summary>
  <li><b>Fair play.</b> The database turns away numbers the game can’t produce, but each score comes from that player’s own game, so treat it as a friendly board.</li></ul></details>`;
 const bdWhere=r=>r.you?(r.live?'On the online leaderboard':'Only you can see this until you make an account'):r.live?liveStatus(r.act):liveSeen(r.seen);
 function bdListHTML(){
+ if(BD.tab==='hall')return hallHTML(); // careers from before 2.0, see legacy.js
  const L=bdRows(),one=kindOf()==='one';
  if(!L.length)return one?`<p>Nobody on the board has shot ${CLASSES[BD.tab].name.toLowerCase()} yet.</p>`:BD.tab==='jr'?'<p>No junior meets on the board yet. They appear once someone shoots one.</p>':'<p>Nobody is on the board yet.</p>';
  let place=0;
@@ -108,10 +109,11 @@ function bdDlg(){
  BD.tab=BD.tab||career()?.cls||'all';
  const pick=(attr,L,now)=>L.map(([k,n])=>`<button type="button" class="word" ${attr}="${k}" aria-pressed="${now===k}">${n}</button>`).join('');
  openDlg(`<h2 id="dt">Leaderboard</h2>${liveSet()?livePanelHTML():'<p>The online leaderboard isn’t set up for this copy of the game.</p>'}
- <fieldset class="bdtabs" aria-label="Discipline">${pick('data-bt',[['all','Overall'],['jr','Juniors'],...Object.entries(CLASSES).map(([id,c])=>[id,c.short==='3P'?'3 positions':c.short])],BD.tab)}</fieldset>
- <fieldset aria-label="Rank by">${pick('data-sort',SORTS[kindOf()],BD.sort[kindOf()])}</fieldset><div id="bdlist"></div>
- <p class="mpfine">Choose a name to see their profile.</p>${BDHOW}${acts([['no','Back to the season']])}`,'no',true);
+ <fieldset class="bdtabs" aria-label="Discipline">${pick('data-bt',[['all','Overall'],['jr','Juniors'],...Object.entries(CLASSES).map(([id,c])=>[id,c.short==='3P'?'3 positions':c.short]),['hall','Hall of Fame']],BD.tab)}</fieldset>
+ ${BD.tab==='hall'?'<p>Every Legend career, as it finished before 2.0.</p><div id="bdlist"></div>':`<fieldset aria-label="Rank by">${pick('data-sort',SORTS[kindOf()],BD.sort[kindOf()])}</fieldset><div id="bdlist"></div>
+ <p class="mpfine">Choose a name to see their profile.</p>`}${BDHOW}${acts([['no','Back to the season']])}`,'no',true);
  liveBind();$('no').dataset.esc=1;secBar('board');on('no',hub);bdPaint();
+ if(BD.tab==='hall')hallRead().then(()=>{if($('bdlist')&&BD.tab==='hall')bdPaint()});
  $('bdlist').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;audio();const me=b.dataset.p==='me';profileDlg(me?myRow():liveRows().find(r=>r.key===b.dataset.p),bdDlg,me)};
  const again=attr=>()=>{const now=document.activeElement?.dataset[attr];keepScroll(bdDlg);$('dlg').querySelector(`[data-${attr}="${now}"]`)?.focus({preventScroll:true})};
  $('dlg').querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{audio();b.focus();BD.tab=b.dataset.bt;playSound('click');again('bt')()});

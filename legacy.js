@@ -27,18 +27,33 @@ function completion(q){
 const winsIn=q=>Object.values(q.wins).reduce((a,n)=>a+n,0);
 const mainClass=q=>Object.keys(CLASSES).slice().sort((a,b)=>q.life.tally[b].n-q.life.tally[a].n)[0];
 
-/* Where the career stood among the Legend careers on the leaderboard. `board_legacy` is the copy of the board made
-   the day 2.0 was released (legacy.sql). Before then, or in a preview, it's worked out from the board as it is */
+/* The Hall of Fame is every Legend as they finished. `board_legacy` is the copy of the board made the day 2.0 was
+   released (legacy.sql). Before then, or in a preview, it's worked out from the board as it is */
+const HALL={rows:null,kept:false,at:0,busy:null};
+function hallRead(){
+ if(HALL.busy)return HALL.busy;
+ if(HALL.rows&&(HALL.kept||Date.now()-HALL.at<60000))return Promise.resolve(HALL);
+ return HALL.busy=(async()=>{
+  if(!liveSet()||!await liveConnect())return null;
+  let kept=true,res=await LIVE.client.from('board_legacy').select('id,card').limit(1000);
+  if(res.error||!res.data?.length){kept=false;res=await LIVE.client.from('board').select('id,card').limit(1000)}
+  if(res.error||!res.data)return null;
+  return Object.assign(HALL,{rows:res.data.filter(r=>r.card?.name).map(r=>({...playerClean(r.card),key:r.id})).filter(r=>r.lg),kept,at:Date.now()})})()
+  .catch(()=>null).finally(()=>{HALL.busy=null})}
+function hallHTML(){
+ if(!HALL.rows)return '<p>The Hall of Fame shows once the leaderboard can be reached.</p>';
+ const L=HALL.rows.slice().sort((a,b)=>b.ovr-a.ovr||b.g-a.g||b.s-a.s||b.b-a.b||a.name.localeCompare(b.name));
+ if(!L.length)return '<p>No Legends on the leaderboard.</p>';
+ return sheet(['Legend','Overall','Medals','World titles'],L.slice(0,50).map((r,i)=>[`${i+1}. ${esc(r.name)}${r.key===LIVE.uid?' (you)':''}`,r.ovr,`${r.g}-${r.s}-${r.b}`,r.worlds]))
+  +`<p class="mpfine">Medals are gold, silver, then bronze.${HALL.kept?'':' Taken from today’s leaderboard, and fixed for good when 2.0 is released.'}</p>`}
+/* where one career stood among them */
 async function legacyRank(q){
- if(!liveSet()||!await liveConnect())return null;
- let kept=true,res=await LIVE.client.from('board_legacy').select('id,card').limit(1000);
- if(res.error||!res.data?.length){kept=false;res=await LIVE.client.from('board').select('id,card').limit(1000)}
- if(res.error||!res.data)return null;
- const others=res.data.filter(r=>r.card?.name&&r.id!==LIVE.uid).map(r=>playerClean(r.card)).filter(r=>r.lg);
+ const h=await hallRead();if(!h)return null;
+ const others=h.rows.filter(r=>r.key!==LIVE.uid);
  const medal=(g,s,b)=>g*1e6+s*1e3+b,avg=q.life.tally.ar10.n>=RANKED?q.life.tally.ar10.a/q.life.tally.ar10.n:0;
  const rows=[['Overall',r=>r.ovr,Math.floor(mean(ORDER,k=>q.stats[k]))],['Medals',r=>medal(r.g,r.s,r.b),medal(...q.medals)],['Match wins',r=>winsOf(r),winsIn(q)],['World titles',r=>r.worlds,q.champ]];
  if(avg)rows.push(['10 m average',r=>discOf(r,'ar10')?.n>=RANKED?discOf(r,'ar10').avg:0,Math.round(avg*100)/100]);
- return {kept,of:others.length+1,rows:rows.map(([n,f,mine])=>[n,1+others.filter(r=>f(r)>mine).length])}}
+ return {kept:h.kept,of:others.length+1,rows:rows.map(([n,f,mine])=>[n,1+others.filter(r=>f(r)>mine).length])}}
 const rankTable=k=>k?`${sheet(['Among Legend careers','Place'],k.rows.map(([n,p])=>[n,`${ordinal(p)} of ${k.of}`]))}${k.kept?'':'<p class="mpfine">Worked out from today’s leaderboard. It’s fixed for good when 2.0 is released.</p>'}`
  :'<p>Your place shows here once the leaderboard can be reached.</p>';
 
@@ -65,11 +80,13 @@ function legacyDlg(cid){
    <div><p class="done"><b>${done.all}%</b> of the game completed</p>${done.parts.map(([n,v])=>`<div class="meter"><b>${n}</b><i>${v}%</i><span><u style="width:${v}%"></u></span></div>`).join('')}</div></div>
   <div class="medals3">${['Gold','Silver','Bronze'].map((n,i)=>`<div><i class="medal m${3-i}"></i><b>${q.medals[i]}</b><span>${n}</span></div>`).join('')}<div><b>${winsIn(q)}</b><span>Match wins</span></div><div><b>${q.champ}</b><span>World titles</span></div></div>
   <h3>Leaderboard</h3><div id="lgrank">${r.rank?rankTable(r.rank):'<p>Looking up your place.</p>'}</div>
+  ${liveSet()?`<h3>Hall of Fame</h3><div id="hall">${hallHTML()}</div>`:''}
   <h3>Averages</h3>${rows.length?sheet(['Discipline','Matches','Average','Best','Wins'],rows):'<p>No matches on record.</p>'}
   <h3>To remember</h3>${sheet(['','Career'],memory)}
   ${road.length?`<h3>Stage by stage</h3>${sheet(['Stage','Matches','Wins','Podiums'],road)}`:''}
   ${acts([!C&&['lgnew','Start a new career'],['no','Close']])}`,C?'no':'lgnew',true);
  $('no').dataset.esc=1;on('no',back);on('lgnew',()=>{shut();startChasing()});
+ hallRead().then(()=>{const el=$('hall');if(el&&legacyAt===r.cid)el.innerHTML=hallHTML()});
  $('dlg').querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{audio();legacyDlg(b.dataset.lg)});
  if(!r.rank?.kept)legacyRank(q).then(k=>{const el=$('lgrank');if(!k)return el&&legacyAt===r.cid&&!r.rank?el.innerHTML=rankTable(null):0;
    legacySet(r.cid,{rank:k});if(el&&legacyAt===r.cid)el.innerHTML=rankTable(k)}).catch(()=>{const el=$('lgrank');if(el&&!r.rank)el.innerHTML=rankTable(null)})}

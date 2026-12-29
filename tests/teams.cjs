@@ -61,6 +61,11 @@ const one=sql=>psql(sql+'\n');
  check(await b.run(()=>tidy(JSON.parse(localStorage.getItem('innerten.career'))).mp.perks.suite===4),'perks are kept in the save');
  await b.run(()=>{shut();hub();teamsDlg(3)});await b.wait(900);
  check(/counts for you as/.test(await b.text()),'the roster says what each clubmate counts for',await b.text());
+ // the Hall of Fame: Legends from the copy of the board made on release day
+ psql("delete from public.board_legacy; insert into public.board_legacy (id, card) values (gen_random_uuid(), '{\"name\":\"Old Hand\",\"lg\":1,\"ovr\":310,\"g\":4,\"s\":1,\"b\":0,\"worlds\":2}');\n");
+ await a.run(async()=>{shut();hub();BD.tab='hall';bdDlg()});await a.wait(1500);
+ check(/Hall of Fame/.test(await a.text())&&/1\. Old Hand/.test(await a.text())&&!/Rank by/.test(await a.page.locator('#dlg').innerHTML()),'the Hall of Fame lists the Legends',await a.text());
+ await a.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/hall.png'});
  for(const [i,d] of [a,b].entries())check(!d.errors.length,`device ${i+1} has no errors`,d.errors.slice(0,3).join(' | '));
  await browser.close();finish('player teams');
 })();
