@@ -20,6 +20,8 @@ async function device(browser,{save,width=1200,height=850,setup}={}){
  await page.goto(home);await page.waitForTimeout(300);
  return {context,page,errors}}
 let failed=0;
+// a device whose player has an account but no connection: the game opens their own career without asking
+const signedIn=page=>page.addInitScript(()=>{if(!localStorage.getItem('chasingdots.cloud'))localStorage.setItem('chasingdots.cloud',JSON.stringify({user:'tester',had:true}))});
 const check=(ok,what,detail='')=>{if(!ok){failed++;console.log('FAIL',what,detail)}else if(process.env.VERBOSE)console.log('ok  ',what)};
 const finish=name=>{console.log(`${name}: ${failed?failed+' failed':'all passed'}`);process.exit(failed?1:0)};
-module.exports={fs,ROOT,chromium:pw.chromium,fixtures,device,check,finish};
+module.exports={fs,ROOT,chromium:pw.chromium,fixtures,device,signedIn,check,finish};

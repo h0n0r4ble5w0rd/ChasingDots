@@ -1,5 +1,8 @@
 // Patch notes, newest first. The newest version here must match version.json: tests/load.cjs checks it
 const PATCHES=[
+ {v:'2026-12-29.2',date:'December 29, 2026',title:'Accounts for everyone',notes:[
+  ['Accounts',['A new shooter starts with an account','If your career is from before accounts, you can still press Not now and carry on','Signing in on a new device brings your career with it','After signing out, sign in again to keep playing']],
+  ['Leaderboard',['Every player with an account is on it','Joining as a visitor and leaving the board have been removed']]]},
  {v:'2026-12-29.1',date:'December 29, 2026',title:'Junior years, confidence and a new start',notes:[
   ['A new start',['The main menu now opens with Start Chasing, which leads to making an account and then into your career','If you already have a career, you’re asked to make an account too. Your save stays on this device either way','Cold bore is now called Test it out']],
   ['Your story and trait',['Five stories for how you got into shooting','Pick one of six traits: one proficiency counts for more and trains faster, another trains slower','Existing careers get a story that fits their stage, and pick a trait']],

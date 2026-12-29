@@ -187,27 +187,21 @@ const PASS='test-password-1';
  await d2.sign('board_1',PASS);await d2.page.click('[data-take]');await settle(d2);
  check(rows().length===1,'a second device adds no second entry',JSON.stringify(rows()));
  await d1.run(()=>{shut();bdDlg()});await d1.wait();
- check(/You’re on it as your account, board_1/.test(await d1.text()),'the leaderboard says so',await d1.text());
- await d1.page.click('#lvleave');await d1.wait(1500);
- check(!mine('board_1').length&&/Put me back/.test(await d1.text()),'an account can leave',await d1.text());
- await d1.page.reload();await settle(d1);await d2.page.reload();await settle(d2);
- check(!mine('board_1').length,'and stays off, on every device');
- await d1.run(()=>{shut();bdDlg()});await d1.wait();await d1.page.click('#lvjoin');await settle(d1);
- check(mine('board_1').length===1,'and can come back');
- // the other device was left open and playing while this one left
- await d2.page.reload();await settle(d2);check(await d2.run(()=>LIVE.on),'back on for the other device too');
- await d1.run(()=>{shut();bdDlg()});await d1.wait();await d1.page.click('#lvleave');await d1.wait(1200);
- await d2.run(()=>{shut();title();C.money=C.money+1;C.medals[0]++;saveC();LIVE.wrote=0});await settle(d2);
- check(!mine('board_1').length&&!(await d2.run(()=>LIVE.on)),'a device left open doesn’t put them back',JSON.stringify(mine('board_1')));
- await d1.page.click('#lvjoin');await settle(d1);check(mine('board_1').length===1,'joining again works');
+ check(/You’re on it as board_1/.test(await d1.text()),'the leaderboard says so',await d1.text());
+ check(!(await d1.page.locator('#lvleave,#lvjoin').count()),'there is no leaving or joining');
+ // an account that left under the old rules is back on
+ await d1.run(async()=>{await CLOUD.client.auth.updateUser({data:{board:false}})});psql('delete from public.board;\n');await d1.page.reload();await settle(d1);
+ check(mine('board_1').length===1,'every account is on the board',JSON.stringify(rows()));
  await d1.run(async()=>{await cloudSignOut();shut();title()});await settle(d1);
  check(await d1.run(()=>!LIVE.on&&!LIVE.uid)&&rows().length===1,'signing out stops posting and adds no visitor entry',JSON.stringify(rows()));
- await d1.run(()=>{shut();bdDlg()});await d1.wait(900);check(/Join without an account/.test(await d1.text()),'signed out, joining is a choice again',await d1.text());
+ await d1.run(()=>{shut();bdDlg()});await d1.wait(900);
+ check(/Create an account or sign in/.test(await d1.text())&&!/without an account/i.test(await d1.text()),'signed out, the board asks for an account',await d1.text());
 
  // someone who joined as a visitor, founded a club, and then made an account
  const v=await player(browser,{save:saves['late-game']});
- await v.run(()=>liveJoin());await settle(v);
- const guest=rows('u.email is null');check(guest.length===1,'a visitor can still join',JSON.stringify(rows()));
+ // their entry is made the way the game used to make it
+ await v.run(async()=>{const c=visitor(await liveLib()),r=await c.auth.signInAnonymously(),who=r.data.user.id;await c.from('board').upsert({id:who,card:myRow()})});
+ const guest=rows('u.email is null');check(guest.length===1,'an old visitor entry to move',JSON.stringify(rows()));
  psql(`insert into public.clubs (owner, name) values (:'id', 'Kept Club');\n`,{id:guest[0].id});
  await v.sign('mover_1',PASS,true);await settle(v);
  check(!rows('u.email is null').length&&mine('mover_1').length===1,'their entry becomes the account’s',JSON.stringify(rows()));
@@ -229,4 +223,22 @@ const PASS='test-password-1';
   const kept=latest(was.cid,'old_hand');
   check(kept&&kept.name===was.name&&kept.season===was.season&&kept.money===was.money&&kept.trait==='ice','and the whole career is online',JSON.stringify(kept&&{n:kept.name,s:kept.season,m:kept.money,t:kept.trait}));
   check(!d.errors.length,'no errors bringing a career into an account',d.errors.join(' | '))}
+ /* signed out, and on another device */
+ {const d=await player(browser,{save:saves['before-juniors-959bf3e']}),was=JSON.parse(saves['before-juniors-959bf3e']),title_=()=>d.page.textContent('#tband');
+  const start=async()=>{await d.run(()=>{shut();title()});await d.page.click('#tband [data-a=cont]');await d.wait(900)};
+  const fill=async(user,create)=>{if(create!==await d.page.isVisible('#apass2'))await d.page.click('#aswap');await d.page.fill('#auser',user);await d.page.fill('#apass',PASS);if(create)await d.page.fill('#apass2',PASS);await d.page.click('#ago');await d.wait(1800)};
+  await start();await fill('owner_1',true);await d.page.click('[data-trait=ice]');await d.page.click('#tgo');await d.wait(900);await d.run(()=>cloudPush());
+  await d.run(async()=>{await cloudSignOut();shut();title()});
+  check(!(await title_()).includes(was.name)&&!(await d.page.locator('#tband [data-a=new]').count()),'signed out, the career is put away',await title_());
+  await start();check(await d.page.isVisible('#auser')&&!(await d.page.locator('#askip').count()),'and there is no playing it without signing in');
+  await fill('newcomer_1',true);
+  check(await d.page.isVisible('#mname'),'a different account starts its own shooter',await d.text());
+  check(count('newcomer_1')===0,'and isn’t given the other one',count('newcomer_1'));
+  await d.run(async()=>{await cloudSignOut();shut();title()});await start();await fill('owner_1',false);
+  check(await d.run(n=>C.name===n&&scr==='hub',was.name),'signing back in opens their career',await d.text());
+  check(!d.errors.length,'no errors switching accounts',d.errors.join(' | '))}
+ {const d=await player(browser,{width:390,height:760});await d.page.click('#tband [data-a=cont]');await d.wait(900);await d.page.click('#aswap');
+  await d.page.fill('#auser','owner_1');await d.page.fill('#apass',PASS);await d.page.click('#ago');await d.wait(1800);
+  check(await d.run(()=>!!C&&CLOUD.on&&scr==='hub'),'signing in on a new device goes straight into the career',await d.text());
+  check(!d.errors.length,'no errors on the new device',d.errors.join(' | '))}
  await browser.close();finish('cloud saves')})().catch(e=>{console.log(e);process.exit(1)});

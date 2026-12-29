@@ -1,6 +1,6 @@
 // Every save any version has written must still load when the page opens, and lose nothing on the way.
 // When the save gains or changes a field, add a file from the version before to tests/saves/.
-const {fs,ROOT,chromium,fixtures,device,check,finish}=require('./lib.cjs');
+const {fs,ROOT,chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
 const DROPPED=['plan','pace','sponsor']; // weekly calendar, rival pace setting, single sponsor (now sponsors) // fields a newer version replaced on purpose
 (async()=>{
  const browser=await chromium.launch({args:['--no-sandbox']});
@@ -25,7 +25,7 @@ const DROPPED=['plan','pace','sponsor']; // weekly calendar, rival pace setting,
   await context.close()}
 
  // replacing a career keeps the old one, and a save that can't be read is left alone
- {const [,save]=fixtures().find(([n])=>n==='profiles-720b1f4'),{context,page,errors}=await device(browser,{save,width:390,height:760});
+ {const [,save]=fixtures().find(([n])=>n==='profiles-720b1f4'),{context,page,errors}=await device(browser,{save,width:390,height:760,setup:signedIn});
   await page.click('#tband [data-a=new]');await page.click('#yes');await page.fill('#mname','Second');await page.click('#mform .go');await page.waitForTimeout(200);
   await page.click('#dlg [data-s="0"]');await page.waitForTimeout(200);await page.reload();await page.waitForTimeout(300);
   check(await page.evaluate(()=>!document.querySelector('#tband [data-a=code]')),'there is no save code button');

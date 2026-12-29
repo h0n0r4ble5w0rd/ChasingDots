@@ -11,12 +11,12 @@ const liveURL=()=>String(CFG.url||'').trim().replace(/\/+$/,'').replace(/\/rest\
 const liveSet=()=>/^https:\/\//.test(liveURL())&&!!liveKey()&&!liveSecret(liveKey());
 
 /* ---------- Who you are on the board ----------
-   With a cloud save account, you're that account on every device, and you're on the board unless you leave.
-   Without one, you're a visitor known only to this browser, and only if you choose to join. */
+   You're your account, on every device, and every account is on the board. Signed out, you can only look. */
 // read from storage, because this file runs before cloud.js does
 const accountHere=()=>{try{return String(JSON.parse(localStorage.getItem('chasingdots.cloud'))?.user||'')}catch{return ''}};
 let liveGuest=null;
-const visitor=lib=>liveGuest||(liveGuest=lib.createClient(liveURL(),liveKey()));
+const visitor=lib=>liveGuest||(liveGuest=lib.createClient(liveURL(),liveKey())); // for looking, and for moving old visitor entries
+if(!accountHere())LIVE.on=false;
 
 /* ---------- What you're doing ---------- */
 function liveAct(){
@@ -40,8 +40,8 @@ function liveConnect(){
  return LIVE.conn=(async()=>{
   const lib=await liveLib(),account=!!accountHere();
   LIVE.client=account?await cloudConnect():visitor(lib);
-  const {data}=await LIVE.client.auth.getSession(),user=data?.session?.user;LIVE.uid=user&&(!account||nameIn(data.session))?user.id:'';
-  // looking costs nothing and shows nobody: you're only counted once you join
+  const {data}=await LIVE.client.auth.getSession(),user=data?.session?.user;LIVE.uid=user&&account&&nameIn(data.session)?user.id:'';
+  // looking shows nobody: only a signed in player is counted
   LIVE.channel=LIVE.client.channel('chasing-dots-board');
   LIVE.channel.on('presence',{event:'sync'},()=>{LIVE.online=LIVE.channel.presenceState();livePaint()})
    .subscribe(status=>{LIVE.joined=status==='SUBSCRIBED';if(LIVE.joined){LIVE.sent='';liveTick()}livePaint()});
@@ -64,31 +64,17 @@ function liveTick(){
  const j=JSON.stringify(card);
  if(!LIVE.writing&&scr!=='play'&&j!==LIVE.kept&&Date.now()-LIVE.wrote>10000){
   LIVE.writing=liveWrite(card)
-   .then(({error,left})=>{if(left)return;if(error){LIVE.error='Your score couldn’t be saved.';livePaint()}else{LIVE.kept=j;liveRead()}},()=>{}).finally(()=>{LIVE.writing=null;LIVE.wrote=Date.now()})}}
+   .then(({error})=>{if(error){LIVE.error='Your score couldn’t be saved.';livePaint()}else{LIVE.kept=j;liveRead()}},()=>{}).finally(()=>{LIVE.writing=null;LIVE.wrote=Date.now()})}}
 
-// an account's choice to leave holds everywhere, including on devices that were already open
-async function liveWrite(card){
- const db=LIVE.client,id=LIVE.uid;
- if(accountHere()){const {data,error}=await db.auth.getUser();
-  if(error||!data?.user)return {error:error||Error('signed out')};
-  if(data.user.user_metadata?.board===false){LIVE.on=false;liveStore();await LIVE.channel?.untrack();liveRedraw();noticePaint();return {left:true}}}
- return db.from('board').upsert({id,card})}
+const liveWrite=async card=>LIVE.client.from('board').upsert({id:LIVE.uid,card});
 
 async function liveJoin(){
+ if(!accountHere())return;
  LIVE.on=true;LIVE.sent='';LIVE.kept='';LIVE.wrote=0;liveStore();
  if(!await liveConnect())return;
- if(!LIVE.uid&&accountHere()){LIVE.error='Sign in to Cloud saves to take your place on the board.';liveRedraw();return}
- if(!LIVE.uid){
-  const {data,error}=await LIVE.client.auth.signInAnonymously();
-  if(error||!data?.user){LIVE.on=false;liveStore();LIVE.error=error?.code==='anonymous_provider_disabled'?'Joining is switched off: anonymous sign-ins aren’t enabled for this game yet.':'You couldn’t join just now. Try again in a little while.';liveRedraw();return}
-  LIVE.uid=data.user.id}
+ if(!LIVE.uid){LIVE.error='Sign in to take your place on the board.';liveRedraw();return}
  LIVE.error='';liveTick();liveRedraw();
  if(typeof onlineTick==='function'){mpRead();noticeRead()}}
-async function liveLeave(){
- LIVE.on=false;LIVE.sent='';liveStore();liveBadge();
- if(!LIVE.client)return;
- try{await LIVE.channel.untrack();await LIVE.writing;if(LIVE.uid){const {error}=await LIVE.client.from('board').delete().eq('id',LIVE.uid);if(error)LIVE.error='Your saved score couldn’t be removed. Try joining and leaving again.'}}catch{}
- LIVE.kept='';leftClub();MP.members=MP.members.filter(m=>m.user_id!==LIVE.uid);noticePaint();await liveRead()}
 
 // forget the connection, so the next one is made as whoever you are now
 async function liveRestart(){
@@ -96,7 +82,7 @@ async function liveRestart(){
  Object.assign(LIVE,{conn:null,client:null,channel:null,uid:'',joined:false,online:{},saved:[],sent:'',kept:'',wrote:0,state:'idle',error:''});
  Object.assign(MP,{state:'idle',clubs:[],members:[],cards:new Map(),at:0,msg:''})}
 
-// whoever played here as a visitor keeps their place and their club when they sign in
+// whoever played here as a visitor, before accounts, keeps their place and their club when they sign in
 async function liveAdopt(account){
  const v=visitor(await liveLib()),{data}=await v.auth.getSession();
  if(!data?.session?.user?.is_anonymous)return true;
@@ -114,18 +100,12 @@ async function liveAccount(){
   const account=await cloudConnect();if(!account)return false;
   const {data,error}=await account.auth.getUser();
   if(error||!data?.user||!await liveAdopt(account)||accountHere()!==who)return false; // signed out meanwhile
-  LIVE.on=data.user.user_metadata?.board!==false;liveStore();
+  LIVE.on=true;liveStore();
  }finally{LIVE.moving=false}
- if(LIVE.on)await liveJoin();else{liveBadge();noticePaint()}
+ await liveJoin();
  return true}
 // signing out leaves the account's last score up, and stops this device posting
 async function liveSignedOut(){LIVE.on=false;liveStore();await liveRestart();liveBadge();noticePaint()}
-// joining or leaving is remembered with the account, so every device agrees
-async function liveChoose(on){
- if(!accountHere())return;
- const c=await cloudConnect(),r=await c?.auth.updateUser({data:{board:on}}).catch(e=>({error:e}));
- if(!r||r.error)LIVE.error='That choice couldn’t be saved to your account. Try again when you’re connected.'}
-
 /* ---------- Rows for the board, other players only ---------- */
 function liveRows(){
  if(!liveSet())return [];
@@ -140,14 +120,12 @@ const PROFILE='your shooter’s name, look, home, club, stats, trait, records an
 function livePanelHTML(){
  if(!liveSet())return '';
  const who=accountHere();
- const body=LIVE.on&&LIVE.uid?`<p>You’re on it${who?` as your account, ${esc(who)}`:''}${career()?'. Your score keeps itself up to date':'. Start a career to put a score up'}.</p><button type="button" class="alt" id="lvleave">Leave and remove my score</button><p class="mpfine">Leaving also takes you out of your player club. If you founded it, the longest serving member takes over.</p>`
-  :who&&!CLOUD.on?`<p>Your account, ${esc(who)}, goes on the board once you’re signed in.</p><button type="button" class="go" id="lvsign">Sign in</button>`
-  :who?`<p>Your account is off the board. Come back and everyone who plays can see ${PROFILE}.</p><button type="button" class="go" id="lvjoin">Put me back on the board</button>`
-  :`<p>Sign in to Cloud saves and you’re added by itself. You can also join without an account. Either way, everyone who plays can see ${PROFILE}, and you get update warnings in the game.</p><button type="button" class="go" id="lvjoin">Join without an account</button>`;
+ const body=LIVE.on&&LIVE.uid?`<p>You’re on it as ${esc(who)}${career()?'. Your score keeps itself up to date':'. Start a career to put a score up'}.</p>`
+  :who&&CLOUD.on?`<p>Your score goes up as soon as the board can be reached.</p>`
+  :`<p>Every player with an account is on the leaderboard. Everyone who plays can see ${PROFILE}.</p><button type="button" class="go" id="lvsign">${who?'Sign in':'Create an account or sign in'}</button>`;
  return `<section class="joinbox"><h3>Online leaderboard</h3>${body}<p class="mpfine" id="lvnote" role="status">${liveNote()}</p></section>`}
 function liveNote(){return LIVE.error?esc(LIVE.error):LIVE.state==='connecting'?'Connecting.':LIVE.state==='ready'?`${plural(liveCount(),'other player')} connected now.`:''}
-function liveBind(){on('lvjoin',async()=>{const b=$('lvjoin');b.disabled=true;b.textContent='Joining';await liveChoose(true);liveJoin()});on('lvsign',()=>cloudDlg());
- on('lvleave',async()=>{playSound('click');await liveChoose(false);await liveLeave();liveRedraw()})}
+function liveBind(){on('lvsign',()=>cloudDlg(!accountHere()))}
 const liveOpen=()=>!$('veil').hidden&&!!$('bdlist');
 function liveRedraw(){if(liveOpen())keepScroll(bdDlg);liveBadge()}
 function livePaint(){liveBadge();if(!liveOpen())return;const n=$('lvnote');if(n)n.innerHTML=liveNote();bdPaint()}
@@ -156,5 +134,3 @@ function liveBadge(){const e=document.querySelector('#hnav em.on');if(!e)return;
  if(n&&e.textContent!==String(n)){e.textContent=n;e.setAttribute('aria-label',`${plural(n,'player')} online`)}}
 
 setInterval(()=>{liveTick();liveBadge();if(LIVE.state==='ready'&&liveOpen()&&Date.now()-LIVE.read>30000)liveRead()},2000);
-// a visitor who joined before is back on as soon as the game loads. Accounts are handled by cloud.js
-setTimeout(()=>{if(LIVE.on&&liveSet()&&!accountHere())liveJoin()},0);

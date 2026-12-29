@@ -1,13 +1,15 @@
 // The opening and the junior years, played through the screens. Then an existing career meeting the new story screen.
 // Match shots are stood in for; everything else is pressed as a player would.
-const {chromium,fixtures,device,check,finish}=require('./lib.cjs');
+const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
 (async()=>{
  const browser=await chromium.launch({args:['--no-sandbox']});
  const {context,page,errors}=await device(browser,{width:390,height:760}),wait=(ms=250)=>page.waitForTimeout(ms);
  check(/Start Chasing[\s\S]*Test it out/.test(await page.textContent('#tband'))&&!/Cold bore/i.test(await page.textContent('body')),'the main menu has its new names');
  await page.click('#tband [data-a=cont]');await wait(900);
  check(await page.isVisible('#auser'),'starting leads to an account page');
- await page.click('#askip'); // accounts can't be reached from a test, so it can be passed over
+ check(!(await page.locator('#askip').count())&&!/without an account/i.test(await page.textContent('body')),'with no way round it for a new player');
+ // stand in for having made one: accounts themselves are tested in cloud.cjs
+ await signedIn(page);await page.reload();await wait(400);await page.click('#tband [data-a=cont]');await wait(900);
  await page.fill('#mname','Robin');await page.click('#mform .go');await wait();
  await page.click('#dlg [data-s="0"]');await wait();
  await page.evaluate(()=>{shut();C.kid=4;C.marks=[.6,.5,.4,.5];C.tut.range=1;saveC();kidHub()}); // the four drills
