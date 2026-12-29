@@ -13,12 +13,16 @@ const CLUBTYPE=[
 const CLUBCOLS=[['#1c74b0','#14213d'],['#cf1f2b','#a3172a'],['#2f7550','#225a3d'],['#7a4fb0','#543479'],['#2b3852','#4b5876'],['#e8a21c','#6b4a9c'],['#17a6b5','#0d727d'],['#d9536a','#2b3852']];
 const ALLLANDS=()=>Object.keys(LANDS);
 const hashText=s=>[...s].reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,7);
-let CLUBSEED=0;const clubCache=new Map();
+let CLUBSEED=0,CLUBGEN=1;const clubCache=new Map();
+// newer worlds draw from more kinds of name, and some clubs go by a nickname
+const MOREKIND=[['Gun Club','Target Club'],['Rifle Guild','Rangers'],['Shooting Institute','Sports School'],['Polytechnic','Institute of Sport'],['Precision Center','Sport Union'],['Optics works team','Engineering works team'],['High Performance Center','Sports Institute'],['Pro Marksmanship','Shooting Syndicate']];
+const NICKS=['Kestrels','Herons','Foxes','Ravens','Stags','Otters','Falcons','Lynx','Wolves','Ibex','Swifts','Badgers','Owls','Anchors','Lanterns','Arrows'];
 
 function landClubs(land){ // the same eight every time for one career, different in the next
- const key=`${CLUBSEED}:${land}`;let L=clubCache.get(key);if(L)return L;
+ const key=`${CLUBSEED}:${CLUBGEN}:${land}`;let L=clubCache.get(key);if(L)return L;
  const r=rng((CLUBSEED^hashText(land))>>>0),towns=shuffled(townsOf(land),r);
- L=CLUBTYPE.map((t,i)=>({name:`${towns[i%towns.length]} ${t.kind[Math.floor(r()*t.kind.length)]}`,col:CLUBCOLS[i]}));
+ const kinds=i=>CLUBGEN===2?[...CLUBTYPE[i].kind,...MOREKIND[i]]:CLUBTYPE[i].kind,nicks=shuffled(NICKS,seeded(CLUBSEED,'nick',land));
+ L=CLUBTYPE.map((t,i)=>{const K=kinds(i),kind=K[Math.floor(r()*K.length)],nick=CLUBGEN===2&&i<2&&r()<.55;return {name:`${towns[i%towns.length]} ${nick?nicks[i]:kind}`,col:CLUBCOLS[i]}});
  clubCache.set(key,L);return L}
 // the opposition in the club tables: your own region's clubs, then some from next door
 function oppositionClubs(order){return [...landClubs(order[0]).map(c=>c.name),...order.slice(1,4).flatMap(id=>landClubs(id).slice(4,6).map(c=>c.name))]}

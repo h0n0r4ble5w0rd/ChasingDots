@@ -39,7 +39,7 @@ function storyScreen(done){
  const fresh=C.jr&&!C.story;
  if(!C.story){C.story=fresh?STORIES[Math.floor(Math.random()*STORIES.length)].id:LATER[clamp(C.tier|0,0,3)].id;if(fresh)C.conf=storyOf().conf;saveC()} // dealt once, so a reload can't reroll it
  const s=storyOf(),early=!!s.allow;
- shut();stage=null;run=null;mood=early?'morning':TIERS[C.tier].mood;go('make');
+ shut();stage=null;run=null;mood=early?'morning':tier().mood;go('make');
  let pick=null;
  $('make').innerHTML=`<div class="figbox">${figure(C.look,early?{}:shown())}</div><div class="paper big story"><p class="step">${early?'Your story':`${esc(C.name)}’s story`}</p><h2>${s.name}</h2><p>${s.text}</p>${early?`<p class="allow">Your allowance is <b>${s.allow} credits a week</b> while you’re a junior.</p>`:''}
   <h3>What kind of shooter are you?</h3><p>${early?'Pick one trait.':'Your career is just as you left it. Pick one trait to carry from here.'} It can’t be changed later.</p>

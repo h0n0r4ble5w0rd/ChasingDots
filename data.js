@@ -4,6 +4,10 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+/* Every career has one world seed. Ask with the same words and it gives the same answer, so a career's opponents,
+   clubs, seasons and surprises are settled the day it starts, and reloading rerolls none of them */
+const seeded=(...p)=>{let a=2166136261;for(const c of p.join('|'))a=Math.imul(a^c.charCodeAt(0),16777619)>>>0;return rng(a)};
+const worldSeed=()=>(typeof C!=='undefined'&&C?.nm?.s)>>>0;
 const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(TAU*Math.random());
 
 /* ---------- Tuning. Angles are in mils; one click is a tenth of a mil. ---------- */

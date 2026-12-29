@@ -1,5 +1,13 @@
 // Patch notes, newest first. The newest version here must match version.json: tests/load.cjs checks it
 const PATCHES=[
+ {v:'2026-12-29.3',date:'December 29, 2026',title:'Six stages, a world of your own and live standings',notes:[
+  ['Six stages',['County shooter and continental circuit join the ladder, so each step brings less at once','Your story and trait can open teams, rivals, sponsors or meets abroad early','Press the stage bar under the calendar to see your whole path','Careers under way keep their place, and squads keep their meets abroad']],
+  ['Your world',['Each career has a seed that decides its opponents, clubs, rivals and seasons','New careers get more kinds of club names','Seasons can be quiet, steady or busy','13 new optional dates and 12 new surprises']],
+  ['Live standings',['Everyone shoots at their own pace and the board moves as they do','In a final you wait for the others before anyone goes out']],
+  ['Charm moments',['Many more of them, some about your teammates and rivals','A match can bring none, or up to six']],
+  ['Heart rate',['Up to the club stage the beat follows your heart meter: gentle when calm, hard when racing','Staying calm in a match trains stress management','From the national squad it works as before']],
+  ['Friendlier',['A suggestion on the main screen for what to do next','Updated tour and How to play, and a short note for returning players']],
+  ['Legend',['Careers begun before the coming overhaul are marked Legend']]]},
  {v:'2026-12-29.2',date:'December 29, 2026',title:'Accounts for everyone',notes:[
   ['Accounts',['A new shooter starts with an account','If your career is from before accounts, you can still press Not now and carry on','Signing in on a new device brings your career with it','After signing out, sign in again to keep playing']],
   ['Leaderboard',['Every player with an account is on it','Joining as a visitor and leaving the board have been removed']]]},

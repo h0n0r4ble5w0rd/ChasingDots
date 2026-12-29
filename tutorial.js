@@ -34,7 +34,7 @@ const CHAPTERS={
   ['Confidence',lines([['Shoot better than your usual','and it rises. Shoot worse and it drops.'],['Duels and walking out','move it too.'],['It drifts back','toward the middle over time.']])],
   ['Shooting form',lines([['A hidden stat.','Every shot in a match, it can click or slip.'],['When it clicks','the sight is unusually calm.'],['When it slips','the shot can get away from you.'],['It comes from','confidence, freshness, and your Focus and Balance skills.']])]]},
  days:{name:'Days and training',sub:'What to do between matches',cards:()=>[
-  ['A season is 100 days',lines([['Matches','fall on fixed days. Everything before them is yours to plan.'],['Each activity','takes days. Pick its tile under Plan your days to see how many.'],['Optional dates','in the calendar can be skipped if you’d rather train.'],['After day 100','you choose how to spend the break.']])],
+  ['A season is 100 days',lines([['Matches','fall on fixed days. Everything before them is yours to plan.'],['Each activity','takes days. Pick its tile under Plan your days to see how many.'],['Seasons differ.','Some are quiet, some busy. Skip the optional dates you don’t want.'],['After day 100','you choose how to spend the break.']])],
   ['Training is how you improve',lines([['Press a tile','such as Breathing, choose how hard to work, then play the drill or take routine practice.'],['Playing the drill','well teaches up to twice as much as routine practice.'],['Hard sessions','take longer and tire you more. Light ones are quick.'],['Every stat','can only climb so far in one season, so spread your days around.']])],
   ['Four kinds of days',lines([['Training','raises your proficiencies.'],['Drills','raise your skills, the second wheel.'],['With others','covers your squad, coaches and time at the clubhouse.'],['Rest and work','gets your freshness back and pays for kit.']])]]},
  rest:{name:'Freshness and rest',sub:'The thing most first seasons miss',cards:()=>[
@@ -42,10 +42,14 @@ const CHAPTERS={
   ['Rest on purpose',lines([['Rest a day','gives back '+REST+' freshness. The button sits right under the bar.'],['Arrive rested.','Ease off in the days before a big match.'],['Rest until then','jumps straight to the next match with the bar filling up.']])]]},
  match:{name:'Matches and moving up',sub:'Where the season is heading',cards:()=>[
   ['Reading a match',lines([['Take your sighters','first if you get them. A coach gets you sighters.'],['Breathe, settle, squeeze','between heartbeats. A shot on the beat jumps a little.'],['A tired or nervous shooter','shakes more. Freshness and Stress both matter.']])],
-  ['Moving up',lines([['Four levels:','independent, club shooter, national squad, world circuit.'],['Your goal','is written under the calendar on the main screen.'],['Teams, rivals, sponsors and travel','open as you climb. A locked page says what it needs.']])]]},
+  ['Watching the others',lines([['Everyone shoots at their own pace,','so the standings move while you shoot. The small figure is how many shots each has fired.'],['In a final','the lowest goes home once all have fired. If you’re first, you’ll see “Waiting for other shooters”.'],['Use the wait:','lower your rifle to rest your arms and let your heart slow.']])],
+  ['Moving up',lines([['Six stages:','independent, county, club, national squad, continental circuit, world circuit.'],['Your goal','is written under the calendar. Press the stage bar below it to see your whole path.'],['Each stage','brings something new. Your story and trait can open one or two things early.']])]]},
+ nervebeat:{name:'Your heart',sub:'The meter, and how to bring it down',cards:()=>[
+  ['Read the meter',lines([['Each beat','nudges the sight while the dot is red.'],['Up to the club stage,','a calm heart barely nudges at all and a racing one kicks hard.'],['Higher up,','every beat counts in full, so your timing has to be good.']])],
+  ['Bring it down',lines([['Lower your rifle','between shots and take a breath or two.'],['Early on,','shots broken under 76 beats a minute train your stress management.'],['Focus,','once you have it, quiets everything for a few seconds.']])]]},
  money:{name:'Money, gear and people',sub:'What to spend on, and who helps',cards:()=>[
   ['Money',lines([['Prizes, sponsors and shifts','bring it in. Entry fees, coaches and kit take it out.'],['Gear','helps in every match and shows on your shooter.'],['You can’t buy it all,','so start with what you feel on the line: rifle, sights, jacket.']])],
-  ['People',lines([['Coaches','make drills pay more.'],['A team','shoots with you and builds chemistry.'],['Charm and Intel','win sponsors, calm rivals and help you sight in.']])]]},
+  ['People',lines([['Coaches','make drills pay more.'],['A team','shoots with you and builds chemistry.'],['Charm and Intel','win sponsors, calm rivals and help you sight in.'],['Moments before and after matches','build Charm. Some days bring none, some bring six.']])]]},
  map:{name:'Finding your way',sub:'Where everything lives',cards:()=>[
   ['Where to do things',lines([['Gear:','shop, setup, your room and your look.'],['Shooter:','techniques and your discipline.'],['People:','coaches, team, rivals and sponsors.'],['World:','private leagues, away meets, scenes and titles.']])],
   ['Where to read things',lines([['Records,','the dark button, holds your stats, standings and the leaderboard.'],['Nothing there','spends days or money, so look as often as you like.'],['Your two wheels','show proficiencies and skills at a glance.']])]]}};
@@ -66,24 +70,28 @@ function refresher(){
  const e=nextEv();
  return [['Where you are',lines([['Season '+C.season+', day '+Math.min(C.day,SEASON)+'.',goalText()],['Next up:',e?`${e.name}, day ${e.day}.`:'the end of the season.'],['You have','freshness '+C.fresh+' and '+cash(C.money)+'.']])],
   ...CHAPTERS.rest.cards().slice(0,1),CHAPTERS.days.cards()[1],...CHAPTERS.map.cards()]}
+/* the last big change to how the game plays, told once to every career that was already under way */
+const NEWS=[['Six stages, not four.','County shooter and continental circuit are new. You keep your place.'],['Standings are live.','Others shoot at their own pace, and in finals you may have to wait for them.'],['Seasons differ.','Quiet or busy, with many new optional dates and surprises.'],['Your heart,','up to the club stage, now follows the meter: stay calm and it barely touches you.'],['Legend.','Your career started before the coming overhaul, and keeps this mark.']];
 function welcomeBack(){
- const gone=awayDays()>AWAY,moved=!C.tut.ref;
- if(C.off||C.tut.on||!(gone||moved)||!$('veil').hidden)return false;
- C.tut.ref=1;saveC();
+ const gone=awayDays()>AWAY,moved=!C.tut.ref,changed=C.legend&&!C.tut.six&&(C.season>1||C.day>1||C.log.length>0);
+ if(C.off||C.tut.on||!(gone||moved||changed)||!$('veil').hidden)return false;
+ C.tut.ref=1;C.tut.six=1;saveC();
+ if(changed){openDlg(`<h2 id="dt">Welcome back, ${esc(C.name)}</h2><p>The game has changed since your last shot.</p>${lines(NEWS)}<div class="acts"><button class="go" id="go">Show me my path</button><button class="alt" id="alt2">Full refresher</button><button class="alt" id="alt1">Carry on</button></div>`,'go');
+  on('go',pathDlg);on('alt2',()=>deck(refresher(),0,hub,hub));on('alt1',hub);return true}
  openDlg(`<h2 id="dt">Welcome back, ${esc(C.name)}</h2><p>${moved?'The main screen has been rearranged. Planning is up top, your room is under Gear, and everything you only read is under Records.':'It’s been a while.'} Want a quick refresher?</p><div class="acts"><button class="go" id="go">Show me</button><button class="alt" id="alt1">No thanks</button></div>`,'go');
  on('go',()=>deck(refresher(),0,hub,hub));on('alt1',hub);return true}
 
 /* ---------- The club house, one part at a time ---------- */
 const narrow=()=>matchMedia('(max-width:900px)').matches;
 const TUT_HUB=[
- ['#hday','Your season','A season is 100 days. Matches fall on fixed days and the rest are yours. Under the calendar is what it takes to move up.'],
+ ['#hday','Your season','A season is 100 days. Matches fall on fixed days and the rest are yours. Under the calendar is your goal, your path through the six stages, and a suggestion for what to do next.'],
  ['#htime .freehead','Plan your days','This is where you get better. Each tile is a button: press one, see what it costs, then do it.'],
  ['#htime .freshline','Watch your freshness','Training, shifts and matches wear you down. Under 30, training pays about half and you shake more in matches.'],
  ['#htime .quick','Rest is a move too','Rest a day to fill the bar, or rest until the next match. Arrive at matches rested.'],
  ['#htime .seg','Four kinds of days','Training and Drills make you better. With others is your squad and coaches. Rest and work gets you fresh and paid.'],
  ['#htime .grid','Start with a drill','Press Breathing after this tour. Playing a drill well teaches up to twice as much as routine practice. One session can only add so much, so train often.'],
  [()=>narrow()?'#hswitch':'#hstats .wheels section','Your stats',()=>narrow()?'My stats holds your overall and two wheels: proficiencies and skills. Matches lean on all of them.':'Your overall and two wheels: proficiencies and skills. Matches lean on all of them.'],
- ['#hnext','What’s next','Your next match. When its day arrives you enter from here. Results move you up: independent, club shooter, national squad, world circuit.'],
+ ['#hnext','What’s next','Your next match. When its day arrives you enter from here. Good results move you up through six stages.'],
  ['#hnav .navdo','Things you can do','Gear to buy, Shooter for your discipline, People for coaches, World for leagues. Some open as you climb.'],
  ['#hnav .view','Things to read','Records holds your stats, standings and leaderboard. To go over any of this again, press Menu, then How to play.']];
 let tourAt=0,tourOn=false;

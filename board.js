@@ -8,7 +8,7 @@ const career=()=>typeof C!=='undefined'&&C&&C.kid==null?C:null;
 const SCOREMAX=id=>id==='bia'?99999:1090; // scores travel in hundredths
 // whatever comes in from another player is only ever data
 function playerClean(x){const n=(v,a,b)=>{const q=+v;return Number.isFinite(q)?Math.min(b,Math.max(a,q)):a},i=(v,a,b)=>Math.round(n(v,a,b));
- return {name:String(x?.name||'Shooter').slice(0,18),tier:i(x?.tier,0,3),age:i(x?.age,0,99),season:i(x?.season,0,99),ovr:i(x?.ovr,0,999),
+ return {name:String(x?.name||'Shooter').slice(0,18),lg:x?.lg?1:0,tier:i(x?.tier,0,3),sg:x?.sg==null?null:i(x.sg,0,5),age:i(x?.age,0,99),season:i(x?.season,0,99),ovr:i(x?.ovr,0,999),
   avg:Math.round(n(x?.avg,0,10.9)*100)/100,g:i(x?.g,0,999),s:i(x?.s,0,999),b:i(x?.b,0,999),worlds:i(x?.worlds,0,99),titles:i(x?.titles,0,20),cold:i(x?.cold,0,99),
   // the rest fills out a profile, and older cards don't have it
   reg:x?.reg==null?null:i(x.reg,0,4),sub:i(x?.sub,0,3),cls:x?.cls in CLASSES?x.cls:null,club:String(x?.club||'').slice(0,40),
@@ -25,7 +25,7 @@ function myRecord(c){return Object.fromEntries(Object.keys(CLASSES).flatMap(id=>
 function myHabits(c){const all=Object.entries(c.life.tally),sum=(L,k)=>L.reduce((a,[,t])=>a+t[k],0),rifle=all.filter(([id])=>id!=='bia'),
   pc=(a,b)=>b?Math.round(a/b*100):0;return [sum(all,'s'),pc(sum(rifle,'x'),sum(rifle,'s')),pc(sum(all,'k'),sum(all,'s')),pc(sum(all,'h'),sum(all,'s'))]}
 function myRow(){const c=career();if(!c)return null;
- return playerClean({name:c.name,tier:c.tier,age:c.age,season:c.season,ovr:Math.floor(rating()),avg:c.life.best.ar10||0,g:c.medals[0],s:c.medals[1],b:c.medals[2],
+ return playerClean({name:c.name,tier:c.tier,sg:stageOf(c),lg:c.legend?1:0,age:c.age,season:c.season,ovr:Math.floor(rating()),avg:c.life.best.ar10||0,g:c.medals[0],s:c.medals[1],b:c.medals[2],
   worlds:c.champ,titles:c.belts.length,cold:Object.values(best).reduce((a,q)=>a+(q?.m|0),0),
   reg:c.reg,sub:c.sub,cls:c.cls,club:onTeam()?c.club:'',look:c.look,st:ORDER.map(k=>c.stats[k]),mx:mastery(),sp:c.sponsors.length,
   d:myRecord(c),hb:myHabits(c),dx:Math.round(diffX()*100),pt:Math.floor((c.secs||0)/60),
@@ -71,7 +71,7 @@ const bdScore=({r,d,v})=>{const k=BD.sort[kindOf()];
  if(BD.tab==='jr'){const h=r.jh;return k==='best'?(h[1]/100).toFixed(2):k==='champ'?h[5]:`${h[2]}-${h[3]}-${h[4]}`}
  return k==='wins'?v:scoreOf(BD.tab,v)};
 const bdSample=({d,ranked})=>!d?'':d.old?'Older version of the game':!ranked&&d.n<RANKED&&BD.sort.one!=='best'?`Provisional, ${d.n} of ${RANKED} matches`:`${d.n} ${d.n===1?'match':'matches'}`;
-const levelName_=r=>r.jr?'Junior':TIERS[r.tier].name;
+const levelName_=r=>r.jr?'Junior':LADDER[r.sg??[0,2,3,5][r.tier]].name;
 const bdAbout=r=>`${levelName_(r)}, age ${r.age}${r.jr?`, junior season ${r.jr}`:`, season ${r.season}`}${r.worlds?`, ${plural(r.worlds,'world title')}`:''}${r.titles?`, holds ${plural(r.titles,'title')}`:''}`;
 // where you stand in the list being shown
 function bdStanding(L){
@@ -88,7 +88,7 @@ function bdListHTML(){
  const L=bdRows(),one=kindOf()==='one';
  if(!L.length)return one?`<p>Nobody on the board has shot ${CLASSES[BD.tab].name.toLowerCase()} yet.</p>`:BD.tab==='jr'?'<p>No junior meets on the board yet. They appear once someone shoots one.</p>':'<p>Nobody is on the board yet.</p>';
  let place=0;
- return `${bdStanding(L)}<ol class="board">${L.map(q=>{const r=q.r,won=q.d&&beaten(q.d.flags);return `<li class="${r.you?'you':''}${r.live?' live':''}"><i>${q.ranked?++place:'–'}</i><div><b><button type="button" class="link" data-p="${r.you?'me':esc(r.key)}">${esc(r.name)}${r.you?' (you)':''}</button></b><span>${esc(one?[levelName_(r),won].filter(Boolean).join(', '):bdAbout(r))}</span><span${r.live?' class="now"':''}>${esc(bdWhere(r))}</span></div><strong>${esc(bdScore(q))}${one?`<small>${esc(bdSample(q))}</small>`:''}</strong></li>`}).join('')}</ol>${L.length>1?'':'<p>Only you so far.</p>'}${!one&&BD.sort[kindOf()]==='medals'?'<p class="mpfine">Medals are gold, silver, then bronze.</p>':''}${one?`<p class="mpfine">${BD.tab==='bia'?'Scores are the time for one loop with its shooting, so lower is better.':'Scores are points a shot, out of 10.9.'} An average or last ten needs ${RANKED} matches to take a place.</p>`:''}`}
+ return `${bdStanding(L)}<ol class="board">${L.map(q=>{const r=q.r,won=q.d&&beaten(q.d.flags);return `<li class="${r.you?'you':''}${r.live?' live':''}"><i>${q.ranked?++place:'–'}</i><div><b><button type="button" class="link" data-p="${r.you?'me':esc(r.key)}">${esc(r.name)}${r.you?' (you)':''}</button>${r.lg?' <em class="legend">Legend</em>':''}</b><span>${esc(one?[levelName_(r),won].filter(Boolean).join(', '):bdAbout(r))}</span><span${r.live?' class="now"':''}>${esc(bdWhere(r))}</span></div><strong>${esc(bdScore(q))}${one?`<small>${esc(bdSample(q))}</small>`:''}</strong></li>`}).join('')}</ol>${L.length>1?'':'<p>Only you so far.</p>'}${!one&&BD.sort[kindOf()]==='medals'?'<p class="mpfine">Medals are gold, silver, then bronze.</p>':''}${one?`<p class="mpfine">${BD.tab==='bia'?'Scores are the time for one loop with its shooting, so lower is better.':'Scores are points a shot, out of 10.9.'} An average or last ten needs ${RANKED} matches to take a place.</p>`:''}`}
 function bdPaint(){const L=$('bdlist'),html=bdListHTML();if(L.dataset.html===html)return;L.dataset.html=html;L.innerHTML=html}
 
 function bdDlg(){

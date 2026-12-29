@@ -40,20 +40,21 @@ function drawNames(nm){
  const towns=townsOf;
  const pick=[...shuffled(towns(order_[0]),r).slice(0,6),...shuffled(order_.slice(1,4).flatMap(towns),r).slice(0,4)];
  OLDNAMES=['Northgate Rifle Club','Lakeside Academy','Ironside Performance','Summit Works factory team',...pick.map(t=>`${t} ${CLUBKIND[Math.floor(r()*CLUBKIND.length)]}`)];
- CLUBSEED=nm.s;CLUBS.length=0;CLUBS.push(...oppositionClubs(order_))}
+ CLUBSEED=nm.s;CLUBGEN=nm.g===2?2:1;CLUBS.length=0;CLUBS.push(...oppositionClubs(order_))}
 const townsOf=id=>POOL[id][2].match(/(?:Santo |Da |Khon |Chiang |Al |Novi )?\S+/g);
 let OLDNAMES=[];
 const blockOf=id=>{const b=order_.indexOf(id);return Array.from({length:PER},(_,i)=>(b<0?0:b)*PER+i)};
 /* a field for a meet: mostly the host's own, then its neighbors, then travellers. The higher you shoot, the more travel */
 const MIX=[[.75,.2],[.65,.25],[.45,.3],[.25,.25]];
-function pickShooters(land,n,taken,level=C.tier){
+function pickShooters(land,n,taken,level=C.tier,r=Math.random){
  const reg=REGIONS.findIndex(q=>q.subs.some(s=>landOf(s)===land)),near=reg<0?[]:REGIONS[reg].subs.map(landOf).filter(x=>x!==land),[h,c]=MIX[clamp(level,0,3)],out=[];
- const take=(pool,k)=>{for(const i of pool.slice().sort(()=>Math.random()-.5)){if(k<=0)break;if(taken.has(NAMES[i])||out.includes(i))continue;out.push(i);k--}};
+ const take=(pool,k)=>{for(const i of shuffled(pool,r)){if(k<=0)break;if(taken.has(NAMES[i])||out.includes(i))continue;out.push(i);k--}};
  take(blockOf(land),Math.round(n*h));take(near.flatMap(blockOf),Math.round(n*c));take(NAMES.map((_,i)=>i),n-out.length);
  return out}
 // the names are rebuilt from a save before anything in it is read
-function namesOf(o){const s=o.nm,reg=o.reg==null?null:clamp(o.reg|0,0,4),ok=s&&Number.isFinite(+s.s);
- const nm=ok&&s.r!=null?{s:+s.s>>>0,r:clamp(s.r|0,0,4),u:clamp(s.u|0,0,3)}:{s:ok?+s.s>>>0:Math.floor(Math.random()*4294967296),r:reg,u:clamp(o.sub|0,0,3)};
+// g: which world builder made it. Careers already under way keep the clubs they know
+function namesOf(o){const s=o.nm,reg=o.reg==null?null:clamp(o.reg|0,0,4),ok=s&&Number.isFinite(+s.s),g=(ok?s.g===2:o.kid!=null||o.season==null)?{g:2}:{};
+ const nm=ok&&s.r!=null?{s:+s.s>>>0,r:clamp(s.r|0,0,4),u:clamp(s.u|0,0,3),...g}:{s:ok?+s.s>>>0:Math.floor(Math.random()*4294967296),r:reg,u:clamp(o.sub|0,0,3),...g};
  drawNames(nm);return nm}
 const OLDCLUBS=['Pine Valley','Harbour RC','Easthill','Red Kite','Oakline','Crosswind','Stonebridge','North Star','Clearwater','Highfield'];
 // a career from before regional names: its squad and club tables move over to the new ones

@@ -1,25 +1,35 @@
 // What stays locked until you've earned it, the short explainer each thing gets when it opens,
 // and the time-played counter. Loaded before career.js, which needs extrasOf while it reads the save.
 const ovrOf=q=>ORDER.reduce((a,k)=>a+(q.stats?.[k]||0),0)/ORDER.length;
-const tierDone=(q,t)=>(q.tier|0)>=t;
+// careers begun before the coming overhaul keep this mark for good
+const legendTag=(q=C)=>q?.legend?' <em class="legend" title="A career from before the next overhaul">Legend</em>':'';
+// the six stages, as [tier, step]. tier is the money level the save has always kept
+const STAGEAT=[[0,0],[0,1],[1,0],[2,0],[2,1],[3,0]];
+const stageOf=(q=C)=>{const t=q.tier|0;return t<=0?(q.step?1:0):t===1?2:t===2?(q.step?4:3):5};
+/* Stages overlap: how you began and what you're like can each open one thing from a later stage early */
+const DOORS={story:{family:'teams',school:'rivals',neighbor:'sponsors',chose:'teams',spark:'travel'},trait:{lungs:'teams',hands:'teams',ice:'travel',engine:'travel',book:'rivals',people:'sponsors'}};
+const DOORAT={teams:1,rivals:0,sponsors:0,travel:3}; // the stage each early door opens at
+const DOORNAME={teams:'a club place',rivals:'rivals who follow you',sponsors:'sponsors',travel:'meets abroad'};
+const doorsOf=q=>[...new Set([DOORS.story[q?.story],DOORS.trait[q?.trait]].filter(Boolean))];
+const door=(id,q=C)=>!!q&&doorsOf(q).includes(id)&&stageOf(q)>=DOORAT[id];
 
 /* `lock` pages can't be opened until `open` is true. The others only introduce themselves */
 const LOCKS={
- sponsors:{lock:1,name:'Sponsors',open:q=>tierDone(q,1)||!!q.medals?.some(Boolean)||!!q.sponsors?.length,
+ sponsors:{lock:1,name:'Sponsors',open:q=>stageOf(q)>=1||door('sponsors',q)||!!q.medals?.some(Boolean)||!!q.sponsors?.length,
   need:'Finish on the podium in any match.',what:'Companies pay you each week to carry their name, some with a bonus for every podium.',
   intro:'Companies will now pay you to carry their name. Offers turn up on their own, or spend two days seeking them under People, then Sponsors. More Charm means more deals at once.',go:()=>sponsorDlg()},
- teams:{lock:1,name:'Teams',open:q=>tierDone(q,1),
+ teams:{lock:1,name:'Teams',open:q=>stageOf(q)>=2||door('teams',q)||!!q.team,
   need:'Become a club shooter. Your home screen says what it takes.',what:'Shoot for a club, with a squad, a league and team championships.',
   intro:'Clubs will take you now. Your squad shoots in every competition with you, and the club climbs a team championship: postal, regional, then national. Better chemistry means steadier nerves.',go:()=>teamsDlg(0)},
- rivals:{lock:1,name:'Rivals',open:q=>tierDone(q,1),
-  need:'Become a club shooter. Your home screen says what it takes.',what:'Shooters in your discipline who follow your matches, challenge you, and sometimes interfere.',
+ rivals:{lock:1,name:'Rivals',open:q=>stageOf(q)>=1||door('rivals',q),
+  need:'Become a county shooter. Your home screen says what it takes.',what:'Shooters in your discipline who follow your matches, challenge you, and sometimes interfere.',
   intro:'You’re worth noticing. Rivals follow the same matches, call you out for 1v1s, and a few will tamper with your kit. Charm wins them round. Intel helps you catch them.',go:()=>rivalsDlg()},
- world:{lock:1,name:'Scene and titles',open:q=>tierDone(q,1)||!!q.belts?.length,
+ world:{lock:1,name:'Scene and titles',open:q=>stageOf(q)>=2||!!q.belts?.length,
   need:'Become a club shooter. Your home screen says what it takes.',what:'Move house, step up to tougher competitive scenes and defend your titles.',
   intro:'You can now move house under World, then Scene and titles. Tougher scenes open later: harder matches in exchange for better team perks. Titles you win show up there, and people will come for them.',go:()=>worldDlg()},
- travel:{lock:1,name:'Away meets',open:q=>tierDone(q,2),
-  need:'Make the national squad from there. Your home screen says what it takes.',what:'Fly to ranges around the world for prize money and passport stamps.',
-  intro:'The squad’s paperwork lets you shoot abroad. A trip is a real outlay, so pick the ones you can place in. Every range has its own conditions, and Adaptability takes the edge off them.',go:()=>travelDlg()},
+ travel:{lock:1,name:'Away meets',open:q=>stageOf(q)>=4||door('travel',q)||!!q.intro?.travel,
+  need:'Reach the continental circuit. Your home screen says what it takes.',what:'Fly to ranges around the world for prize money and passport stamps.',
+  intro:'You can now shoot abroad. A trip is a real outlay, so pick the ones you can place in. Every range has its own conditions, and Adaptability takes the edge off them.',go:()=>travelDlg()},
  mpclubs:{name:'Founding a player club',open:q=>ovrOf(q)>=200,
   intro:'Your Overall has reached 200, so you can found a club that other players join. It’s under People, then Team, then Player clubs.',go:()=>teamsDlg(2)},
  titles:{name:'Title defences',open:q=>!!q.belts?.length,
@@ -62,8 +72,10 @@ function extrasOf(o){
  const secs=Math.round(clamp(Math.max(+o.secs||0,kept),0,1e8));
  // a career from before explainers existed has already met everything it has open
  const old=!o.intro||typeof o.intro!=='object',intro={};
- for(const k in LOCKS)if(old?o.kid==null&&LOCKS[k].open(o):o.intro[k])intro[k]=1;
+ // squads had meets abroad before there were six stages: a career from then keeps them
+ const abroad=o.legend===undefined&&(o.tier|0)>=2;
+ for(const k in LOCKS)if((old?o.kid==null&&LOCKS[k].open(o):o.intro[k])||k==='travel'&&abroad)intro[k]=1;
  const t=o.tut&&typeof o.tut==='object'?o.tut:{};
  // first: has trained at least once. ref: has been offered the refresher, or started after there was one
  const first=t.first===undefined?o.season>1||o.day>1:t.first,ref=t.ref===undefined?!!t.on||o.kid!=null:t.ref;
- return {secs,intro,tut:{on:t.on?1:0,range:t.range?1:0,hub:t.hub?1:0,first:first?1:0,ref:ref?1:0}}}
+ return {secs,intro,tut:{on:t.on?1:0,range:t.range?1:0,hub:t.hub?1:0,first:first?1:0,ref:ref?1:0,six:t.six?1:0}}}

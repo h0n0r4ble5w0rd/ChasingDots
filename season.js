@@ -47,12 +47,14 @@ function ensureClub(){if(!C||C.kid!=null||C.off&&!C.team)return;if(!C.team&&C.ti
  if(!C.club)C.club=teamName(teamOf()).slice(0,40);if(!C.squad||!C.squad.length)newSquad(teamOf());bookTeamWeeks()}
 // a club a long way off wants to see a bit more before it takes you
 const needOf=t=>t.need+(clubAway(t)?10:0),tierOf=t=>Math.max(t.tier,clubAway(t)?2:1);
-const canJoin=t=>C.tier>=tierOf(t)&&rating()>=needOf(t);
+// a story or trait can open a club's door while you're still a county shooter
+const clubLevel=()=>Math.max(C.tier,door('teams')?1:0);
+const canJoin=t=>clubLevel()>=tierOf(t)&&rating()>=needOf(t);
 const duesText=t=>t.dues>0?`Dues ${cash(duesOf(t))} a week`:t.dues<0?`Pays you ${cash(-t.dues)} a week`:'No dues';
 const switchWarn=()=>`${onTeam()?`Chemistry goes from ${C.chem} back to 40, and you get new teammates.`:'You get teammates, and chemistry starts at 40.'}${C.champs.length?' Your new club can’t enter you in this season’s championship.':''}`;
 let teamTab=0,teamLand=null;
 const squadText=()=>C.squad.map(m=>`${esc(m.n)} ${Math.round(m.k)}${m.from?`, from ${m.from}`:m.stand?', stand-in':''}`).join('. ');
-function clubCard(t){const mine=t.id===C.team,locked=!mine&&!canJoin(t),avg=rating(),why=C.tier<tierOf(t)?`Opens as a ${TIERS[tierOf(t)].name.toLowerCase()}`:avg<needOf(t)?`Needs an average of ${needOf(t)}`:'Will take you';
+function clubCard(t){const mine=t.id===C.team,locked=!mine&&!canJoin(t),avg=rating(),why=clubLevel()<tierOf(t)?`Opens as a ${LADDER[[0,2,3,5][tierOf(t)]].name.toLowerCase()}`:avg<needOf(t)?`Needs an average of ${needOf(t)}`:'Will take you';
  return `<article class="card${mine?' mine':''}${locked?' locked':''}">${crest(t.col)}<div class="who"><h3>${esc(t.name)}</h3><span>${duesText(t)}${travelDues(t)?', travel included':''}</span></div><p class="perk">${t.note}</p>${mine?`<p class="nums">${squadText()}</p>`:`<p class="nums">Teammates about ${Math.round(clamp(avg+mean(t.mates,x=>x),30,98))}</p>`}<footer><span>${mine?'Your team':why}</span>${mine?'':`<button class="${locked?'alt':'go'}" data-j="${t.id}"${locked?' disabled':''} aria-label="Join ${esc(t.name)}">Join</button>`}</footer></article>`}
 function teamsDlg(tab=teamTab){
  if(isLocked('teams'))return lockedDlg('teams');
@@ -105,9 +107,24 @@ const EVENTS=[ // w: how often, when: whether it can happen, make: the story and
  {id:'snow',w:6,when:()=>classOpen('bia'),make(){return ['Fresh tracks','Snow overnight, and the trails are fast.',[['Ski until dark',()=>{C.adv.ski=clamp(C.adv.ski+4*(1-C.adv.ski/(statCap()+10)),0,statCap());tired(12);return 'Your skiing came on.'}],['Save your legs',()=>'']]]}},
  {id:'overtime',w:6,make(){const pay=WAGE();return ['Your boss needs cover','Two late shifts, paid well.',[[`Take them, +${cash(pay)}`,()=>{C.money+=pay;tired(12);return 'The extra shifts paid off and wore you out.'}],['Say no',()=>'']]]}},
  {id:'fresh',w:6,make(){return ['A quiet weekend','Sun, no alarm, nothing to do.',[['Enjoy it',()=>{C.fresh=clamp(C.fresh+18,0,100);return 'You feel rested.'}]]]}}];
+EVENTS.push(
+ {id:'lost',w:4,make(){return ['Your pellet tin is missing','You had it at the last session. Probably.',[['Buy another',()=>{C.money=Math.max(0,C.money-15);return 'A new tin, and a label with your name on it.'}],['Turn the house over',()=>{tired(6);gainSoc('intel',1.5);return 'You found it, along with last year’s score cards.'}]]]}},
+ {id:'letter',w:4,make(){return ['A letter from a young shooter','They watched you shoot and want to know how you got started.',[['Write back properly',()=>{gainSoc('charm',2);tired(3);return 'You wrote two pages.'}],['Send a signed card',()=>{gainSoc('charm',.8);return ''}]]]}},
+ {id:'heat',w:3,make(){return ['A heatwave','The range is an oven and your jacket is worse.',[['Train early, sleep late',()=>{bump('e',1.5);tired(5);return 'You beat the worst of it.'}],['Stay home',()=>{C.fresh=clamp(C.fresh+10,0,100);return 'A lazy, sensible week.'}]]]}},
+ {id:'dream',w:3,make(){const k=anyOf(ORDER);return ['You dreamed about a shot','A perfect one. You can still feel how it went.',[['Chase it at the range',()=>{bump(k,2.2);tired(7);return `Some of it was real: your ${STAT[k].toLowerCase()} improved.`}],['Keep it as a dream',()=>{bump('s',1);return 'It left you calm all day.'}]]]}},
+ {id:'found',w:3,make(){const n=anyOf([20,30,45,60]);return ['An envelope in your range bag',`${cash(n)} you’d forgotten about.`,[['Lovely',()=>{C.money+=n;return ''}]]]}},
+ {id:'noise',w:3,make(){return ['Building works next door','Hammering all week, right through your dry-firing.',[['Practice through it',()=>{bump('s',2.4);tired(8);return 'If you can hold through that, a final is easy.'}],['Wait for quiet',()=>'']]]}},
+ {id:'stiff',w:4,make(){return ['A stiff neck','You slept badly on it.',[['Stretch it out',()=>{tired(5);return 'It eased by the weekend.'}],['Ignore it',()=>{tired(16);return 'It hung around all week.'}]]]}},
+ {id:'book_',w:4,make(){return ['A retired champion’s notebook','Somebody’s handwriting, forty years old, mostly about feet.',[['Copy out the good parts',()=>{gainSoc('intel',3);bump('b',1);return 'Feet, it turns out, matter a great deal.'}],['Give it back',()=>{gainSoc('charm',1);return ''}]]]}},
+ {id:'carpool',w:4,when:()=>onTeam(),make(){const m=anyOf(C.squad);return [`${m.n} needs a lift`,'It’s early, and it’s the wrong side of town.',[['Pick them up',()=>{bond(6);tired(4);return 'The long drive did the squad good.'}],['Too far',()=>{bond(-4);return ''}]]]}},
+ {id:'rival_t',w:4,when:()=>classRivals().length>0,make(){const r=anyOf(classRivals()),n=NAMES[r.i];return [`${n} turns up at your range`,'They’re in town and ask if the next lane is free.',[['Shoot alongside them',()=>{feelUp(r,8);bump('s',1.6);tired(4);return 'Nothing sharpens a session like someone watching.'}],['Finish early',()=>{feelUp(r,-6);return ''}]]]}},
+ {id:'raffle',w:3,make(){return ['The club raffle','You bought one ticket to be polite.',[['Check the number',()=>{if(Math.random()<.35){C.vouchers=Math.min(30,C.vouchers+1);return 'You won a voucher for the shop.'}gainSoc('charm',.6);return 'No prize, but you stayed for the tea.'}]]]}},
+ {id:'flu',w:2,make(){return ['Something going round','Half the range is coughing.',[['Keep your distance',()=>{gainSoc('charm',-.5);return 'You stayed well.'}],['Carry on as normal',()=>{if(Math.random()<.5){tired(24);return 'You caught it.'}return 'You got away with it.'}]]]}});
 function rollEvent(then){
- if(C.season===1&&C.week<2||Math.random()>.45){then();return}
- const L=EVENTS.filter(e=>e.id!==C.lastEvent&&(!e.when||e.when()));const W=e=>typeof e.w==='function'?e.w():e.w;let r=Math.random()*L.reduce((a,e)=>a+W(e),0);const e=L.find(e=>(r-=W(e))<0)||L[0],story=e.make();
+ // the week's surprise comes from the world seed, so loading again brings the same one
+ const R=seeded(worldSeed(),'week',C.season,C.week,C.lastEvent);
+ if(C.season===1&&C.week<2||R()>temperOf().chance){then();return}
+ const L=EVENTS.filter(e=>e.id!==C.lastEvent&&(!e.when||e.when()));const W=e=>typeof e.w==='function'?e.w():e.w;let r=R()*L.reduce((a,e)=>a+W(e),0);const e=L.find(e=>(r-=W(e))<0)||L[0],story=e.make();
  if(!story){then();return}const [title,text,choices]=story;C.lastEvent=e.id;
  if(PILOT){const t=choices[0][1]();if(t)note(t);PILOT.notes.push(`${esc(title)}: ${esc(t||choices[0][0])}`);then();return}
  openDlg(`<h2 id="dt">${esc(title)}</h2><p>${esc(text)}</p><div class="acts">${choices.map((c,i)=>`<button class="${i?'alt':'go'}" id="${i?'alt'+i:'go'}">${c[0]}</button>`).join('')}</div>`,'go');

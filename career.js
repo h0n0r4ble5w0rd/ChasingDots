@@ -2,41 +2,55 @@
 /* ---------- What a shooter is made of ---------- */
 const STAT={b:'Breathing',c:'Control',s:'Stress management',e:'Efficiency'};
 const STATNOTE={b:'longer steady breath',c:'smaller sway, cleaner trigger',s:'slower heart in big moments',e:'settles faster, tires slower'};
-const TIERS=[
- {name:'Independent',mood:'morning',pay:10,coach:1,ev:{
-  3:{name:'Village hall open',n:8,field:12,avg:8.55,fee:10,prize:[60,35,20],press:.35,venue:'hall'},
-  6:{name:'County league',n:8,field:14,avg:8.85,fee:15,prize:[90,55,30],press:.45,venue:'hall'},
-  9:{name:'Harvest cup',n:8,field:16,avg:9.05,fee:25,prize:[150,90,50],press:.5,venue:'club',final:1},
-  12:{name:'Regional qualifier',n:8,field:18,avg:9.2,fee:35,prize:[240,140,80],press:.62,venue:'club',final:1,up:3}},
+// Six stages. The save keeps the money level (tier 0 to 3) and a step within it, so older careers keep their place
+const LADDER=[
+ {name:'Independent',mood:'morning',pay:10,coach:1,place:'place',need:0,what:'Tour matches, training days, the shop and your own kit.',ev:{
+  3:{name:'Village hall open',n:8,field:12,avg:8.5,fee:10,prize:[60,35,20],press:.35,venue:'hall'},
+  6:{name:'County league',n:8,field:14,avg:8.75,fee:15,prize:[90,55,30],press:.45,venue:'hall'},
+  9:{name:'Harvest cup',n:8,field:16,avg:8.95,fee:25,prize:[150,90,50],press:.5,venue:'club'},
+  12:{name:'County selection',n:8,field:18,avg:9.08,fee:35,prize:[240,140,80],press:.6,venue:'club',up:3}},
+  goal:'Top 3 at the county selection earns a county place.'},
+ {name:'County shooter',mood:'morning',pay:20,coach:1.1,place:'county place',need:0,what:'Sponsors, rivals and your first elimination finals.',ev:{
+  3:{name:'Market town open',n:8,field:14,avg:9.02,fee:15,prize:[120,75,45],press:.4,venue:'hall'},
+  6:{name:'County championship',n:8,field:16,avg:9.15,fee:20,prize:[180,110,65],press:.5,venue:'club'},
+  9:{name:'County cup',n:8,field:18,avg:9.25,fee:30,prize:[260,160,90],press:.55,venue:'club',final:1},
+  12:{name:'Regional qualifier',n:8,field:20,avg:9.35,fee:40,prize:[360,220,130],press:.65,venue:'club',final:1,up:3}},
   goal:'Top 3 at the regional qualifier earns a club place.'},
- {name:'Club shooter',mood:'noon',pay:40,coach:1.2,ev:{
+ {name:'Club shooter',mood:'noon',pay:40,coach:1.2,place:'club place',need:40,what:'A club and a squad, the team championship, moving house and titles.',ev:{
   3:{name:'Club shield',n:8,field:16,avg:9.4,fee:20,prize:[180,110,60],press:.45,venue:'club'},
   6:{name:'Lakeside cup',n:8,field:18,avg:9.5,fee:30,prize:[260,150,90],press:.55,venue:'club',final:1},
   9:{name:'Regional championship',n:8,field:20,avg:9.6,fee:40,prize:[380,220,130],press:.62,venue:'club',final:1},
   12:{name:'National qualifier',n:8,field:24,avg:9.7,fee:50,prize:[520,320,200],press:.72,venue:'arena',final:1,up:3}},
   goal:'Top 3 at the national qualifier earns a squad place.'},
- {name:'National squad',mood:'evening',pay:120,coach:1.4,ev:{
+ {name:'National squad',mood:'evening',pay:120,coach:1.4,place:'squad place',need:85,what:'Squad coaching, free entries and finals in the big arenas.',ev:{
   3:{name:'Winter grand prix',n:8,field:24,avg:9.85,fee:0,prize:[600,360,220],press:.6,venue:'arena',final:1},
   6:{name:'Nations match',n:8,field:24,avg:9.93,fee:0,prize:[800,480,300],press:.7,venue:'arena',final:1},
   9:{name:'Continental open',n:8,field:28,avg:10,fee:0,prize:[1100,650,400],press:.75,venue:'arena',final:1},
   12:{name:'National championship',n:8,field:28,avg:10.05,fee:0,prize:[1500,900,550],press:.82,venue:'arena',final:1,up:3}},
-  goal:'Top 3 at the national championship puts you on the world circuit.'},
- {name:'World circuit',mood:'glow',pay:260,coach:1.6,ev:{
+  goal:'Top 3 at the national championship earns a place on the continental circuit.'},
+ {name:'Continental circuit',mood:'evening',pay:180,coach:1.5,place:'continental place',need:108,what:'Meets abroad, stronger fields and the last step before the world.',ev:{
+  3:{name:'Continental cup, spring',n:8,field:28,avg:10,fee:0,prize:[1400,850,500],press:.72,venue:'arena',final:1},
+  6:{name:'Continental cup, summer',n:8,field:30,avg:10.03,fee:0,prize:[1600,1000,600],press:.76,venue:'arena',final:1},
+  9:{name:'Continental grand final',n:8,field:30,avg:10.06,fee:0,prize:[1900,1150,700],press:.8,venue:'world',final:1},
+  12:{name:'Continental championship',n:8,field:32,avg:10.09,fee:0,prize:[2800,1700,950],press:.86,venue:'world',final:1,up:3}},
+  goal:'Top 3 at the continental championship puts you on the world circuit.'},
+ {name:'World circuit',mood:'glow',pay:260,coach:1.6,place:'place on the world circuit',need:132,what:'The world circuit and the world championship.',ev:{
   3:{name:'World circuit, first leg',n:8,field:32,avg:10.05,fee:0,prize:[2000,1200,700],press:.8,venue:'world',final:1},
   6:{name:'World circuit, second leg',n:8,field:32,avg:10.07,fee:0,prize:[2000,1200,700],press:.82,venue:'world',final:1},
   9:{name:'World circuit, last leg',n:8,field:32,avg:10.1,fee:0,prize:[2400,1400,800],press:.86,venue:'world',final:1},
   12:{name:'World championship',n:8,field:36,avg:10.13,fee:0,prize:[5000,3000,1800],press:1,venue:'world',final:1,top:1}},
   goal:'Win the world championship.'}];
 /* Moving up: top 3 at the season's qualifier, or a whole season of good results on the tour. Keep missing and the
-   selectors settle for a little less. Either way the move waits until your Overall is ready for the level */
-const UPOVR=[0,85,132],UPPTS=24,UPWHAT=['club place','squad place','place on the world circuit'],UPEVENT=['regional qualifier','national qualifier','national championship'];
+   selectors settle for a little less. Either way the move waits until your Overall is ready for the stage */
+const UPPTS=24;
 // ease: how much the field comes back to you while you keep missing
-const upNeed=(q=C)=>3+Math.min(6,q.miss|0),ease=(q=C)=>q.tier<3?.05*Math.min(6,q.miss|0):0,upReady=()=>rating()>=(UPOVR[C.tier]||0);
+const nextStage=()=>LADDER[stageOf()+1];
+const upNeed=(q=C)=>3+Math.min(6,q.miss|0),ease=(q=C)=>q.tier<3?.05*Math.min(6,q.miss|0):0,upReady=()=>rating()>=(nextStage()?.need||0);
 function goalText(){
- if(C.tier>2)return TIERS[3].goal;
- const what=UPWHAT[C.tier];
- if(C.up||(C.tour.me|0)>=UPPTS)return upReady()?`You’ve earned your ${what}. It starts next season.`:`Your ${what} is earned. It starts once your Overall reaches ${UPOVR[C.tier]}.`;
- return `For a ${what}: top ${upNeed()} at the ${UPEVENT[C.tier]}, or ${UPPTS} season tour points (you have ${C.tour.me|0}).${upReady()?'':` You’ll also need Overall ${UPOVR[C.tier]}.`}`}
+ const next=nextStage();if(!next)return LADDER[5].goal;
+ const what=next.place;
+ if(C.up||(C.tour.me|0)>=UPPTS)return upReady()?`You’ve earned your ${what}. It starts next season.`:`Your ${what} is earned. It starts once your Overall reaches ${next.need}.`;
+ return `For a ${what}: top ${upNeed()} at the ${tier().ev[12].name.toLowerCase()}, or ${UPPTS} season tour points (you have ${C.tour.me|0}).${upReady()?'':` You’ll also need Overall ${next.need}.`}`}
 const NAMES=[]; // drawn from the save's regions, see names.js
 /* Coaches: need is the average proficiency they ask for, all lifts every drill, best lifts their specialty */
 const COACHES=[
@@ -108,27 +122,28 @@ function lifeOf(o){const log=Array.isArray(o.log)?o.log:[],l=o.life||{};
   return [id,{n:V.length,a:V.reduce((s,v)=>s+v,0),q:V.reduce((s,v)=>s+v*v,0),s:0,x:0,k:0,h:0}]}));
  return {recent,top,tally,matches:num(l.matches,0,1e6,log.length),prize:num(l.prize,0,1e9,0),fees:num(l.fees,0,1e9,0),best:Object.fromEntries(Object.keys(CLASSES).map(id=>{const V=[l.best?.[id],...log.filter(q=>q&&!q.auto&&(q.cls||'ar10')===id).map(q=>q.a)].map(Number).filter(v=>v>0);return [id,V.length?(id==='bia'?Math.min:Math.max)(...V):0]}))}}
 // a season saved before there were optional dates gets the ones still ahead that fit around what's booked
-function withFixtures(cal,day,done){if(cal.some(optional))return cal;
+function withFixtures(cal,day,done,season,seed){if(cal.some(optional))return cal;
  const clear=f=>{const [a,b]=spanFix(f);return f.d>day&&cal.every(e=>{const [x,y]=roomOf(e);return b<x||a>y})};
- return [...cal,...fixtures().filter(clear).filter(f=>!(f.d in done))].sort(byDay)}
+ return [...cal,...fixtures(season,seed).filter(clear).filter(f=>!(f.d in done))].sort(byDay)}
 // the calendar, checked, or built from a save made when the season ran week by week
-function timeOf(o,leagues){
+function timeOf(o,leagues,nm){
+ const season=Math.round(num(o.season,1,99)),seed=nm?.s>>>0;
  const int=(v,a,b)=>Math.round(num(v,a,b)),done=Object.fromEntries(Object.entries(o.done||{}).slice(0,100).map(([d,p])=>[int(d,1,200),int(p,0,99)]));
  const fits=(list)=>new Set(leagues.map(q=>q.id)).size===leagues.length&&leagues.every((q,i)=>LEAGUES.find(d=>d.id===q.id)?.rounds===list.filter(k=>k===-i-1).length)&&list.every(k=>TOURDAY[k]||FIX[k]||k>20&&k<24||k<0&&-k<=leagues.length);
  if(o.off){const week=int(o.off.week??0,0,12),day=Array.isArray(o.cal)?int(o.day,1,SEASON+1):Math.round((Math.max(1,week)-1)/12*SEASON)+1;return {day,cal:[],done:{},leagues:[]}}
- if(Array.isArray(o.cal)){const cal=o.cal.slice(0,80).map(e=>({d:int(e?.d,1,200),k:int(e?.k,-3,41)})).sort(byDay),list=cal.map(e=>e.k);
-  if(fits(list)&&list.filter(k=>TOURDAY[k]).sort((a,b)=>a-b).join()==='3,6,9,12')return {cal:withFixtures(cal,int(o.day,1,200),done),done,day:int(o.day,1,200),leagues}}
+ if(Array.isArray(o.cal)){const cal=o.cal.slice(0,80).map(e=>({d:int(e?.d,1,200),k:int(e?.k,-3,99)})).sort(byDay),list=cal.map(e=>e.k);
+  if(fits(list)&&list.filter(k=>TOURDAY[k]).sort((a,b)=>a-b).join()==='3,6,9,12')return {cal:withFixtures(cal,int(o.day,1,200),done,season,seed),done,day:int(o.day,1,200),leagues}}
  else{const plan=(Array.isArray(o.plan)?o.plan:[]).slice(0,30).map(x=>int(x,-3,23)),list=plan.filter(Boolean);
-  if(list.filter(k=>TOURDAY[k]).join()==='3,6,9,12'&&fits(list)){const t=calFromWeeks(plan,int(o.week,1,plan.length),done);return {...t,cal:withFixtures(t.cal,t.day,t.done),leagues}}}
- return {cal:baseCal(),done:{},day:1,leagues:[]}}
+  if(list.filter(k=>TOURDAY[k]).join()==='3,6,9,12'&&fits(list)){const t=calFromWeeks(plan,int(o.week,1,plan.length),done,season,seed);return {...t,cal:withFixtures(t.cal,t.day,t.done,season,seed),leagues}}}
+ return {cal:baseCal(season,seed),done:{},day:1,leagues:[]}}
 function tidy(o){ // a save may come from a pasted code, so rebuild it field by field
  if(!o||typeof o!=='object'||typeof o.name!=='string')return null;
  const nm=namesOf(o);o=migrateClubs(o,OLDNAMES);const people=peopleOf(o);const k=o.look||{},s=o.stats||{},g=o.gear||{},int=(v,a,b)=>Math.round(num(v,a,b));
  let leagues=(Array.isArray(o.leagues)?o.leagues:[]).slice(0,3).map(q=>{const seven=(L,a,b,f)=>Array.from({length:7},(_,i)=>f(L?.[i],a,b));return {id:String(q?.id),who:seven(q?.who,0,NAMES.length-1,int),av:seven(q?.av,6,10.6,num),pts:seven(q?.pts,0,99,int),me:int(q?.me,0,99)}});
- const time=timeOf(o,leagues);leagues=time.leagues;
- const out={v:1,nm,cid:cidOf(o,nm),...mindOf(o),...juniorOf(o),...extrasOf(o),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),name:o.name.slice(0,18),look:lookOf(k),
+ const time=timeOf(o,leagues,nm);leagues=time.leagues;
+ const out={v:1,legend:o.legend!==false,heard:(Array.isArray(o.heard)?o.heard:[]).slice(-30).map(x=>String(x).slice(0,8)),nm,cid:cidOf(o,nm),...mindOf(o),...juniorOf(o),...extrasOf(o),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),name:o.name.slice(0,18),look:lookOf(k),
   kid:o.kid==null?null:int(o.kid,0,4),marks:(Array.isArray(o.marks)?o.marks:[]).slice(0,4).map(x=>num(x,0,1)),
-  age:int(o.age,16,99),season:int(o.season,1,99),week:weekOf(time.day),day:time.day,cal:time.cal,done:time.done,intensity:int(o.intensity??1,0,2),leagues,reg:o.reg==null?null:int(o.reg,0,4),sub:int(o.sub,0,3),coach:COACHES.some(q=>q.id===o.coach)&&!(Array.isArray(o.staff)&&o.staff.includes(o.coach))?o.coach:null,staff:COACHES.map(q=>q.id).filter(id=>Array.isArray(o.staff)&&o.staff.includes(id)),life:lifeOf(o),inv:!!o.inv,titles:int(o.titles,0,999),tier:int(o.tier,0,3),money:int(o.money,0,1e6),fresh:int(o.fresh,0,100),
+  age:int(o.age,16,99),season:int(o.season,1,99),week:weekOf(time.day),day:time.day,cal:time.cal,done:time.done,intensity:int(o.intensity??1,0,2),leagues,reg:o.reg==null?null:int(o.reg,0,4),sub:int(o.sub,0,3),coach:COACHES.some(q=>q.id===o.coach)&&!(Array.isArray(o.staff)&&o.staff.includes(o.coach))?o.coach:null,staff:COACHES.map(q=>q.id).filter(id=>Array.isArray(o.staff)&&o.staff.includes(id)),life:lifeOf(o),inv:!!o.inv,titles:int(o.titles,0,999),tier:int(o.tier,0,3),step:o.step&&(o.tier|0)%2===0?1:0,money:int(o.money,0,1e6),fresh:int(o.fresh,0,100),
   stats:Object.fromEntries(Object.keys(STAT).map(i=>[i,num(s[i],1,MAXSTAT,20)])),gear:Object.fromEntries(KIT.map(q=>[q.id,int(g[q.id],0,q.ups.length)])),
   cb:Object.fromEntries(STAGES.map(q=>[q.id,int(o.cb?.[q.id],0,3)])),
   cg:1,mp:mpOf(o),paid:String(o.paid||'').slice(0,20),team:validClub(o.team,o)?o.team:null,bond:int(o.bond,0,12),chem:int(o.chem,0,100,40),
@@ -192,11 +207,11 @@ const bars=(st,gain)=>`<div class="stats">${ORDER.map(k=>`<div data-k="${k}"><b>
 function title(){
  shut();stage=null;run=null;
  const away=lockedOut(); // a career that needs its own account signed in isn't shown
- mood=!away&&C&&C.kid==null?TIERS[C.tier].mood:'morning';go('title');
+ mood=!away&&C&&C.kid==null?tier().mood:'morning';go('title');
  const on=!away&&C&&C.kid==null,med=Object.values(best).filter(b=>b&&b.m).length;
  $('tfig').innerHTML=on?figure(C.look,shown()):figure({skin:2,hair:0,top:0,cut:1},{rifle:3,sights:3,butt:2,jacket:2,trousers:2,boots:2,glove:2});
- const where=C&&!away?C.jr?`junior, age ${C.age}`:on?`age ${C.age}, ${TIERS[C.tier].name.toLowerCase()}`:'age 10, in the back yard':'';
- $('tband').innerHTML=`<button class="lead" data-a="cont"><b>Start Chasing</b><span>${away?(cloudKeep.user?`Continue as ${esc(cloudKeep.user)}`:'Sign in to keep playing'):C?`${esc(C.name)}, ${where}. ${playTime(Math.floor((C.secs||0)/60))} played`:'Create your shooter and begin'}</span></button>`
+ const where=C&&!away?C.jr?`junior, age ${C.age}`:on?`age ${C.age}, ${tier().name.toLowerCase()}`:'age 10, in the back yard':'';
+ $('tband').innerHTML=`<button class="lead" data-a="cont"><b>Start Chasing</b><span>${away?(cloudKeep.user?`Continue as ${esc(cloudKeep.user)}`:'Sign in to keep playing'):C?`${esc(C.name)}${legendTag()}, ${where}. ${playTime(Math.floor((C.secs||0)/60))} played`:'Create your shooter and begin'}</span></button>`
   +`<button data-a="cold"><b>Test it out</b><span>Try the shooting on a mountain range${med?`, ${plural(med,'medal')} so far`:''}</span></button>`
   +`<div class="tmore"><button data-a="how">How to play</button>${liveSet()?'<button data-a="acct">Account</button>':''}${C&&!away&&(cloudKeep.user||!liveSet())?'<button data-a="new">New career</button>':''}</div>`
   +(liveSet()?`<p id="acctline">${!C&&stored(SAVE)?'Your saved career couldn’t be read. It’s kept under Account':esc(cloudLine())}</p>`:'');
@@ -224,7 +239,7 @@ function make(){
  $('make').innerHTML=`<div class="figbox" id="mfig">${figure(draft,{},true)}</div><form class="paper big" id="mform"><h2>Who’s this?</h2><label for="mname">Name</label><input id="mname" maxlength="18" autocomplete="off" value="${esc(draft.name||'')}" placeholder="Robin">${faceSwatches(draft,true)}<div class="acts"><button class="go">Out to the back yard</button><button class="alt" type="button" id="mback">Back</button></div></form>`;
  $('mname').oninput=e=>draft.name=e.target.value;$('mback').onclick=title;
  $('mform').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;draft[b.dataset.k]=+b.dataset.i;$('mfig').innerHTML=figure(draft,{},true);$('mform').querySelectorAll(`[data-k=${b.dataset.k}]`).forEach(x=>x.setAttribute('aria-pressed',x===b))};
- $('mform').onsubmit=e=>{e.preventDefault();audio();const {name,...look}=draft;regionDlg(0,(reg,sub)=>{setAside();C=tidy({name:(name||'').trim()||'Robin',look,reg,sub,kid:0,intro:{},tut:{on:1},rival:Math.floor(Math.random()*PER),age:16});saveC();kidHub()},shut)};
+ $('mform').onsubmit=e=>{e.preventDefault();audio();const {name,...look}=draft;regionDlg(0,(reg,sub)=>{setAside();C=tidy({name:(name||'').trim()||'Robin',look,reg,sub,kid:0,intro:{},tut:{on:1,six:1},rival:Math.floor(Math.random()*PER),age:16});saveC();kidHub()},shut)};
  layout();
 }
 
@@ -245,14 +260,14 @@ function kidHub(){
  else{const st=Object.fromEntries(ORDER.map((q,j)=>[q,START(C.marks[j])])),top=ORDER.slice().sort((a,b)=>st[b]-st[a]);
   $('make').innerHTML=`<div class="figbox">${figure(C.look,{})}</div><div class="paper big">${said}<h2>Six years later</h2><p>You’re 16. You’ve got a borrowed junior rifle, a hoodie and a tin of pellets, and two junior seasons before anyone calls you a grown-up.</p><p>What stayed with you from the back yard is your ${STAT[top[0]].toLowerCase()}. Your ${STAT[top[3]].toLowerCase()} needs the most work.</p>${bars(st)}<div class="acts"><button class="go" id="kgo">Start your junior years</button><button class="alt" id="kredo">Do the back yard again</button></div></div>`}
  on('kback',title);on('kredo',()=>{C.kid=0;C.marks=[];saveC();kidHub()});
- on('kgo',()=>{if(fin){ORDER.forEach((q,j)=>C.stats[q]=START(C.marks[j]));Object.assign(C,{skill:skillSeed(C.stats),kid:null,mark:null,age:16,season:1,week:1,day:1,cal:baseCal(),done:{},tier:0,money:120,fresh:100,jr:jrFirst(),story:null,trait:null,news:'Your aunt: “Juniors first. Learn it properly while nobody’s counting.”'});saveC();storyScreen(()=>{C.jr.cr=storyOf().allow||20;saveC();jrHub()});return}
+ on('kgo',()=>{if(fin){ORDER.forEach((q,j)=>C.stats[q]=START(C.marks[j]));Object.assign(C,{skill:skillSeed(C.stats),kid:null,mark:null,age:16,season:1,week:1,day:1,cal:baseCal(),done:{},tier:0,step:0,money:120,fresh:100,jr:jrFirst(),story:null,trait:null,news:'Your aunt: “Juniors first. Learn it properly while nobody’s counting.”'});saveC();storyScreen(()=>{C.jr.cr=storyOf().allow||20;saveC();jrHub()});return}
   const st={...DRILL[k].kid,quit:kidHub,quitText:'Back to your aunt',done:r=>{C.marks[i]=clamp(DRILL[k].mark(r,true),0,1);C.kid=i+1;saveC();kidHub()}};st.opt={F:F_KID,pressure:DRILL[k].press||0};begin(st,st.opt);if(k==='s')say('Your cousins: “Five cans! Go!”',2.4)});
  layout();$('make').scrollTop=0;
  if(C.tut.on&&!C.tut.range)rangeTour();
 }
 
 /* ---------- The season ---------- */
-const tier=()=>TIERS[C.tier],ordinal=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+const tier=()=>LADDER[stageOf()],ordinal=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 const cash=n=>'$'+n.toLocaleString('en-US'),share=x=>Math.max(5,Math.round(tier().ev[6].prize[0]*x/5)*5),defOf=g=>LEAGUES.find(d=>d.id===g.id);
 const homeSub=()=>C.reg==null?null:REGIONS[C.reg].subs[C.sub],coachNow=()=>COACHES.find(q=>q.id===C.coach);
 const staffOf=(q=C)=>COACHES.filter(x=>x.id===q.coach||q.staff?.includes(x.id)); // coaches kept for good, plus the one on hire
@@ -335,15 +350,15 @@ function kit(){
  $('dlg').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const q=KIT.find(x=>x.id===b.dataset.v);if(!q||!freeable(q))return;C.vouchers--;C.gear[q.id]++;justBought=q.id;roomSide=BAY.some(s=>s===q.id)?0:roomSide;playSound('cheer');saveC();keepScroll(kit)});
  $('dlg').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const q=KIT.find(x=>x.id===b.dataset.b),nx=q.ups[C.gear[q.id]];if(!nx||lockOn(q)||C.money<nx[1])return;C.money-=nx[1];C.gear[q.id]++;justBought=q.id;roomSide=BAY.some(s=>s[0]===q.id)||RIFLEPARTS.includes(q.id)||q.id==='mat'?0:1;playSound('bolt');saveC();keepScroll(kit)})}
 
-const OFFER=['','Your home club has a locker with your name on it, and other teams will take you too. They pay $40 a week and their coach will run your training.','The national squad called. $120 a week, squad coaching, and no entry fees at standard difficulty.','You’re on the world circuit. $260 a week, and the best ranges there are.'];
+const OFFER=['','The county has taken you into its development group. Companies and rivals know your name now.','Your home club has a locker with your name on it, and other teams will take you too. They pay $40 a week and their coach will run your training.','The national squad called. $120 a week, squad coaching, and no entry fees at standard difficulty.','You’re on the continental circuit. $180 a week, and ranges abroad are open to you.','You’re on the world circuit. $260 a week, and the best ranges there are.'];
 function seasonEnd(){
- const L=C.log.filter(q=>q.s===C.season),last=C.tier,earned=C.tier<3&&(C.up||(C.tour.me|0)>=UPPTS),up=earned&&upReady();
+ const L=C.log.filter(q=>q.s===C.season),last=stageOf(),earned=last<5&&(C.up||(C.tour.me|0)>=UPPTS),up=earned&&upReady();
  // only a season in which you shot the qualifier counts as a miss
- C.miss=earned||C.tier>2?0:Math.min(9,(C.miss|0)+(L.some(q=>q.e===tier().ev[12].name)?1:0));
+ C.miss=earned||last>4?0:Math.min(9,(C.miss|0)+(L.some(q=>q.e===tier().ev[12].name)?1:0));
  const wrap=seasonWrap();
- const moved=applyMove();C.season++;C.age++;(C.squad||[]).forEach(m=>m.k=clamp(m.k+3,30,98));C.week=1;C.day=1;C.done={};C.cal=baseCal();C.leagues=[];C.fresh=100;C.up=earned&&!up;C.brk=true;if(up){C.tier++;C.miss=0}C.news=[up?OFFER[C.tier]:`Season ${C.season}. ${goalText()}`,ecoOf().dip?'A generation of top shooters has retired. Fields are noticeably softer this season, and it’s a good one to take your chance.':C.season===2?'The sport keeps moving on: every season, the field gets a little better.':'',moved].filter(Boolean).join(' ');ensureClub();saveC();
+ const moved=applyMove();C.season++;C.age++;(C.squad||[]).forEach(m=>m.k=clamp(m.k+3,30,98));C.week=1;C.day=1;C.done={};C.cal=baseCal();C.leagues=[];C.fresh=100;C.up=earned&&!up;C.brk=true;if(up){[C.tier,C.step]=STAGEAT[last+1];C.miss=0}C.news=[up?OFFER[stageOf()]:`Season ${C.season}. ${goalText()}`,temperOf()!==TEMPER[1]?`${temperOf().name}. ${temperOf().note}`:'',ecoOf().dip?'A generation of top shooters has retired. Fields are noticeably softer this season, and it’s a good one to take your chance.':C.season===2?'The sport keeps moving on: every season, the field gets a little better.':'',moved].filter(Boolean).join(' ');ensureClub();saveC();
  go('hub');mood=tier().mood;layout();
- openDlg(`<h2 id="dt">Season ${C.season-1} is over</h2>${wrap}${L.length?`<ul class="log">${L.map(q=>`<li><b>${esc(q.e)}</b><span>${q.p?ordinal(q.p):`Club ${ordinal(q.tp)}`}, ${q.cls==='bia'?raceTime(q.a)+' a loop':q.a.toFixed(2)+' a shot'}</span></li>`).join('')}</ul>`:'<p>You didn’t shoot a match this season.</p>'}${moved?`<p><b>${moved}</b></p>`:''}<p>${up?OFFER[C.tier]:last===3?C.champ?`World champion, ${plural(C.champ,'time')} over. They’ll all be coming for you next year.`:'The title is still out there.':earned?`Your ${UPWHAT[last]} is earned and waiting. The selectors want an Overall of ${UPOVR[last]} first.`:`You stay ${last?'at the same level':'independent'} for now. ${goalText()}`}</p>${acts([['go','Plan the break']])}`,'go',true);on('go',hub);
+ openDlg(`<h2 id="dt">Season ${C.season-1} is over</h2>${wrap}${L.length?`<ul class="log">${L.map(q=>`<li><b>${esc(q.e)}</b><span>${q.p?ordinal(q.p):`Club ${ordinal(q.tp)}`}, ${q.cls==='bia'?raceTime(q.a)+' a loop':q.a.toFixed(2)+' a shot'}</span></li>`).join('')}</ul>`:'<p>You didn’t shoot a match this season.</p>'}${moved?`<p><b>${moved}</b></p>`:''}<p>${up?OFFER[stageOf()]:last===5?C.champ?`World champion, ${plural(C.champ,'time')} over. They’ll all be coming for you next year.`:'The title is still out there.':earned?`Your ${LADDER[last+1].place} is earned and waiting. The selectors want an Overall of ${LADDER[last+1].need} first.`:`You stay ${last?'at the same level':'independent'} for now. ${goalText()}`}</p>${up?`<div class="gift"><b>New at this stage</b><p>${tier().what}</p>${doorsOf(C).filter(id=>DOORAT[id]===stageOf()).map(id=>`<p>For you, ${DOORNAME[id]} opens early here.</p>`).join('')}</div>`:''}${acts([['go','Plan the break']])}`,'go',true);on('go',hub);
 }
 
 /* ---------- Advanced proficiencies and squad sessions ---------- */

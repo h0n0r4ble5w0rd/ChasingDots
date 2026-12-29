@@ -24,7 +24,8 @@ function reportDlg(title,text,was,then){const L=changes(was);saveC();if(!L.lengt
 const handSighted=S=>{const L=S.filter(s=>!s.miss);if(stage.autosight||!L.length)return false;const off=f=>Math.abs(mean(L,f));
  return (off(s=>s.dx-s.w)>1.5||off(s=>s.dy-s.e)>1.5)&&off(s=>s.dx)<=1.5&&off(s=>s.dy)<=1.5};
 
-/* ---------- Two questions before a competition and two after. The best reply comes first ---------- */
+/* ---------- Moments around a competition: none some days, a crowd of them others. The best reply comes first ----------
+ {mate} and {rival} are filled in from your squad and rivals, and those moments only come up when you have one */
 const TALK={
  before:[
   ['The shooter on the next lane says they barely slept.','“Take it one shot at a time. You’ve done this before.”','“Good luck.”','“Great, one less to worry about.”'],
@@ -34,24 +35,72 @@ const TALK={
   ['An organiser is short one volunteer to hand out cards.','Hand out a few before you settle','Point them to someone free','Pretend to check your sights'],
   ['Someone has taken your usual spot in the prep area.','Say hello and set up beside them','Find another corner in silence','Tell them that’s your place'],
   ['A sponsor’s rep stops by to ask if you’re ready.','“Ready enough. Thanks for coming.”','“We’ll see.”','“Not now.”'],
-  ['A newcomer can’t work out where to check in.','Walk them to the desk','Point across the hall','Say you have your own match to worry about']],
+  ['A newcomer can’t work out where to check in.','Walk them to the desk','Point across the hall','Say you have your own match to worry about'],
+  ['The shooter beside you has forgotten their ear protection.','Lend them your spare','Tell them the shop might have some','Keep your eyes on your own kit'],
+  ['Your jacket zip sticks and a stranger offers to help.','Accept and thank them properly','“I’ve got it, thanks.”','Snap that you don’t need help'],
+  ['A parent asks whether their child is too young to start.','Tell them what the club offers juniors','“Ask at the desk.”','“I’m trying to warm up.”'],
+  ['Someone’s phone goes off in the prep area, for the third time.','Ask them kindly to switch it off','Put your ear protection on','Stare until they notice'],
+  ['A range officer is new and unsure of a rule.','Point it out quietly, to them alone','Let someone else sort it','Correct them loudly'],
+  ['A photographer asks you to pose mid warm-up.','“After I shoot? I’ll find you.”','Give them one quick frame','Turn your back'],
+  ['The shooter on your other side is humming.','Smile and put your plugs in','Ignore it','Ask if they could not'],
+  ['Someone admits your last result inspired them to enter.','“That’s the best thing I’ve heard all week.”','“Nice. Good luck.”','“Don’t expect to beat me.”'],
+  ['The caterer asks you to taste the soup before the doors open.','Try it and say something kind','“Maybe later.”','“I don’t have time for soup.”'],
+  ['{mate} can’t settle and keeps talking.','Breathe through it with them for a minute','Say you’ll talk after','Tell them to go somewhere else'],
+  ['{mate} has drawn the lane you usually get.','“It’s a good one. Make it count.”','Say nothing about it','Ask them to swap'],
+  ['{mate} asks what you think of their new sling.','Look properly and say what you see','“Looks fine.”','“Bit late to be changing things.”'],
+  ['{rival} wishes you luck, a little stiffly.','“You too. I mean it.”','Nod','“You’ll need it more.”'],
+  ['{rival} has dropped a tin of pellets everywhere.','Help pick them up','Step around them','Laugh']],
  good:[
   ['A reporter asks how it felt out there.','Credit the field for pushing you','“Good.”','“I never doubted it.”'],
   ['The shooter you just beat offers a handshake.','Take it and praise their best shot','Take it and move on','Tell them where they went wrong'],
   ['A junior asks to see your medal.','Let them hold it','Show it from a distance','Keep packing'],
   ['The organisers ask you to say a few words.','Thank the volunteers first','Keep it to one short thank you','Complain about the lighting'],
-  ['A rival says you got lucky.','“Maybe. Come and test it next time.”','Shrug','“Luck? Check the scoreboard.”']],
+  ['A rival says you got lucky.','“Maybe. Come and test it next time.”','Shrug','“Luck? Check the scoreboard.”'],
+  ['Your family has come to watch and wants a photo of everyone.','Gather the others in as well','Smile for one and go','“Not now, I’m packing.”'],
+  ['A first-timer who came last is near tears by the door.','Sit down and tell them about your worst day','Say well done on finishing','Walk past quietly'],
+  ['The range officer says it was a good day to run.','“Thanks to you. It ran perfectly.”','“Yes, not bad.”','“It started late.”'],
+  ['A club secretary asks you to present the junior prizes.','Stay and do it, names and all','Hand them out quickly','Say you have a train'],
+  ['Someone asks to see how you set your sling.','Take it off and show them','Describe it while you pack','“Work it out.”'],
+  ['A sponsor’s rep offers to buy a round.','Invite the whole table along','Accept and keep it short','Ask what else is on offer'],
+  ['A reporter gets your club’s name wrong.','Correct it gently and spell it','Let it go','Tell them to do their homework'],
+  ['{mate} shot a personal best and it’s been lost in your result.','Make sure everyone hears about theirs','Say well done in the car','Talk through your own final again'],
+  ['{rival} congratulates you with a straight face.','“You pushed me all the way.”','“Thanks.”','“Told you.”'],
+  ['A junior wants your used target card.','Sign it and hand it over','Hand it over','Throw it in the bin'],
+  ['The organisers ask if you’ll come back next year.','“Count on it, and I’ll bring others.”','“We’ll see.”','“Depends on the prize money.”']],
  rest:[
   ['The winner is celebrating beside you.','Congratulate them and mean it','Give a nod','Mutter that the draw helped them'],
   ['A supporter says they thought you’d do better.','“So did I. Next time.”','“It happens.”','“Then you shoot it.”'],
   ['A range officer is stacking chairs alone.','Stay and help for a few minutes','Say goodnight as you pass','Slip out quietly'],
   ['A shooter asks what went wrong for you.','Tell them honestly and ask about theirs','“Just one of those days.”','Blame the range'],
-  ['A reporter catches you at the door.','Praise the podium and stop for a moment','“No comment.”','Say the scoring was off']]};
-function charmTalk(set,label,then){
- const two=TALK[set].slice().sort(()=>Math.random()-.5).slice(0,2),title=set==='before'?'Before the match':'After the match',was=snap();let n=0;
- const step=()=>{const [q,...a]=two[n],opts=a.map((t,i)=>({t,v:[.6,.15,-.8][i]})).sort(()=>Math.random()-.5);
-  openDlg(`<h2 id="dt">${title}</h2><p class="said">${q}</p><p>Question ${n+1} of 2</p><div class="paces">${opts.map((o,i)=>choiceBtn(i,`<b>${o.t}</b>`)).join('')}</div>`,'dt');
-  $('dlg').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{audio();gainSoc('charm',opts[+b.dataset.a].v);playSound('click');if(++n<2){step();return}
+  ['A reporter catches you at the door.','Praise the podium and stop for a moment','“No comment.”','Say the scoring was off'],
+  ['A parent says their child picked you to cheer for.','Find the child and thank them','Wave on your way out','“Should’ve picked someone else.”'],
+  ['Your case catches the leg of the trophy table.','Steady it and stay to help reset it','Apologize and go','Blame whoever put it there'],
+  ['A volunteer has been scoring since dawn and looks done in.','Bring them a hot drink','Thank them as you pass','Query one of your shots'],
+  ['A shooter offers to go through your card with you.','Take them up on it and listen','“Another time.”','“I know what happened.”'],
+  ['The bus home leaves with one seat beside a chatty stranger.','Hear them out','Put your headphones in','Ask them to move'],
+  ['A supporter wants a word although you just want to leave.','Give them two good minutes','Give a short wave','Pretend not to see them'],
+  ['{mate} apologizes for letting the side down.','“We shoot together and we miss together.”','“It’s fine.”','“Yes, well. Practice more.”'],
+  ['{mate} asks if you want to talk about it.','Say yes, and mean it','“Not tonight.”','“What would you know?”'],
+  ['{rival} offers some advice you didn’t ask for.','Hear it out and thank them','Nod and forget it','“Coming from you?”'],
+  ['The hall needs hands to take down the targets.','Stay until it’s done','Take down your own lane','Head for the car'],
+  ['Someone you beat last time is pleased to have beaten you.','“You earned that one.”','“Good for you.”','“I wasn’t trying.”']]};
+// how many moments this match has: often one or two, sometimes none, now and then five or six. Big days draw more
+function talkPlan(ev){
+ const r=seeded(worldSeed(),'talk',C.season,ev.day,ev.name),v=r(),base=[.15,.37,.59,.75,.87,.95,1].findIndex(c=>v<c),big=ev.final||ev.kind==='team';
+ const total=Math.min(6,base+(big&&r()<.45?1:0)),before=Math.round(r()*total);return {before,after:total-before}}
+function pickTalk(set,n){
+ const mates=C.squad||[],foes=classRivals(),who={mate:onTeam()&&mates.length?anyOf(mates).n:null,rival:foes.length?NAMES[anyOf(foes).i]:null};
+ const fits=TALK[set].map((q,i)=>({q,id:set[0]+i})).filter(x=>Object.keys(who).every(k=>who[k]||!x.q[0].includes(`{${k}}`)));
+ // ones you haven't had lately come first
+ const mix=fits.sort(()=>Math.random()-.5),fresh=[...mix.filter(x=>!C.heard.includes(x.id)),...mix.filter(x=>C.heard.includes(x.id))].slice(0,n);
+ C.heard=[...C.heard,...fresh.map(x=>x.id)].slice(-30);
+ return fresh.map(x=>x.q.map(t=>t.replace(/\{(mate|rival)\}/g,(_,k)=>esc(who[k]))))}
+function charmTalk(set,label,then,count){
+ const picked=pickTalk(set,count);if(!picked.length){then();return}
+ const title=set==='before'?'Before the match':'After the match',was=snap();let n=0;
+ const step=()=>{const [q,...a]=picked[n],opts=a.map((t,i)=>({t,v:[.85,.2,-1][i]})).sort(()=>Math.random()-.5);
+  openDlg(`<h2 id="dt">${title}</h2><p class="said">${q}</p>${picked.length>1?`<p>${n+1} of ${picked.length}</p>`:''}<div class="paces">${opts.map((o,i)=>choiceBtn(i,`<b>${o.t}</b>`)).join('')}</div>`,'dt');
+  $('dlg').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{audio();gainSoc('charm',opts[+b.dataset.a].v);playSound('click');if(++n<picked.length){step();return}
    saveC();const L=changes(was);openDlg(`<h2 id="dt">${title}</h2>${L.length?changesHTML(L):'<p>Your Charm holds steady.</p>'}${acts([['go',label]])}`,'go');on('go',then)})};
  step()}
 
@@ -100,7 +149,7 @@ const moodOf=r=>r.f<=-35?'Hostile':r.f<-5?'Cold':r.f<35?'Civil':'Respects you';
 const allRivals=()=>Object.values(C.rivals).flat();
 const competed=()=>Object.keys(CLASSES).filter(id=>C.life.best[id]>0||C.log.some(q=>q.cls===id));
 function rivalsFor(id){
- if(!C.rivals[id]){const taken=new Set([...(C.squad||[]).map(m=>m.n),...allRivals().map(r=>NAMES[r.i])]),pool=pickShooters(homeLand(),6,new Set([...taken,NAMES[C.rival]])).sort(()=>Math.random()-.5);
+ if(!C.rivals[id]){const taken=new Set([...(C.squad||[]).map(m=>m.n),...allRivals().map(r=>NAMES[r.i])]),r=seeded(worldSeed(),'rival',id),pool=shuffled(pickShooters(homeLand(),6,new Set([...taken,NAMES[C.rival]]),C.tier,r),r);
   const ids=id==='ar10'&&!taken.has(NAMES[C.rival])?[C.rival,pool[0],pool[1]]:pool.slice(0,3);
   C.rivals[id]=ids.map((i,j)=>{const kind=['even','sport','schemer'][j];return {i,kind,f:clamp(relTarget(kind)+gauss()*8,-90,90),heat:0,lv:0,sw:0,sl:0,form:[],w:0,l:0,up:0,down:0,asked:0}})}
  return C.rivals[id]}
@@ -188,10 +237,11 @@ function startDuel(d){
  on('go',duelLine);on('no',()=>endDuel(null))}
 function duelLine(){
  const ev=M.ev,n=shotsFor(ev),sg=sighters(2);
- const st=lineStage({name:M.duel.title||`1v1 with ${M.duel.name}`,n,sight:sg,time:(n+sg)*(isOut()?30:24),board:duelBoard,onLand:duelBoard,quit:()=>{shut();endDuel(null)},quitText:'Concede',done:()=>{M.zeroed=handSighted(me());endDuel(r1(total()))}});
+ const time=(n+sg)*(isOut()?30:24);timeField([M.duel.o,M.duel.ally].filter(Boolean),n,time);
+ const st=lineStage({name:M.duel.title||`1v1 with ${M.duel.name}`,n,sight:sg,time,board:duelBoard,onLand:duelBoard,tick:duelBoard,quit:()=>{shut();endDuel(null)},quitText:'Concede',done:()=>{M.zeroed=handSighted(me());endDuel(r1(total()))}});
  st.opt=sighted(st,{F:classFeel(),pressure:ev.press,arms:startArms(),off:M.off});begin(st,st.opt);shut()}
-function duelBoard(){const k=me().length,D=M.duel,L=order([{n:D.name,v:sum(D.o.q.slice(0,k))},{n:D.side||C.name,v:total()+(D.ally?sum(D.ally.q.slice(0,k)):0),me:1}]);
- $('board').innerHTML=k?`<ol>${around(L)}</ol>`:`<p>${D.belt?'Title defence':'1v1'} against ${esc(D.name)}. Scores appear after your first shot.</p>`}
+function duelBoard(){const k=me().length,D=M.duel,them=sofar(D.o,run.t),L=order([{...them,n:D.name},{n:D.side||C.name,v:total()+(D.ally?sofar(D.ally,run.t).v:0),k,me:1}]);
+ paintBoard(k||them.k?`<ol>${around(L)}</ol>`:`<p>${D.belt?'Title defence':'1v1'} against ${esc(D.name)}. Scores fill in as you both fire.</p>`)}
 function duelBia(){
  const D=M.duel,base=loopTime(effStat('ski'))*(C.fresh<50?1.05:1);D.theirs=r1(D.o.q[0]+D.o.q[1]);
  openDlg(`<h2 id="dt">${esc(D.title||`1v1 with ${D.name}`)}</h2>${versus(D.side||C.name,D.name,!!D.ally)}<p>One ski loop, then five targets prone. Every miss adds ${pen()} seconds. About ${raceTime(base)} for the loop.</p>${acts([['go','Ski in and shoot'],['no','Concede']])}`,'go');

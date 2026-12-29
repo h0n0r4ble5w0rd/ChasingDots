@@ -5,7 +5,7 @@ const weekOf=d=>Math.floor((Math.min(d,SEASON)-1)/7)+1;
 
 /* ---------- The calendar: {d: day it starts, k: what it is}. k is 3 to 12 for the season tour, -1 to -3 a league, 21 to 23 the championship ---------- */
 const byDay=(a,b)=>a.d-b.d;
-const baseCal=()=>[...Object.entries(TOURDAY).map(([k,d])=>({d,k:+k})),...fixtures()].sort(byDay);
+const baseCal=(season,seed)=>[...Object.entries(TOURDAY).map(([k,d])=>({d,k:+k})),...fixtures(season,seed)].sort(byDay);
 const roomOf=e=>TOURDAY[e.k]?[e.d-1,e.d+3]:optional(e)?spanFix(e):[e.d,e.d+2]; // the days it can take up, travel included
 // the free run of days nearest the one asked for, with a day or two to breathe on each side
 function findSlot(cal,target,from,len=3,gap=2){
@@ -15,8 +15,8 @@ function findSlot(cal,target,from,len=3,gap=2){
   if(cal.every(e=>{const [a,b]=roomOf(e);return d+len-1+gap<a||d-gap>b}))return d}
  return null}
 // saves from the week-by-week game
-function calFromWeeks(plan,week,done){
- const n=plan.length,cal=baseCal(),at={};
+function calFromWeeks(plan,week,done,season,seed){
+ const n=plan.length,cal=baseCal(season,seed),at={};
  plan.forEach((k,i)=>{if(!k)return;if(TOURDAY[k]){at[i+1]=TOURDAY[k];return}
   const d=findSlot(cal,(i+.5)/n*SEASON,1)??SEASON;cal.push({d,k});cal.sort(byDay);at[i+1]=d});
  const out={};for(const w in at){if(done[w]!=null)out[at[w]]=done[w];else if(+w<week)out[at[w]]=0}

@@ -55,10 +55,11 @@ function jrRoutine(){
 /* ---------- Meets ---------- */
 function jrEnter(){
  const j=C.jr,n=JR.shots,i=Object.keys(JR.meets).indexOf(String(j.w)),champ=j.w===JR.weeks,name=jrMeet();
- const avg=JR.field[j.y-1][i],field=pickShooters(homeLand(),7,new Set()).map(q=>{const own=clamp(avg+gauss()*.3,6,10.4);return {n:NAMES[q],q:Array.from({length:n},()=>oppShot({avg:own}))}});
- const board=()=>{const k=run.shots.filter(s=>!s.sighter&&s.landed).length,L=[...field.map(o=>({n:o.n,v:o.q.slice(0,k).reduce((a,v)=>a+v,0)})),{n:C.name,v:total(),me:1}].sort((a,b)=>b.v-a.v||(a.me?-1:1));
-  $('board').innerHTML=k?`<ol>${around(L)}</ol>`:`<p>${name}. ${L.length} juniors on the line. Standings appear after your first shot for score.</p>`};
- const st={...A10,venue:'hall',name,n,sight:3,board,onLand:board,quit:jrHub,quitText:'Leave the meet',done:()=>{shut();jrResult(field,name,champ)}};
+ const avg=JR.field[j.y-1][i],field=pickShooters(homeLand(),7,new Set(),0,seeded(worldSeed(),'jr',j.y,j.w)).map(q=>{const own=clamp(avg+gauss()*.3,6,10.4);return {n:NAMES[q],q:Array.from({length:n},()=>oppShot({avg:own}))}});
+ const board=()=>{const k=run.shots.filter(s=>!s.sighter&&s.landed).length,L=[...field.map(o=>sofar(o,run.t)),{n:C.name,v:total(),k,me:1}].sort((a,b)=>b.v-a.v||(a.me?-1:1));
+  paintBoard(L.some(q=>q.k)?`<ol>${around(L)}</ol><p class="key">Small figure: shots fired.</p>`:`<p>${name}. ${L.length} juniors on the line. Standings fill in as everyone fires.</p>`)};
+ timeField(field,n,n*36);
+ const st={...A10,venue:'hall',name,n,sight:3,board,onLand:board,tick:board,quit:jrHub,quitText:'Leave the meet',done:()=>{shut();jrResult(field,name,champ)}};
  st.opt={F:feel(),pressure:champ?.2:.08};begin(st,st.opt);shut()}
 function jrResult(field,name,champ){
  const n=JR.shots,mine=Math.round(total()*10)/10,avg=mine/n,L=[...field.map(o=>({n:o.n,v:Math.round(o.q.reduce((a,v)=>a+v,0)*10)/10})),{n:C.name,v:mine,me:1}].sort((a,b)=>b.v-a.v||(a.me?-1:1));
