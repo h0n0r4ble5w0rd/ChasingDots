@@ -2,6 +2,14 @@
 
 Plain HTML and JavaScript with no build step, served by GitHub Pages from `main`.
 
+## The overhaul (2.0) is not live
+
+- Overhaul work goes on the `overhaul` branch. Nothing from it reaches `main` until the owner says so.
+- Don't run its database changes against the live Supabase project before then.
+- Don't post a `notice.json` warning for it until the owner says to release.
+- `preview.js` keeps any copy of this branch on its own saves and away from the database. Delete it, and its script tag, to release.
+- V1 fixes still go to `main`; merge `main` into `overhaul` afterwards.
+
 ## Warn players before changing the game
 
 The owner wants players warned as soon as they ask for an update, before the work starts.
