@@ -46,7 +46,9 @@ Every account is on the leaderboard. This needs the end of `setup.sql`, which al
 
 Postal matches and ratings need accounts, the leaderboard tables from `setup.sql`, and then `versus.sql`: paste all of it into the SQL editor and run it. Running it again is safe. Until then the Multiplayer page says it isn't switched on.
 
-A match settles the first time anyone looks after it is over, and so does the monthly rating reset, so nothing needs to run on a timer.
+The month also has a World Championship (a knock-out: entry from the 1st, three days a round from the 8th) and a series between player teams (two rounds a week). Both follow UTC.
+
+Matches, rounds, champions and the monthly rating reset are all worked out the first time anyone looks after they're due, so nothing needs to run on a timer. If nobody opens the game for a whole championship round, that round passes unshot.
 
 ## Things to know
 

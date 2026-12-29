@@ -103,6 +103,63 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  await a.run(async n=>{shut();hub();const r=await LIVE.client.from('board').select('id,card');const q=r.data.find(q=>q.card.name===n);profileDlg({...playerClean(q.card),key:q.id},()=>shut(),false)},bn);await a.wait(900);
  await a.page.click('#vsdare');await a.wait(1200);
  check(await a.run(()=>VS.form.who==='invite'&&VS.form.invite.size===1&&!!$('vs')),'a profile can be challenged');
+ // the month, on a clock the test can move: two enter the championship and the final is shot
+ const at=t=>psql(`update public.test_clock set at = '${t}';\n`);
+ psql("create table if not exists public.test_clock (at timestamptz); delete from public.test_clock; insert into public.test_clock values ('2027-03-02 10:00+00'); create or replace function public.versus_now() returns timestamptz language sql stable as $$ select coalesce((select at from public.test_clock), now()) $$; delete from public.versus_matches; delete from public.versus_cups; grant select on public.test_clock to authenticated;\n");
+ const look=async(d,tab)=>{await d.run(async t=>{shut();hub();VS.tab=t;await vsRead();versusDlg()},tab);await d.wait(900)};
+ a.net.unset=false;
+ await look(a,'cup');
+ check(/March’s World Championship/.test(await a.text())&&/Enter the championship/.test(await a.text()),'entry is open',await a.text());
+ await a.page.click('#vscup');await a.wait(1500);
+ check(/Withdraw your entry/.test(await a.text())&&/1 shooter entered/.test(await a.text()),'entered',await a.text());
+ await look(b,'cup');await b.page.click('#vscup');await b.wait(1500);
+ check(/2 shooters entered/.test(await b.text()),'both in',await b.text());
+
+ // a team, for the series
+ await a.run(async()=>{for(const k of ORDER)C.stats[k]=260;saveC();LIVE.kept='';await saveCard();await mpRead();await mpFound('Post Office',2)});
+ await look(a,'series');
+ check(/Shoot your team card/.test(await a.text()),'a member can shoot for the team',await a.text());
+ await a.page.click('[data-vsgo=team]');await a.wait(900);
+ check(await a.run(()=>scr==='play'&&C.versus==='kit'&&stage.n===10&&stage.name==='Team series'),'on the line for the team');
+ await a.run(()=>shootCard());await a.wait(2000);
+ check(/Your card is in/.test(await a.text()),'the team card is in',await a.text());
+ await a.page.click('#go');await a.wait(1500);
+ check(/Your team this round/.test(await a.text())&&!/Shoot your team card/.test(await a.text()),'and listed, once',await a.text());
+ await a.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-series.png'});
+ await look(b,'series');
+ check(/Join or found a player team/.test(await b.text()),'without a team there is nothing to shoot',await b.text());
+
+ // the 8th: the draw, and the tie is waiting
+ at('2027-03-08 09:00+00');
+ await look(b,'match');
+ check(/World Championship tie is ready: final/.test(await b.run(()=>C.news||'')),'told about the tie',await b.run(()=>C.news));
+ await look(b,'cup');
+ check(/Final/.test(await b.text())&&/Shoot your card/.test(await b.text()),'the final is drawn',await b.text());
+ await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-cup.png'});
+ await b.page.locator('[data-vsgo]').first().click();await b.wait(900);
+ check(await b.run(()=>stage.name==='World Championship'&&stage.n===20),'twenty shots');
+ await b.run(()=>shootCard());await b.wait(2000);
+ await look(a,'cup');await a.page.locator('[data-vsgo]').first().click();await a.wait(900);
+ await a.run(()=>shootCard(999,.3));await a.wait(2000); // a shaky day
+ at('2027-03-11 09:00+00');
+ await look(a,'cup');
+ check(await a.run(()=>VS.data.cup.done&&!!VS.data.cup.champion),'a champion is made',await a.text());
+ check(/won it/.test(await a.text())&&await a.page.locator('.draw li').count()===1,'the draw shows the final',await a.text());
+ await a.page.locator('.draw').scrollIntoViewIfNeeded();await a.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-draw.png'});
+ // the month after: the title is shown, and the team table has been decided
+ at('2027-04-02 09:00+00');
+ await look(b,'cup');
+ check(/is World Champion for April/.test(await b.text()),'the champion holds the title',await b.text());
+ const champ=await b.run(()=>VS.data.cup.holder.id===VS.data.me.id);
+ check(champ,'the steadier shooter took it');
+ check(/You are the World Champion for April/.test(await b.run(()=>C.news||'')),'and is told',await b.run(()=>C.news));
+ await look(a,'series');
+ check(/Post Office are the Teams’ Champions for March/.test(await a.text()),'March’s champion team',await a.text());
+ await look(a,'top');
+ check(/World Champion/.test(await a.text()),'marked in the ratings',await a.text());
+ await a.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-top.png'});
+ await look(b,'series');await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-series-phone.png'});
+
  // and if the owner hasn't run versus.sql, the page says so
  a.net.unset=true;await a.run(async()=>{VS.state='idle';await vsRead();vsPaint(true)});
  check(/isn’t switched on yet/.test(await a.text()),'it says when it isn’t switched on',await a.text());

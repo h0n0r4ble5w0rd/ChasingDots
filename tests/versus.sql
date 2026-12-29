@@ -34,7 +34,7 @@ create function pg_temp.shoot(m uuid, n int, v numeric) returns void language pl
 begin
   perform pg_temp.be(n);
   perform public.versus_start(m, 'device-000' || n);
-  perform public.versus_post(m, 'device-000' || n, (select jsonb_agg(v) from generate_series(1, 10)));
+  perform public.versus_post(m, 'device-000' || n, (select jsonb_agg(v) from generate_series(1, (pg_temp.match(m) ->> 'shots')::int)));
 end $$;
 create temp table made (tag text primary key, id uuid); grant all on made to authenticated;
 grant execute on all functions in schema pg_temp to anon, authenticated;
@@ -160,5 +160,135 @@ select pg_temp.sure(pg_temp.rating(1) = 1750 and pg_temp.rating(2) = 900, 'reset
 select pg_temp.sure(pg_temp.rating(1) = 1750, 'once a month');
 reset role; update public.test_clock set at = '2027-04-15 00:00+00'; set role authenticated;
 select pg_temp.sure(pg_temp.rating(1) = 1423, 'two missed months both count: ' || pg_temp.rating(1));
+
+-- ---------------------------------------------------------------------------
+-- The World Championship: five enter, so the top three seeds walk into the second round
+-- ---------------------------------------------------------------------------
+reset role;
+delete from public.versus_matches; delete from public.versus_cups; delete from public.versus_players;
+update public.test_clock set at = '2027-03-02 10:00+00';
+create function pg_temp.at(t timestamptz) returns void language plpgsql as $$ begin update public.test_clock set at = t; end $$;
+create function pg_temp.cup() returns jsonb language sql as $$ select public.versus_list() -> 'cup' $$;
+create function pg_temp.tie(r int, s int) returns jsonb language sql as
+  $$ select x from jsonb_array_elements(pg_temp.cup() -> 'ties') x where (x ->> 'round')::int = r and (x ->> 'slot')::int = s $$;
+create function pg_temp.mine() returns uuid language sql as
+  $$ select (x ->> 'id')::uuid from jsonb_array_elements(public.versus_list() -> 'matches') x
+      where x ->> 'cup' is not null and not (x ->> 'done')::boolean $$;
+grant execute on all functions in schema pg_temp to authenticated;
+set role authenticated;
+select pg_temp.be(1);
+select pg_temp.sure((pg_temp.cup() ->> 'month')::int = 202703 and (pg_temp.cup() ->> 'entered')::int = 0, 'the month has a championship');
+select public.versus_cup_join(true);
+select public.versus_cup_join(true);
+select pg_temp.be(2); select public.versus_cup_join(true);
+select pg_temp.be(3); select public.versus_cup_join(true);
+select pg_temp.be(4); select public.versus_cup_join(true);
+select pg_temp.be(5); select public.versus_cup_join(true); select public.versus_cup_join(false); select public.versus_cup_join(true);
+select pg_temp.sure((pg_temp.cup() ->> 'entered')::int = 5 and (pg_temp.cup() ->> 'mine')::boolean, 'five in, once each');
+reset role;
+update public.versus_players set rating = 600 - 100 * right(user_id::text, 1)::int where right(user_id::text, 1)::int <= 5;
+select pg_temp.at('2027-03-08 00:05+00');
+set role authenticated;
+select pg_temp.be(6);
+select pg_temp.sure((pg_temp.cup() ->> 'size')::int = 8 and (pg_temp.cup() ->> 'round')::int = 1, 'the draw is made');
+select pg_temp.refused('select public.versus_cup_join(true)', 'cup_closed');
+select pg_temp.sure(pg_temp.tie(1, 1) -> 'b' = 'null' and pg_temp.tie(1, 1) ->> 'winner' = pg_temp.id(1)::text, 'the top seed has a bye');
+select pg_temp.sure(pg_temp.tie(1, 2) -> 'a' ->> 'id' = pg_temp.id(4)::text and pg_temp.tie(1, 2) -> 'b' ->> 'id' = pg_temp.id(5)::text, 'four meets five');
+select pg_temp.be(4);
+select pg_temp.refused(format('select public.versus_leave(%L)', pg_temp.mine()), 'cannot_leave');
+select pg_temp.shoot(pg_temp.mine(), 4, 9.0);
+select pg_temp.be(5);
+select pg_temp.shoot(pg_temp.mine(), 5, 9.5);
+select pg_temp.sure(pg_temp.rating(5) > 100 and pg_temp.rating(4) < 200, 'a tie counts for ratings');
+select pg_temp.sure((pg_temp.cup() ->> 'round')::int = 1, 'the next round waits for its day');
+select pg_temp.at('2027-03-11 00:05+00');
+select pg_temp.sure((pg_temp.cup() ->> 'round')::int = 2 and pg_temp.tie(2, 1) -> 'b' ->> 'id' = pg_temp.id(5)::text, 'five goes on');
+select pg_temp.be(1); select pg_temp.shoot(pg_temp.mine(), 1, 9.0);
+select pg_temp.be(2); select pg_temp.shoot(pg_temp.mine(), 2, 9.5);
+select pg_temp.be(3); select pg_temp.shoot(pg_temp.mine(), 3, 9.5);
+select pg_temp.at('2027-03-14 00:05+00');
+select pg_temp.sure((pg_temp.cup() ->> 'round')::int = 3, 'the final');
+select pg_temp.sure(pg_temp.tie(3, 1) -> 'a' ->> 'id' = pg_temp.id(1)::text, 'the other did not shoot, so the one who did goes on');
+select pg_temp.sure(pg_temp.tie(3, 1) -> 'b' ->> 'id' = pg_temp.id(2)::text, 'level cards go to the better seed');
+select pg_temp.be(1); select pg_temp.shoot(pg_temp.mine(), 1, 9.0);
+select pg_temp.be(2); select pg_temp.shoot(pg_temp.mine(), 2, 10.0);
+select pg_temp.sure(not (pg_temp.cup() ->> 'done')::boolean and pg_temp.cup() -> 'champion' = 'null', 'not crowned before the day is out');
+select pg_temp.at('2027-03-17 00:05+00');
+select pg_temp.sure(pg_temp.cup() -> 'champion' ->> 'id' = pg_temp.id(2)::text, 'a champion: ' || (pg_temp.cup() ->> 'champion'));
+select pg_temp.at('2027-04-02 10:00+00');
+select pg_temp.sure((pg_temp.cup() ->> 'month')::int = 202704 and pg_temp.cup() -> 'holder' ->> 'id' = pg_temp.id(2)::text, 'holds the title for the next month');
+-- one entry is no contest
+select public.versus_cup_join(true);
+select pg_temp.at('2027-04-08 00:05+00');
+select pg_temp.sure((pg_temp.cup() ->> 'done')::boolean and pg_temp.cup() -> 'champion' = 'null', 'no contest');
+-- and a final nobody shoots crowns nobody
+select pg_temp.at('2027-05-02 10:00+00');
+select pg_temp.sure(pg_temp.cup() -> 'holder' = 'null' or pg_temp.cup() ->> 'holder' is null, 'April had no champion');
+select public.versus_cup_join(true);
+select pg_temp.be(3); select public.versus_cup_join(true);
+select pg_temp.at('2027-05-09 00:05+00');
+select pg_temp.sure((pg_temp.cup() ->> 'size')::int = 2, 'a final straight away');
+select pg_temp.at('2027-05-11 00:05+00');
+select pg_temp.sure((pg_temp.cup() ->> 'done')::boolean and pg_temp.cup() -> 'champion' = 'null', 'nobody shot it');
+select pg_temp.refused('select public.versus_cup_turn()', 'permission denied');
+select pg_temp.refused('select public.versus_team_table(202705)', 'permission denied');
+
+-- ---------------------------------------------------------------------------
+-- The team series. June 2027: rounds open Monday the 7th, Thursday the 10th and Monday the 14th
+-- ---------------------------------------------------------------------------
+reset role;
+delete from public.clubs;
+select pg_temp.at('2027-06-07 12:00+00');
+insert into public.clubs (id, owner, name)
+  select ('c0000000-0000-0000-0000-00000000000' || n)::uuid, pg_temp.id(n), 'Club ' || n from unnest(array[1, 4]) n;
+insert into public.club_members (user_id, club_id)
+  select pg_temp.id(n), ('c0000000-0000-0000-0000-00000000000' || c)::uuid
+    from (values (2, 1), (3, 1), (5, 4)) as v (n, c);   -- founders are members already
+create function pg_temp.series() returns jsonb language sql as $$ select public.versus_list() -> 'series' $$;
+create function pg_temp.card(n int, v numeric) returns void language plpgsql as $$
+declare r jsonb;
+begin
+  perform pg_temp.be(n);
+  r := public.versus_team_start('device-000' || n);
+  perform public.versus_team_post((r ->> 'team')::date, 'device-000' || n, (select jsonb_agg(v) from generate_series(1, 10)));
+end $$;
+create function pg_temp.table() returns text language sql as
+  $$ select string_agg(x ->> 'name' || ' ' || (x ->> 'points'), ', ' order by ord)
+       from jsonb_array_elements(pg_temp.series() -> 'table') with ordinality as t (x, ord) $$;
+grant execute on all functions in schema pg_temp to authenticated;
+set role authenticated;
+select pg_temp.be(6);
+select pg_temp.refused($q$select public.versus_team_start('device-0006')$q$, 'no_team');
+reset role;
+insert into public.clubs (id, owner, name) values ('c0000000-0000-0000-0000-000000000006', pg_temp.id(6), 'Club 6');
+set role authenticated;
+select pg_temp.sure((pg_temp.series() ->> 'round') = '2027-06-07', 'this round');
+select pg_temp.card(1, 10.0); select pg_temp.card(2, 9.0); select pg_temp.card(3, 8.0);
+select pg_temp.card(4, 10.0); select pg_temp.card(5, 10.0); select pg_temp.card(6, 10.9);
+select pg_temp.refused($q$select public.versus_team_start('device-0006')$q$, 'already_shot');
+select pg_temp.sure(jsonb_array_length(pg_temp.series() -> 'cards') = 1, 'you see your own team');
+select pg_temp.sure(jsonb_array_length(pg_temp.series() -> 'table') = 0, 'no table until a round closes');
+select pg_temp.at('2027-06-10 00:05+00');
+select pg_temp.sure(pg_temp.table() = 'Club 1 3, Club 4 2, Club 6 1', 'three teams, three points down to one: ' || pg_temp.table());
+select pg_temp.be(1);
+select public.versus_team_start('device-0001');
+select pg_temp.refused($q$select public.versus_team_start('device-other')$q$, 'started_elsewhere');
+select pg_temp.refused($q$select public.versus_team_post('2027-06-10', 'device-0001', '[9,9]')$q$, 'bad_card');
+select pg_temp.refused($q$select public.versus_team_post('2027-06-07', 'device-0001', '[9,9,9,9,9,9,9,9,9,9]')$q$, 'already_shot');
+select public.versus_team_post('2027-06-10', 'device-0001', '[9,9,9,9,9,9,9,9,9,9]');
+select pg_temp.card(6, 10.0);
+select pg_temp.be(2); select public.versus_team_start('device-0002');
+select pg_temp.at('2027-06-14 09:00+00');
+select pg_temp.refused($q$select public.versus_team_post('2027-06-10', 'device-0002', '[9,9,9,9,9,9,9,9,9,9]')$q$, 'match_closed');
+select pg_temp.card(4, 10.0); select pg_temp.card(5, 10.0);
+select pg_temp.at('2027-06-17 00:05+00');
+select pg_temp.sure(pg_temp.table() = 'Club 1 4, Club 6 3, Club 4 3', 'level on points, the better average is ahead: ' || pg_temp.table());
+select pg_temp.sure(pg_temp.series() -> 'holder' = 'null' or pg_temp.series() ->> 'holder' is null, 'May had no series');
+select pg_temp.at('2027-06-30 23:00+00');
+select pg_temp.sure(pg_temp.series() ->> 'holder' is null, 'not yet');
+select pg_temp.at('2027-07-01 00:05+00');
+select pg_temp.sure(pg_temp.series() -> 'holder' ->> 'name' = 'Club 1' and jsonb_array_length(pg_temp.series() -> 'table') = 0,
+  'champions of June, and a clean table');
+select pg_temp.refused('select * from public.versus_team_cards', 'permission denied');
 reset role;
 \echo 'postal matches: all passed'
