@@ -177,11 +177,11 @@ function afterRivals(list,order0,place){ // who beat whom, and how they took it
 
 /* ---------- Sabotage ---------- */
 const SAB={
- sights:{for:['ar10','r50','r300','p3','ft','rt'],t:'Your sights had been knocked out of true.',near:'bent over your rear sight'},
- air:{for:['ar10','p3','ft','rt'],fx:{spread:1.7,flinch:1.6},t:'Your air cylinder had been bled down.',near:'with a hand on your air cylinder'},
- ammo:{for:['r50','r300','bia'],fx:{spread:1.7},t:'Your match ammunition had been swapped for a bad lot.',near:'going through your ammunition box'},
- trigger:{for:['ar10','r50','r300','p3','bia','ft','rt'],fx:{squeeze:1.7,flinch:1.25},t:'Your trigger had been wound heavy.',near:'fiddling with your trigger'},
- sling:{for:['ar10','r50','r300','p3','bia','ft','rt'],fx:{sway:1.22,drain:1.3},t:'A stitch had been cut in your sling.',near:'handling your sling'},
+ sights:{for:['ar10','p3','rapid','pr50','r50','r300','ft','hft','lr','rt'],t:'Your sights had been knocked out of true.',near:'bent over your rear sight'},
+ air:{for:['ar10','p3','rapid','ft','hft','rt'],fx:{spread:1.7,flinch:1.6},t:'Your air cylinder had been bled down.',near:'with a hand on your air cylinder'},
+ ammo:{for:['pr50','r50','r300','lr','sb','bia'],fx:{spread:1.7},t:'Your match ammunition had been swapped for a bad lot.',near:'going through your ammunition box'},
+ trigger:{for:Object.keys(CLASSES),fx:{squeeze:1.7,flinch:1.25},t:'Your trigger had been wound heavy.',near:'fiddling with your trigger'},
+ sling:{for:Object.keys(CLASSES),fx:{sway:1.22,drain:1.3},t:'A stitch had been cut in your sling.',near:'handling your sling'},
  wax:{for:['bia'],t:'Someone had got at the wax on your skis.',near:'in your wax box'}};
 const sabNow=()=>M?.sab?.kind||null;
 const sabFeel=f=>{const k=sabNow(),m=k&&SAB[k].fx;return m?applyFx(f,m):f};
@@ -214,7 +214,7 @@ function rivalsDlg(tab=rivTab){
  $('dlg').querySelectorAll('[data-ma]').forEach(b=>b.onclick=()=>{audio();const m=C.squad[+b.dataset.ma];challengeDlg({name:m.n,mate:m,cls:list.includes(C.cls)?C.cls:list[0]})})}
 function challengeDlg(d,stakeAt=1){
  const S=STAKES(),at=C.money>=S[stakeAt]?stakeAt:0,sel=(attr,v,on,label,off)=>`<button type="button" class="word" ${attr}="${v}" aria-pressed="${on}"${off?' disabled':''}>${label}</button>`;
- openDlg(`<h2 id="dt">Challenge ${esc(d.name)}</h2><p>${d.cls==='bia'?'One ski loop, then five targets prone. Fastest time wins.':`${d.cls==='p3'?'Six shots, two in each position':'Five shots'}, shot for shot. Highest total wins.`} It takes a day and a little freshness.</p><fieldset><legend>Class</legend>${competed().map(id=>sel('data-cl',id,id===d.cls,CLASSES[id].short)).join('')}</fieldset><fieldset><legend>Stake</legend>${S.map((v,i)=>sel('data-st',i,i===at,v?cash(v):'Friendly',C.money<v)).join('')}</fieldset>${acts([['go','Send the challenge'],['no','Back']])}`,'go');$('no').dataset.esc=1;
+ openDlg(`<h2 id="dt">Challenge ${esc(d.name)}</h2><p>${isRace(d.cls)?`One ${CLASSES[d.cls].foot?'running':'ski'} loop, then five targets prone. Fastest time wins.`:`${d.cls==='p3'?'Six shots, two in each position':'Five shots'}, shot for shot. Highest total wins.`} It takes a day and a little freshness.</p><fieldset><legend>Class</legend>${competed().map(id=>sel('data-cl',id,id===d.cls,CLASSES[id].short)).join('')}</fieldset><fieldset><legend>Stake</legend>${S.map((v,i)=>sel('data-st',i,i===at,v?cash(v):'Friendly',C.money<v)).join('')}</fieldset>${acts([['go','Send the challenge'],['no','Back']])}`,'go');$('no').dataset.esc=1;
  on('no',rivalsDlg);$('dlg').querySelectorAll('[data-cl]').forEach(b=>b.onclick=()=>{audio();challengeDlg({...d,cls:b.dataset.cl},at)});$('dlg').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{audio();challengeDlg(d,+b.dataset.st)});
  on('go',()=>{const stake=S[at];
   if(d.r){const worth=.45+[-.15,0,.2][at]+(C.medals[0]?.15:0)+(d.r.f<=-35?.25:d.r.f>=35?.15:0)+C.tier*.05;d.r.asked=weekKey();
@@ -246,7 +246,7 @@ function duelBia(){
  const D=M.duel,base=loopTime(effStat('ski'))*(C.fresh<50?1.05:1);D.theirs=r1(D.o.q[0]+D.o.q[1]);
  openDlg(`<h2 id="dt">${esc(D.title||`1v1 with ${D.name}`)}</h2>${versus(D.side||C.name,D.name,!!D.ally)}<p>One ski loop, then five targets prone. Every miss adds ${pen()} seconds. About ${raceTime(base)} for the loop.</p>${acts([['go','Ski in and shoot'],['no','Concede']])}`,'go');
  on('no',()=>endDuel(null));on('go',()=>{const t=base*(1+gauss()*.008);
-  const st={...A10,venue:'snow',pal:'winter',air:0,field:7,name:D.title||`1v1 with ${D.name}`,tins:'disc',unit:'round',n:5,time:60,at:BIA_AT,span:[6,4],ring:ringNow(),career:1,sway:()=>.45,quit:()=>{shut();endDuel(null)},quitText:'Concede',
+  const st={...A10,venue:CLASSES[D.cls]?.foot?'meadow':'snow',pal:CLASSES[D.cls]?.foot?'noon':'winter',air:0,field:7,name:D.title||`1v1 with ${D.name}`,tins:'disc',unit:'round',n:5,time:60,at:BIA_AT,span:[6,4],ring:ringNow(),career:1,sway:()=>.45,quit:()=>{shut();endDuel(null)},quitText:'Concede',
    done:r=>endDuel(r1(t+60-r.clock+(5-r.plates.filter(q=>q.down).length)*pen()))};
   st.opt={F:classFeel(),pressure:M.ev.press,arms:startArms(),puff:.4};begin(st,st.opt);shut()})}
 function endDuel(mine){

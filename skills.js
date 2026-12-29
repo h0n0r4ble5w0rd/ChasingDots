@@ -54,6 +54,25 @@ const HONE={
  adp:{name:'Odd conditions',text:'Straight from a hard run, on a strange mat, against the clock. Put the discs down anyway.',puff:.65,
   drill:()=>({...A10,air:0,field:7,name:'Odd conditions',tins:'disc',n:7,time:32,at:[[-4.4,1],[-2.2,-1],[0,1],[2.2,-1],[4.4,1]],span:[6,4]}),
   mark:r=>{const d=r.plates.filter(q=>q.down).length;return .75*d/r.plates.length+.25*clamp(r.clock/14,0,1)}}};
+/* ---------- Training tasks ----------
+   Each one raises a proficiency and a skill together, and most take turns between two exercises */
+const TASKS={
+ b:{skill:'bal',plays:['b','bal']},
+ c:{skill:'trg',plays:['c','trg']},
+ s:{skill:'foc',plays:['s','foc']},
+ e:{skill:'vis',plays:['e','vis']},
+ intel:{skill:'adp',plays:['flow','adp']},
+ charm:{skill:'adp',plays:['flow']},
+ disc:{skill:null,plays:['disc']}};
+const DISCSKILL={hold:'vis',position:'bal',ski:'adp'};
+const PAIRED=.7; // each half of a pair gets this much of what a session for it alone would teach
+const taskPlay=id=>{const L=TASKS[id].plays;return L[(C.reps?.[id]|0)%L.length]};
+const taskDone=id=>{C.reps={...C.reps,[id]:(C.reps?.[id]|0)+1}};
+// the exercise behind a task today: a proficiency drill, or the skill drill it takes turns with
+function exercise(v){
+ const venue=()=>C.tier?'club':'hall';
+ if(v in DRILL){const d=DRILL[v];return {name:d.pro.name,text:d.proText,nofire:v==='c',play:()=>({st:{...d.pro,venue:venue()},opt:{F:feel(),pressure:d.press||0}}),mark:r=>d.mark(r,false)}}
+ const d=HONE[v];return {name:d.name,text:d.text,nofire:v==='foc'||v==='bal',play:()=>({st:{...d.drill(),venue:venue()},opt:{F:feel(),pressure:d.pressure||0,puff:d.puff||0}}),mark:d.mark}}
 const gainSkill=(k,m)=>7.5*(.4+.6*m)*Math.max(0,1-C.skill[k]/(statCap()+5))*tier().coach*(C.fresh>=30?1:.6)*lift(SKILLFROM[k]);
 const trainSkill=(k,g)=>{C.skill[k]=clamp(C.skill[k]+g,1,statCap());return g};
 const skillBars=gain=>`<div class="stats skills">${Object.keys(SKILL).map(k=>`<div data-k="${k}"><b>${SKILL[k]}</b><i>${Math.round(effStat(k))}${gain?.[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${Math.min(100,effStat(k))}%"></u></span><small>${SKILLNOTE[k]}</small></div>`).join('')}</div>`;

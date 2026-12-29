@@ -1,8 +1,9 @@
 -- Postal matches, ratings and the monthly seasons, for 2.0. Run once after setup.sql, on release day. Safe to run again.
 --
--- One player sets a match, others take a seat, everyone shoots their card in their own time, and it settles
--- when every card is in or the time runs out. Nobody sees another card before then. Only the functions here
--- can read or write these tables, so a rating can't be typed in by hand.
+-- Players join one of four fixed queues: kit or professional, one against one or a group of four. When a lobby
+-- fills, everyone has two days to shoot one series of 10, and it settles when every card is in or the time runs
+-- out. Nobody sees another card before then. Only the functions here can read or write these tables, so a
+-- rating can't be typed in by hand.
 -- Cards are shot in the player's browser: the database can check that a card is possible, not that it's honest.
 
 create table if not exists public.versus_players (
@@ -19,13 +20,13 @@ create table if not exists public.versus_matches (
   host uuid not null references auth.users (id) on delete cascade,
   format text not null check (format in ('kit', 'pro')),
   kit smallint check (kit between 1 and 3),
-  class text not null check (class in ('ar10', 'r50', 'r300', 'p3', 'rt')),
-  shots smallint not null check (shots in (10, 20)),
+  class text not null check (class in ('ar10', 'pr50', 'ft', 'rt')),
+  shots smallint not null check (shots = 10),
   seats smallint not null check (seats between 2 and 8),
-  open boolean not null,             -- anyone may take a seat; otherwise only those invited
-  seed integer not null,             -- the wind, the same for everyone
+  seed integer not null,             -- the wind and the ranges, the same for everyone
   made_at timestamptz not null default now(),
-  closes_at timestamptz not null,
+  started_at timestamptz,            -- when the lobby filled; nobody shoots before that
+  closes_at timestamptz not null,    -- two days after it filled, or when a lobby still waiting is given up
   done_at timestamptz,
   void boolean not null default false,
   cup integer,                       -- a World Championship tie: the month, and the round
@@ -95,19 +96,15 @@ end $$;
 -- loses 12. A seat taken and never shot comes last.
 create or replace function public.versus_settle(p_match uuid) returns boolean
 language plpgsql security definer set search_path = '' as $$
-declare m public.versus_matches%rowtype; taken integer; posted integer; pending boolean;
+declare m public.versus_matches%rowtype; taken integer; posted integer;
 begin
   select * into m from public.versus_matches where id = p_match for update;
   if not found or m.done_at is not null then return true; end if;
-  select count(*) filter (where accepted), count(*) filter (where posted_at is not null), bool_or(not accepted)
-    into taken, posted, pending from public.versus_entries where match_id = m.id;
-  if not (public.versus_now() >= m.closes_at
-          or (posted = taken and taken >= 2 and not pending and (not m.open or taken >= m.seats))
-          or (not m.open and taken < 2 and not pending)) then   -- everyone invited said no
-    return false;
-  end if;
+  if m.started_at is null then return false; end if;
+  select count(*), count(*) filter (where posted_at is not null)
+    into taken, posted from public.versus_entries where match_id = m.id;
+  if not (public.versus_now() >= m.closes_at or (posted = taken and taken >= 2)) then return false; end if;
 
-  delete from public.versus_entries where match_id = m.id and not accepted;
   if taken < 2 or posted = 0 then
     update public.versus_matches set void = true, done_at = public.versus_now() where id = m.id;
     return true;
@@ -163,12 +160,6 @@ begin
   return me;
 end $$;
 
--- the shots on a card: three positions shares them evenly
-create or replace function public.versus_length(p_class text, p_shots integer) returns integer
-language sql immutable set search_path = '' as $$
-  select case when p_class = 'p3' then round(p_shots / 3.0)::integer * 3 else p_shots end
-$$;
-
 -- a card has the right number of shots, each a ring value to one place
 create or replace function public.versus_card(p_card jsonb, p_length integer, out total numeric, out tens integer)
 language plpgsql immutable set search_path = '' as $$
@@ -186,76 +177,93 @@ begin
     from jsonb_array_elements_text(p_card) as t (v);
 end $$;
 
-create or replace function public.versus_host(p_format text, p_kit integer, p_class text, p_shots integer,
-                                              p_seats integer, p_days integer, p_invite jsonb default '[]')
-returns uuid language plpgsql security definer set search_path = '' as $$
-declare me uuid := public.versus_player(); ids uuid[]; made uuid;
+-- the discipline the queues shoot, changing each Monday (UTC). All four are open to every adult career
+create or replace function public.versus_week_class() returns text
+language sql stable set search_path = '' as $$
+  select (array['ar10', 'pr50', 'ft', 'rt'])[1 + (floor((floor(extract(epoch from public.versus_now()) / 86400) + 3) / 7)::bigint % 4)::integer]
+$$;
+
+-- a lobby that has filled: the two days start now, on this week's discipline
+create or replace function public.versus_begin(p_match uuid) returns void
+language sql security definer set search_path = '' as $$
+  update public.versus_matches
+     set started_at = public.versus_now(), closes_at = public.versus_now() + interval '2 days', class = public.versus_week_class()
+   where id = p_match and started_at is null
+$$;
+
+-- lobbies that are still waiting. A group of three starts after a day, and one that never fills is given up
+-- after a week. Nothing runs on a timer: the next player to look does the work
+create or replace function public.versus_sweep() returns void
+language plpgsql security definer set search_path = '' as $$
+declare m record;
 begin
-  select coalesce(array_agg(distinct x::uuid), '{}') into ids
-    from jsonb_array_elements_text(coalesce(p_invite, '[]')) as t (x) where x::uuid <> me;
-  if cardinality(ids) > 7 then raise exception 'too_many_players'; end if;
-  if exists (select 1 from unnest(ids) as u (id) where not exists (
-       select 1 from public.board b join auth.users a on a.id = b.id where b.id = u.id and a.email is not null)) then
-    raise exception 'no_such_player';
+  perform pg_advisory_xact_lock(hashtext('public.versus_queue'));
+  for m in select q.id, q.seats, q.made_at, q.closes_at,
+                  (select count(*) from public.versus_entries e where e.match_id = q.id) as taken
+             from public.versus_matches q where q.started_at is null and q.done_at is null loop
+    if m.seats > 2 and m.taken >= 3 and public.versus_now() >= m.made_at + interval '1 day' then
+      perform public.versus_begin(m.id);
+    elsif public.versus_now() >= m.closes_at then
+      update public.versus_matches set void = true, done_at = public.versus_now() where id = m.id;
+    end if;
+  end loop;
+end $$;
+
+-- join the queue: the waiting lobby nearest your rating, or a new one. One waiting lobby of each kind at a time
+create or replace function public.versus_queue(p_format text, p_size text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := public.versus_player(); n integer; r integer; found_id uuid;
+begin
+  if p_format not in ('kit', 'pro') or p_size not in ('duel', 'group') or p_format is null or p_size is null then
+    raise exception 'bad_queue';
   end if;
-  perform 1 from public.versus_players where user_id = me for update;
-  if (select count(*) from public.versus_matches
-       where host = me and cup is null and done_at is null and closes_at > public.versus_now()) >= 5 then
+  n := case p_size when 'duel' then 2 else 4 end;
+  perform public.versus_sweep();
+  select q.id into found_id from public.versus_matches q join public.versus_entries e on e.match_id = q.id and e.user_id = me
+   where q.started_at is null and q.done_at is null and q.format = p_format and q.seats = n limit 1;
+  if found_id is not null then return found_id; end if;
+  if (select count(*) from public.versus_matches q join public.versus_entries e on e.match_id = q.id and e.user_id = me
+       where q.cup is null and q.done_at is null) >= 8 then
     raise exception 'too_many_matches';
   end if;
 
-  insert into public.versus_matches (host, format, kit, class, shots, seats, open, seed, closes_at)
-  values (me, p_format, case when p_format = 'kit' then p_kit end, p_class, p_shots,
-          case when cardinality(ids) > 0 then cardinality(ids) + 1 else p_seats end, cardinality(ids) = 0,
-          floor(random() * 2147483647)::integer,
-          public.versus_now() + make_interval(days => greatest(1, least(7, coalesce(p_days, 3)))))
-  returning id into made;
+  select rating into r from public.versus_players where user_id = me;
+  select q.id into found_id
+    from public.versus_matches q
+    cross join lateral (select avg(p.rating) as rating from public.versus_entries e
+                          join public.versus_players p using (user_id) where e.match_id = q.id) a
+   where q.started_at is null and q.done_at is null and q.cup is null and q.format = p_format and q.seats = n
+   order by abs(a.rating - r), q.made_at limit 1;
 
-  insert into public.versus_players (user_id, name, season)
-  select b.id, coalesce(nullif(btrim(left(b.card ->> 'name', 18)), ''), 'Shooter'), public.versus_month()
-    from public.board b where b.id = any (ids)
-  on conflict (user_id) do nothing;
-  insert into public.versus_entries (match_id, user_id, accepted) values (made, me, true);
-  insert into public.versus_entries (match_id, user_id) select made, u from unnest(ids) as t (u);
-  return made;
-end $$;
-
-create or replace function public.versus_accept(p_match uuid) returns boolean
-language plpgsql security definer set search_path = '' as $$
-declare me uuid := public.versus_player(); m public.versus_matches%rowtype; mine public.versus_entries%rowtype;
-begin
-  select * into m from public.versus_matches where id = p_match for update;
-  if not found or m.done_at is not null or public.versus_now() >= m.closes_at then raise exception 'match_closed'; end if;
-  select * into mine from public.versus_entries where match_id = m.id and user_id = me;
-  if mine.accepted then return true; end if;
-  if mine.user_id is null and not m.open then raise exception 'not_invited'; end if;
-  if (select count(*) from public.versus_entries where match_id = m.id and accepted) >= m.seats then
-    raise exception 'match_full';
+  if found_id is null then
+    insert into public.versus_matches (host, format, kit, class, shots, seats, seed, made_at, closes_at)
+    values (me, p_format, case when p_format = 'kit' then 2 end, public.versus_week_class(), 10, n,
+            floor(random() * 2147483647)::integer, public.versus_now(), public.versus_now() + interval '7 days')
+    returning id into found_id;
   end if;
-  insert into public.versus_entries (match_id, user_id, accepted) values (m.id, me, true)
-    on conflict (match_id, user_id) do update set accepted = true;
-  return true;
+  insert into public.versus_entries (match_id, user_id, accepted) values (found_id, me, true);
+  if (select count(*) from public.versus_entries where match_id = found_id) >= n then
+    perform public.versus_begin(found_id);
+  end if;
+  return found_id;
 end $$;
 
--- turning down an invitation, or giving up a seat before going to the line. A host can call the match off
--- while nobody else has shot
+-- stepping out of a queue. Once a lobby has filled, the match stands
 create or replace function public.versus_leave(p_match uuid) returns boolean
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := public.versus_player(); m public.versus_matches%rowtype;
 begin
+  perform pg_advisory_xact_lock(hashtext('public.versus_queue'));
   select * into m from public.versus_matches where id = p_match for update;
   if not found or m.done_at is not null then raise exception 'match_closed'; end if;
-  if m.cup is not null then raise exception 'cannot_leave'; end if;
-  if m.host = me then
-    if exists (select 1 from public.versus_entries where match_id = m.id and user_id <> me and device is not null) then
-      raise exception 'cannot_leave';
-    end if;
-    delete from public.versus_matches where id = m.id;
-    return true;
-  end if;
-  delete from public.versus_entries where match_id = m.id and user_id = me and device is null;
+  if m.cup is not null or m.started_at is not null then raise exception 'cannot_leave'; end if;
+  delete from public.versus_entries where match_id = m.id and user_id = me;
   if not found then raise exception 'cannot_leave'; end if;
-  perform public.versus_settle(m.id);
+  if not exists (select 1 from public.versus_entries where match_id = m.id) then
+    delete from public.versus_matches where id = m.id;
+  elsif m.host = me then
+    update public.versus_matches set host = (select user_id from public.versus_entries where match_id = m.id limit 1) where id = m.id;
+  end if;
   return true;
 end $$;
 
@@ -267,6 +275,7 @@ begin
   if not found or m.done_at is not null or public.versus_now() >= m.closes_at then raise exception 'match_closed'; end if;
   select * into mine from public.versus_entries where match_id = m.id and user_id = me;
   if not coalesce(mine.accepted, false) then raise exception 'not_invited'; end if;
+  if m.started_at is null then raise exception 'not_started'; end if;
   if mine.posted_at is not null then raise exception 'already_shot'; end if;
   if mine.device is not null and mine.device <> p_device then raise exception 'started_elsewhere'; end if;
   if coalesce(char_length(p_device), 0) not between 8 and 64 then raise exception 'bad_device'; end if;
@@ -284,7 +293,7 @@ begin
   select * into mine from public.versus_entries where match_id = m.id and user_id = me;
   if mine.device is null or mine.device <> p_device then raise exception 'started_elsewhere'; end if;
   if mine.posted_at is not null then raise exception 'already_shot'; end if;
-  select c.total, c.tens into total, tens from public.versus_card(p_card, public.versus_length(m.class, m.shots)) c;
+  select c.total, c.tens into total, tens from public.versus_card(p_card, m.shots) c;
   update public.versus_entries set posted_at = public.versus_now(), score = total, inners = tens, card = p_card
    where match_id = m.id and user_id = me;
   perform public.versus_settle(m.id);
@@ -296,14 +305,16 @@ create or replace function public.versus_list() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := public.versus_player(); due uuid;
 begin
-  for due in select id from public.versus_matches where done_at is null and closes_at <= public.versus_now()
+  for due in select id from public.versus_matches where done_at is null and started_at is not null and closes_at <= public.versus_now()
              order by closes_at limit 200 loop
     perform public.versus_settle(due);
   end loop;
+  perform public.versus_sweep();
   perform public.versus_cup_turn();
 
   return jsonb_build_object(
     'now', public.versus_now(),
+    'week', public.versus_week_class(),
     'cup', public.versus_cup_view(me),
     'series', public.versus_series_view(me),
     'me', (select jsonb_build_object('id', p.user_id, 'rating', p.rating, 'played', p.played, 'won', p.won)
@@ -313,7 +324,7 @@ begin
         select (m.done_at is not null) as over,
                case when m.done_at is null then extract(epoch from m.closes_at) else -extract(epoch from m.done_at) end as at,
                jsonb_build_object('id', m.id, 'host', m.host, 'format', m.format, 'kit', m.kit, 'class', m.class,
-                 'shots', m.shots, 'seats', m.seats, 'open', m.open, 'closes', m.closes_at, 'done', m.done_at is not null,
+                 'shots', m.shots, 'seats', m.seats, 'started', m.started_at is not null, 'closes', m.closes_at, 'done', m.done_at is not null,
                  'void', m.void, 'cup', m.cup, 'round', m.cup_round, 'size', (select c.size from public.versus_cups c where c.month = m.cup), 'entries', (
                    select jsonb_agg(jsonb_build_object('id', e.user_id, 'name', p.name, 'rating', p.rating,
                             'accepted', e.accepted, 'posted', e.posted_at is not null, 'started', e.device is not null,
@@ -327,31 +338,17 @@ begin
          where exists (select 1 from public.versus_entries x where x.match_id = m.id and x.user_id = me)
          order by (m.done_at is not null), m.done_at desc nulls last, m.closes_at
          limit 30) q), '[]'),
-    'open', coalesce((
-      select jsonb_agg(jsonb_build_object('id', m.id, 'format', m.format, 'kit', m.kit, 'class', m.class, 'shots', m.shots,
-               'seats', m.seats, 'closes', m.closes_at, 'host', h.name, 'rating', h.rating, 'taken', n.taken) order by m.closes_at)
-        from public.versus_matches m
-        join public.versus_players h on h.user_id = m.host
-        cross join lateral (select count(*) as taken from public.versus_entries e where e.match_id = m.id and e.accepted) n
-       where m.open and m.done_at is null and m.closes_at > public.versus_now() and n.taken < m.seats
-         and not exists (select 1 from public.versus_entries x where x.match_id = m.id and x.user_id = me)), '[]'),
     'top', coalesce((
       select jsonb_agg(jsonb_build_object('id', q.user_id, 'name', q.name, 'rating', q.rating, 'played', q.played, 'won', q.won)
                        order by q.rating desc, q.won desc, q.name)
-        from (select * from public.versus_players where played > 0 order by rating desc, won desc, name limit 50) q), '[]'),
-    'people', coalesce((
-      select jsonb_agg(jsonb_build_object('id', q.id, 'name', q.name, 'rating', q.rating) order by q.seen desc)
-        from (select b.id, coalesce(nullif(btrim(left(b.card ->> 'name', 18)), ''), 'Shooter') as name,
-                     coalesce(p.rating, 0) as rating, b.updated_at as seen
-                from public.board b join auth.users a on a.id = b.id left join public.versus_players p on p.user_id = b.id
-               where b.id <> me and a.email is not null order by b.updated_at desc limit 100) q), '[]'));
+        from (select * from public.versus_players where played > 0 order by rating desc, won desc, name limit 50) q), '[]'));
 end $$;
 
 -- ---------------------------------------------------------------------------
 -- The month: a World Championship and a team series
 -- ---------------------------------------------------------------------------
--- The championship is a knock-out: enter in the first week, then three days a round, everyone with the national
--- kit, 20 shots at 10 m. Each tie is a match like any other, so it counts for ratings. Whoever wins is World
+-- The championship is a knock-out: enter in the first week, then two days a round, everyone with the national
+-- kit, one series of 10 at 10 m. Each tie is a match like any other, so it counts for ratings. Whoever wins is World
 -- Champion for the month after.
 create table if not exists public.versus_cups (
   month integer primary key,          -- 202702
@@ -402,9 +399,9 @@ create or replace function public.versus_month_start(m integer) returns timestam
 language sql stable set search_path = '' as $$ select make_timestamptz(m / 100, m % 100, 1, 0, 0, 0, 'UTC') $$;
 create or replace function public.versus_month_before(m integer) returns integer
 language sql stable set search_path = '' as $$ select public.versus_month(public.versus_month_start(m) - interval '1 day') $$;
--- round 1 opens on the 8th, and each round lasts three days
+-- round 1 opens on the 8th, and each round lasts two days
 create or replace function public.versus_cup_opens(m integer, r integer) returns timestamptz
-language sql stable set search_path = '' as $$ select public.versus_month_start(m) + make_interval(hours => 24 * (7 + 3 * (r - 1))) $$;
+language sql stable set search_path = '' as $$ select public.versus_month_start(m) + make_interval(hours => 24 * (7 + 2 * (r - 1))) $$;
 
 -- the order seeds are placed in, so the top two can only meet in the final
 create or replace function public.versus_draw(n integer) returns integer[]
@@ -436,9 +433,9 @@ begin
     end if;
     made := null;
     if pa is not null and pb is not null then
-      insert into public.versus_matches (host, format, kit, class, shots, seats, open, seed, closes_at, cup, cup_round)
-      values (pa, 'kit', 2, 'ar10', 20, 2, false, (c.seed + p_round) % 2147483647, public.versus_cup_opens(p_month, p_round + 1),
-              p_month, p_round)
+      insert into public.versus_matches (host, format, kit, class, shots, seats, seed, started_at, closes_at, cup, cup_round)
+      values (pa, 'kit', 2, 'ar10', 10, 2, (c.seed + p_round) % 2147483647, public.versus_now(),
+              public.versus_cup_opens(p_month, p_round + 1), p_month, p_round)
       returning id into made;
       insert into public.versus_entries (match_id, user_id, accepted) values (made, pa, true), (made, pb, true);
     end if;
@@ -649,12 +646,12 @@ revoke all on function
   public.versus_team_round(timestamptz), public.versus_team_ends(date), public.versus_team_table(integer),
   public.versus_team_start(text), public.versus_team_post(date, text, jsonb), public.versus_series_view(uuid),
   public.versus_now(), public.versus_month(timestamptz), public.versus_decayed(integer, integer), public.versus_turn(),
-  public.versus_settle(uuid), public.versus_player(), public.versus_length(text, integer),
-  public.versus_host(text, integer, text, integer, integer, integer, jsonb), public.versus_accept(uuid),
+  public.versus_settle(uuid), public.versus_player(),
+  public.versus_week_class(), public.versus_begin(uuid), public.versus_sweep(), public.versus_queue(text, text),
   public.versus_leave(uuid), public.versus_start(uuid, text), public.versus_post(uuid, text, jsonb), public.versus_list()
   from public, anon, authenticated;
 grant execute on function
-  public.versus_host(text, integer, text, integer, integer, integer, jsonb), public.versus_accept(uuid),
+  public.versus_queue(text, text),
   public.versus_leave(uuid), public.versus_start(uuid, text), public.versus_post(uuid, text, jsonb), public.versus_list(),
   public.versus_cup_join(boolean), public.versus_team_start(text), public.versus_team_post(date, text, jsonb)
   to authenticated;

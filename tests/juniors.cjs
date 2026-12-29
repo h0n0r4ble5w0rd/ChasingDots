@@ -16,7 +16,13 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
  await page.click('#kgo');await wait();
  check(await page.locator('[data-trait]').count()===6,'six traits to choose from');
  check(await page.isDisabled('#tgo'),'a trait has to be picked');
- await page.click('[data-trait=hands]');await page.click('#tgo');await wait();
+ await page.click('[data-trait=hands]');check(await page.isDisabled('#tgo'),'and so does a discipline to start in');
+ await page.click('[data-home=indoor]');await page.click('#tgo');await wait();
+ check(/10 m air rifle/.test(await page.textContent('#dlg')),'which is introduced before it starts');await page.click('#go');await wait();
+ check(await page.evaluate(()=>C.home==='indoor'&&C.cls==='ar10'),'and remembered');
+ check(await page.isVisible('#tcard'),'the walkthrough starts in the first junior week');
+ let steps=0;while(await page.isVisible('#tnext')){await page.click('#tnext');await page.waitForTimeout(60);steps++}
+ check(steps===7&&await page.evaluate(()=>C.tut.jr===1&&C.tut.on===1&&!C.tut.hub),'seven steps, with the short adult one still to come',String(steps));
  check(await page.evaluate(()=>C.jr&&C.age===16&&JR.weeks===14&&C.jr.cr>=10&&C.jr.cr<=50),'junior season begins at 16 with an allowance');
  check(await page.locator('#hnav button.locked').count()===4,'most of the club house is locked');
  await page.click('#hnav [data-j=look]');await wait();
@@ -26,9 +32,9 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
  let sawReload=false;
  for(let k=0;k<40;k++){const s=await page.evaluate(()=>C.jr&&{w:C.jr.w,y:C.jr.y,meet:!!jrMeet()});if(!s)break;
   if(s.meet){await page.click('#jgo');await wait();await meet()}else{await page.click('#jrun');await wait()}
-  if(!sawReload&&s.y===2){sawReload=true;const before=await page.evaluate(()=>JSON.stringify([C.jr,C.jh,C.trait,C.story,C.conf]));
+  if(!sawReload&&s.y===2){sawReload=true;const before=await page.evaluate(()=>JSON.stringify([C.jr,C.jh,C.trait,C.story,C.conf,C.home,C.cls]));
    await page.reload();await wait(400);await page.click('#tband [data-a=cont]');await wait(900);if(await page.isVisible('#askip'))await page.click('#askip');await wait();
-   check(await page.evaluate(()=>JSON.stringify([C.jr,C.jh,C.trait,C.story,C.conf]))===before,'a junior season reads back after a reload')}}
+   check(await page.evaluate(()=>JSON.stringify([C.jr,C.jh,C.trait,C.story,C.conf,C.home,C.cls]))===before,'a junior season reads back after a reload')}}
  check(await page.evaluate(()=>!C.jr&&C.age===18&&C.season===1&&C.tier===0&&C.money>=120&&C.money<=420&&C.jh.n===8),'two seasons later they’re 18, with their record');
  check(!errors.length,'no errors on the way',errors.slice(0,2).join(' | '));await context.close();
 

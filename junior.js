@@ -10,18 +10,15 @@ const jrFirst=()=>({y:1,w:1,cr:0,recent:[],log:[]});
 const jrPrice=q=>q.ups[0][1];
 
 /* ---------- One thing a week ---------- */
-const JRSKILLS=['foc','bal','trg'];
 const jrGain=(k,m)=>2.6*(.45+.55*m)*Math.max(0,1-C.stats[k]/85)*traitTrain(k)*(C.fresh<30?.6:1);
 const jrSkillGain=(k,m)=>2.4*(.45+.55*m)*Math.max(0,1-C.skill[k]/85)*(C.fresh<30?.6:1);
+// the same pairs as an adult's tasks: a proficiency and a skill each week, with the exercise changing week about
 function jrActs(){
- return [...ORDER.map(k=>({id:k,name:STAT[k],icon:k,group:'Drill',tire:14,value:`Now ${Math.round(C.stats[k])}`,text:DRILL[k].proText,keys:{nofire:k==='c'},
-   play:()=>({st:{...DRILL[k].pro,venue:'hall'},opt:{F:feel(),pressure:0}}),mark:r=>DRILL[k].mark(r,false),
-   run:m=>{const g=jrGain(k,m);C.stats[k]=clamp(C.stats[k]+g,1,statCap());return `${STAT[k]} +${g.toFixed(1)}`}})),
-  ...JRSKILLS.map(k=>({id:k,name:SKILL[k],icon:k,group:'Drill',tire:10,value:`Now ${Math.round(C.skill[k])}`,text:HONE[k].text,keys:{nofire:k!=='trg'},
-   play:()=>({st:{...HONE[k].drill(),venue:'hall'},opt:{F:feel(),pressure:0,puff:HONE[k].puff||0}}),mark:HONE[k].mark,
-   run:m=>{const g=jrSkillGain(k,m);trainSkill(k,g);return `${SKILL[k]} +${g.toFixed(1)}`}})),
-  {id:'intel',name:'Read up',icon:'intel',group:'Other',tire:4,value:`Intel ${Math.floor(soc('intel'))}`,text:'Old rulebooks, shooting magazines and other people’s diaries.',run:()=>`Intel +${gainSoc('intel',2.6).toFixed(1)}`},
-  {id:'charm',name:'Help at the club',icon:'charm',group:'Other',tire:6,value:`Charm ${Math.floor(soc('charm'))}`,text:'Hang targets, sweep up and get to know people.',run:()=>`Charm +${gainSoc('charm',2.6).toFixed(1)}`},
+ return [...ORDER.map(k=>{const sk=TASKS[k].skill,x=exercise(taskPlay(k));return {id:k,name:STAT[k],icon:k,group:'Drill',tire:14,value:`${Math.round(C.stats[k])}, and ${SKILL[sk]} ${Math.round(C.skill[sk])}`,text:`Builds ${STAT[k]} and ${SKILL[sk]}. This time: ${x.name.toLowerCase()}. ${x.text}`,keys:{nofire:x.nofire},
+   play:()=>{const p=x.play();p.st.venue='hall';p.opt.pressure=0;return p},mark:x.mark,
+   run:m=>{const g=jrGain(k,m),h=jrSkillGain(sk,m)*.8;C.stats[k]=clamp(C.stats[k]+g,1,statCap());trainSkill(sk,h);taskDone(k);return `${STAT[k]} +${g.toFixed(1)}, ${SKILL[sk]} +${h.toFixed(1)}`}}}),
+  {id:'intel',name:'Read up',icon:'intel',group:'Other',tire:4,value:`Intel ${Math.floor(soc('intel'))}`,text:'Old rulebooks, shooting magazines and other people’s diaries.',run:()=>{const g=jrSkillGain('adp',.5)*.5;trainSkill('adp',g);return `Intel +${gainSoc('intel',2.6).toFixed(1)}, Adaptability +${g.toFixed(1)}`}},
+  {id:'charm',name:'Help at the club',icon:'charm',group:'Other',tire:6,value:`Charm ${Math.floor(soc('charm'))}`,text:'Hang targets, sweep up and get to know people.',run:()=>{const g=jrSkillGain('adp',.5)*.5;trainSkill('adp',g);return `Charm +${gainSoc('charm',2.6).toFixed(1)}, Adaptability +${g.toFixed(1)}`}},
   {id:'rest',name:'A week off',icon:'rest',group:'Other',tire:-35,value:'+35 freshness',text:'School, friends and sleep. Your arms will thank you.',run:()=>{C.conf=clamp(C.conf+Math.sign(50-C.conf)*Math.min(4,Math.abs(50-C.conf)),0,100);return 'Rested'}}]}
 function jrSpend(a,m){const got=a.run(m);C.fresh=clamp(C.fresh-a.tire,0,100);return got}
 
@@ -55,12 +52,13 @@ function jrRoutine(){
 /* ---------- Meets ---------- */
 function jrEnter(){
  const j=C.jr,n=JR.shots,i=Object.keys(JR.meets).indexOf(String(j.w)),champ=j.w===JR.weeks,name=jrMeet();
- const avg=JR.field[j.y-1][i],field=pickShooters(homeLand(),7,new Set(),0,seeded(worldSeed(),'jr',j.y,j.w)).map(q=>{const own=clamp(avg+gauss()*.3,6,10.4);return {n:NAMES[q],q:Array.from({length:n},()=>oppShot({avg:own}))}});
+ const avg=JR.field[j.y-1][i]+(cls().shift||0)*.6,field=pickShooters(homeLand(),7,new Set(),0,seeded(worldSeed(),'jr',j.y,j.w)).map(q=>{const own=clamp(avg+gauss()*.3,5,10.4);return {n:NAMES[q],q:Array.from({length:n},()=>oppShot({avg:own}))}});
  const board=()=>{const k=run.shots.filter(s=>!s.sighter&&s.landed).length,L=[...field.map(o=>sofar(o,run.t)),{n:C.name,v:total(),k,me:1}].sort((a,b)=>b.v-a.v||(a.me?-1:1));
   paintBoard(L.some(q=>q.k)?`<ol>${around(L)}</ol><p class="key">Small figure: shots fired.</p>`:`<p>${name}. ${L.length} juniors on the line. Standings fill in as everyone fires.</p>`)};
  timeField(field,n,n*36);
- const st={...A10,venue:'hall',name,n,sight:3,board,onLand:board,tick:board,quit:jrHub,quitText:'Leave the meet',done:()=>{shut();jrResult(field,name,champ)}};
- st.opt={F:feel(),pressure:champ?.2:.08};begin(st,st.opt);shut()}
+ M=null;
+ const st=lineStage({venue:'hall',name,n,sight:3,time:n*36,board,onLand:board,tick:board,quit:jrHub,quitText:'Leave the meet',done:()=>{shut();jrResult(field,name,champ)}});
+ st.opt={F:classFeel(),pressure:champ?.2:.08};begin(st,st.opt);shut()}
 function jrResult(field,name,champ){
  const n=JR.shots,mine=Math.round(total()*10)/10,avg=mine/n,L=[...field.map(o=>({n:o.n,v:Math.round(o.q.reduce((a,v)=>a+v,0)*10)/10})),{n:C.name,v:mine,me:1}].sort((a,b)=>b.v-a.v||(a.me?-1:1));
  const place=L.findIndex(q=>q.me)+1,prize=(JR.prize[place-1]||0)*(champ?2:1),h=C.jh,j=C.jr;
@@ -69,7 +67,7 @@ function jrResult(field,name,champ){
  h.n++;h.best=Math.max(h.best,Math.round(avg*100)/100);if(place<=3)h.m[place-1]++;if(champ&&place===1)h.champ++;
  for(const k of ORDER)C.stats[k]=clamp(C.stats[k]+(k==='s'?1:.6)*traitTrain(k)*Math.max(0,1-C.stats[k]/85),1,statCap());
  C.fresh=clamp(C.fresh-14,0,100);if(place<=3)playSound('cheer');
- const news=`${name}: ${ordinal(place)} of ${L.length} with ${mine.toFixed(1)}.`;saveC();
+ const news=`${name}: ${ordinal(place)} of ${L.length} with ${mine.toFixed(1)}.`;post('Meet',`${news}${prize?` ${prize} credits.`:''}`);saveC();
  openDlg(`<h2 id="dt">${champ&&place===1?'Junior champion':`${ordinal(place)} of ${L.length}`}</h2><p>${name}: <b>${mine.toFixed(1)}</b>, ${avg.toFixed(2)} a shot.</p><ol class="miniboard">${around(L)}</ol>${prize?`<p>${prize} credits for ${champ?'the championship podium':'a podium'}.</p>`:''}<p>${confNote(moved)}</p>${acts([['go','Continue']])}`,'go');on('go',()=>jrAdvance(news))}
 function jrSitOut(){C.fresh=clamp(C.fresh+20,0,100);jrAdvance(`You sat out the ${jrMeet().toLowerCase()}.`)}
 
@@ -87,12 +85,12 @@ function jrLocked(name){openDlg(`<h2 id="dt">${name}</h2><div class="lockbox"><s
 function jrHub(){
  shut();stage=null;run=null;mood='morning';go('hub');
  const j=C.jr,m=jrMeet(),n=jrNextMeet(),score=Math.round(rating()),allow=storyOf()?.allow||20;
- $('hbar').innerHTML=`${MARK}${crest([TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}</b><span>Age ${C.age}, junior</span></div><div><b>${j.cr} credits</b><span>${allow} a week</span></div><button id="hmenu">Menu</button>`;
+ $('hbar').innerHTML=`${MARK}${crest([TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}</b><span>Age ${C.age}, junior</span></div><div><b>${j.cr} credits</b><span>${allow} a week</span></div>${inboxButton()}<button id="hmenu">Menu</button>`;
  $('hnav').innerHTML=`<div class="navdo"><button data-j="shop">${ic('shop')}<span>Junior kit</span></button><button data-j="look">${ic('person')}<span>Look</span></button>${JRLOCKS.map(([id,name,icon])=>`<button class="locked" data-lock="${name}">${ic(icon)}<span>${name}<small>From age 18</small></span></button>`).join('')}</div><button class="view" data-j="records">${ic('stats')}<span>Records<small>Look only</small></span></button>`;
  $('hday').innerHTML=`<div class="daynum"><h2>Week <b>${j.w}</b></h2><p>of ${JR.weeks}, junior season ${j.y} of 2</p></div><ol class="weeks" aria-label="Weeks of the season">${Array.from({length:JR.weeks},(_,i)=>`<li class="${i+1<j.w?'done':i+1===j.w?'now':''}${JR.meets[i+1]?' meet':''}"${JR.meets[i+1]?` title="${JR.meets[i+1]}"`:''}>${i+1}</li>`).join('')}</ol><p class="goal">Learn the sport. The marked weeks are meets, and nothing rides on them but your confidence and some pocket money.</p>`;
  $('halerts').innerHTML=C.news?`<p class="news">${esc(C.news)}</p>`:'';
  $('hswitch').innerHTML=`<button type="button" data-v="plan">Plan my week</button><button type="button" data-v="stats">My stats, ${score}</button>`;
- $('hnext').innerHTML=m?`<div class="event hall"><p class="when">This week: junior meet</p><h2>${m}</h2><p>${JR.shots} shots for score against seven other juniors, with three sighters. No entry fee. A podium pays ${JR.prize.join(', ')} credits${j.w===JR.weeks?', doubled for the championship':''}.</p><div class="eacts"><button class="go" id="jgo">Shoot the meet</button><button class="alt" id="jskip">Sit it out</button></div></div>`
+ $('hnext').innerHTML=m?`<div class="event hall"><p class="when">This week: junior meet</p><h2>${m}</h2><p>${JR.shots} shots of ${cls().name} against seven other juniors, with three sighters. No entry fee. A podium pays ${JR.prize.join(', ')} credits${j.w===JR.weeks?', doubled for the championship':''}.</p><div class="eacts"><button class="go" id="jgo">Shoot the meet</button><button class="alt" id="jskip">Sit it out</button></div></div>`
   :`<div class="event soon"><p class="when">Next meet, in ${plural(n.w-j.w,'week')}</p><h2>${n.name}</h2><p>Week ${n.w}. You have until then to practice.</p></div>`;
  // one gentle pointer for someone who doesn't know what to pick: rest if worn out, else the weakest proficiency
  const tip=C.fresh<45?'rest':ORDER.slice().sort((a,b)=>C.stats[a]-C.stats[b])[0];
@@ -101,11 +99,12 @@ function jrHub(){
  const s=storyOf(),t=traitOf(C);
  $('hstats').innerHTML=`<div class="rating"><i>${score}</i><div><b>Overall</b><span>Junior${C.jh.m.some(Boolean)?`<em>${C.jh.m.map((v,i)=>v?`<i class="medal m${3-i}"></i>${v}`:'').join(' ')}</em>`:''}</span></div></div>${confBar()}<div class="wheels"><section><h3>Proficiencies</h3>${radar()}</section><section><h3>Skills</h3>${skillWheel()}</section></div>${t?`<p class="who-you"><b>${t.name}.</b> ${traitText(t)}${s?` ${s.name}.`:''}</p>`:''}`;
  $('hswitch').querySelectorAll('button').forEach(b=>b.onclick=()=>{audio();playSound('click');showView(b.dataset.v)});showView(hubView);
- on('hmenu',title);on('jgo',jrEnter);on('jskip',jrSitOut);on('jrun',jrRoutine);
+ on('hinbox',()=>{audio();playSound('click');inboxDlg()});on('hmenu',title);on('jgo',jrEnter);on('jskip',jrSitOut);on('jrun',jrRoutine);
  $('htime').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{audio();jrSession(b.dataset.a)});
  $('hnav').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{audio();const k=b.dataset.j;k==='shop'?jrShop():k==='look'?lookDlg():openGroup('records')});
  $('hnav').querySelectorAll('[data-lock]').forEach(b=>b.onclick=()=>{audio();jrLocked(b.dataset.lock)});
- layout();$('hub').scrollTop=0}
+ layout();$('hub').scrollTop=0;
+ if(C.tut.on&&!C.tut.jr&&!m)hubTour()}
 const jrFresh=()=>`<div class="freshline${C.fresh<30?' tired':''}"><b>Freshness ${C.fresh}</b><span><u style="width:${C.fresh}%"></u></span><small>${C.fresh<30?'Tired: you’ll learn less. A week off helps.':'A little comes back every week.'}</small></div>`;
 
 /* ---------- What the save keeps ---------- */

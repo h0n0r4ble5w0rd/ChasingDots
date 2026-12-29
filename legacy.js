@@ -20,7 +20,8 @@ function legacyRead(r){let q=null;try{q=tidy(JSON.parse(r.raw))}catch(e){console
 
 /* ---------- What a career amounted to ---------- */
 function completion(q){
- const ids=Object.keys(CLASSES),T=q.teamTitles,owned=KIT.reduce((a,k)=>a+q.gear[k.id],0),all=KIT.reduce((a,k)=>a+k.ups.length,0);
+ const ids=['ar10','r50','r300','p3','bia','rt','ft'], // the seven disciplines there were before 2.0
+  T=q.teamTitles,owned=KIT.reduce((a,k)=>a+q.gear[k.id],0),all=KIT.reduce((a,k)=>a+k.ups.length,0);
  const parts=[['Career stages',stageOf(q)/(LADDER.length-1)],['Proficiencies',Math.min(1,mean(ORDER,k=>q.stats[k])/100)],['Equipment',owned/all],
   ['Discipline mastery',mastery(q)/(ids.length*MASTERY.length)],['World titles',ids.filter(id=>q.crowns[id]).length/ids.length],['Team championships',[T.postal,T.regional,T.national,T.continental].filter(Boolean).length/4]];
  return {all:Math.round(100*parts.reduce((a,p)=>a+p[1],0)/parts.length),parts:parts.map(([n,v])=>[n,Math.round(100*clamp(v,0,1))])}}
@@ -67,7 +68,7 @@ function legacyDlg(cid){
  if(!q){openDlg(`<h2 id="dt">Legacy</h2><p>This career can’t be read by this version of the game. It’s still kept.</p>${acts([['no','Close']])}`,'no');$('no').dataset.esc=1;return on('no',back)}
  const done=completion(q),T=q.teamTitles,teams=T.postal+T.regional+T.national+T.continental,life=q.life,main=mainClass(q);
  const tally=Object.entries(life.tally),sum=k=>tally.reduce((a,[,t])=>a+t[k],0);
- const rows=Object.entries(CLASSES).filter(([id])=>life.tally[id].n||q.wins[id]).map(([id,c])=>{const t=life.tally[id],v=x=>!x?'None':id==='bia'?raceTime(x):x.toFixed(2);
+ const rows=Object.entries(CLASSES).filter(([id])=>life.tally[id].n||q.wins[id]).map(([id,c])=>{const t=life.tally[id],v=x=>!x?'None':isRace(id)?raceTime(x):x.toFixed(2);
   return [c.name,t.n,v(t.n?t.a/t.n:0),v(life.best[id]),q.wins[id]]});
  const road=LADDER.map((s,i)=>[s,q.road[i]]).filter(([,x])=>x&&x.n).map(([s,x])=>[s.name,x.n,x.w,x.pod]);
  const memory=[['Seasons',q.season],['Age at the end',q.age],['Time played',playTime(Math.floor((q.secs||0)/60))],['Matches',life.matches],['Prize money',cash(Math.round(life.prize))],

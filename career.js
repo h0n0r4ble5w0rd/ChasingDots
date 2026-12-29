@@ -123,7 +123,7 @@ function lifeOf(o){const log=Array.isArray(o.log)?o.log:[],l=o.life||{};
   if(t)return [id,{n:num(t.n,0,1e6,0),a:num(t.a,0,1e9,0),q:num(t.q,0,1e12,0),s:num(t.s,0,1e8,0),x:num(t.x,0,1e8,0),k:num(t.k,0,1e8,0),h:num(t.h,0,1e8,0)}];
   const V=log.filter(q=>q&&!q.auto&&(q.cls||'ar10')===id).map(q=>+q.a).filter(v=>v>0); // older saves only have their match log to go on
   return [id,{n:V.length,a:V.reduce((s,v)=>s+v,0),q:V.reduce((s,v)=>s+v*v,0),s:0,x:0,k:0,h:0}]}));
- return {recent,top,tally,matches:num(l.matches,0,1e6,log.length),prize:num(l.prize,0,1e9,0),fees:num(l.fees,0,1e9,0),best:Object.fromEntries(Object.keys(CLASSES).map(id=>{const V=[l.best?.[id],...log.filter(q=>q&&!q.auto&&(q.cls||'ar10')===id).map(q=>q.a)].map(Number).filter(v=>v>0);return [id,V.length?(id==='bia'?Math.min:Math.max)(...V):0]}))}}
+ return {recent,top,tally,matches:num(l.matches,0,1e6,log.length),prize:num(l.prize,0,1e9,0),fees:num(l.fees,0,1e9,0),best:Object.fromEntries(Object.keys(CLASSES).map(id=>{const V=[l.best?.[id],...log.filter(q=>q&&!q.auto&&(q.cls||'ar10')===id).map(q=>q.a)].map(Number).filter(v=>v>0);return [id,V.length?(isRace(id)?Math.min:Math.max)(...V):0]}))}}
 // a season saved before there were optional dates gets the ones still ahead that fit around what's booked
 function withFixtures(cal,day,done,season,seed){if(cal.some(optional))return cal;
  const clear=f=>{const [a,b]=spanFix(f);return f.d>day&&cal.every(e=>{const [x,y]=roomOf(e);return b<x||a>y})};
@@ -154,7 +154,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
   disc:{d50:int(o.disc?.d50,0,3),d300:int(o.disc?.d300,0,3),p3:int(o.disc?.p3,0,3)}, // medals from the old side events, kept in the save
   crowns:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,o.crowns?!!o.crowns[id]:(Array.isArray(o.log)?o.log:[]).some(q=>q&&q.e==='World championship'&&q.p===1&&(q.cls||'ar10')===id)])),hard:!!(o.hard&&o.crowns?.[o.cls]),extreme:!!(o.extreme&&o.hard&&o.crowns?.[o.cls]&&(o.hwins?.[o.cls]|0)>=EXWINS),
   hwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.hwins?.[id],0,9999)])),xwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.xwins?.[id],0,9999)])),picked:o.picked==null?(o.week>1||o.day>1?int(o.season,1,99):0):int(o.picked,0,99),
-  adv:{hold:num(o.adv?.hold,0,MAXSTAT,0),position:num(o.adv?.position,0,MAXSTAT,0),ski:num(o.adv?.ski,0,MAXSTAT,0)},seen:{mfocus:!!o.seen?.mfocus,mrelease:!!o.seen?.mrelease,mmatch:!!o.seen?.mmatch,plan:!!o.seen?.plan,d50:!!o.seen?.d50,d300:!!o.seen?.d300,p3:!!o.seen?.p3,bia:!!o.seen?.bia,rt:!!o.seen?.rt,ft:!!o.seen?.ft,auto:!!o.seen?.auto,sc1:!!o.seen?.sc1,sc2:!!o.seen?.sc2,sc3:!!o.seen?.sc3},
+  adv:{hold:num(o.adv?.hold,0,MAXSTAT,0),position:num(o.adv?.position,0,MAXSTAT,0),ski:num(o.adv?.ski,0,MAXSTAT,0)},seen:Object.fromEntries(['mfocus','mrelease','mmatch','plan','auto','sc1','sc2','sc3',...Object.keys(CLASSES).flatMap(id=>['u_'+id,'i_'+id])].map(k=>[k,!!o.seen?.[k]])),home:o.home in PATHS?o.home:null,
   teamQ:int(o.teamQ??o.teamRound,0,4),teamOut:!!o.teamOut,teamTitles:{postal:int(o.teamTitles?.postal,0,999),regional:int(o.teamTitles?.regional,0,999),national:int(o.teamTitles?.national,0,999),continental:int(o.teamTitles?.continental,0,999)},
   tour:Object.fromEntries(Object.entries(o.tour||{}).filter(([k])=>k==='me'||NAMES[k]).map(([k,v])=>[k,int(v,0,999)])),
   cpts:Object.fromEntries(Object.entries(o.cpts||{}).slice(0,24).map(([k,v])=>[String(k).slice(0,40),int(v,0,999)])),
@@ -363,12 +363,12 @@ function seasonEnd(){
  const wrap=seasonWrap();
  const moved=applyMove();C.season++;C.age++;(C.squad||[]).forEach(m=>m.k=clamp(m.k+3,30,98));C.week=1;C.day=1;C.done={};C.cal=baseCal();C.leagues=[];C.fresh=100;C.up=earned&&!up;C.brk=true;if(up){[C.tier,C.step]=STAGEAT[last+1];C.miss=0}C.news=[up?OFFER[stageOf()]:`Season ${C.season}. ${goalText()}`,temperOf()!==TEMPER[1]?`${temperOf().name}. ${temperOf().note}`:'',ecoOf().dip?'A generation of top shooters has retired. Fields are noticeably softer this season, and it’s a good one to take your chance.':C.season===2?'The sport keeps moving on: every season, the field gets a little better.':'',moved].filter(Boolean).join(' ');ensureClub();saveC();
  go('hub');mood=tier().mood;layout();
- openDlg(`<h2 id="dt">Season ${C.season-1} is over</h2>${wrap}${L.length?`<ul class="log">${L.map(q=>`<li><b>${esc(q.e)}</b><span>${q.p?ordinal(q.p):`Club ${ordinal(q.tp)}`}, ${q.cls==='bia'?raceTime(q.a)+' a loop':q.a.toFixed(2)+' a shot'}</span></li>`).join('')}</ul>`:'<p>You didn’t shoot a match this season.</p>'}${moved?`<p><b>${moved}</b></p>`:''}<p>${up?OFFER[stageOf()]:last===5?C.champ?`World champion, ${plural(C.champ,'time')} over. They’ll all be coming for you next year.`:'The title is still out there.':earned?`Your ${LADDER[last+1].place} is earned and waiting. The selectors want an Overall of ${LADDER[last+1].need} first.`:`You stay ${last?'at the same level':'independent'} for now. ${goalText()}`}</p>${up?`<div class="gift"><b>New at this stage</b><p>${tier().what}</p>${doorsOf(C).filter(id=>DOORAT[id]===stageOf()).map(id=>`<p>For you, ${DOORNAME[id]} opens early here.</p>`).join('')}</div>`:''}${acts([['go','Plan the break']])}`,'go',true);on('go',hub);
+ openDlg(`<h2 id="dt">Season ${C.season-1} is over</h2>${wrap}${L.length?`<ul class="log">${L.map(q=>`<li><b>${esc(q.e)}</b><span>${q.p?ordinal(q.p):`Club ${ordinal(q.tp)}`}, ${isRace(q.cls)?raceTime(q.a)+' a loop':q.a.toFixed(2)+' a shot'}</span></li>`).join('')}</ul>`:'<p>You didn’t shoot a match this season.</p>'}${moved?`<p><b>${moved}</b></p>`:''}<p>${up?OFFER[stageOf()]:last===5?C.champ?`World champion, ${plural(C.champ,'time')} over. They’ll all be coming for you next year.`:'The title is still out there.':earned?`Your ${LADDER[last+1].place} is earned and waiting. The selectors want an Overall of ${LADDER[last+1].need} first.`:`You stay ${last?'at the same level':'independent'} for now. ${goalText()}`}</p>${up?`<div class="gift"><b>New at this stage</b><p>${tier().what}</p>${doorsOf(C).filter(id=>DOORAT[id]===stageOf()).map(id=>`<p>For you, ${DOORNAME[id]} opens early here.</p>`).join('')}</div>`:''}${acts([['go','Plan the break']])}`,'go',true);on('go',hub);
 }
 
 /* ---------- Advanced proficiencies and squad sessions ---------- */
 const ADV={hold:'Hold',position:'Position',ski:'Skiing'},ADVNOTE={hold:'steadier at long range',position:'balanced across stances',ski:'faster loops in biathlon'};
-const unlocked=k=>({hold:['r50','rt','ft'],position:['p3'],ski:['bia']}[k].some(classOpen));
+const unlocked=k=>Object.keys(CLASSES).some(id=>(CLASSES[id].adv||'hold')===k&&classOpen(id));
 const COMBO={
  hold:{name:'Hold work',sub:'Breathing + Control → Hold',gate:'hold',trains:['b','c'],
   text:'Keep the ring pinned to the dot for 20 seconds, longer and tighter than the control drill. This is the steady hold long range lives on.',
@@ -386,12 +386,7 @@ const advBars=gain=>{const ks=Object.keys(ADV).filter(k=>C.adv[k]>0||unlocked(k)
  return `<div class="stats adv">${ks.map(k=>`<div><b>${ADV[k]}</b><i>${Math.round(effStat(k))}${gain&&gain[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${Math.min(100,effStat(k))}%"></u></span><small>${ADVNOTE[k]}</small></div>`).join('')}</div>`};
 const chemBar=()=>!onTeam()?'':`<div class="fresh chem"><b>Team chemistry</b><i>${C.chem}</i><span><u style="width:${C.chem}%"></u></span><small>${chemX()>=0?'lifting':'dragging on'} your nerves and training</small></div>`;
 function newUnlocks(){const out=[],chk=(f,c,m)=>{if(c&&!C.seen[f]){C.seen[f]=true;out.push(m)}};
- chk('d50',classOpen('r50'),'Your control is sharp enough for 50 m rifle. You can pick it when next season starts. Hold work is now under Proficiencies.');
- chk('d300',classOpen('r300'),'Your control now holds all the way to 300 m. The long range class is open to you from next season.');
- chk('p3',classOpen('p3'),'Your breathing is strong enough for three positions. You can pick it when next season starts. Position work is now under Proficiencies.');
-  chk('rt',classOpen('rt'),'Your nerve is good enough for the running target. You can pick it when next season starts.');
- chk('ft',classOpen('ft'),'You’re steady and thrifty enough for field target. You can pick it when next season starts.');
- chk('bia',classOpen('bia'),'You’re fit enough for biathlon. You can pick it when next season starts. Train your skiing with Ski intervals.');
+ for(const [id,c] of Object.entries(CLASSES))if(c.need)chk('u_'+id,classOpen(id),`${c.name} is open on the ${PATHS[c.path].name.toLowerCase()} path. You can pick it when next season starts, and read about it under Shooter, then Disciplines.`);
  for(const i of [1,2,3])chk('sc'+i,circuitOpen(i),`The ${CIRCUIT[i].name.toLowerCase()} is open to you: harder matches, better team perks and stronger club upgrades. Look under World.`);
  chk('auto',autoOpen(),'Auto sight-in is open. Your rig can now set and correct your sights in matches. Switch it on or off under Setup.');
  for(const m of MODS)chk('m'+m.id,modOpen(m.id),`Rig add-on open: ${m.name}. ${m.text}`);

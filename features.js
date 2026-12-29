@@ -78,4 +78,4 @@ function extrasOf(o){
  const t=o.tut&&typeof o.tut==='object'?o.tut:{};
  // first: has trained at least once. ref: has been offered the refresher, or started after there was one
  const first=t.first===undefined?o.season>1||o.day>1:t.first,ref=t.ref===undefined?!!t.on||o.kid!=null:t.ref;
- return {secs,intro,tut:{on:t.on?1:0,range:t.range?1:0,hub:t.hub?1:0,first:first?1:0,ref:ref?1:0,six:t.six?1:0}}}
+ return {secs,intro,inbox:(Array.isArray(o.inbox)?o.inbox:[]).slice(0,40).map(m=>({s:Math.round(num(m?.s,1,999,1)),d:Math.round(num(m?.d,1,999,1)),k:String(m?.k||'News').slice(0,20),t:String(m?.t||'').slice(0,400),r:m?.r?1:0})).filter(m=>m.t),reps:Object.fromEntries(['b','c','s','e','intel','charm','disc'].map(k=>[k,Math.round(num(o.reps?.[k],0,1e6,0))])),tut:{on:t.on?1:0,range:t.range?1:0,hub:t.hub?1:0,jr:t.jr?1:0,first:first?1:0,ref:ref?1:0,six:t.six?1:0}}}

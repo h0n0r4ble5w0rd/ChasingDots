@@ -24,34 +24,36 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  await a.page.evaluate(BOT);await b.page.evaluate(BOT);
  const bn=await b.run(()=>C.name),before=[await career(a),await career(b)];
 
- // Ann sets up a kit match and invites Ben
+ // Ann joins the kit queue: four queues and nothing to fill in
+ const inbox=d=>d.run(()=>(C.inbox||[]).map(q=>q.t).join(' | '));
  await a.run(()=>versusDlg());await a.wait(1500);
- check(/Your rating/.test(await a.text())&&/Set up a match/.test(await a.text()),'the page opens',await a.text());
+ check(/Your rating/.test(await a.text())&&await a.page.locator('[data-vsq]').count()===4,'the page opens with four queues',await a.text());
  check(await a.page.locator('.tabs, nav').filter({hasText:'Multiplayer'}).count()>0,'it is in the World group');
- await a.page.click('[data-vf=who][data-v=invite]');await a.page.fill('#vsfind',bn.slice(0,4));
- check(await a.page.locator('#vshost').isDisabled(),'nobody invited, nothing to set up');
- await a.page.locator('[data-vi]',{hasText:bn}).click();
- await a.page.click('[data-vf=shots][data-v="10"]');await a.page.click('#vshost');await a.wait(1800);
- check(one('select count(*) from public.versus_entries')==='2','the match is set',await a.text());
- check(/Your turn/.test(await a.text())&&/Shoot your card/.test(await a.text()),'and waits for your card',await a.text());
+ await a.page.click('[data-vsq="kit:duel"]');await a.wait(1800);
+ check(/1 of 2 in/.test(await a.text())&&/Leave the queue/.test(await a.text())&&!/Shoot your card/.test(await a.text()),'waiting for a second shooter',await a.text());
+ await a.page.click('[data-vsno]');await a.wait(1800);
+ check(await a.page.locator('[data-vsq]').count()===4&&one('select count(*) from public.versus_matches')==='0','out of the queue again',await a.text());
+ await a.page.click('[data-vsq="kit:duel"]');await a.wait(1800);
 
- // Ben hears of it, accepts and shoots on a phone
- await b.run(async()=>{shut();hub();await vsRead()});
- check(/postal challenge is waiting/.test(await b.run(()=>C.news||'')),'the invited player is told',await b.run(()=>C.news));
- await b.run(()=>versusDlg());await b.wait(900);
- await b.page.click('[data-vsyes]');await b.wait(1800);
+ // Ben joins on a phone, the lobby fills, and both have two days
+ await b.run(()=>versusDlg());await b.wait(1500);
+ await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-phone.png'});
+ await b.page.click('[data-vsq="kit:duel"]');await b.wait(1800);
+ check(one('select count(*) from public.versus_entries')==='2','the lobby is full',await b.text());
+ check(/Your turn/.test(await b.text())&&/Shoot your card/.test(await b.text())&&/Closes .*in 2 days/.test(await b.text()),'two days to shoot',await b.text());
+ check(/Your lobby filled/.test(await inbox(b)),'it says so in the inbox',await inbox(b));
  await b.page.click('[data-vsgo]');await b.wait(900);
- const line=await b.run(()=>({scr,versus:C.versus,cls:C.cls,auto:autoOn(),n:stage.n,sg:stage.sight,stat:C.stats.b,team:C.team,diff:diffX()}));
- check(line.scr==='play'&&line.versus==='kit'&&line.n===10&&line.sg===5&&!line.auto&&line.stat===70&&!line.team&&line.diff===1,'on the line with the kit, not the career',JSON.stringify(line));
- await b.page.screenshot({path:process.env.SHOTS?process.env.SHOTS+'/vs-line.png':'/tmp/vs-line.png'});
- const wind=await b.run(()=>[run.wind.base,run.wind.vary,run.wind.a,run.wind.b]);
+ const line=await b.run(()=>({scr,versus:C.versus,cls:C.cls,auto:autoOn(),n:stage.n,sg:stage.sight,stat:C.stats.b,team:C.team,diff:diffX(),week:VS.data.week}));
+ check(line.scr==='play'&&line.versus==='kit'&&line.cls===line.week&&line.n===10&&line.sg===5&&!line.auto&&line.stat===70&&!line.team&&line.diff===1,'on the line with the kit, not the career',JSON.stringify(line));
+ await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-line.png'});
+ const wind=await b.run(()=>run.wind&&[run.wind.base,run.wind.vary,run.wind.a,run.wind.b]);
  await b.run(()=>shootCard(3));
  check(await career(b)===before[1],'nothing is written to the career while shooting');
  // leaving keeps the card
  const mid=await b.run(()=>({n:run.shots.length,arms:run.arms}));
  await b.run(()=>pause());await b.page.locator('#dlg button',{hasText:'Leave the line'}).click();await b.wait(900);
  check(await b.run(()=>!C.versus&&C.cls===JSON.parse(localStorage.getItem('innerten.career')).cls),'your own career is back');
- check(/Finish your card/.test(await b.text())&&!/Give up your seat/.test(await b.text()),'the card can be finished, not thrown away',await b.text());
+ check(/Finish your card/.test(await b.text()),'the card can be finished',await b.text());
  await b.page.reload();await b.wait(2500);await b.page.evaluate(BOT);
  await b.run(async()=>{shut();hub();versusDlg()});await b.wait(1800);
  await b.page.click('[data-vsgo]');await b.wait(900);
@@ -71,7 +73,7 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  check(/has shot/.test(await a.text()),'Ann can see that Ben has shot',await a.text());
  check(await a.run(()=>VS.data.matches[0].entries.every(e=>e.score==null)),'but not what he scored');
  await a.page.click('[data-vsgo]');await a.wait(900);
- await a.run(()=>shootCard());await a.wait(2000);
+ await a.run(()=>shootCard(999,.3));await a.wait(2000); // a shaky day, so the two cards can't be level
  check(/Your card is in/.test(await a.text()),'sent',await a.text());
  await a.page.click('#go');await a.wait(1800);
  const marks=one("select string_agg(place||':'||rating,',' order by place) from public.versus_entries e join public.versus_players p using (user_id)");
@@ -80,29 +82,36 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  await a.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-desk.png'});
  await a.run(()=>{$('veil').scrollTop=9999});await a.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-desk2.png'});
  check(await career(a)===before[0],'Ann’s career is as it was');
-
- // outdoors, the wind comes from the match, so it's the same for both
- const blow=d=>d.run(()=>{vsShoot({id:'00000000-0000-0000-0000-00000000000f',format:'kit',kit:2,class:'r50',shots:10,seed:12345});const w=[run.wind.base,run.wind.vary,run.wind.a,run.wind.b];vsStep();vsStore({run:null});shut();hub();return w});
- const [wa,wb]=[await blow(a),await blow(b)];
- check(wa[1]>0&&wa.every((v,i)=>Math.abs(v-wb[i])<1e-9),'both shoot in the same wind',JSON.stringify([wa,wb]));
- await a.run(()=>versusDlg());await a.wait(900);
- // a professional open match, taken from the list
- await a.page.click('[data-vf=format][data-v=pro]');await a.page.click('[data-vf=who][data-v=open]');await a.page.click('[data-vf=cls][data-v=ar10]');await a.page.click('#vshost');await a.wait(1800);
- await b.run(async()=>{shut();hub();await vsRead();versusDlg()});await b.wait(1200);
- check(/Open matches/.test(await b.text()),'it is listed',await b.text());
- await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-phone.png'});
- await b.page.locator('.vsm [data-vsyes]').first().click();await b.wait(1800);
+ await b.run(async()=>{shut();hub();await vsRead()});
+ const told=[await inbox(a),await inbox(b)];
+ check(told.filter(t=>/you placed 1st of 2/.test(t)).length===1&&told.filter(t=>/you placed 2nd of 2/.test(t)).length===1,'the result lands in both inboxes',told.join(' // '));
+ // outdoors and in the field, the wind and the ranges come from the match, so they're the same for both
+ const blow=(d,cls)=>d.run(k=>{vsShoot({id:'00000000-0000-0000-0000-00000000000f',format:'kit',kit:2,class:k,shots:10,seed:12345});
+  const w={wind:run.wind?.vary?[run.wind.base,run.wind.vary,run.wind.a,run.wind.b]:null,ranges:stage.nextD&&Array.from({length:10},(_,i)=>stage.nextD(i)),d:stage.d};vsStep();vsStore({run:null});shut();hub();return w},cls);
+ for(const cls of ['ar10','pr50','ft','rt']){
+  const [wa,wb]=[await blow(a,cls),await blow(b,cls)];
+  check(JSON.stringify(wa)===JSON.stringify(wb),`${cls} is the same match for both`,JSON.stringify([wa,wb]));
+  if(cls==='pr50')check(wa.wind&&wa.wind[1]>0,'with wind outdoors',JSON.stringify(wa));
+  if(cls==='ft')check(wa.ranges?.length===10&&wa.ranges.every((v,i)=>v!==wa.ranges[i-1])&&wa.d===wa.ranges[0],'and ten ranges that change each shot',JSON.stringify(wa))}
+ // a whole field target card: the range follows the drawn order
+ await a.run(()=>vsShoot({id:'00000000-0000-0000-0000-00000000000e',format:'kit',kit:3,class:'ft',shots:10,seed:777}));await a.wait(300);
+ const walk=await a.run(()=>{const want=Array.from({length:10},(_,i)=>stage.nextD(i)),got=[];let last=0;
+  for(let i=1;i<=10;i++){shootCard(i);const n=run.shots.filter(s=>!s.sighter&&s.landed).length;if(n>last){got.push(n<10?stage.d:want[9]);last=n}}
+  return {want,got}});
+ check(walk.got.slice(0,9).every((d,i)=>d===walk.want[i+1]),'each shot is followed by the next range',JSON.stringify(walk));
+ await a.wait(2000);await a.page.click('#go');await a.wait(1200);
+ // a professional group, filled by the clock is covered in versus.sql; here it only has to open the line
+ await a.run(async()=>{shut();hub();vsStore({send:null});versusDlg()});await a.wait(1500);
+ await a.page.click('[data-vsq="pro:duel"]');await a.wait(1800);
+ await b.run(async()=>{shut();hub();versusDlg()});await b.wait(1500);
+ await b.page.click('[data-vsq="pro:duel"]');await b.wait(1800);
  await b.page.locator('[data-vsgo]').first().click();await b.wait(900);
  const pro=await b.run(()=>({versus:C.versus,stat:C.stats.b,mine:JSON.parse(localStorage.getItem('innerten.career')).stats.b,fresh:C.fresh,auto:autoOn()}));
- check(pro.versus==='pro'&&pro.stat===pro.mine&&pro.fresh===100&&!pro.auto,'a professional match uses your own numbers, fresh',JSON.stringify(pro));
- await b.run(()=>shootCard());await b.wait(2000);
- check(/Your card is in/.test(await b.text()),'Ben shoots it',await b.text());
- check(await career(b)===before[1],'still nothing changes in the career');
-
- // a challenge straight from a profile
+ check(pro.versus==='pro'&&pro.stat===pro.mine&&pro.fresh===100&&!pro.auto,'a professional match uses your own career',JSON.stringify(pro));
+ await b.run(()=>{vsStep();vsStore({run:null});shut();hub()});
+ // a profile holds no way to pick an opponent
  await a.run(async n=>{shut();hub();const r=await LIVE.client.from('board').select('id,card');const q=r.data.find(q=>q.card.name===n);profileDlg({...playerClean(q.card),key:q.id},()=>shut(),false)},bn);await a.wait(900);
- await a.page.click('#vsdare');await a.wait(1200);
- check(await a.run(()=>VS.form.who==='invite'&&VS.form.invite.size===1&&!!$('vs')),'a profile can be challenged');
+ check(await a.page.locator('#vsdare').count()===0,'no challenging from a profile');
  // the month, on a clock the test can move: two enter the championship and the final is shot
  const at=t=>psql(`update public.test_clock set at = '${t}';\n`);
  psql("create table if not exists public.test_clock (at timestamptz); delete from public.test_clock; insert into public.test_clock values ('2027-03-02 10:00+00'); create or replace function public.versus_now() returns timestamptz language sql stable as $$ select coalesce((select at from public.test_clock), now()) $$; delete from public.versus_matches; delete from public.versus_cups; grant select on public.test_clock to authenticated;\n");
@@ -132,16 +141,16 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  // the 8th: the draw, and the tie is waiting
  at('2027-03-08 09:00+00');
  await look(b,'match');
- check(/World Championship tie is ready: final/.test(await b.run(()=>C.news||'')),'told about the tie',await b.run(()=>C.news));
+ check(/World Championship tie is ready: final/.test(await inbox(b)),'told about the tie',await inbox(b));
  await look(b,'cup');
  check(/Final/.test(await b.text())&&/Shoot your card/.test(await b.text()),'the final is drawn',await b.text());
  await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-cup.png'});
  await b.page.locator('[data-vsgo]').first().click();await b.wait(900);
- check(await b.run(()=>stage.name==='World Championship'&&stage.n===20),'twenty shots');
+ check(await b.run(()=>stage.name==='World Championship'&&stage.n===10),'one series');
  await b.run(()=>shootCard());await b.wait(2000);
  await look(a,'cup');await a.page.locator('[data-vsgo]').first().click();await a.wait(900);
  await a.run(()=>shootCard(999,.3));await a.wait(2000); // a shaky day
- at('2027-03-11 09:00+00');
+ at('2027-03-10 09:00+00');
  await look(a,'cup');
  check(await a.run(()=>VS.data.cup.done&&!!VS.data.cup.champion),'a champion is made',await a.text());
  check(/won it/.test(await a.text())&&await a.page.locator('.draw li').count()===1,'the draw shows the final',await a.text());
@@ -152,7 +161,7 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  check(/is World Champion for April/.test(await b.text()),'the champion holds the title',await b.text());
  const champ=await b.run(()=>VS.data.cup.holder.id===VS.data.me.id);
  check(champ,'the steadier shooter took it');
- check(/You are the World Champion for April/.test(await b.run(()=>C.news||'')),'and is told',await b.run(()=>C.news));
+ check(/You are the World Champion for April/.test(await inbox(b)),'and is told',await inbox(b));
  await look(a,'series');
  check(/Post Office are the Teams’ Champions for March/.test(await a.text()),'March’s champion team',await a.text());
  await look(a,'top');

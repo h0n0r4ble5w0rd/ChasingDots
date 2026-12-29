@@ -1,7 +1,7 @@
 /* ---------- The road: what you did at each of the six stages, and the map that shows it ---------- */
 const stopOf=r=>({from:Math.round(num(r.from,1,99,1)),n:Math.round(num(r.n,0,99999,0)),w:Math.round(num(r.w,0,99999,0)),pod:Math.round(num(r.pod,0,99999,0)),a:num(r.a,0,11,0)});
 // a match goes into the stop you're standing on. Biathlon is timed, so it never counts toward a best average
-function addStop(stop,p,a,cls,auto){stop.n++;if(p===1)stop.w++;if(p>0&&p<=3)stop.pod++;if(!auto&&cls!=='bia'&&a>stop.a)stop.a=Math.min(11,Math.round(a*100)/100);return stop}
+function addStop(stop,p,a,cls,auto){stop.n++;if(p===1)stop.w++;if(p>0&&p<=3)stop.pod++;if(!auto&&!isRace(cls)&&a>stop.a)stop.a=Math.min(11,Math.round(a*100)/100);return stop}
 function noteRoad(place,avg,cls,auto){const i=stageOf();C.road=C.road||LADDER.map(()=>null);C.road[i]=addStop(C.road[i]||{from:C.season,n:0,w:0,pod:0,a:0},place,avg,cls,auto)}
 // careers from before the map only have their last sixty matches to go on, which names the stage by the match
 function roadOf(o){

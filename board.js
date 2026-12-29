@@ -5,7 +5,7 @@ const RANKED=3; // matches before an average counts for a place
 const career=()=>typeof C!=='undefined'&&C&&C.kid==null&&!C.versus?C:null;
 
 /* ---------- One player's row: who they are and what they've done ---------- */
-const SCOREMAX=id=>id==='bia'?99999:1090; // scores travel in hundredths
+const SCOREMAX=id=>isRace(id)?99999:1090; // scores travel in hundredths
 // whatever comes in from another player is only ever data
 function playerClean(x){const n=(v,a,b)=>{const q=+v;return Number.isFinite(q)?Math.min(b,Math.max(a,q)):a},i=(v,a,b)=>Math.round(n(v,a,b));
  return {name:String(x?.name||'Shooter').slice(0,18),lg:x?.lg?1:0,tier:i(x?.tier,0,3),sg:x?.sg==null?null:i(x.sg,0,5),age:i(x?.age,0,99),season:i(x?.season,0,99),ovr:i(x?.ovr,0,999),
@@ -23,7 +23,7 @@ function playerClean(x){const n=(v,a,b)=>{const q=+v;return Number.isFinite(q)?M
 function myRecord(c){return Object.fromEntries(Object.keys(CLASSES).flatMap(id=>{const T=c.life.tally[id],R=c.life.recent[id]||[],wins=c.wins[id]||0;if(!T.n&&!wins&&!c.life.best[id])return [];
   const form=R.length?R.reduce((a,v)=>a+v,0)/R.length:0,sd=R.length>1?Math.sqrt(R.reduce((a,v)=>a+(v-form)**2,0)/R.length):0,h=v=>Math.round(v*100);
   return [[id,[T.n,h(T.n?T.a/T.n:0),h(c.life.best[id]||0),h(form),wins,rankOf(id,c)+peakRank(id,c)+formRank(id,c),(c.crowns[id]?1:0)|(c.hwins[id]?2:0)|(c.xwins[id]?4:0),h(sd)]]]}))}
-function myHabits(c){const all=Object.entries(c.life.tally),sum=(L,k)=>L.reduce((a,[,t])=>a+t[k],0),rifle=all.filter(([id])=>id!=='bia'),
+function myHabits(c){const all=Object.entries(c.life.tally),sum=(L,k)=>L.reduce((a,[,t])=>a+t[k],0),rifle=all.filter(([id])=>!isRace(id)),
   pc=(a,b)=>b?Math.round(a/b*100):0;return [sum(all,'s'),pc(sum(rifle,'x'),sum(rifle,'s')),pc(sum(all,'k'),sum(all,'s')),pc(sum(all,'h'),sum(all,'s'))]}
 function myRow(){const c=career();if(!c)return null;
  return playerClean({name:c.name,tier:c.tier,sg:stageOf(c),lg:c.legend?1:0,age:c.age,season:c.season,ovr:Math.floor(rating()),avg:c.life.best.ar10||0,g:c.medals[0],s:c.medals[1],b:c.medals[2],
@@ -48,7 +48,7 @@ const rowFace=r=>{if(!r.look)return '';const o=outfit(r);return bust(o.look,o.ge
 function discOf(r,id){const a=r.d?.[id];
  if(a){const [n,avg,best,form,wins,stars,flags,sd]=a;return {n,avg:avg/100,best:best/100,form:form/100,wins,stars,flags,sd:sd/100}}
  return !r.d&&id==='ar10'&&r.avg?{n:0,avg:0,best:r.avg,form:0,wins:0,stars:0,flags:0,sd:0,old:true}:null}
-const scoreOf=(id,v)=>!v?'None yet':id==='bia'?raceTime(v):v.toFixed(2);
+const scoreOf=(id,v)=>!v?'None yet':isRace(id)?raceTime(v):v.toFixed(2);
 const beaten=f=>f&4?'Extreme winner':f&2?'Hardened winner':f&1?'World champion':'';
 // a few plain words on the way someone shoots
 function styleOf(r){const L=[],H=r.hb,D=Object.keys(CLASSES).map(id=>[id,discOf(r,id)]).filter(([,d])=>d?.n),n=D.reduce((a,[,d])=>a+d.n,0);
@@ -56,7 +56,7 @@ function styleOf(r){const L=[],H=r.hb,D=Object.keys(CLASSES).map(id=>[id,discOf(
   if(H[3]>=25)L.push('Tends to fire on a heartbeat.');else if(H[3]<=8)L.push('Times the shot between heartbeats.')}
  const main=D.slice().sort((a,b)=>b[1].n-a[1].n)[0];
  if(main&&n>=6){if(main[1].n/n>=.7)L.push(`Mostly shoots ${CLASSES[main[0]].name.toLowerCase()}.`);else if(D.filter(([,d])=>d.n>=RANKED).length>=3)L.push('Competes across several disciplines.')}
- if(main&&main[1].n>=5){const [id,d]=main,sd=id==='bia'?d.sd/100:d.sd,gap=(d.form-d.avg)*(id==='bia'?-.01:1);
+ if(main&&main[1].n>=5){const [id,d]=main,sd=isRace(id)?d.sd/100:d.sd,gap=(d.form-d.avg)*(isRace(id)?-.01:1);
   if(sd<=.12)L.push('Very steady from one match to the next.');else if(sd>=.35)L.push('Streaky, with big swings between matches.');
   if(gap>=.15)L.push('In better form than usual.');else if(gap<=-.15)L.push('Below their usual level lately.')}
  return L}
@@ -74,7 +74,7 @@ function bdRows(){
   return rows.map(r=>({r,ranked:true})).sort((a,b)=>by(b.r)-by(a.r)||name(a.r,b.r))}
  if(BD.tab==='jr'){const by={best:h=>h[1],medals:h=>h[2]*1e6+h[3]*1e3+h[4],champ:h=>h[5]*1e6+h[2]*1e3+h[1]/10}[BD.sort.jr];
   return rows.filter(r=>r.jh).map(r=>({r,ranked:true})).sort((a,b)=>by(b.r.jh)-by(a.r.jh)||name(a.r,b.r))}
- const id=BD.tab,k=BD.sort.one,low=id==='bia'&&k!=='wins';
+ const id=BD.tab,k=BD.sort.one,low=isRace(id)&&k!=='wins';
  const none={n:0,avg:0,best:0,form:0,wins:0,stars:0,flags:0,sd:0};
  return rows.map(r=>{const d=discOf(r,id)||(r.you&&!r.jr?none:null);if(!d)return null;const v=d[k],ranked=k==='wins'||(!!v&&(k==='best'||d.n>=RANKED));return {r,d,v,ranked}}).filter(Boolean)
   .sort((a,b)=>b.ranked-a.ranked||(!a.v-!b.v)||(low?a.v-b.v:b.v-a.v)||b.d.n-a.d.n||name(a.r,b.r))}
@@ -101,7 +101,7 @@ function bdListHTML(){
  const L=bdRows(),one=kindOf()==='one';
  if(!L.length)return one?`<p>Nobody on the board has shot ${CLASSES[BD.tab].name.toLowerCase()} yet.</p>`:BD.tab==='jr'?'<p>No junior meets on the board yet. They appear once someone shoots one.</p>':'<p>Nobody is on the board yet.</p>';
  let place=0;
- return `${bdStanding(L)}<ol class="board">${L.map(q=>{const r=q.r,won=q.d&&beaten(q.d.flags);return `<li class="${r.you?'you':''}${r.live?' live':''}"><i>${q.ranked?++place:'–'}</i>${rowFace(r)}<div><b><button type="button" class="link" data-p="${r.you?'me':esc(r.key)}">${esc(r.name)}${r.you?' (you)':''}</button>${r.lg?' <em class="legend">Legend</em>':''}</b><span>${esc(one?[levelName_(r),won].filter(Boolean).join(', '):bdAbout(r))}</span><span${r.live?' class="now"':''}>${esc(bdWhere(r))}</span></div><strong>${esc(bdScore(q))}${one?`<small>${esc(bdSample(q))}</small>`:''}</strong></li>`}).join('')}</ol>${L.length>1?'':'<p>Only you so far.</p>'}${!one&&BD.sort[kindOf()]==='medals'?'<p class="mpfine">Medals are gold, silver, then bronze.</p>':''}${one?`<p class="mpfine">${BD.tab==='bia'?'Scores are the time for one loop with its shooting, so lower is better.':'Scores are points a shot, out of 10.9.'} An average or last ten needs ${RANKED} matches to take a place.</p>`:''}`}
+ return `${bdStanding(L)}<ol class="board">${L.map(q=>{const r=q.r,won=q.d&&beaten(q.d.flags);return `<li class="${r.you?'you':''}${r.live?' live':''}"><i>${q.ranked?++place:'–'}</i>${rowFace(r)}<div><b><button type="button" class="link" data-p="${r.you?'me':esc(r.key)}">${esc(r.name)}${r.you?' (you)':''}</button>${r.lg?' <em class="legend">Legend</em>':''}</b><span>${esc(one?[levelName_(r),won].filter(Boolean).join(', '):bdAbout(r))}</span><span${r.live?' class="now"':''}>${esc(bdWhere(r))}</span></div><strong>${esc(bdScore(q))}${one?`<small>${esc(bdSample(q))}</small>`:''}</strong></li>`}).join('')}</ol>${L.length>1?'':'<p>Only you so far.</p>'}${!one&&BD.sort[kindOf()]==='medals'?'<p class="mpfine">Medals are gold, silver, then bronze.</p>':''}${one?`<p class="mpfine">${isRace(BD.tab)?'Scores are the time for one loop with its shooting, so lower is better.':'Scores are points a shot, out of 10.9.'} An average or last ten needs ${RANKED} matches to take a place.</p>`:''}`}
 function bdPaint(){const L=$('bdlist'),html=bdListHTML();if(L.dataset.html===html)return;L.dataset.html=html;L.innerHTML=html}
 
 function bdDlg(){

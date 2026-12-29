@@ -57,18 +57,30 @@ select pg_temp.refused('select public.versus_settle(gen_random_uuid())', 'permis
 select pg_temp.refused('select public.versus_turn()', 'permission denied');
 select pg_temp.sure((public.versus_list() -> 'me' ->> 'rating')::int = 0, 'everyone starts at nothing');
 
--- one against one
-insert into made values ('duel', public.versus_host('kit', 2, 'ar10', 10, 2, 3, jsonb_build_array(pg_temp.id(2))));
-select pg_temp.sure(not (pg_temp.match(pg_temp.m('duel')) ->> 'done')::boolean, 'waiting for the other');
+-- one against one: join a queue, and the two days start when the second player does
+create function pg_temp.q(n int, f text, z text) returns uuid language plpgsql as
+  $$ begin perform pg_temp.be(n); return public.versus_queue(f, z); end $$;
+create function pg_temp.week() returns text language sql as $$ select public.versus_list() ->> 'week' $$;
+create function pg_temp.later(t interval) returns void language sql security definer as $$ update public.test_clock set at = at + t $$;
+reset role; grant execute on all functions in schema pg_temp to authenticated; set role authenticated;
+insert into made values ('duel', pg_temp.q(1, 'kit', 'duel'));
+select pg_temp.sure(not (pg_temp.match(pg_temp.m('duel')) ->> 'started')::boolean, 'waiting for the other');
+select pg_temp.refused(format($q$select public.versus_start(%L, 'device-0001')$q$, pg_temp.m('duel')), 'not_started');
+select pg_temp.sure(pg_temp.q(1, 'kit', 'duel') = pg_temp.m('duel'), 'one waiting lobby of a kind');
+select public.versus_leave(pg_temp.m('duel'));
+select pg_temp.sure(pg_temp.match(pg_temp.m('duel')) is null, 'left the queue');
+update made set id = pg_temp.q(1, 'kit', 'duel') where tag = 'duel';
+select pg_temp.sure(pg_temp.q(2, 'kit', 'duel') = pg_temp.m('duel'), 'the next player joins it');
+select pg_temp.sure((pg_temp.match(pg_temp.m('duel')) ->> 'started')::boolean and pg_temp.match(pg_temp.m('duel')) ->> 'class' = pg_temp.week()
+  and (pg_temp.match(pg_temp.m('duel')) ->> 'shots')::int = 10
+  and (pg_temp.match(pg_temp.m('duel')) ->> 'closes')::timestamptz = (public.versus_list() ->> 'now')::timestamptz + interval '2 days', 'two days, one series');
+select pg_temp.refused(format('select public.versus_leave(%L)', pg_temp.m('duel')), 'cannot_leave');
 select pg_temp.shoot(pg_temp.m('duel'), 1, 10.0);
 select pg_temp.be(3);
-select pg_temp.refused(format('select public.versus_accept(%L)', pg_temp.m('duel')), 'not_invited');
 select pg_temp.refused(format($q$select public.versus_start(%L, 'device-0003')$q$, pg_temp.m('duel')), 'not_invited');
 select pg_temp.be(2);
 select pg_temp.sure((pg_temp.entry(pg_temp.m('duel'), 1) ->> 'posted')::boolean, 'they can tell you have shot');
 select pg_temp.sure(pg_temp.entry(pg_temp.m('duel'), 1) ->> 'score' is null, 'but not what');
-select pg_temp.refused(format($q$select public.versus_start(%L, 'device-0002')$q$, pg_temp.m('duel')), 'not_invited');
-select public.versus_accept(pg_temp.m('duel'));
 select pg_temp.refused(format($q$select public.versus_post(%L, 'device-0002', '[10,10,10,10,10,10,10,10,10,10]')$q$, pg_temp.m('duel')), 'started_elsewhere');
 select public.versus_start(pg_temp.m('duel'), 'device-0002');
 select public.versus_start(pg_temp.m('duel'), 'device-0002');
@@ -84,24 +96,20 @@ select pg_temp.sure((pg_temp.entry(pg_temp.m('duel'), 1) ->> 'score')::numeric =
 select pg_temp.sure(pg_temp.rating(1) = 15 and pg_temp.rating(2) = 0, 'a win is 15, and nobody drops below nothing');
 
 -- the lower rated shooter wins the return: worth a little more, and it costs a little more
-select pg_temp.be(2);
-insert into made values ('return', public.versus_host('pro', null, 'ar10', 10, 2, 3, jsonb_build_array(pg_temp.id(1))));
-select pg_temp.be(1); select public.versus_accept(pg_temp.m('return'));
+insert into made values ('return', pg_temp.q(2, 'pro', 'duel'));
+select pg_temp.sure(pg_temp.q(1, 'pro', 'duel') = pg_temp.m('return'), 'the same queue');
 select pg_temp.shoot(pg_temp.m('return'), 1, 9.0);
 select pg_temp.shoot(pg_temp.m('return'), 2, 9.9);
 select pg_temp.sure(pg_temp.rating(2) = 16 and pg_temp.rating(1) = 2, 'ratings count in: ' || pg_temp.rating(2) || ' and ' || pg_temp.rating(1));
 
--- four equals in an open match
-select pg_temp.be(3);
-insert into made values ('four', public.versus_host('kit', 1, 'ar10', 10, 4, 3));
-select pg_temp.be(4);
-select pg_temp.sure(jsonb_array_length(public.versus_list() -> 'open') = 1, 'an open match is listed');
-select public.versus_accept(pg_temp.m('four'));
-select pg_temp.be(5); select public.versus_accept(pg_temp.m('four'));
-select pg_temp.be(6); select public.versus_accept(pg_temp.m('four'));
-select pg_temp.be(2);
-select pg_temp.refused(format('select public.versus_accept(%L)', pg_temp.m('four')), 'match_full');
-select pg_temp.sure(jsonb_array_length(public.versus_list() -> 'open') = 0, 'and drops off the list when full');
+-- a group of four
+insert into made values ('four', pg_temp.q(3, 'kit', 'group'));
+select pg_temp.sure(pg_temp.q(4, 'kit', 'group') = pg_temp.m('four') and pg_temp.q(5, 'kit', 'group') = pg_temp.m('four'), 'filling');
+select pg_temp.sure(not (pg_temp.match(pg_temp.m('four')) ->> 'started')::boolean, 'three is not four yet');
+select pg_temp.sure(pg_temp.q(6, 'kit', 'group') = pg_temp.m('four') and (pg_temp.match(pg_temp.m('four')) ->> 'started')::boolean, 'full');
+insert into made values ('next', pg_temp.q(2, 'kit', 'group'));
+select pg_temp.sure(pg_temp.m('next') <> pg_temp.m('four'), 'a full lobby takes nobody else');
+select public.versus_leave(pg_temp.m('next'));
 select pg_temp.shoot(pg_temp.m('four'), 3, 10.4);
 select pg_temp.shoot(pg_temp.m('four'), 4, 10.0);
 select pg_temp.shoot(pg_temp.m('four'), 5, 9.0);
@@ -110,44 +118,60 @@ select pg_temp.shoot(pg_temp.m('four'), 6, 8.0);
 select pg_temp.sure(pg_temp.rating(3) = 15 and pg_temp.rating(4) = 6 and pg_temp.rating(5) = 0 and pg_temp.rating(6) = 0, 'first 15, second 6');
 select pg_temp.sure((pg_temp.entry(pg_temp.m('four'), 3) ->> 'inners')::int = 10, 'inner tens counted');
 
--- time runs out: a seat taken and not shot loses, an invitation never answered is dropped
+-- a group of three starts after a day, and a seat not shot comes last
+insert into made values ('late', pg_temp.q(3, 'pro', 'group'));
+select pg_temp.q(4, 'pro', 'group'), pg_temp.q(5, 'pro', 'group');
+select pg_temp.later('23 hours');
 select pg_temp.be(3);
-insert into made values ('late', public.versus_host('kit', 3, 'p3', 10, 3, 2, jsonb_build_array(pg_temp.id(4), pg_temp.id(5))));
-select pg_temp.be(4); select public.versus_accept(pg_temp.m('late'));
-select pg_temp.be(3); select public.versus_start(pg_temp.m('late'), 'device-0003');
-select public.versus_post(pg_temp.m('late'), 'device-0003', '[9,9,9,9,9,9,9,9,9]');
-reset role; update public.test_clock set at = at + interval '3 days'; set role authenticated;
+select pg_temp.sure(not (pg_temp.match(pg_temp.m('late')) ->> 'started')::boolean, 'not before a day');
+select pg_temp.later('2 hours');
+select pg_temp.sure((pg_temp.match(pg_temp.m('late')) ->> 'started')::boolean, 'three is enough after a day');
+select public.versus_start(pg_temp.m('late'), 'device-0003');
+select public.versus_post(pg_temp.m('late'), 'device-0003', '[9,9,9,9,9,9,9,9,9,9]');
+select pg_temp.later('2 days');
 select pg_temp.be(4);
 select pg_temp.refused(format($q$select public.versus_start(%L, 'device-0004')$q$, pg_temp.m('late')), 'match_closed');
 select pg_temp.be(3);
 select pg_temp.sure((pg_temp.match(pg_temp.m('late')) ->> 'done')::boolean, 'settled when time is up');
-select pg_temp.sure(jsonb_array_length(pg_temp.match(pg_temp.m('late')) -> 'entries') = 2, 'the unanswered invite is gone');
 select pg_temp.sure(pg_temp.rating(3) > 15 and pg_temp.rating(4) < 6, 'the no show pays: ' || pg_temp.rating(3) || ' ' || pg_temp.rating(4));
 
--- nothing to settle: nobody shoots, or everyone says no
-insert into made values ('empty', public.versus_host('kit', 1, 'ar10', 10, 2, 1, jsonb_build_array(pg_temp.id(4))));
-insert into made values ('no', public.versus_host('kit', 1, 'ar10', 10, 2, 7, jsonb_build_array(pg_temp.id(5))));
-select pg_temp.be(5);
-select public.versus_leave(pg_temp.m('no'));
-select pg_temp.be(3);
-select pg_temp.sure((pg_temp.match(pg_temp.m('no')) ->> 'void')::boolean, 'declined by everyone');
-reset role; update public.test_clock set at = at + interval '2 days'; set role authenticated;
-select pg_temp.sure((pg_temp.match(pg_temp.m('empty')) ->> 'void')::boolean, 'nobody came');
--- a host can call it off before anyone else has shot, not after
-insert into made values ('off', public.versus_host('kit', 1, 'ar10', 10, 2, 3, jsonb_build_array(pg_temp.id(4))));
-select public.versus_leave(pg_temp.m('off'));
-select pg_temp.sure(pg_temp.match(pg_temp.m('off')) is null, 'called off');
-insert into made values ('kept', public.versus_host('kit', 1, 'ar10', 10, 2, 3, jsonb_build_array(pg_temp.id(4))));
-select pg_temp.be(4); select public.versus_accept(pg_temp.m('kept')); select public.versus_start(pg_temp.m('kept'), 'device-0004');
-select pg_temp.refused(format('select public.versus_leave(%L)', pg_temp.m('kept')), 'cannot_leave');
-select pg_temp.be(3);
-select pg_temp.refused(format('select public.versus_leave(%L)', pg_temp.m('kept')), 'cannot_leave');
-select pg_temp.refused($q$select public.versus_host('kit', 1, 'bia', 10, 2, 3)$q$, 'class');
-select pg_temp.refused($q$select public.versus_host('kit', null, 'ar10', 10, 2, 3)$q$, 'check');
-select pg_temp.refused($q$select public.versus_host('kit', 1, 'ar10', 60, 2, 3)$q$, 'shots');
-select pg_temp.refused($q$select public.versus_host('pro', null, 'ar10', 10, 2, 3, '["a0000000-0000-0000-0000-000000000007"]')$q$, 'no_such_player');
-select public.versus_host('kit', 1, 'ar10', 10, 2, 3) from generate_series(1, 4);
-select pg_temp.refused($q$select public.versus_host('kit', 1, 'ar10', 10, 2, 3)$q$, 'too_many_matches');
+-- nothing to settle: nobody joins, or nobody shoots
+insert into made values ('alone', pg_temp.q(1, 'kit', 'duel'));
+insert into made values ('empty', pg_temp.q(4, 'pro', 'duel'));
+select pg_temp.q(5, 'pro', 'duel');
+select pg_temp.later('2 days');
+select pg_temp.be(4);
+select pg_temp.sure((pg_temp.match(pg_temp.m('empty')) ->> 'void')::boolean, 'nobody shot');
+select pg_temp.later('5 days');
+select pg_temp.be(1);
+select pg_temp.sure((pg_temp.match(pg_temp.m('alone')) ->> 'void')::boolean, 'nobody turned up in a week');
+
+-- the discipline changes on Mondays, and a lobby shoots the one for the day it fills
+reset role; update public.test_clock set at = '2027-01-24 23:00+00'; set role authenticated;   -- a Sunday night
+select pg_temp.be(1);
+insert into made values ('turn', pg_temp.q(1, 'kit', 'duel'));
+create temp table was (class text); grant all on was to authenticated;
+insert into was values (pg_temp.week());
+select pg_temp.later('2 hours');
+select pg_temp.sure(pg_temp.week() <> (select class from was), 'a new discipline each Monday');
+select pg_temp.q(2, 'kit', 'duel');
+select pg_temp.sure(pg_temp.match(pg_temp.m('turn')) ->> 'class' = pg_temp.week(), 'the lobby takes the new one');
+select pg_temp.sure((select count(distinct (array['ar10','pr50','ft','rt'])[1 + (floor((floor(extract(epoch from d) / 86400) + 3) / 7)::bigint % 4)::int])
+  from generate_series('2027-01-04'::timestamptz, '2027-01-31'::timestamptz, interval '7 days') d) = 4, 'all four come round');
+select pg_temp.later('3 days');
+
+select pg_temp.refused($q$select public.versus_queue('open', 'duel')$q$, 'bad_queue');
+select pg_temp.refused($q$select public.versus_queue('kit', 'trio')$q$, 'bad_queue');
+select pg_temp.refused($q$select public.versus_queue('kit', null)$q$, 'bad_queue');
+select pg_temp.refused($q$select public.versus_begin(gen_random_uuid())$q$, 'permission denied');
+select pg_temp.refused($q$select public.versus_sweep()$q$, 'permission denied');
+select pg_temp.be(1); select pg_temp.sure(pg_temp.rating(1) >= 0, 'tidy');
+create function pg_temp.pair() returns void language plpgsql as
+  $$ begin perform pg_temp.q(1, 'kit', 'duel'); perform pg_temp.q(2, 'kit', 'duel'); end $$;
+grant execute on function pg_temp.pair() to authenticated;
+select pg_temp.pair() from generate_series(1, 8);
+select pg_temp.be(1);
+select pg_temp.refused($q$select public.versus_queue('kit', 'duel')$q$, 'too_many_matches');
 
 -- a new month takes a quarter of everything above a thousand
 reset role;
@@ -201,19 +225,19 @@ select pg_temp.be(5);
 select pg_temp.shoot(pg_temp.mine(), 5, 9.5);
 select pg_temp.sure(pg_temp.rating(5) > 100 and pg_temp.rating(4) < 200, 'a tie counts for ratings');
 select pg_temp.sure((pg_temp.cup() ->> 'round')::int = 1, 'the next round waits for its day');
-select pg_temp.at('2027-03-11 00:05+00');
+select pg_temp.at('2027-03-10 00:05+00');
 select pg_temp.sure((pg_temp.cup() ->> 'round')::int = 2 and pg_temp.tie(2, 1) -> 'b' ->> 'id' = pg_temp.id(5)::text, 'five goes on');
 select pg_temp.be(1); select pg_temp.shoot(pg_temp.mine(), 1, 9.0);
 select pg_temp.be(2); select pg_temp.shoot(pg_temp.mine(), 2, 9.5);
 select pg_temp.be(3); select pg_temp.shoot(pg_temp.mine(), 3, 9.5);
-select pg_temp.at('2027-03-14 00:05+00');
+select pg_temp.at('2027-03-12 00:05+00');
 select pg_temp.sure((pg_temp.cup() ->> 'round')::int = 3, 'the final');
 select pg_temp.sure(pg_temp.tie(3, 1) -> 'a' ->> 'id' = pg_temp.id(1)::text, 'the other did not shoot, so the one who did goes on');
 select pg_temp.sure(pg_temp.tie(3, 1) -> 'b' ->> 'id' = pg_temp.id(2)::text, 'level cards go to the better seed');
 select pg_temp.be(1); select pg_temp.shoot(pg_temp.mine(), 1, 9.0);
 select pg_temp.be(2); select pg_temp.shoot(pg_temp.mine(), 2, 10.0);
 select pg_temp.sure(not (pg_temp.cup() ->> 'done')::boolean and pg_temp.cup() -> 'champion' = 'null', 'not crowned before the day is out');
-select pg_temp.at('2027-03-17 00:05+00');
+select pg_temp.at('2027-03-14 00:05+00');
 select pg_temp.sure(pg_temp.cup() -> 'champion' ->> 'id' = pg_temp.id(2)::text, 'a champion: ' || (pg_temp.cup() ->> 'champion'));
 select pg_temp.at('2027-04-02 10:00+00');
 select pg_temp.sure((pg_temp.cup() ->> 'month')::int = 202704 and pg_temp.cup() -> 'holder' ->> 'id' = pg_temp.id(2)::text, 'holds the title for the next month');

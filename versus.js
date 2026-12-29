@@ -1,10 +1,14 @@
-// 2.0 multiplayer: postal matches. You set one, others take a seat, everyone shoots when it suits them, and it
-// settles when every card is in. Nothing about it can be automated, and nothing from a match touches your career.
+// 2.0 multiplayer: postal matches. You join one of four queues, and when the lobby fills everyone has two days to
+// shoot one series of 10. Nothing about it can be automated, and nothing from a match touches your career.
 // Each month also has a knock-out for the title of World Champion, and a series between player teams.
 // The rules, the ratings and the calendar live in versus.sql; this is the page, and the line you shoot from.
 const VSKEY='chasingdots.versus'; // this device's mark, a card half shot, and a card waiting to be sent
-const VS={state:'idle',data:null,at:0,busy:null,msg:'',real:null,tab:'match',form:{format:'kit',kit:2,cls:'ar10',shots:20,who:'open',seats:2,days:3,invite:new Set(),find:''}};
-const VSCLASS=['ar10','r50','r300','p3','rt']; // biathlon is a race and field target changes range at random, so neither is posted
+const VS={state:'idle',data:null,at:0,busy:null,msg:'',real:null,tab:'match'};
+// the queues: kit or professional, against one other or in a group. The discipline changes each week
+const VQUEUES=[['kit','duel','Kit, 1 against 1','The national kit for both of you. Only your own hands differ.'],
+ ['kit','group','Kit, group','The national kit, four shooters.'],
+ ['pro','duel','Professional, 1 against 1','Your own career: skills, gear, coaches and club. It isn’t an even match.'],
+ ['pro','group','Professional, group','Your own careers, four shooters.']];
 // the three kits: the same numbers and the same gear for everyone who shoots one
 const VKITS={1:{name:'Club kit',stat:45,gear:1,tier:1,text:'Modest numbers and a first set of gear. The hold moves a lot.'},
  2:{name:'National kit',stat:70,gear:2,tier:2,text:'A trained shooter with good gear.'},
@@ -38,13 +42,17 @@ function vsShoot(info){
  VS.real=me;
  try{
   C=vsCareer(info);
-  const n=info.class==='p3'?Math.round(info.shots/3)*3:info.shots;
+  const n=info.shots;
   M={ev:{kind:'versus',n:info.shots,secs:20,press:.5},hits:0,sab:{},vs:info};
   const sg=info.format==='kit'?5:sighters(sightBase()),time=Math.round((n+sg)*(20+(isOut()?5:0)));
   const name=info.team?'Team series':info.cup?'World Championship':`Postal match, ${info.format==='kit'?VKITS[info.kit].name.toLowerCase():'professional'}`;
   M.ev.name=name;
   const st=lineStage({name,n,sight:sg,time,quit:vsStep,quitText:'Leave the line',done:vsDone,onLand:vsKeep});
   st.land=undefined; // the same conditions for everyone, wherever they live
+  // field target changes range after every shot: the same ranges in the same order for both, drawn from the match
+  if(st.table){const R=seeded(info.seed,'ranges'),L=Object.keys(st.table).map(Number),seq=[];
+   while(seq.length<n){const d=L[Math.floor(R()*L.length)];if(d!==seq[seq.length-1])seq.push(d)}
+   st.nextD=fired=>seq[Math.min(fired,n-1)];st.d=st.nextD((left?.shots||[]).filter(q=>!q.sighter).length)}
   st.opt={F:classFeel(),pressure:matchPressure(M.ev),arms:startArms(),off:{x:0,y:0}};
   if(left)Object.assign(st.opt,{shots:left.shots,left:left.left,sight:left.sight,wind:left.wind,e:left.e,w:left.w});
   shut();begin(st,st.opt);
@@ -62,7 +70,7 @@ function vsStep(){
  vsKeep();vsRestore(); // leaving doesn't rest your arms, give back a Focus or wind back the clock
 shut();stage=null;run=null;hub();VS.msg='Your shots so far are kept. Finish the card before the match closes.';versusDlg()}
 function vsDone(){
- const info=M.vs,n=info.class==='p3'?Math.round(info.shots/3)*3:info.shots,card=run.shots.filter(q=>!q.sighter).slice(0,n).map(q=>Math.round((q.score||0)*10)/10);
+ const info=M.vs,n=info.shots,card=run.shots.filter(q=>!q.sighter).slice(0,n).map(q=>Math.round((q.score||0)*10)/10);
  while(card.length<n)card.push(0);
  const total=(card.reduce((a,v)=>a+v*10,0)/10).toFixed(1);
  vsStore({run:null,send:{id:info.id,team:info.team,card}});VS.msg='';
@@ -72,9 +80,9 @@ function vsDone(){
  vsSend().then(ok=>{const el=$('vssent');if(el)el.textContent=ok?'Your card is in. The other cards stay face down until everyone has shot.':VS.msg||'It couldn’t be sent yet. It’s kept on this device and goes when the connection is back.'})}
 
 /* ---------- Talking to the database ---------- */
-const VSWHY=[[/match_closed/,'That match has closed.'],[/match_full/,'Every seat is taken.'],[/not_invited/,'That match is by invitation.'],[/started_elsewhere/,'That card was started on another device. Finish it there.'],
- [/already_shot/,'Your card for that match is already in.'],[/too_many_matches/,'You already have five matches open. Wait for one to finish.'],[/cannot_leave/,'Someone has already gone to the line, so the match stands.'],
- [/no_such_player/,'One of those players can’t be found.'],[/bad_card/,'That card didn’t add up, so it wasn’t taken.'],
+const VSWHY=[[/match_closed/,'That match has closed.'],[/not_invited/,'You aren’t in that match.'],[/not_started/,'That lobby hasn’t filled yet.'],[/started_elsewhere/,'That card was started on another device. Finish it there.'],
+ [/already_shot/,'Your card for that match is already in.'],[/too_many_matches/,'You already have eight matches going. Wait for one to finish.'],[/cannot_leave/,'That lobby has filled, so the match stands.'],
+ [/bad_card/,'That card didn’t add up, so it wasn’t taken.'],
  [/cup_closed/,'Entry for this month has closed.'],[/cup_full/,'The championship is full this month.'],[/no_team/,'Join or found a player team first.']];
 const vsWhy=e=>VSWHY.find(([re])=>re.test(e?.message||''))?.[1]||'That didn’t work just now. Try again in a little while.';
 const vsReady=()=>!!(liveSet()&&LIVE.on&&LIVE.uid);
@@ -107,62 +115,49 @@ async function vsGo(id){
  if(r.error){VS.msg=vsWhy(r.error);await vsRead();vsPaint(true);return}
  vsShoot(r.data)}
 
-/* ---------- News ---------- */
+/* ---------- News: it goes to the inbox ---------- */
 const vsMine=m=>m.entries?.find(e=>e.id===VS.data?.me?.id);
-const vsWaiting=()=>(VS.data?.matches||[]).filter(m=>!m.done&&vsMine(m)&&!vsMine(m).posted);
-const vsHeard=new Set();
+const vsWaiting=()=>(VS.data?.matches||[]).filter(m=>!m.done&&m.started&&vsMine(m)&&!vsMine(m).posted);
 function vsNews(){
  if(!C||C.kid!=null||scr==='play')return;
- const D=VS.data,say=(key,text)=>{if(vsHeard.has(key))return false;vsHeard.add(key);note(text);return true};
- let told=false;
- const fresh=vsWaiting().filter(m=>!vsMine(m).accepted&&!vsHeard.has(m.id));
- if(fresh.length){fresh.forEach(m=>vsHeard.add(m.id));note(`${fresh.length>1?`${fresh.length} postal challenges are`:'A postal challenge is'} waiting. See World, then Multiplayer.`);told=true}
- const tie=vsWaiting().find(m=>m.cup);
- if(tie)told=say(tie.id,`Your World Championship tie is ready: ${vsRound(tie.size,tie.round).toLowerCase()}. See World, then Multiplayer.`)||told;
- if(D.cup?.holder?.id===D.me.id&&vsStore().crowned!==D.cup.month){vsStore({crowned:D.cup.month});note(`You are the World Champion for ${vsMonth(D.cup.month)}.`);told=true}
- if(told){saveC();if(scr==='hub'&&$('veil').hidden)hub()}}
+ const D=VS.data,st=vsStore(),told=new Set(st.told||[]),open=new Set(st.open||[]);let news=false;
+ const say=(key,text)=>{if(told.has(key))return;told.add(key);post('Multiplayer',text);news=true};
+ vsWaiting().forEach(m=>say(m.id,m.cup?`Your World Championship tie is ready: ${vsRound(m.size,m.round).toLowerCase()}. See World, then Multiplayer.`
+  :`Your lobby filled: ${vsName(m).toLowerCase()}. Shoot your card within two days, under World, then Multiplayer.`));
+ D.matches.filter(m=>m.done&&open.has(m.id)).forEach(m=>{const e=vsMine(m);
+  say('r:'+m.id,m.void||!e?`No result for your ${vsName(m).toLowerCase()} match: not enough cards came in.`:`${vsName(m)}: you placed ${ordinal(e.place)} of ${m.entries.length}. Rating ${e.became} (${vsSwing(e)}).`)});
+ if(D.cup?.holder?.id===D.me.id&&st.crowned!==D.cup.month){vsStore({crowned:D.cup.month});post('Multiplayer',`You are the World Champion for ${vsMonth(D.cup.month)}.`);news=true}
+ vsStore({told:[...told].slice(-60),open:D.matches.filter(m=>!m.done).map(m=>m.id)});
+ if(news){saveC();if(scr==='hub'&&$('veil').hidden)hub()}}
 
 /* ---------- The page ---------- */
 const VMONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const vsMonth=m=>VMONTHS[m%100-1], vsBefore=m=>m%100===1?m-89:m-1;
 const vsRound=(size,r)=>{const left=size/2**(r-1);return left<=2?'Final':left===4?'Semi-final':left===8?'Quarter-final':`Round of ${left}`};
-const vsName=m=>m.cup?`World Championship, ${vsRound(m.size,m.round).toLowerCase()}`:`${m.format==='kit'?VKITS[m.kit].name:'Professional'}, ${CLASSES[m.class].short}, ${m.class==='p3'?Math.round(m.shots/3)*3:m.shots} shots`;
+const vsName=m=>m.cup?`World Championship, ${vsRound(m.size,m.round).toLowerCase()}`:`${m.format==='kit'?'Kit':'Professional'}, ${m.seats===2?'1 against 1':'group'}${m.started?`, ${CLASSES[m.class].short.toLowerCase()}`:''}`;
 const vsCloses=at=>{const d=new Date(at),h=(d-new Date(VS.data?.now||Date.now()))/36e5;
  return h<=0?'Closing now':h<1?'Closes within the hour':h<24?`Closes in ${plural(Math.floor(h),'hour')}`:`Closes ${d.toLocaleDateString('en-US',{weekday:'long'})}, in ${plural(Math.round(h/24),'day')}`};
-const vsWho=m=>m.entries.filter(e=>e.id!==VS.data.me.id).map(e=>`${esc(e.name)} (${e.rating})${!e.accepted?' invited':e.posted?' has shot':''}`).join(', ')||'Nobody else yet';
+const vsWho=m=>m.entries.filter(e=>e.id!==VS.data.me.id).map(e=>`${esc(e.name)} (${e.rating})${e.posted?' has shot':''}`).join(', ')||'Nobody else yet';
 const vsSwing=e=>e.became==null?'':e.became>e.was?`+${e.became-e.was}`:e.became<e.was?`−${e.was-e.became}`:'0';
 function vsTurnCard(m){
- const e=vsMine(m),kept=vsStore().run?.id===m.id,mine=m.host===VS.data.me.id,locked=m.format==='pro'&&!classOpen(m.class);
- const give=!e.started&&!m.cup;
- const act=!e.accepted?`<button class="go" data-vsyes="${m.id}"${locked?' disabled':''}>Accept</button><button type="button" class="alt" data-vsno="${m.id}">Decline</button>`
-  :`<button class="go" data-vsgo="${m.id}">${kept||e.started?'Finish your card':'Shoot your card'}</button>${give?`<button type="button" class="alt" data-vsno="${m.id}">${mine?'Call it off':'Give up your seat'}</button>`:''}`;
- return `<article class="card vsm"><div class="who"><h3>${vsName(m)}</h3><span>${vsCloses(m.closes)}</span></div><p class="nums">${vsWho(m)}</p>${locked&&!e.accepted?`<p class="nums">A professional match needs the discipline open in your career.</p>`:''}<footer>${act}</footer></article>`}
+ const kept=vsStore().run?.id===m.id||vsMine(m).started;
+ return `<article class="card vsm"><div class="who"><h3>${vsName(m)}</h3><span>${vsCloses(m.closes)}</span></div><p class="nums">${vsWho(m)}</p><footer><span>${plural(m.shots,'shot')}, one series</span><button class="go" data-vsgo="${m.id}">${kept?'Finish your card':'Shoot your card'}</button></footer></article>`}
 function vsDoneHTML(m){
  if(m.void)return `<article class="card vsm"><div class="who"><h3>${vsName(m)}</h3><span>No result: not enough cards came in</span></div></article>`;
  return `<article class="card vsm wide"><div class="who"><h3>${vsName(m)}</h3></div><div class="vsres">${sheet(['Shooter','Place','Score','Rating'],m.entries.map(e=>[esc(e.name)+(e.id===VS.data.me.id?' (you)':''),ordinal(e.place),e.posted?Number(e.score).toFixed(1):'Not shot',`${e.became} (${vsSwing(e)})`]))}</div></article>`}
-function vsFormHTML(){
- const F=VS.form,pick=(key,v,label,off)=>`<button type="button" class="word" data-vf="${key}" data-v="${v}" aria-pressed="${String(F[key])===String(v)}"${off?' disabled':''}>${label}</button>`;
- if(F.format==='pro'&&!classOpen(F.cls))F.cls='ar10';
- const people=(VS.data.people||[]),find=F.find.trim().toLowerCase(),shown=[...people.filter(p=>F.invite.has(p.id)),...people.filter(p=>!F.invite.has(p.id)&&(!find||p.name.toLowerCase().includes(find)))].slice(0,12);
- return `<h3>Set up a match</h3>
- <fieldset aria-label="Format">${pick('format','kit','Kit')}${pick('format','pro','Professional')}</fieldset>
- <p class="nums">${F.format==='kit'?'Everyone shoots the same kit with the same numbers. Only your own hands differ.':'Everyone shoots with their own career: skills, gear, coaches and club. It isn’t an even match.'}</p>
- ${F.format==='kit'?`<fieldset aria-label="Kit">${[1,2,3].map(k=>pick('kit',k,VKITS[k].name)).join('')}</fieldset><p class="nums">${VKITS[F.kit].text}</p>`:''}
- <fieldset aria-label="Discipline">${VSCLASS.map(id=>pick('cls',id,CLASSES[id].short,F.format==='pro'&&!classOpen(id))).join('')}</fieldset>
- <fieldset aria-label="Length">${pick('shots',10,'10 shots')}${pick('shots',20,'20 shots')}</fieldset>
- <fieldset aria-label="Who can take part">${pick('who','open','Open to anyone')}${pick('who','invite','Invite players')}</fieldset>
- ${F.who==='open'?`<fieldset aria-label="Seats">${[2,3,4,6,8].map(n=>pick('seats',n,n===2?'1 against 1':`${n} seats`)).join('')}</fieldset>`
-  :`<label for="vsfind">Find a player</label><input id="vsfind" autocomplete="off" maxlength="18" value="${esc(F.find)}">
-  <fieldset aria-label="Players to invite">${shown.map(p=>`<button type="button" class="word" data-vi="${p.id}" aria-pressed="${F.invite.has(p.id)}">${esc(p.name)} (${p.rating})</button>`).join('')||'<p>No players by that name.</p>'}</fieldset><p class="nums">${F.invite.size?`${plural(F.invite.size,'player')} invited, 7 at most.`:'Choose up to 7.'}</p>`}
- <fieldset aria-label="Days to shoot">${[1,2,3,5,7].map(n=>pick('days',n,plural(n,'day'))).join('')}</fieldset>
- <div class="acts"><button type="button" class="go" id="vshost"${F.who==='invite'&&!F.invite.size?' disabled':''}>Set up the match</button></div>`}
 const vsWaitCard=m=>`<article class="card vsm"><div class="who"><h3>${vsName(m)}</h3><span>${vsCloses(m.closes)}</span></div><p class="nums">Your card: ${Number(vsMine(m).score).toFixed(1)}. ${vsWho(m)}</p></article>`;
+function vsQueueCard([format,size,name,text],D){
+ const seats=size==='duel'?2:4,m=D.matches.find(m=>!m.done&&!m.started&&m.format===format&&m.seats===seats);
+ return `<article class="card vsm${m?' sel':''}"><div class="who"><h3>${name}</h3></div><p class="nums">${text}</p><footer>${m
+  ?`<span>${m.entries.length} of ${seats} in. Waiting.</span><button type="button" class="alt" data-vsno="${m.id}">Leave the queue</button>`
+  :`<span></span><button type="button" class="go" data-vsq="${format}:${size}">Join the queue</button>`}</footer></article>`}
 function vsMatchHTML(D){
- const open=D.open||[],turn=vsWaiting(),wait=D.matches.filter(m=>!m.done&&vsMine(m)?.posted),done=D.matches.filter(m=>m.done).slice(0,8);
+ const turn=vsWaiting().filter(m=>!m.cup),wait=D.matches.filter(m=>!m.done&&!m.cup&&vsMine(m)?.posted),done=D.matches.filter(m=>m.done).slice(0,8),week=CLASSES[D.week];
  return `${turn.length?`<h3>Your turn</h3><div class="cards">${turn.map(vsTurnCard).join('')}</div>`:''}
  ${wait.length?`<h3>Waiting on others</h3><div class="cards">${wait.map(vsWaitCard).join('')}</div>`:''}
- ${open.length?`<h3>Open matches</h3><div class="cards">${open.map(m=>{const locked=m.format==='pro'&&!classOpen(m.class);return `<article class="card vsm"><div class="who"><h3>${vsName(m)}</h3><span>${vsCloses(m.closes)}</span></div><p class="nums">Set by ${esc(m.host)} (${m.rating}). ${m.taken} of ${m.seats} seats taken.</p><footer><span>${locked?'Open that discipline first':''}</span><button class="${locked?'alt':'go'}" data-vsyes="${m.id}"${locked?' disabled':''}>Join</button></footer></article>`}).join('')}</div>`:''}
- ${vsFormHTML()}
+ <h3>Join a queue</h3>
+ <p class="nums">One series of 10, and two days to shoot it from the moment the lobby fills. This week every queue shoots <b>${week.name}</b>; it changes on Monday. A group is four shooters, and after a day three is enough.</p>
+ <div class="cards vsq">${VQUEUES.map(q=>vsQueueCard(q,D)).join('')}</div>
  ${done.length?`<h3>Results</h3><div class="cards">${done.map(vsDoneHTML).join('')}</div>`:''}`}
 function vsCupHTML(D){
  const c=D.cup;if(!c)return '';
@@ -171,7 +166,7 @@ function vsCupHTML(D){
  const rounds=[...new Set(c.ties.map(t=>t.round))];
  return `${c.holder?`<p class="vschamp">${ic('star')} <span><b>${esc(c.holder.name)}</b> is World Champion for ${month}</span></p>`:''}
  <h3>${month}’s World Championship</h3>
- <p class="nums">A knock-out with the national kit, 20 shots at 10 m. Enter in the first week; from the 8th each round lasts three days. Every tie counts for ratings, and the winner holds the title through the month after.</p>
+ <p class="nums">A knock-out with the national kit, one series of 10 at 10 m. Enter in the first week; from the 8th each round lasts two days. Every tie counts for ratings, and the winner holds the title through the month after.</p>
  ${entering?`<p>${plural(c.entered,'shooter')} entered. Entry closes ${vsCloses(c.entry_closes).replace(/^Closes /,'').replace('Closing now','now')}.</p><div class="acts"><button type="button" class="${c.mine?'alt':'go'}" id="vscup">${c.mine?'Withdraw your entry':'Enter the championship'}</button></div>${c.mine&&c.entered<2?'<p class="nums">It needs at least two shooters to be shot.</p>':''}`
   :c.done?`<p>${c.champion?`<b>${esc(c.champion.name)}</b> won it.`:c.size?'Nobody shot the final, so there is no champion.':'Too few entered to shoot it this month.'} Entry for the next one opens on the 1st.</p>`
   :`<p>${vsRound(c.size,c.round)}. ${vsCloses(c.round_closes)}.${c.mine?'':' Entry for the next one opens on the 1st.'}</p>`}
@@ -209,35 +204,25 @@ function vsHTML(){
  ${VTABS.find(t=>t[0]===VS.tab)[2](D)}`}
 function vsPaint(force){
  const box=$('vs');if(!box||$('veil').hidden)return;
- const at=document.activeElement,typing=box.contains(at)&&at.id==='vsfind';
  const html=vsHTML();if(!force&&box.dataset.html===html)return;
- box.dataset.html=html;box.innerHTML=html;vsBind();
- if(typing&&$('vsfind')){const el=$('vsfind');el.focus();el.setSelectionRange(el.value.length,el.value.length)}}
+ box.dataset.html=html;box.innerHTML=html;vsBind()}
 function vsBind(){
  const box=$('vs');if(!box)return;const each=(sel,f)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>{audio();f(b)});
  on('vsagain',()=>{VS.state=VS.state==='error'?'idle':VS.state;vsRead().then(()=>vsPaint(true))});
- each('[data-vsyes]',b=>{b.disabled=true;vsDo(()=>vsCall('versus_accept',{p_match:b.dataset.vsyes}))});
+ each('[data-vsq]',b=>{b.disabled=true;const [p_format,p_size]=b.dataset.vsq.split(':');playSound('click');vsDo(()=>vsCall('versus_queue',{p_format,p_size}))});
  each('[data-vsno]',b=>{b.disabled=true;vsDo(()=>vsCall('versus_leave',{p_match:b.dataset.vsno}))});
  each('[data-vsgo]',b=>{b.disabled=true;vsGo(b.dataset.vsgo)});
  each('[data-vt]',b=>{VS.tab=b.dataset.vt;playSound('click');vsPaint(true)});
- on('vscup',()=>{$('vscup').disabled=true;vsDo(()=>vsCall('versus_cup_join',{p_join:!VS.data.cup.mine}))});
- each('[data-vf]',b=>{const k=b.dataset.vf,v=b.dataset.v;VS.form[k]=['kit','shots','seats','days'].includes(k)?+v:v;playSound('click');vsPaint(true)});
- each('[data-vi]',b=>{const I=VS.form.invite,id=b.dataset.vi;if(I.has(id))I.delete(id);else if(I.size<7)I.add(id);playSound('click');vsPaint(true)});
- if($('vsfind'))$('vsfind').oninput=e=>{VS.form.find=e.target.value;vsPaint(true)};
- on('vshost',async()=>{$('vshost').disabled=true;const F=VS.form,invite=F.who==='invite'?[...F.invite]:[];
-  const r=await vsDo(()=>vsCall('versus_host',{p_format:F.format,p_kit:F.format==='kit'?F.kit:null,p_class:F.cls,p_shots:F.shots,p_seats:F.who==='open'?F.seats:2,p_days:F.days,p_invite:invite}));
-  if(r&&!r.error){F.invite.clear();F.find='';VS.msg='';playSound('cheer');vsPaint(true);if($('veil').scrollTo)$('veil').scrollTo({top:0})}})}
+ on('vscup',()=>{$('vscup').disabled=true;vsDo(()=>vsCall('versus_cup_join',{p_join:!VS.data.cup.mine}))})}
 function versusDlg(){
  if(!C||C.kid!=null)return;
- openDlg(`<h2 id="dt">Multiplayer</h2><p>Postal shooting: shoot your card when it suits you. Nobody sees it until everyone has shot.</p><div id="vs">${vsHTML()}</div>${acts([['no','Back to the season']])}`,'no',true);
+ openDlg(`<h2 id="dt">Multiplayer</h2><p>Postal shooting: join a queue, then shoot when it suits you. Nobody sees a card until everyone has shot.</p><div id="vs">${vsHTML()}</div>${acts([['no','Back to the season']])}`,'no',true);
  $('no').dataset.esc=1;secBar('versus');on('no',hub);vsBind();
  if(vsReady())vsRead().then(()=>vsPaint())}
-// a challenge straight from someone's profile
-function vsChallenge(r){
- const box=$('vschal');if(!box||!r?.key||!C||C.kid!=null||!vsReady()||VS.state==='off')return;
- const c=VS.data?.cup;
- box.innerHTML=`${c?.holder?.id===r.key?`<p class="vschamp">${ic('star')} <span>World Champion for ${vsMonth(c.month)}</span></p>`:''}<div class="acts"><button type="button" class="alt" id="vsdare">Challenge to a postal match</button></div>`;
- on('vsdare',()=>{Object.assign(VS,{tab:'match',msg:''});Object.assign(VS.form,{who:'invite',invite:new Set([r.key]),find:''});versusDlg()})}
+// someone's profile says if they hold the world title
+function vsBadge(r){
+ const box=$('vschal'),c=VS.data?.cup;if(!box||!r?.key||c?.holder?.id!==r.key)return;
+ box.innerHTML=`<p class="vschamp">${ic('star')} <span>World Champion for ${vsMonth(c.month)}</span></p>`}
 function versusTick(){
  if(scr==='play'||!C||C.kid!=null||!vsReady()||VS.state==='off')return;
  if(Date.now()-VS.at>($('vs')&&!$('veil').hidden?30000:600000)){VS.at=Date.now();vsRead().then(()=>vsPaint())}}

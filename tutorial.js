@@ -30,13 +30,16 @@ const CHAPTERS={
  junior:{name:'Junior years',sub:'Ages 16 and 17',cards:()=>[
   ['Two short seasons',lines([['14 weeks each,','and one thing to do each week.'],['Four meets','a season. Nothing rides on them but confidence and pocket money.'],['An allowance','of credits comes every week. It buys junior kit.'],['Coaches, teams, sponsors and travel','open at 18. Spare credits turn into starting money.']])],
   ['Your story and trait',lines([['Your story','sets your allowance and how sure of yourself you start.'],['Your trait','makes one proficiency train faster and count for more.'],['It also','makes another one train slower.']])]]},
+ disc:{name:'Disciplines',sub:'Four paths, three steps each',cards:()=>[
+  ['Where you start',lines([['Indoor, outdoor, field or action.','You pick one before the junior years.'],['At 18','the first step of all four paths is open.'],['You shoot one','in every competition, and may change as a season starts.']])],
+  ['Moving along a path',lines([...Object.entries(PATHS).map(([p,P])=>[`${P.name}:`,`${Object.values(CLASSES).filter(c=>c.path===p).map(c=>c.name).join(', then ')}. Grows with ${STAT[P.stat].toLowerCase()}.`]),['Your starting path',`opens its later steps ${HOMEOFF} points sooner.`]])]]},
  nerve:{name:'Confidence and form',sub:'Why some days are better than others',cards:()=>[
   ['Confidence',lines([['Shoot better than your usual','and it rises. Shoot worse and it drops.'],['Duels and walking out','move it too.'],['It drifts back','toward the middle over time.']])],
   ['Shooting form',lines([['A hidden stat.','Every shot in a match, it can click or slip.'],['When it clicks','the sight is unusually calm.'],['When it slips','the shot can get away from you.'],['It comes from','confidence, freshness, and your Focus and Balance skills.']])]]},
  days:{name:'Days and training',sub:'What to do between matches',cards:()=>[
   ['A season is 100 days',lines([['Matches','fall on fixed days. Everything before them is yours to plan.'],['Each activity','takes days. Pick its tile under Plan your days to see how many.'],['Seasons differ.','Some are quiet, some busy. Skip the optional dates you don’t want.'],['After day 100','you choose how to spend the break.']])],
-  ['Training is how you improve',lines([['Press a tile','such as Breathing, choose how hard to work, then play the drill or take routine practice.'],['Playing the drill','well teaches up to twice as much as routine practice.'],['Hard sessions','take longer and tire you more. Light ones are quick.'],['Every stat','can only climb so far in one season, so spread your days around.']])],
-  ['Four kinds of days',lines([['Training','raises your proficiencies.'],['Drills','raise your skills, the second wheel.'],['With others','covers your squad, coaches and time at the clubhouse.'],['Rest and work','gets your freshness back and pays for kit.']])]]},
+  ['Training is how you improve',lines([['Seven tasks','each raise a proficiency and a skill together.'],['Press a tile,','choose how hard to work, then play the drill or take routine practice.'],['Playing the drill','well teaches up to twice as much as routine practice.'],['Hard sessions','take longer and tire you more. Light ones are quick.'],['Every stat','can only climb so far in one session, so train often.']])],
+  ['Three kinds of days',lines([['Training','raises both wheels.'],['With others','covers your squad, coaches and time at the clubhouse.'],['Rest and work','gets your freshness back and pays for kit.']])]]},
  rest:{name:'Freshness and rest',sub:'The thing most first seasons miss',cards:()=>[
   ['Freshness runs out',lines([['Training, shifts and matches','all wear it down.'],['Under 30','training pays about half, and your arms give out sooner on the line.'],['It comes back','a little every seven days, and faster when you rest.']])],
   ['Rest on purpose',lines([['Rest a day','gives back '+REST+' freshness. The button sits right under the bar.'],['Arrive rested.','Ease off in the days before a big match.'],['Rest until then','jumps straight to the next match with the bar filling up.']])]]},
@@ -88,33 +91,48 @@ function welcomeBack(){
 
 /* ---------- The club house, one part at a time ---------- */
 const narrow=()=>matchMedia('(max-width:900px)').matches;
+const wheelsSel=()=>narrow()?'#hswitch':'#hstats .wheels section';
+// the first one runs in the first junior week, so the basics are known before they matter
+const TUT_JR=[
+ ['#hday','Two junior seasons','You start at 16. Each junior season is 14 weeks with one thing to do each week. The marked weeks are meets, and nothing rides on them but confidence and pocket money. Your adult career begins at 18.'],
+ ['#htime .grid','Practice builds two things','Each practice task raises a proficiency and a skill together. Its two drills take turns. The Suggested tile is your weakest.'],
+ ['#htime .freshline','Watch your freshness','Practice and meets wear you down, and tired practice teaches less. A week off fills the bar.'],
+ [wheelsSel,'Your two wheels','Proficiencies are how you shoot: breathing, control, stress and efficiency. Skills are your tools: trigger, focus, vision, balance and adaptability. Matches lean on all of them, and results move your confidence.'],
+ ['#hnext','Your meets',()=>`You shoot ${cls().name}, the start of your ${PATHS[cls().path].name.toLowerCase()} path. The other paths open at 18, and each has two more formats to grow into.`],
+ ['#hinbox','Your inbox','Messages after a meet or a match collect here. A number means something is new or waiting for your answer.'],
+ ['#hnav','The club house','Junior kit spends your allowance. Coaches, team, sponsors and the world open at 18. To go over any of this again, press Menu, then How to play.']];
+// the second runs as the first adult season starts, and only covers what is new by then
 const TUT_HUB=[
- ['#hday','Your season','A season is 100 days. Matches fall on fixed days and the rest are yours. Under the calendar is your goal, your path through the six stages, and a suggestion for what to do next.'],
- ['#htime .freehead','Plan your days','This is where you get better. Each tile is a button: press one, see what it costs, then do it.'],
- ['#htime .freshline','Watch your freshness','Training, shifts and matches wear you down. Under 30, training pays about half and you shake more in matches.'],
- ['#htime .quick','Rest is a move too','Rest a day to fill the bar, or rest until the next match. Arrive at matches rested.'],
- ['#htime .seg','Four kinds of days','Training and Drills make you better. With others is your squad and coaches. Rest and work gets you fresh and paid.'],
- ['#htime .grid','Start with a drill','Press Breathing after this tour. Playing a drill well teaches up to twice as much as routine practice. One session can only add so much, so train often.'],
- [()=>narrow()?'#hswitch':'#hstats .wheels section','Your stats',()=>narrow()?'My stats holds your overall and two wheels: proficiencies and skills. Matches lean on all of them.':'Your overall and two wheels: proficiencies and skills. Matches lean on all of them.'],
+ ['#hday','Your season','An adult season is 100 days. Matches fall on fixed days and the rest are yours. Under the calendar is your goal, your path through the six stages, and a suggestion for what to do next.'],
+ ['#htime .freehead','Plan your days','Training now takes days rather than weeks. Each tile is a button: press one, see what it costs, then do it.'],
+ ['#htime .freshline','Watch your freshness','Training, shifts and matches wear you down. Under 30, training pays about half and you shake more in matches.',1],
+ ['#htime .quick','Rest is a move too','Rest a day to fill the bar, or rest until the next match. Arrive at matches rested.',1],
+ ['#htime .seg','Three kinds of days','Training makes you better. With others is your squad and coaches. Rest and work gets you fresh and paid.'],
+ [wheelsSel,'Your stats','Your overall and two wheels: proficiencies and skills. Matches lean on all of them.',1],
  ['#hnext','What’s next','Your next match. When its day arrives you enter from here. Good results move you up through six stages.'],
- ['#hnav .navdo','Things you can do','Gear to buy, Shooter for your discipline, People for coaches, World for leagues. Some open as you climb.'],
- ['#hnav .view','Things to read','Records holds your stats, standings and leaderboard. To go over any of this again, press Menu, then How to play.']];
+ ['#hnav .navdo','Things you can do','Gear to buy, Shooter for your disciplines, People for coaches, World for leagues. Some open as you climb.'],
+ ['#hnav .view','Things to read','Records holds your stats, standings and leaderboard. To go over any of this again, press Menu, then How to play.',1]];
+let tourSteps=TUT_HUB,tourJr=false;
 let tourAt=0,tourOn=false;
 function hubTour(){if(tourOn){tourPaint();return}tourOn=true;tourAt=0;showView('plan');
+ // a step marked 1 was already learned as a junior
+ tourJr=!!C.jr;tourSteps=tourJr?TUT_JR:TUT_HUB.filter(s=>!(s[3]&&C.tut.jr));
  const el=document.createElement('div');el.id='tour';
  el.innerHTML=`<div id="tspot" aria-hidden="true"></div><div id="tcard" class="paper" role="dialog" aria-modal="true" aria-labelledby="thead"></div>`;
  document.body.appendChild(el);addEventListener('resize',tourPaint);addEventListener('keydown',tourKey,true);$('hub').addEventListener('scroll',tourPlace);tourPaint()}
-function tourEnd(){if(!tourOn)return;tourOn=false;$('tour')?.remove();removeEventListener('resize',tourPaint);removeEventListener('keydown',tourKey,true);$('hub').removeEventListener('scroll',tourPlace);
- Object.assign(C.tut,{on:0,range:1,hub:1});saveC();$('hub').scrollTop=0;introCheck()}
-function tourKey(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();tourEnd()}
+function tourEnd(skipped){if(!tourOn)return;tourOn=false;$('tour')?.remove();removeEventListener('resize',tourPaint);removeEventListener('keydown',tourKey,true);$('hub').removeEventListener('scroll',tourPlace);
+ // finishing the junior tour leaves the short adult one to come; skipping either ends them both
+ if(tourJr)Object.assign(C.tut,{jr:1,range:1},skipped===true?{on:0,hub:1}:{});else Object.assign(C.tut,{on:0,range:1,hub:1});
+ saveC();$('hub').scrollTop=0;if(!tourJr)introCheck()}
+function tourKey(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();tourEnd(true)}
  else if(e.key==='Tab'){const b=[...$('tcard').querySelectorAll('button')],i=b.indexOf(document.activeElement);e.preventDefault();b[(i+(e.shiftKey?-1:1)+b.length)%b.length].focus()}}
-const tourSel=()=>{const s=TUT_HUB[tourAt][0];return typeof s==='function'?s():s};
+const tourSel=()=>{const s=tourSteps[tourAt][0];return typeof s==='function'?s():s};
 function tourPaint(){
  if(!tourOn)return;
  if(scr!=='hub'){tourOn=false;$('tour')?.remove();return} // left for the title screen: it starts again next time
- const [,title,t_]=TUT_HUB[tourAt],text=typeof t_==='function'?t_():t_,sel=tourSel(),last=tourAt===TUT_HUB.length-1;
- $('tcard').innerHTML=`<p class="step">${tourAt+1} of ${TUT_HUB.length}</p><h2 id="thead">${title}</h2><p>${text}</p><div class="acts"><button class="go" id="tnext">${last?'Start playing':'Next'}</button>${last?'':'<button class="alt" id="tskip">Skip</button>'}</div>`;
- on('tnext',()=>{if(last)tourEnd();else{tourAt++;tourPaint()}});on('tskip',tourEnd);
+ const [,title,t_]=tourSteps[tourAt],text=typeof t_==='function'?t_():t_,sel=tourSel(),last=tourAt===tourSteps.length-1;
+ $('tcard').innerHTML=`<p class="step">${tourAt+1} of ${tourSteps.length}</p><h2 id="thead">${title}</h2><p>${text}</p><div class="acts"><button class="go" id="tnext">${last?'Start playing':'Next'}</button>${last?'':'<button class="alt" id="tskip">Skip</button>'}</div>`;
+ on('tnext',()=>{if(last)tourEnd();else{tourAt++;tourPaint()}});on('tskip',()=>tourEnd(true));
  document.querySelector(sel)?.scrollIntoView({block:'center'});tourPlace();$('tnext').focus({preventScroll:true})}
 /* the lit box sits over the part being described, and the card goes wherever there's room */
 function tourPlace(){

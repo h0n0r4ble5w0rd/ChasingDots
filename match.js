@@ -4,7 +4,7 @@ const solo=ev=>ev.kind==='away'; // the only matches you shoot for yourself
 const pen=()=>[25,40,55][hardLv()],BIA_AT=[[-4.4,0],[-2.2,0],[0,0],[2.2,0],[4.4,0]];
 const oppShot=o=>Math.floor(clamp(o.avg+gauss()*((10.95-o.avg)*.52+.1),4,10.9)*10)/10;
 const venueFor=()=>['hall','club','arena','world'][C.tier];
-const cls=()=>CLASSES[C.cls],isBia=()=>C.cls==='bia',isOut=()=>C.cls==='r50'||C.cls==='r300'||C.cls==='ft';
+const cls=()=>CLASSES[C.cls],isBia=()=>isRace(C.cls),isOut=()=>cls().kind==='out'||cls().kind==='field',isField=()=>cls().kind==='field';
 const r1=v=>Math.round(v*10)/10,sum=L=>L.reduce((a,b)=>a+b,0),anyOf=L=>L[Math.floor(Math.random()*L.length)];
 const raceTime=s=>`${Math.floor(s/60)}:${(s%60).toFixed(1).padStart(4,'0')}`;
 const fmt=v=>isBia()?raceTime(v):v.toFixed(1);
@@ -64,7 +64,7 @@ const paintBoard=html=>{const b=$('board');if(b._html!==html||!b.firstChild){b.i
 
 /* ---------- Your class on the line ---------- */
 const sighterCount=n=>canSight()?Math.min(SIGHTMAX,n+(perk('extra')?1:0)+(onTeam()&&C.chem>=75?1:0)+intelSighter()+synFx('sighter')+(onTeam()&&C.scene>=2?1:0)+(tu('lab')>=3?1:0)):0;
-const rigOn=()=>autoOn()&&hardLv()<2&&C.cls!=='ft'; // nothing sights itself in at extreme, or for a range that changes
+const rigOn=()=>autoOn()&&hardLv()<2&&!isField(); // nothing sights itself in at extreme, or for a range that changes
 const rangeNow=()=>hardLv()===2&&XRANGE[C.cls]?.d||cls().d||10;
 const sighters=n=>rigOn()?0:sighterCount(n);
 // auto sight-in learns from the sighters you would have fired: the more of them, the less it leaves to chance
@@ -82,7 +82,9 @@ function baseFeel(){const f=feel();
 function lineStage(o){
  const base={...A10,venue:venueFor(),ring:ringNow(),advice:advNow(),autosight:rigOn()&&autoRig(sighterCount(M?.ev.sight??sightBase())),career:1,land:M?.ev.land||homeLand(),autofocus:modOn('focus'),release:modOn('release')&&hardLv()<2?releaseTol():0,hard:C.hard,...o};
  const lv=hardLv(),far=lv===2&&XRANGE[C.cls];
- if(isOut()){const d=cls();return {...base,venue:undefined,sights:undefined,air:0,click:.1,field:7,span:[5,4.2],d:(far||d).d,rs:(far||d).rs,wind:[d.wind,[d.wind[0]+1,d.wind[1]+1,d.wind[2]*2.5],[d.wind[0]+1.5,d.wind[1]+2,d.wind[2]*3]][lv].map(x=>x*(1+.1*heat())),called:!C.hard&&onTeam()&&C.chem>=60?1:0,pal:C.tier>1?'evening':'noon',...(C.cls==='ft'&&fieldStage(lv))}}
+ if(isOut()){const d=cls();return {...base,venue:undefined,sights:undefined,air:0,click:.1,field:7,span:[5,4.2],d:(far||d).d,rs:(far||d).rs,wind:[d.wind,[d.wind[0]+1,d.wind[1]+1,d.wind[2]*2.5],[d.wind[0]+1.5,d.wind[1]+2,d.wind[2]*3]][lv].map(x=>x*(1+.1*heat())),called:!C.hard&&onTeam()&&C.chem>=60?1:0,pal:C.tier>1?'evening':'noon',...(d.kind==='field'&&fieldStage(lv,d.ranges)),
+   ...(d.stance!=null&&{stance:()=>STANCE[d.stance],sway:()=>p3Sway(d.stance)}),...(d.per&&{per:d.per[lv]})}}
+ if(cls().kind==='clock')return {...base,...far,per:cls().per[lv]};
  if(C.cls==='rt')return {...base,...far,mover:{a:1.8,v:[.55,.75,1][lv]*(1+.05*heat())}};
  // a longer match wears each shot less, so twenty shots tire you about as much as eight used to, and a bit more
  base.tire=Math.min(1,14/(base.n+(base.sight||0)));
@@ -94,7 +96,7 @@ function lineStage(o){
   return {...base,...far,changeover,series:base.n/3,sway:run=>p3Sway(pos(run)),stance:run=>STANCE[pos(run)],phase:run=>P3NAME[pos(run)]}}
  return {...base,...far}}
 // a new range after every shot, never the same one twice running
-const fieldStage=lv=>{const L=lv===2?[35,45,50,55,60,65,70,75]:[25,30,35,40,45,50,55];return {table:Object.fromEntries(L.map(d=>[d,FIELD[d]])),d:anyOf(L),advice:0}};
+const fieldStage=(lv,near)=>{const L=near?lv===2?[...near,50,55]:near:lv===2?[35,45,50,55,60,65,70,75]:[25,30,35,40,45,50,55];return {table:Object.fromEntries(L.map(d=>[d,FIELD[d]])),d:anyOf(L),advice:0}};
 const matchPressure=ev=>Math.min(1.1+.05*heat(),ev.press+(C.hype?.12:0)+(ev.kind==='tour'&&nemesisHere()?.06:0)+.05*heat()+.1*hardLv());
 const startArms=()=>clamp(50+.5*C.fresh+(onTeam()&&C.chem>=90?10:0),30,100);
 
@@ -113,7 +115,7 @@ function enter(ev){
  const sab=rollSabotage();if(sab.kind&&sab.caught){caughtDlg(sab,()=>enter(ev));return}
  M=setup(ev);M.sab=sab;M.goal=matchGoal(ev);M.talk=talkPlan(ev);const n=shotsFor(ev),sg=isBia()?0:sighters(ev.sight??sightBase()),z=isBia()||rigOn()?0:(knocked()+(C.bump&&!perk('zero')?4:0))*knockEase(),r=()=>Math.round((Math.random()*2-1)*z);M.off={x:r(),y:r()};M.sg=sg;
  const what=isBia()?`${ev.bouts} shooting bouts of five targets, prone then standing, with a ski loop before each and one to the finish. Every miss adds ${pen()} seconds, and the fastest total wins.`
-   :`${n} shots for score${C.cls==='p3'?', a third kneeling, then a third prone and a third standing':''}${C.cls==='ft'?`, each at a different range. Find it on the range card and dial before you fire`:isOut()?` at ${rangeNow()} m${C.cls==='r300'?`. Dial ${row(rangeNow())[1]} clicks up before you fire`:''}`:''}. ${rigOn()?`Auto sight-in is on, so there is no sighting stage and every shot counts from the first. ${rigText(autoRig(sighterCount(ev.sight||3)))}`:sg?`You get ${plural(sg,'sighter')}.`:'You get no sighters, so every shot counts from the first. A coach gets you sighters.'}`;
+   :`${n} shots for score${C.cls==='p3'?', a third kneeling, then a third prone and a third standing':''}${isField()?`, each at a different range. Find it on the range card and dial before you fire`:isOut()?` at ${rangeNow()} m${cls().d>100?`. Dial ${row(rangeNow())[1]} clicks up before you fire`:''}`:''}. ${rigOn()?`Auto sight-in is on, so there is no sighting stage and every shot counts from the first. ${rigText(autoRig(sighterCount(ev.sight||3)))}`:sg?`You get ${plural(sg,'sighter')}.`:'You get no sighters, so every shot counts from the first. A coach gets you sighters.'}`;
  const team=onTeam()&&!solo(ev)?ev.kind==='team'?`${esc(C.club)} fields ${M.mates.length+1}: you, ${M.mates.map(m=>esc(m.n)).join(', ')}. ${ev.stage===0?'One day, against the clubs near you.':''} ${TEAMROUNDS[ev.stage].goal}`:`Your result also counts for ${esc(C.club)}, with ${M.mates.map(m=>esc(m.n)).join(' and ')} shooting alongside.`:'';
  openDlg(`<h2 id="dt">${ev.name}</h2><p class="said">You’re shooting ${cls().name}${VERSION[hardLv()]}.</p>${hardLv()?`<p>${[HARD,EXTREME][hardLv()-1][C.cls]}</p>`:''}<p class="timing">Break your shots between heartbeats, at the bottom of a breath.</p>${lineup(ev)}<p>${what}</p>${M.goal?`<p class="aim"><b>Your target:</b> ${M.goal.text}. Worth ${cash(M.goal.pay)}.</p>`:''}${ev.land&&farness(ev.land)?`<p class="cond"><b>${placeOf(ev.land).name}.</b> ${condHTML(ev.land)}${ev.lag?` The journey costs ${ev.lag} freshness.`:''}</p>`:''}${team?`<p>${team}</p>`:''}${ev.kind==='tour'&&nemesisHere()?`<p class="sab">${NAMES[nemesis().i]}, your nemesis, is on the line. It adds to the pressure, and beating them pays.</p>`:''}${Math.round(z)?'<p>Your rifle has taken a knock, so its sights are probably off.</p>':''}${ev.final&&!isBia()?'<p>The top eight go through to a final that starts from zero.</p>':''}${keysHelp({rest:!isBia(),zoom:isOut(),dial:!isBia()&&'Sights'})}${acts([['go',ev.fee?`Pay $${ev.fee} and ${isBia()?'go to the start':'go to the line'}`:isBia()?'Go to the start':'Go to the line'],['no','Back']])}`,'go');$('no').dataset.esc=1;
  on('no',()=>{M=null;hub()});on('go',()=>{C.money-=ev.fee;C.life.fees+=ev.fee;if(ev.lag)C.fresh=clamp(C.fresh-ev.lag,0,100);saveC();charmTalk('before',isBia()?'Go to the start':'Go to the line',()=>isBia()?biaStart():shootLine(),M.talk.before)})}
@@ -176,14 +178,14 @@ function biaStandings(){const k=M.bia.mine.length,team=M.ev.kind==='team',mine=s
    :[...M.field.map(o=>({n:o.n,v:sum(o.q.slice(0,k)),mate:o.mate})),{n:C.name,v:mine,me:1}];
  return `<ol class="miniboard">${around(order(L))}</ol>`}
 function biaLoop(report){const ev=M.ev,B=M.bia,last=B.bout>=ev.bouts,sk=effStat('ski'),tired=1+Math.max(0,50-C.fresh)/400,base=loopTime(sk)*tired*(sabNow()==='wax'?1.05:1);
- openDlg(`<h2 id="dt">${last?'Last loop':`Loop ${B.bout+1}`}</h2>${report}${trackArt(B.bout,ev.bouts+1)}<p>${last?'Only the skiing is left.':'How hard do you ski into the range?'} Skiing is ${Math.round(sk)}${C.fresh<50?', and you’re tired':''}.</p><div class="paces"><button id="steady"><b>Hold your pace</b><span>About ${raceTime(base)}. You arrive calmer.</span></button><button id="push"><b>Push it</b><span>About ${raceTime(base*.95)}. Your heart will be racing.</span></button></div><div class="acts"><button class="alt" id="retire">Retire from the race</button></div>`,'steady');
+ openDlg(`<h2 id="dt">${last?'Last loop':`Loop ${B.bout+1}`}</h2>${report}${trackArt(B.bout,ev.bouts+1)}<p>${last?`Only the ${cls().foot?'running':'skiing'} is left.`:`How hard do you ${cls().foot?'run':'ski'} into the range?`} ${cls().foot?'Your skiing fitness carries your running, and it':'Skiing'} is ${Math.round(sk)}${C.fresh<50?', and you’re tired':''}.</p><div class="paces"><button id="steady"><b>Hold your pace</b><span>About ${raceTime(base)}. You arrive calmer.</span></button><button id="push"><b>Push it</b><span>About ${raceTime(base*.95)}. Your heart will be racing.</span></button></div><div class="acts"><button class="alt" id="retire">Retire from the race</button></div>`,'steady');
  const ski=push=>{const t=base*(push?.95:1)*(1+gauss()*.008);B.mine.push(t);if(push)C.fresh=clamp(C.fresh-2,0,100);if(last){M.mine=r1(sum(B.mine));M.avg=M.mine/(ev.bouts+.8);const L=order([...M.field.map(o=>({n:o.n,v:o.v,mate:o.mate})),{n:C.name,v:M.mine,me:1}]);M.table=L;finishEvent(ev.kind==='team'?0:L.findIndex(q=>q.me)+1)}else biaArrive(t,push)};
  on('steady',()=>ski(false));on('push',()=>ski(true));on('retire',()=>finishEvent(null))}
 function biaArrive(t,push){const B=M.bia,pos=B.bout%2?'standing':'prone';
  openDlg(`<h2 id="dt">At the range</h2><p>That loop took ${raceTime(t)}. Bout ${B.bout+1} of ${M.ev.bouts} is ${pos}: five targets, five rounds, one minute.</p>${biaStandings()}${acts([['go','Get down and shoot']])}`,'go');
  on('go',()=>shootBout(push))}
 function shootBout(push){const ev=M.ev,B=M.bia,prone=!(B.bout%2);
- const st={...A10,venue:'snow',pal:'winter',air:0,field:7,name:`${prone?'Prone':'Standing'}, bout ${B.bout+1} of ${ev.bouts}`,tins:'disc',unit:'round',n:5,time:hardLv()<2?60:40,disc:hardLv()<2?1:.78,at:BIA_AT,span:[6,4],ring:ringNow(),career:1,land:ev.land||homeLand(),autofocus:modOn('focus'),sway:()=>prone?.45:p3Sway(2),
+ const st={...A10,venue:cls().foot?'meadow':'snow',pal:cls().foot?'noon':'winter',air:0,field:7,name:`${prone?'Prone':'Standing'}, bout ${B.bout+1} of ${ev.bouts}`,tins:'disc',unit:'round',n:5,time:hardLv()<2?60:40,disc:hardLv()<2?1:.78,at:BIA_AT,span:[6,4],ring:ringNow(),career:1,land:ev.land||homeLand(),autofocus:modOn('focus'),sway:()=>prone?.45:p3Sway(2),
   quit:()=>{shut();finishEvent(null)},quitText:'Retire from the race',done:r=>{const h=r.plates.filter(q=>q.down).length;if(h===5)M.clean=true;(M.bshots=M.bshots||[]).push(...r.shots);B.mine.push(60-r.clock+(5-h)*pen());M.hits+=h;B.arms=r.arms;B.bout++;biaLoop(`<p><b>${h===5?'Clean. Five from five.':`${h} of 5. That’s ${(5-h)*pen()} seconds of penalty.`}</b></p>`)}};
  st.opt={F:sabFeel(classFeel()),pressure:matchPressure(ev),arms:B.arms,puff:clamp(.55-effStat('ski')/300+(push?.22:0)+[0,.18,.28][hardLv()],.12,.85)};begin(st,st.opt);shut()}
 
@@ -240,7 +242,7 @@ function finishEvent(place){
   for(const k of ORDER)C.stats[k]=clamp(C.stats[k]+(k==='s'?.9+1.4*ev.press:.7)*(1-C.stats[k]/(statCap()+10)),1,statCap());
   if(perk('notes')){const w=weakest(1)[0];C.stats[w]=clamp(C.stats[w]+.8*(1-C.stats[w]/(statCap()+10)),1,statCap())}
   const k=cls().adv;if(k){const q=isBia()?M.hits/(ev.bouts*5):clamp((M.avg-(7.5+cls().shift))/2.5,0,1),boost=(x,f)=>C.adv[x]=clamp(C.adv[x]+gainAdv(x,q)*f,0,statCap());
-   boost(k,C.cls==='r300'?.9:.7);if(isBia())boost('position',.35)}
+   boost(k,cls().d>100?.9:.7);if(isBia())boost('position',.35)}
   matchSkills(ev.press,isOut(),!!ev.land&&farness(ev.land)>0)
   const H=(isBia()?M.bshots:M.S)?.filter(s=>!s.miss&&s.bpm)||[];
   if(lowRung()&&H.length){const n=H.filter(s=>s.bpm<CALM_BPM).length,share=n/H.length,was_=C.stats.s;
@@ -256,15 +258,22 @@ function finishEvent(place){
  if(ev.up&&stageOf()<5&&place<=upNeed())C.up=true;const world=ev.top&&place===1;if(world){C.champ++;C.crowns[C.cls]=true;award('world')}
  // wins on the harder versions open what comes after them
  if(!quit&&!auto&&(ev.kind==='team'?tp:place)===1&&lvWas){const W=lvWas===2?C.xwins:C.hwins;W[C.cls]=(W[C.cls]|0)+1;if(world&&lvWas===1)C.hwins[C.cls]=Math.max(C.hwins[C.cls],EXWINS)}
- const newGifts=earned().filter(g=>!hadGifts.includes(g.key)),giftHtml=newGifts.length?`<div class="gift"><b>Milestone gear</b>${newGifts.map(g=>`<p><i style="--g:${GCOLOR[g.id]}"></i>${g.name}: ${giftText(g.fx)}. ${MILES[g.i][1]} in ${CLASSES[g.id].name.toLowerCase()}.</p>`).join('')}</div>`:'';
+ const newGifts=earned().filter(g=>!hadGifts.includes(g.key)),giftHtml=newGifts.length?`<div class="gift"><b>Milestone gear</b>${newGifts.map(g=>`<p><i style="--g:${GCOLOR[g.id]}"></i>${g.name}: ${giftText(g.fx)}. ${g.id} shelf: ${MILES[g.i][1].toLowerCase()}.</p>`).join('')}</div>`:'';
  const scored=[peakRank(C.cls)>peakWas&&`best match ${peakRank(C.cls)}`,formRank(C.cls)>formWas&&`form ${formRank(C.cls)}`].filter(Boolean),scoreHtml=scored.length?`<p><b>${cls().name}: ${scored.join(' and ')} of 5 reached. Your stats can now reach ${statCap()}${statCap()>capWas?`, up ${statCap()-capWas}`:''}.</b></p>`:'';
  const opened=exOpen(C.cls)&&!exWas?`<p><b>${cls().name} is extreme from your next match on.</b> ${EXTREME[C.cls]}</p>`:'';
  const risen=(rankOf(C.cls)>rankWas?`<p><b>${cls().name} mastery ${rankOf(C.cls)}. Your stats can now reach ${statCap()}, and your opponents have got better.</b></p>`:'')+(heat()>heatWas?`<p><b>${cls().name} is hardened from your next match on, and every discipline is now tougher.</b> ${HARD[C.cls]}</p>`:'')+opened;
+ const had=C.inbox?.[0]; // whatever is posted from here on is new mail
  if(!quit&&place>0&&place<=3&&ev.kind!=='open')scoutNotice(place);
  const patrons=!quit&&!auto&&place>0&&place<=3&&ev.kind!=='open'?sponsorResult(place):'';
  const passHtml=ev.kind==='away'&&!quit?stampPassport(ev,place):'';
  if(ev.kind!=='away')C.done[ev.day]=place||tp;C.day+=evDays(ev);C.bump=0;C.hype=0;C.prep=0;sweepFix();saveC();
- const riv=ev.kind==='tour'&&!quit?afterRivals(rivalsHere(),order0,place):'';saveC();
+ const riv=ev.kind==='tour'&&!quit?afterRivals(rivalsHere(),order0,place):'';
+ // what follows from the match goes to the inbox, so the result screen stays about the shooting
+ if(patrons)post('Sponsors',patrons);if(riv)post('Rivals',riv);if(passHtml)post('Away',passHtml);
+ for(const g of newGifts)post('Milestone',`${g.name}: ${giftText(g.fx)}. ${g.id} shelf, ${MILES[g.i][1].toLowerCase()}.`);
+ if(scored.length)post('Records',scoreHtml);
+ for(const t of risen.match(/<p>.*?<\/p>/g)||[])post('Mastery',t);
+ const fresh=had?C.inbox.indexOf(had):(C.inbox||[]).length;saveC();
  const other=changes(was,{train:1});saveC();
  const big=ev.kind==='team'?ordinal(tp):ordinal(place),of=ev.kind==='team'?`${ev.field} clubs`:ev.field;
  const line=quit?'withdrew':isBia()?`${raceTime(M.mine)}${auto?', auto-raced':`, ${M.hits} of ${ev.bouts*5} targets`}`:auto?`${M.mine.toFixed(1)}, auto-fired`:`${M.mine.toFixed(1)} (${M.avg.toFixed(2)} a shot)`;
@@ -272,6 +281,6 @@ function finishEvent(place){
  const podium=ev.kind!=='team'&&place<=3,plot=!quit&&!auto&&!isBia();
  const autoHtml=!auto?'':`<p>Your ${M.auto.old?'recent':'season'} form is ${avgText(M.auto.v)}. Today came out at ${avgText(M.avg)}.</p>${M.shots?`<ol class="chips">${M.shots.map(v=>`<li class="${v>=M.auto.v+.2?'up':v<=M.auto.v-.4?'down':''}">${v.toFixed(1)}</li>`).join('')}</ol>`:''}`;
  const top3=!quit&&(ev.kind==='team'?tp:place)<=3;
- openDlg(`${top3?burst(ev.kind==='team'?tp:place):''}<h2 id="dt">${world?'World champion':ev.name}</h2><div class="res">${plot?'<canvas id="plot"></canvas>':''}<div><div class="big">${big}</div><div>of ${of}, ${line}</div><div class="med">${podium?`<i class="medal m${4-place}"></i>${['Gold','Silver','Bronze'][place-1]}`:''}${prize?`${podium?', ':''}${cash(prize)}`:''}</div></div></div>${podiumHTML(standings)}<p class="confline">${confNote(confMoved)}</p>${heartHtml}${goalHtml}${patrons?`<p><b>${patrons}</b></p>`:''}${passHtml}${sabHtml}${plot?`<p>${M.note}${riv}</p>`:riv?`<p>${riv.trim()}</p>`:''}${autoHtml}${scoreHtml}${giftHtml}${risen}${risen?`<p>Difficulty is now ×${diffX()}. The field shoots better, your stats count for less, and prizes and buy-ins rise.</p>`:''}${C.up?`<p><b>${goalText()}</b></p>`:''}${teamHtml}${ev.lg?`${lgNote?`<p><b>${lgNote}</b></p>`:''}${tableOf(ev.lg)}`:''}${quit||auto?'':bars(C.stats,gain)+advBars(advGain)}${zeroed?'<p>You sighted in by hand and got it right, which added to your Intel.</p>':''}${other.length?`<h3>Also changed</h3>${changesHTML(other)}`:''}${acts([['go','Continue']])}`,'go',true);
+ openDlg(`${top3?burst(ev.kind==='team'?tp:place):''}<h2 id="dt">${world?'World champion':ev.name}</h2><div class="res">${plot?'<canvas id="plot"></canvas>':''}<div><div class="big">${big}</div><div>of ${of}, ${line}</div><div class="med">${podium?`<i class="medal m${4-place}"></i>${['Gold','Silver','Bronze'][place-1]}`:''}${prize?`${podium?', ':''}${cash(prize)}`:''}</div></div></div>${podiumHTML(standings)}<p class="confline">${confNote(confMoved)}</p>${heartHtml}${goalHtml}${sabHtml}${plot?`<p>${M.note}</p>`:''}${autoHtml}${fresh?`<p class="mailnote">${ic('mail')} ${plural(fresh,'new message')} in your inbox.</p>`:''}${risen?`<p>Difficulty is now ×${diffX()}. The field shoots better, your stats count for less, and prizes and buy-ins rise.</p>`:''}${C.up?`<p><b>${goalText()}</b></p>`:''}${teamHtml}${ev.lg?`${lgNote?`<p><b>${lgNote}</b></p>`:''}${tableOf(ev.lg)}`:''}${quit||auto?'':bars(C.stats,gain)+advBars(advGain)}${zeroed?'<p>You sighted in by hand and got it right, which added to your Intel.</p>':''}${other.length?`<h3>Also changed</h3>${changesHTML(other)}`:''}${acts([['go','Continue']])}`,'go',true);
  if(plot)drawMini($('plot'),M.g,M.S);
  on('go',()=>{const news=ev.kind==='team'?`${ordinal(tp)} at the ${ev.name.toLowerCase()}.`:place<=3&&!quit?`${ordinal(place)} at the ${ev.name}.`:riv.trim(),top=!quit&&(ev.kind==='team'?tp:place)<=3;const after=M.talk?.after||0;M=null;charmTalk(top?'good':'rest',seasonOver()?'Finish the season':'Head home',()=>moveOn(news),after)})}

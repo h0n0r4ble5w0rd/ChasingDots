@@ -1,7 +1,7 @@
 // The squad: who's on it, who's fit, who shoots each discipline, and how a championship result is settled
 
 // how many a club enters in each discipline, you included
-const LINEUP={ar10:4,r50:4,r300:3,p3:3,bia:4,rt:3,ft:5};
+const LINEUP={ar10:4,p3:3,rapid:3,pr50:4,r50:4,r300:3,ft:5,hft:4,lr:3,rt:3,sb:4,bia:4};
 const lineupSize=(cls=C.cls)=>LINEUP[cls]||3;
 // teammates on the books: bigger clubs carry one more, and a youth academy adds a place
 const rosterSize=(t=teamOf())=>Math.min(5,(t.tier>1||t.id==='mp'?5:4)+(tu('academy')>=2?1:0));

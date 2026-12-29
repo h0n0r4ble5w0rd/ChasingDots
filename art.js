@@ -213,6 +213,7 @@ const SKIN=[['#f6d3b3','#dfae8a'],['#e8b88c','#c9926a'],['#c68a5b','#a56d43'],['
 const HAIR=['#1d1a22','#5a3420','#b9652f','#e2b04a','#b8bcc4','#8a2f1c','#efe0b0','#1c74b0','#c9467f','#6b4a9c'],TOP=[['#cf1f2b','#a3172a'],['#1c74b0','#14598a'],['#2f7550','#225a3d'],['#e8a21c','#c17f10'],['#6b4a9c','#523779'],['#2b3852','#1b2438'],['#17808c','#0f5f68'],['#c9467f','#9c3060'],['#e8731c','#b4540d'],['#7a8089','#5d6470'],['#8a5530','#683f22'],['#63b4e0','#4292bd']],CUT=['Short','Ponytail','Curly','Buzz','Long','Bun','Braids','Swept','Shaved'],EXTRA=['None','Glasses','Freckles','Headband','Earring','Head wrap'];
 /* ---------- Line icons and club crests; the people are drawn in shooter.js ---------- */
 const ICON={
+ mail:'M3 6h18v12H3zM3 7l9 7 9-7',
  world:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3q5 4 5 9t-5 9q-5-4-5-9t5-9',
  bench:'M4 7h16M4 17h16M8 4v6M15 14v6',vs:'M4 4l7 8-7 8M20 4l-7 8 7 8',intel:'M12 3a6 6 0 0 0-3 11v3h6v-3a6 6 0 0 0-3-11M9 20h6',charm:'M12 20C5 15 3 12 3 9a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 3-2 6-9 11z',
  rifle:'M2 14h5l2-3h6v2h7M9 14l-2 5M15 11V8h3',trigger:'M5 6h14M9 6v4q0 6 6 8M9 12q4 0 5-4',stock:'M3 7h8l10 4v3H10l-4 6H3z',

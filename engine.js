@@ -252,7 +252,7 @@ function land(s){
   if(stage.venue&&!s.sighter){run.streak=s.score>=10?(run.streak||0)+1:0;
    if(run.streak&&run.streak%3===0){const back=F.focus&&run.focus.n<F.focus.n;if(back){run.focus.n++;focusBtns()}run.jolt=Math.max(-.1,run.jolt-.15);m+=`. ${run.streak} tens running: you settle${back?', and a Focus comes back':''}`;playSound('cheer')}}
   if(stage.air&&s.score>=10.5&&!s.sighter&&run.pressure>.4&&!(run.streak&&run.streak%3===0))playSound('cheer');
-  impact(s);if(stage.table&&run.left>0&&!run.sight){const L=Object.keys(stage.table).map(Number).filter(q=>q!==stage.d);stage.d=L[Math.floor(Math.random()*L.length)];rangeCard(stage);m+=`. Next target ${stage.d} m`}
+  impact(s);if(stage.table&&run.left>0&&!run.sight){const L=Object.keys(stage.table).map(Number).filter(q=>q!==stage.d);stage.d=stage.nextD?stage.nextD(run.shots.filter(q=>!q.sighter).length):L[Math.floor(Math.random()*L.length)];rangeCard(stage);m+=`. Next target ${stage.d} m`}
   say(m,6);if(stage.onLand)stage.onLand(s);run.per=perOf(run.shots.length)}
  status();
  if(!stage.order&&!run.locked&&(knock()&&run.plates.every(q=>q.down)||!run.left)&&!run.over)run.over=1.5;
@@ -269,7 +269,7 @@ function step(dt){
  if(run.go>0){const a=Math.ceil(run.go);run.go-=dt;if(run.go<=0){playSound('beep');say('Go',1)}else if(Math.ceil(run.go)!==a||!$('call').textContent)say(`Stand by, ${Math.ceil(run.go)}`,2)}
  else if(st.time&&!run.over){const a=Math.ceil(run.clock);run.clock=Math.max(0,run.clock-dt);if(Math.ceil(run.clock)!==a)statline();if(!run.clock){say('Time',2);run.over=1.2}}
  if(st.tick&&(run.tk=(run.tk??.25)+dt)>=.25){run.tk=0;st.tick()}
- if(st.per&&run.go<=0&&!run.over&&!run.locked&&!run.bullet&&run.bolt<=0){const a=Math.ceil(run.per);run.per-=dt;if(Math.ceil(run.per)!==a){statline();if(run.per<4&&run.per>0)playSound('click')}if(run.per<=0)tooSlow()}
+ if(st.per&&!run.sight&&run.go<=0&&!run.over&&!run.locked&&!run.bullet&&run.bolt<=0){const a=Math.ceil(run.per);run.per-=dt;if(Math.ceil(run.per)!==a){statline();if(run.per<4&&run.per>0)playSound('click')}if(run.per<=0)tooSlow()}
  // the count runs while you're ready to shoot. Resting the rifle starts it again, so a breather never breaks your rhythm
  if(run.down)run.tempo.t=0;else if(run.go<=0&&!run.over&&!run.locked&&!run.bullet&&run.bolt<=0)run.tempo.t+=dt;
  run.tz=lerp(run.tz,tempoCard()&&!run.over&&inRhythm()&&sureness()>=SURE?1.16:1,1-Math.exp(-dt*3));

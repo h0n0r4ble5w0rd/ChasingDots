@@ -3,7 +3,7 @@
 /* ---------- Four groups to do things in, and one that's only for reading ---------- */
 const GROUPS={
  gear:{name:'Gear',icon:'shop',pages:[['kit','Shop',()=>kit()],['setup','Setup',()=>setupDlg()],['room','Your room',()=>roomDlg()],['look','Look',()=>lookDlg()]]},
- shooter:{name:'Shooter',icon:'person',pages:[['skills','Techniques',()=>skillsDlg()],['class','Class',()=>classDlg(false),1]]},
+ shooter:{name:'Shooter',icon:'person',pages:[['skills','Techniques',()=>skillsDlg()],['class','Disciplines',()=>classDlg(false),1]]},
  people:{name:'People',icon:'team',pages:[['coach','Coaches',()=>coachDlg()],['teams','Team',()=>teamsDlg(),1],['rivals','Rivals',()=>rivalsDlg(),1],['sponsors','Sponsors',()=>sponsorDlg(),1]]},
  world:{name:'World',icon:'world',pages:[['versus','Multiplayer',()=>versusDlg()],['leagues','Private leagues',()=>leaguesDlg(),1],['travel','Away meets',()=>travelDlg(),1],['world','Scene and titles',()=>worldDlg(),1]]},
  records:{name:'Records',icon:'stats',view:1,pages:[['stats','Stats',()=>statsDlg()],['stand','Standings',()=>standDlg(),1],['board','Leaderboard',()=>bdDlg()]]}};
@@ -64,8 +64,8 @@ function eventHTML(ev){
 function sitOut(ev){const text=missedEvent(ev);C.done[ev.day]=0;passDays(Math.max(1,ev.day+ev.len-C.day),text)}
 
 /* ---------- Filling the free days ---------- */
-const TIMETABS=()=>[['Training',[...ORDER,...Object.keys(COMBO).filter(unlocked)]],['Drills',[...Object.keys(HONE),'intel']],['With others',[onTeam()&&'squad',!C.off&&partner()&&'partner','lesson','charm',!C.off&&!isLocked('sponsors')&&'pitch']],['Rest and work',['rest','work',C.off?'camp':'cold',!C.off&&'off']]].map(([n,L])=>[n,L.filter(Boolean).map(actOf).filter(Boolean)]);
-const VERB={rest:'Rest',work:'Work',cold:'Play',charm:'Go',intel:'Study',pitch:'Go',camp:'Go',off:'Look'};
+const TIMETABS=()=>[['Training',[...ORDER,'intel','charm','disc']],['With others',[onTeam()&&'squad',!C.off&&partner()&&'partner','lesson',!C.off&&!isLocked('sponsors')&&'pitch']],['Rest and work',['rest','work',C.off?'camp':'cold',!C.off&&'off']]].map(([n,L])=>[n,L.filter(Boolean).map(actOf).filter(Boolean)]);
+const VERB={rest:'Rest',work:'Work',cold:'Play',charm:'Go',intel:'Study',disc:'Train',pitch:'Go',camp:'Go',off:'Look'};
 let timeTab=0;
 function freshHTML(){
  const f=C.fresh,tired=f<30;
@@ -80,7 +80,7 @@ function timeHTML(){
  <div class="quick"><button class="alt" id="hrest">Rest a day</button><button class="alt" id="hskipfree">${e?opt&&!C.off&&opt.day-C.day<free?`Rest until day ${opt.day}`:'Rest until then':C.off?'Rest out the year':'Rest out the season'}</button>${plannerOpen()?'<button class="alt" id="hpilot">Planner</button>':''}</div>
  ${first?'<p class="starthere">Start here: press Breathing below. A drill you play well teaches up to twice as much as routine practice.</p>':''}
  <div class="seg" role="tablist" aria-label="Ways to spend days">${tabs.map(([n],i)=>`<button role="tab" data-tt="${i}" aria-selected="${i===timeTab}">${n}</button>`).join('')}</div>
- <div class="grid">${acts_.map(a=>{const need=daysOf(a,0)>free;return `<button data-a="${a.id}"${ORDER.includes(a.id)?` data-k="${a.id}"`:''}${need?' disabled':''}>${ic(a.icon)}<b>${a.name}</b><span>${a.value()}</span><em>${a.id==='off'?'A whole season':need?`Needs ${plural(daysOf(a,0),'day')}`:range(a)}</em>${need?'':`<i class="do">${VERB[a.id]||'Train'}</i>`}</button>`}).join('')}</div>${timeTab===2&&!C.off?focusHTML():''}`}
+ <div class="grid">${acts_.map(a=>{const need=daysOf(a,0)>free;return `<button data-a="${a.id}"${ORDER.includes(a.id)?` data-k="${a.id}"`:''}${need?' disabled':''}>${ic(a.icon)}<b>${a.name}</b><span>${a.value()}</span><em>${a.id==='off'?'A whole season':need?`Needs ${plural(daysOf(a,0),'day')}`:range(a)}</em>${need?'':`<i class="do">${VERB[a.id]||'Train'}</i>`}</button>`}).join('')}</div>${timeTab===1&&!C.off?focusHTML():''}`}
 function bindTime(){
  $('htime').querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{audio();timeTab=+b.dataset.tt;playSound('click');$('htime').innerHTML=timeHTML();bindTime();$('htime').querySelector(`[data-tt="${timeTab}"]`).focus({preventScroll:true})});
  $('htime').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{audio();sessionDlg(b.dataset.a)});
@@ -116,16 +116,16 @@ function hub(){
  if(C.week<weekOf(C.day)){catchUp(arrive);return} // left in the middle of a day passing
  if(seasonOver()){seasonEnd();return}
  if(C.off&&C.day>SEASON){offEnd(true);return}
- if(!C.learned.length){const L=newTechs();if(L.length){note(L.length>2?`You’ve learned ${L.length} techniques. See them under Shooter, then Techniques.`:L.join(' '));saveC()}}
+ if(!C.learned.length){const L=newTechs();if(L.length){note(L.length>2?`You’ve learned ${L.length} techniques. See them under Shooter, then Techniques.`:L.join(' '),0,'Skills');saveC()}}
  const net=C.off?offIncome(C.off.fee):weekMoney(),hs=homeSub(),score=Math.round(rating()),ev=nextEv();
- $('hbar').innerHTML=`${MARK}${crest(onTeam()?teamOf().col:[TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}${legendTag()}</b><span>Age ${C.age}, ${tier().name.toLowerCase()}</span></div><div><b>${cash(C.money)}</b><span>${net?`${money(net)} a week`:C.off?'No income':'No sponsor'}</span></div>${hs?`<div class="where"><b>${hs.name}</b><span>${C.scene?CIRCUIT[C.scene].name:REGIONS[C.reg].name}</span></div>`:''}<button id="hmenu">Menu</button>`;
+ $('hbar').innerHTML=`${MARK}${crest(onTeam()?teamOf().col:[TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}${legendTag()}</b><span>Age ${C.age}, ${tier().name.toLowerCase()}</span></div><div><b>${cash(C.money)}</b><span>${net?`${money(net)} a week`:C.off?'No income':'No sponsor'}</span></div>${hs?`<div class="where"><b>${hs.name}</b><span>${C.scene?CIRCUIT[C.scene].name:REGIONS[C.reg].name}</span></div>`:''}${inboxButton()}<button id="hmenu">Menu</button>`;
  const badge=id=>!C.off&&(id==='world'&&C.challenge||id==='people'&&(C.offer||dealsHTML()))?'<em aria-label="Something new">1</em>':'';
  const navBtn=([id,g])=>`<button data-g="${id}"${g.view?' class="view"':pagesOf(id).length?'':' class="locked"'}>${ic(g.icon)}<span>${g.name}${g.view?'<small>Look only</small>':pagesOf(id).length?'':'<small>Next season</small>'}</span>${g.view?'<em class="on" hidden></em>':badge(id)}</button>`;
  $('hnav').innerHTML=`<div class="navdo">${Object.entries(GROUPS).filter(([,g])=>!g.view).map(navBtn).join('')}</div>${Object.entries(GROUPS).filter(([,g])=>g.view).map(navBtn).join('')}`;
  const tt=tourTable(),ct=clubTable();
  $('hday').innerHTML=`<div class="daynum"><h2>Day <b>${Math.min(C.day,SEASON)}</b></h2><p>of ${SEASON}, season ${C.season}${C.off?', year off':''}</p></div>${C.off?'':weekHTML()}<p class="goal">${C.off?'A year off. Titles and standings start again when you come back.':[goalText(),posOf(tt)?`Season tour: ${ordinal(posOf(tt))}.`:'',onTeam()&&posOf(ct)?`Club league: ${ordinal(posOf(ct))}.`:''].filter(Boolean).join(' ')}</p><button type="button" class="pathbtn" id="hpath" aria-label="Career map, stage ${stageOf()+1} of ${LADDER.length}">${LADDER.map((q,i)=>`<i class="${i<stageOf()?'did':i===stageOf()?'now':''}"></i>`).join('')}<b>Stage ${stageOf()+1} of ${LADDER.length}: ${tier().name}<em>Career map</em></b></button>`;
  const tip=nextStep();if(tip)$('hday').insertAdjacentHTML('beforeend',`<div class="nextstep"><p>${tip.text}</p><button type="button" class="alt" id="htip">${tip.go}</button></div>`);
- $('halerts').innerHTML=(C.off?'':challengeHTML()+offerHTML()+dealsHTML())+(C.news?`<p class="news">${esc(C.news)}</p>`:'');
+ $('halerts').innerHTML=C.news?`<p class="news">${esc(C.news)}</p>`:'';
  $('hswitch').innerHTML=`<button type="button" data-v="plan">Plan my days</button><button type="button" data-v="stats">My stats, ${score}</button>`;
  $('hnext').innerHTML=C.off?offCardHTML():ev?eventHTML(ev):`<div class="event soon"><p class="when">Next up</p><h2>Season ${C.season+1}</h2><p>No competitions left this season. It ends after day ${SEASON}.</p></div>`;
  $('htime').innerHTML=timeHTML();
@@ -134,7 +134,7 @@ function hub(){
  $('hswitch').querySelectorAll('button').forEach(b=>b.onclick=()=>{audio();playSound('click');showView(b.dataset.v)});showView(hubView);
  on('hwhat',()=>statsDlg(2));
  on('hmenu',title);on('hcal',calendarDlg);on('hpath',pathDlg);if(tip)on('htip',tip.run);$('hnav').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{audio();openGroup(b.dataset.g)});liveBadge();
- bindTime();bindOffer();on('dnow',startDefence);on('seedeals',sponsorDlg);
+ bindTime();on('hinbox',()=>{audio();playSound('click');inboxDlg()});
  if(evNow()){if(ev.kind==='fix'){$('hnext').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{audio();takeFix(ev,+b.dataset.fx)});on('hskip',()=>skipFix(ev))}
   else{on('henter',()=>enter(ev));on('hrig',()=>rigMatch(ev));on('hauto',()=>autoRound(ev));on('hskip',()=>ev.kind==='open'?skipFix(ev):sitOut(ev))}}
  if(C.off)bindOffCard();

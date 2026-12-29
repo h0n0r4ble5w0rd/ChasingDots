@@ -33,7 +33,7 @@ function rigShoot(ev,sa){
 
 /* ---------- The planner ---------- */
 const plannerOpen=()=>C.season>=3||autoOpen();
-const PFOCUS=()=>[['weak','Whatever is weakest'],...ORDER.map(k=>[k,STAT[k]]),...Object.keys(SKILL).map(k=>[k,SKILL[k]]),...Object.keys(ADV).filter(unlocked).map(k=>[k,ADV[k]])];
+const PFOCUS=()=>[['weak','Whatever is weakest'],...ORDER.map(k=>[k,`${STAT[k]} and ${SKILL[TASKS[k].skill]}`]),['intel','Range homework'],['disc','Discipline work']];
 const pilotMark=()=>.25+.3*clamp(soc('intel')/100,0,1); // a sharper head gets more from a routine
 const pilotStop=()=>!freeDays()?'There are no free days to fill.':C.offer?'A team wants an answer.':urgent();
 function pilotPick(){
@@ -61,5 +61,5 @@ function buyList(){const gear={...C.gear},list=[];let money=C.money-reserve();
 const bulkHTML=()=>{if(!plannerOpen())return'';const L=buyList();return L.length?`<p class="bulk"><button class="alt" id="bulk">Buy ${plural(L.length,'upgrade')} for ${cash(L.reduce((a,[,n])=>a+n[1],0))}</button><span>Cheapest first, keeping ${cash(reserve())} back.</span></p>`:''};
 function bulkBuy(){for(const [q,nx] of buyList()){C.money-=nx[1];C.gear[q.id]++}playSound('bolt');saveC();keepScroll(kit)}
 
-function autoOf(o){const p=o.pilot||{},focus=['weak','b','c','s','e','trg','foc','vis','bal','adp','hold','position','ski'];
- return {mods:Object.fromEntries(['focus','release','match'].map(id=>[id,o.mods?.[id]!==false])),pilot:{focus:focus.includes(p.focus)?p.focus:'weak',rest:[20,40,60,80].includes(p.rest)?p.rest:40}}}
+function autoOf(o){const p=o.pilot||{},focus=['weak','b','c','s','e','intel','disc'],was={trg:'c',foc:'s',vis:'e',bal:'b',adp:'intel',hold:'disc',position:'disc',ski:'disc'}[p.focus]||p.focus; // routines from before the drills were paired
+ return {mods:Object.fromEntries(['focus','release','match'].map(id=>[id,o.mods?.[id]!==false])),pilot:{focus:focus.includes(was)?was:'weak',rest:[20,40,60,80].includes(p.rest)?p.rest:40}}}

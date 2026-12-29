@@ -50,10 +50,10 @@ function offTick(){ // what settles every seventh day of a year off
  return notes}
 
 /* Ways to run what's left without picking every day */
-const PRESETS={balanced:['Balanced',['b','c','s','e','trg','foc','vis','bal','intel','camp']],
- hold:['Hold and trigger',['c','trg','b','bal','vis','foc']],
- engine:['Strength and nerve',['e','s','foc','bal','camp','s','e']],
- funds:['Earn as you learn',['work','c','b','work','s','e','trg','work','intel']]};
+const PRESETS={balanced:['Balanced',['b','c','s','e','intel','charm','disc','camp']],
+ hold:['Hold and trigger',['c','disc','b','c','e']],
+ engine:['Strength and nerve',['e','s','b','s','camp','e']],
+ funds:['Earn as you learn',['work','c','b','work','s','e','charm','work','intel']]};
 function offRun(key){
  const L=PRESETS[key][1],o=C.off;let at=0,camps=0;
  runRoutine(()=>{

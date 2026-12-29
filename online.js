@@ -55,7 +55,7 @@ function roster(id){const me=myRow();
    and a world shooter who's ordinary at that level is ordinary in a newcomer's squad */
 const FAIRSPAN=.25,typical=s=>{const L=Object.values(LADDER[clamp(s|0,0,LADDER.length-1)].ev);return L.reduce((a,e)=>a+e.avg,0)/L.length};
 function edgeOf(row){ // rings a shot above or below what's usual at their stage, with each discipline put on the air rifle's scale
- const at=id=>{const d=discOf(row,id);return d&&d.n>=RANKED?(d.form||d.avg)-(CLASSES[id].shift||0):0},v=(C.cls!=='bia'&&at(C.cls))||at('ar10');
+ const at=id=>{const d=discOf(row,id);return d&&d.n>=RANKED?(d.form||d.avg)-(CLASSES[id].shift||0):0},v=(!isRace(C.cls)&&at(C.cls))||at('ar10');
  return v?clamp(v-typical(row.sg??[0,2,3,5][row.tier|0]),-FAIRSPAN,FAIRSPAN):0}
 const fairScore=row=>typical(stageOf())+edgeOf(row);
 // the squad simulation works from a rating: the one that shoots that score at ordinary chemistry
@@ -189,7 +189,7 @@ function profileDlg(r,back,you){
  <div class="profile">${r.look?`<div class="figbox">${(o=>figure(o.look,o.gear))(outfit(r))}</div>`:''}<div><div class="rating"><i${r.ovr>99?' class="three"':''}>${r.ovr}</i><div><b>Overall</b></div></div>${rows(facts)}</div></div>
  ${r.jh?`<h3>Junior record</h3><dl class="facts">${[['Meets',r.jh[0]],['Best a shot',(r.jh[1]/100).toFixed(2)],['Gold, silver, bronze',`${r.jh[2]}, ${r.jh[3]}, ${r.jh[4]}`],['Championships',r.jh[5]]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`:''}${disciplinesHTML(r,you)}${habitsHTML(r,you)}${r.st?`<h3>Proficiencies</h3>${bars(Object.fromEntries(ORDER.map((k,i)=>[k,r.st[i]])))}`:''}<h3>Records</h3>${rows(records)}<div id="scout"></div><div id="vschal"></div>${acts([['no','Back']])}`,'no',true);
  $('no').dataset.esc=1;on('no',back);
- if(!you&&r.key&&LIVE.on&&LIVE.uid){vsChallenge(r);Promise.resolve(MP.state==='ok'?null:mpRead()).then(()=>scoutPaint(r))}}
+ if(!you&&r.key&&LIVE.on&&LIVE.uid){vsBadge(r);Promise.resolve(MP.state==='ok'?null:mpRead()).then(()=>scoutPaint(r))}}
 // a founder looking at someone else's profile gets a scouting report and can invite them
 function scoutPaint(r,msg=''){
  const box=$('scout'),mine=MP.state==='ok'&&mpMine();if(!box||$('veil').hidden||!mine||mine.owner!==LIVE.uid||MP.noPerks||box.dataset.for&&box.dataset.for!==r.key)return;

@@ -2,10 +2,12 @@
 // ver is the number players see: a major update raises the middle number, a small one adds a third. The overhaul is 2.0: at release give it the release day, and the same v as version.json
 const PATCHES=[
  {ver:'2.0',major:1,v:'2026-12-29.5',date:'December 29, 2026',title:'The overhaul',notes:[
-  ['A new start',['Careers from before 2.0 retire as Legends, kept for good on a Legacy page and in a Hall of Fame','The shooter who follows a Legend wears a Legacy badge and starts a little ahead']],
+  ['A new start',['Careers from before 2.0 retire as Legends, kept for good on a Legacy page and in a Hall of Fame','The shooter who follows a Legend wears a Legacy badge and starts a little ahead','Choose where to start: indoor, outdoor, field or action shooting','The walkthrough now comes before the junior years']],
+  ['Disciplines',['Twelve disciplines in four paths of three, the later ones opened by your stats','Summer biathlon, hunter field target, long range, rapid fire and 50 meter prone are new or reworked','Each one introduces itself the first time']],
+  ['Training',['Seven tasks, each raising a proficiency and a skill together']],
   ['Matches',['Matches grow with your career, from a few shots to long series with sighters','Three positions are shot kneeling, prone and standing, and standing is the hardest','Keep a steady tempo to see the target closer and settle your shot','Getting good takes a little more skill','On a phone, put the fire buttons in the corner that suits you']],
-  ['Career and teams',['A new career map','Club upgrades anyone on the team can buy for everyone','Team founders can scout players from their profiles','Team scores compare each shooter with others at their stage']],
-  ['Multiplayer',['Postal matches, shot when it suits you, with equal kit or your own career stats','A rating for postal matches, with part of anything over 1,000 taken back each month','A monthly knock-out for World Champion and a team series']],
+  ['Career and teams',['A new career map','An inbox for offers, results and news','Milestones for your gear, shelf by shelf','Club upgrades anyone on the team can buy for everyone','Team founders can scout players from their profiles','Team scores compare each shooter with others at their stage']],
+  ['Multiplayer',['Four queues: kit or professional, one against one or a group','One series of 10, with two days to shoot it once the lobby fills','A rating, with part of anything over 1,000 taken back each month','A monthly knock-out for World Champion and a team series']],
   ['Look',['More depth across the menus and screens']]]},
  {ver:'1.10',major:1,v:'2026-12-29.5',date:'December 29, 2026',title:'Burnt orange',notes:[
   ['New look',['Glossy burnt orange with navy and gold replaces the white pages','Lacquered buttons and panels, sunk meters and lit cards','Shop pictures sit on light cards so the kit is easier to see']],

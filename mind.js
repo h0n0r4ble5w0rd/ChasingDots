@@ -40,14 +40,18 @@ function storyScreen(done){
  if(!C.story){C.story=fresh?STORIES[Math.floor(Math.random()*STORIES.length)].id:LATER[clamp(C.tier|0,0,3)].id;if(fresh)C.conf=storyOf().conf;saveC()} // dealt once, so a reload can't reroll it
  const s=storyOf(),early=!!s.allow;
  shut();stage=null;run=null;mood=early?'morning':tier().mood;go('make');
- let pick=null;
+ let pick=null,home=fresh?null:C.home;
  $('make').innerHTML=`<div class="figbox">${figure(C.look,early?{}:shown())}</div><div class="paper big story"><p class="step">${early?'Your story':`${esc(C.name)}’s story`}</p><h2>${s.name}</h2><p>${s.text}</p>${early?`<p class="allow">Your allowance is <b>${s.allow} credits a week</b> while you’re a junior.</p>`:''}
   <h3>What kind of shooter are you?</h3><p>${early?'Pick one trait.':'Your career is just as you left it. Pick one trait to carry from here.'} It can’t be changed later.</p>
   <div class="traits" role="radiogroup" aria-label="Traits">${TRAITS.map(t=>`<button type="button" role="radio" aria-checked="false" data-trait="${t.id}"><b>${t.name}</b><span>${t.text}</span><small><em>${profName(t.up)} up</em><i>${profName(t.down)} slower</i></small></button>`).join('')}</div>
+  ${fresh?`<h3>Where do you start?</h3><p>This is what you shoot as a junior. Your home path also opens its later formats sooner. The other three are open to you as an adult.</p>
+  <div class="traits bases" role="radiogroup" aria-label="Starting discipline">${Object.entries(PATHS).map(([p,P])=>{const [id,c]=Object.entries(CLASSES).find(([,c])=>c.path===p&&!c.need);return `<button type="button" role="radio" aria-checked="false" data-home="${p}"><b>${P.name}</b><span>${c.name}. ${c.about}</span><small><em>${STAT[P.stat]} path</em></small></button>`}).join('')}</div>`:''}
   <p id="tmore" role="status"></p><div class="acts"><button class="go" id="tgo" disabled>Choose a trait</button><button class="alt" type="button" id="tback">Main menu</button></div></div>`;
  $('make').querySelectorAll('[data-trait]').forEach(b=>b.onclick=()=>{audio();pick=b.dataset.trait;playSound('click');$('make').querySelectorAll('[data-trait]').forEach(x=>x.setAttribute('aria-checked',x===b));
-  const t=TRAITS.find(q=>q.id===pick);$('tmore').textContent=traitText(t);$('tgo').disabled=false;$('tgo').textContent=`Go with ${t.name.toLowerCase()}`});
- on('tgo',()=>{if(!pick)return;audio();takeTrait(pick);playSound('cheer');saveC();done()});on('tback',title);layout();$('make').scrollTop=0}
+  const t=TRAITS.find(q=>q.id===pick);$('tmore').textContent=traitText(t);ready()});
+ const ready=()=>{const t=TRAITS.find(q=>q.id===pick),ok=t&&(!fresh||home);$('tgo').disabled=!ok;$('tgo').textContent=!t?'Choose a trait':fresh&&!home?'Choose where you start':`Go with ${t.name.toLowerCase()}`};
+ $('make').querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>{audio();home=b.dataset.home;playSound('click');$('make').querySelectorAll('[data-home]').forEach(x=>x.setAttribute('aria-checked',x===b));ready()});
+ on('tgo',()=>{if(!pick||fresh&&!home)return;audio();takeTrait(pick);if(fresh){C.home=home;C.cls=Object.keys(CLASSES).find(id=>CLASSES[id].path===home&&!CLASSES[id].need)}playSound('cheer');saveC();if(fresh){introDlg(C.cls,'Start the junior years',()=>{shut();done()});return}done()});on('tback',title);layout();$('make').scrollTop=0}
 
 /* ---------- Confidence. Results move it: better than your usual lifts it, worse knocks it ---------- */
 const confOf=(q=C)=>Math.round(num(q?.conf,0,100,50));
@@ -57,7 +61,7 @@ function confAfter({avg,place,field,quit,gentle,past}){
  const R=past||C.life.recent[C.cls]||[],usual=R.length?R.reduce((a,v)=>a+v,0)/R.length:0,was=confOf();
  let d=0;
  if(quit)d=-8;
- else{if(usual&&avg)d+=clamp(C.cls==='bia'&&!past?(usual-avg)/usual*150:(avg-usual)*24,-8,8);
+ else{if(usual&&avg)d+=clamp(isRace(C.cls)&&!past?(usual-avg)/usual*150:(avg-usual)*24,-8,8);
   if(place)d+=place===1?7:place<=3?5:place<=field/2?2:place>field*.75?-4:-1}
  if(d<0&&gentle)d*=.5;
  C.conf=clamp(Math.round(was+(50-was)*.08+d),0,100); // and it drifts back toward the middle

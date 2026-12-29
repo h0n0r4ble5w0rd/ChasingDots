@@ -7,6 +7,8 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
   const was=JSON.parse(save),{context,page,errors}=await device(browser,{save,asIs:true,setup:signedIn,width:390,height:760});
   const got=await page.evaluate(()=>({C:C&&{legend:C.legend,name:C.name},slot:localStorage.getItem('innerten.career'),kept:legacyAll()[0]?.raw??null}));
   if(was.kid!=null){check(got.C&&!got.C.legend&&got.C.name===was.name,`${name}: a back-yard try carries on as a new career`,JSON.stringify(got.C))}
+  // a save that already came from 2.0 isn't a Legend: it simply carries on
+  else if(was.legend===false){check(got.C&&!got.C.legend&&got.C.name===was.name&&got.kept===null,`${name}: a 2.0 career carries on`,JSON.stringify(got.C))}
   else{
    check(!got.C&&got.slot===null,`${name}: the slot is free`,JSON.stringify(got.C));
    check(got.kept===save,`${name}: kept exactly as it was`);
@@ -17,7 +19,7 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
    const done=await page.evaluate(()=>completion(legacyRead(legacyAll()[0])));
    check(done.all>=0&&done.all<=100&&done.parts.every(p=>Number.isFinite(p[1])),`${name}: completion adds up`,JSON.stringify(done))}
   await page.reload();await page.waitForTimeout(300);
-  if(was.kid==null)check(await page.evaluate(()=>C===null&&legacyMine().length===1&&$('veil').hidden&&!!document.querySelector('#tband [data-a=legacy]')),`${name}: it stays retired, and the farewell isn't repeated`);
+  if(was.kid==null&&was.legend!==false)check(await page.evaluate(()=>C===null&&legacyMine().length===1&&$('veil').hidden&&!!document.querySelector('#tband [data-a=legacy]')),`${name}: it stays retired, and the farewell isn't repeated`);
   check(!errors.length,`${name} has no errors`,errors.slice(0,2).join(' | '));await context.close()}
 
  // the career that follows
