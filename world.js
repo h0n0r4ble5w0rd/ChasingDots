@@ -100,15 +100,26 @@ const TUP=[
   needs:l=>[[`Team range level ${l}`,tu('trange')>=l],...(l>1?[[['','A local series title','A regional title'][l-1],C.teamTitles[['','postal','regional'][l-1]]>0]]:[])]},
  {id:'analyst',br:3,icon:'stats',name:'Match analyst',max:3,fx:l=>`Specialists get a further +${2*l} in their own discipline`,
   needs:l=>[[`Performance lab level ${l}`,tu('lab')>=l],['Team room level 1',tu('troom')>=1]]}];
-const tu=(id,q=C)=>q?.team?q.tup?.[q.team]?.[id]|0:0;
+// A player club's perks are shared: anyone in it can buy one for everybody. How much of it you get grows with your
+// own stage, so a veteran's purchases don't carry a newcomer to the top
+const perkCap=(q=C)=>Math.max(1,stageOf(q)-1);
+const tu=(id,q=C)=>!q?.team?0:q.team==='mp'?Math.min(q.mp?.perks?.[id]|0,perkCap(q)):q.tup?.[q.team]?.[id]|0;
 const duesOf=t=>t.dues>0&&t.id===C.team?Math.round(t.dues*(1-.2*tu('travel'))):t.dues;
 const chemUp=()=>(1+.1*tu('troom'))*(1+.1*(C.scene||0));
 function upgradesHTML(){
  if(!onTeam())return'<p>Join a club first. Upgrades are bought for your club.</p>';
+ if(C.team==='mp')return sharedPerksHTML();
  const cap=C.scene+1;
  return `<p>You pay for these, and they stay with ${esc(C.club)}. The ${CIRCUIT[C.scene].name.toLowerCase()} allows level ${cap}${cap<4?'. Move up under World to go further':''}.</p>${BRANCH.map((b,i)=>i===3&&C.team==='mp'?'':`<h3>${b}</h3>${i===3?'<p>These build on the others and on what your club has done.</p>':''}<div class="cards">${TUP.filter(u=>u.br===i).map(u=>{const lv=tu(u.id),max=u.max||4,cost=TUPCOST[lv],locked=lv>=cap,needs=lv<max&&u.needs?u.needs(lv+1):[],can=lv<max&&!locked&&C.money>=cost&&needs.every(n=>n[1]);
   return `<article class="card up${lv>=max?' mine':''}">${ic(u.icon)}<div class="who"><h3>${u.name}</h3>${dots(lv,max)}</div><p class="nums">${lv?`Now: ${u.fx(lv)}`:'Not built yet'}</p>${lv<max?`<p class="perk">${u.fx(lv+1)}</p>${needs.length?`<ul class="needs">${needs.map(([t,ok])=>`<li class="${ok?'met':''}">${ok?'Done':'Needs'}: ${t.toLowerCase()}</li>`).join('')}</ul>`:''}<footer><span>${locked?`Level ${lv+1} needs the ${CIRCUIT[lv].name.toLowerCase()}`:cash(cost)}</span><button class="${can?'go':'alt'}" data-up="${u.id}"${can?'':' disabled'} aria-label="Build ${u.name} level ${lv+1} for ${cash(cost)}">${locked?'Locked':'Build'}</button></footer>`:'<p class="perk">Fully built.</p>'}</article>`}).join('')}</div>`).join('')}`}
-function bindUpgrades(again){$('dlg').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{audio();const id=b.dataset.up,lv=tu(id),cost=TUPCOST[lv],u=TUP.find(q=>q.id===id);if(lv>=(u.max||4)||lv>=C.scene+1||C.money<cost||u.needs&&C.team==='mp'||u.needs&&!u.needs(lv+1).every(n=>n[1]))return;
+function sharedPerksHTML(){
+ const ready=MP.state==='ok'&&!!mpMine()&&!MP.noPerks;
+ return `<p>These belong to ${esc(C.club)}. Anyone in it can pay for the next level, and everyone gets it. You get up to level ${perkCap()} of each at your stage${perkCap()<4?', and more as you move up':''}.</p>
+ ${ready?'':`<p class="lock">${MP.noPerks?'Shared perks aren’t switched on for this game yet.':'The club can’t be reached, so nothing can be bought right now.'}</p>`}${MP.perkMsg?`<p class="lock" role="alert">${MP.perkMsg}</p>`:''}
+ ${BRANCH.slice(0,3).map((b,i)=>`<h3>${b}</h3><div class="cards">${TUP.filter(u=>u.br===i).map(u=>{const lv=C.mp?.perks?.[u.id]|0,mine=tu(u.id),cost=TUPCOST[lv],can=ready&&lv<4&&C.money>=cost;
+  return `<article class="card up${lv>=4?' mine':''}">${ic(u.icon)}<div class="who"><h3>${u.name}</h3>${dots(lv,4)}</div><p class="nums">${lv?`Now: ${u.fx(mine)}${mine<lv?` (the club has level ${lv})`:''}`:'Nobody has bought it yet'}</p>${lv<4?`<p class="perk">Next: ${u.fx(lv+1)}</p><footer><span>${cash(cost)}</span><button class="${can?'go':'alt'}" data-share="${u.id}"${can?'':' disabled'} aria-label="Buy ${u.name} level ${lv+1} for the club for ${cash(cost)}">Buy</button></footer>`:'<p class="perk">Fully built.</p>'}</article>`}).join('')}</div>`).join('')}`}
+function bindUpgrades(again){$('dlg').querySelectorAll('[data-share]').forEach(b=>b.onclick=async()=>{audio();b.disabled=true;await mpBuyPerk(b.dataset.share);if(!$('veil').hidden)keepScroll(again)});
+ $('dlg').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{audio();const id=b.dataset.up,lv=tu(id),cost=TUPCOST[lv],u=TUP.find(q=>q.id===id);if(lv>=(u.max||4)||lv>=C.scene+1||C.money<cost||u.needs&&C.team==='mp'||u.needs&&!u.needs(lv+1).every(n=>n[1]))return;
  C.money-=cost;(C.tup[C.team]||={})[id]=lv+1;fillSquad();playSound('cheer');saveC();keepScroll(again)})}
 const FOCUS=()=>[...ORDER.map(k=>[k,STAT[k]]),['rest','Recovery'],['squad','Squad']];
 const focusHTML=()=>!tu('planner')?'':`<div class="focus"><b>Staff focus this week</b><fieldset aria-label="Staff focus">${FOCUS().map(([k,n])=>`<button type="button" class="word" data-fo="${k}" aria-pressed="${C.focus===k}">${n}</button>`).join('')}</fieldset></div>`;

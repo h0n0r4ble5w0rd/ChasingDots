@@ -60,6 +60,9 @@ if(o.cg||o.season==null)return o;
   cpts:Object.fromEntries(Object.entries(o.cpts||{}).map(([k,v])=>[rename(k),v])),
   champs:(Array.isArray(o.champs)?o.champs:[]).map(r=>({...r,L:(Array.isArray(r?.L)?r.L:[]).map(q=>[rename(q?.[0]),q?.[1],q?.[2]])}))}}
 // the player club in a save: who was in it the last time the game heard
+const SHARED=['scoach','trange','troom','pshop','desk','travel','lab','suite','planner'];
 function mpOf(o){const m=o.mp;if(!m||typeof m.id!=='string'||!m.id)return null;
  return {id:m.id.slice(0,40),name:String(m.name||'Player club').slice(0,32),col:clamp(m.col|0,0,CLUBCOLS.length-1),
-  list:(Array.isArray(m.list)?m.list:[]).slice(0,12).map(q=>({u:String(q?.u||'').slice(0,40),n:String(q?.n||'Shooter').slice(0,18),k:Math.round(num(q?.k,1,999,20))}))}}
+  list:(Array.isArray(m.list)?m.list:[]).slice(0,12).map(q=>({u:String(q?.u||'').slice(0,40),n:String(q?.n||'Shooter').slice(0,18),k:Math.round(num(q?.k,1,999,20))})),
+  // the shared perks as last read: the levels the whole club has bought
+  perks:Object.fromEntries(SHARED.map(id=>[id,Math.round(num(m.perks?.[id],0,4,0))]).filter(q=>q[1]))}}

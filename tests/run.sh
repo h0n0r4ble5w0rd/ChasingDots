@@ -27,3 +27,4 @@ node tests/load.cjs
 node tests/juniors.cjs
 node tests/cloud.cjs
 node tests/legacy.cjs
+node tests/teams.cjs

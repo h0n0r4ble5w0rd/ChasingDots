@@ -55,6 +55,41 @@ select pg_temp.sure(exists (select 1 from public.club_members where user_id = au
 reset role;
 \echo 'leaderboard database: all passed'
 
+-- shared perks and invites: members buy levels in order, founders invite, nobody else can do either
+reset role;
+insert into auth.users values ('66666666-0000-0000-0000-000000000006', 'f'), ('77777777-0000-0000-0000-000000000007', 'g'), ('88888888-0000-0000-0000-000000000008', 'h');
+set role authenticated;
+select pg_temp.as_user('66666666-0000-0000-0000-000000000006');
+insert into public.board (id, card) values (auth.uid(), '{"name":"Founder","ovr":300}');
+insert into public.clubs (name, open) values ('Perk Club', false);
+select pg_temp.as_user('77777777-0000-0000-0000-000000000007');
+insert into public.board (id, card) values (auth.uid(), '{"name":"Scouted","ovr":40}');
+select pg_temp.refused($q$insert into public.club_members (club_id) select id from public.clubs where name = 'Perk Club'$q$, 'club_closed');
+select pg_temp.refused($q$insert into public.club_invites (club_id, user_id) select id, auth.uid() from public.clubs where name = 'Perk Club'$q$, 'row-level security');
+select pg_temp.refused($q$insert into public.club_perks (club_id, perk, level) select id, 'lab', 1 from public.clubs where name = 'Perk Club'$q$, 'row-level security');
+select pg_temp.as_user('66666666-0000-0000-0000-000000000006');
+insert into public.club_invites (club_id, user_id) select id, '77777777-0000-0000-0000-000000000007' from public.clubs where name = 'Perk Club';
+select pg_temp.as_user('88888888-0000-0000-0000-000000000008');
+insert into public.board (id, card) values (auth.uid(), '{"name":"Stranger","ovr":40}');
+select pg_temp.sure((select count(*) = 0 from public.club_invites), 'a stranger sees no invites');
+select pg_temp.as_user('77777777-0000-0000-0000-000000000007');
+select pg_temp.sure((select count(*) = 1 from public.club_invites), 'the player sees theirs');
+insert into public.club_members (club_id) select id from public.clubs where name = 'Perk Club';
+select pg_temp.sure((select count(*) = 0 from public.club_invites), 'joining uses the invite up');
+insert into public.club_perks (club_id, perk, level) select id, 'lab', 1 from public.clubs where name = 'Perk Club';
+select pg_temp.refused($q$insert into public.club_perks (club_id, perk, level) select id, 'lab', 1 from public.clubs where name = 'Perk Club'$q$, 'perk_order|duplicate');
+select pg_temp.refused($q$insert into public.club_perks (club_id, perk, level) select id, 'lab', 3 from public.clubs where name = 'Perk Club'$q$, 'perk_order');
+select pg_temp.refused($q$insert into public.club_perks (club_id, perk, level) select id, 'gold', 1 from public.clubs where name = 'Perk Club'$q$, 'perk');
+select pg_temp.refused($q$update public.club_perks set level = 4$q$, 'permission denied');
+select pg_temp.refused($q$delete from public.club_perks$q$, 'permission denied');
+select pg_temp.as_user('66666666-0000-0000-0000-000000000006');
+insert into public.club_perks (club_id, perk, level) select id, 'lab', 2 from public.clubs where name = 'Perk Club';
+select pg_temp.sure((select count(*) = 2 and max(level) = 2 from public.club_perks), 'two members, two levels');
+delete from public.clubs where name = 'Perk Club';
+select pg_temp.sure((select count(*) = 0 from public.club_perks), 'closing a club takes its perks with it');
+reset role;
+\echo 'club perks and invites: all passed'
+
 -- a card with numbers the game can't produce is turned away; an ordinary one is taken
 reset role;
 insert into auth.users values ('55555555-0000-0000-0000-000000000005', 'e');
