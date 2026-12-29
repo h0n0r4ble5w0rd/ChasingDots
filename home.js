@@ -5,7 +5,7 @@ const GROUPS={
  gear:{name:'Gear',icon:'shop',pages:[['kit','Shop',()=>kit()],['setup','Setup',()=>setupDlg()],['room','Your room',()=>roomDlg()],['look','Look',()=>lookDlg()]]},
  shooter:{name:'Shooter',icon:'person',pages:[['skills','Techniques',()=>skillsDlg()],['class','Class',()=>classDlg(false),1]]},
  people:{name:'People',icon:'team',pages:[['coach','Coaches',()=>coachDlg()],['teams','Team',()=>teamsDlg(),1],['rivals','Rivals',()=>rivalsDlg(),1],['sponsors','Sponsors',()=>sponsorDlg(),1]]},
- world:{name:'World',icon:'world',pages:[['leagues','Private leagues',()=>leaguesDlg(),1],['travel','Away meets',()=>travelDlg(),1],['world','Scene and titles',()=>worldDlg(),1]]},
+ world:{name:'World',icon:'world',pages:[['versus','Multiplayer',()=>versusDlg()],['leagues','Private leagues',()=>leaguesDlg(),1],['travel','Away meets',()=>travelDlg(),1],['world','Scene and titles',()=>worldDlg(),1]]},
  records:{name:'Records',icon:'stats',view:1,pages:[['stats','Stats',()=>statsDlg()],['stand','Standings',()=>standDlg(),1],['board','Leaderboard',()=>bdDlg()]]}};
 ICON.person='M12 3a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7';
 const pagesOf=g=>GROUPS[g].pages.filter(p=>!((C.off||C.jr)&&p[3])&&!(C.jr&&(p[0]==='kit'||p[0]==='setup'))); // nothing to do with competing during a year off, and juniors buy from the junior kit only

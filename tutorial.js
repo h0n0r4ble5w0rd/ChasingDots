@@ -56,7 +56,7 @@ const CHAPTERS={
   ['Money',lines([['Prizes, sponsors and shifts','bring it in. Entry fees, coaches and kit take it out.'],['Gear','helps in every match and shows on your shooter.'],['You can’t buy it all,','so start with what you feel on the line: rifle, sights, jacket.']])],
   ['People',lines([['Coaches','make drills pay more.'],['A team','shoots with you and builds chemistry.'],['Charm and Intel','win sponsors, calm rivals and help you sight in.'],['Moments before and after matches','build Charm. Some days bring none, some bring six.']])]]},
  map:{name:'Finding your way',sub:'Where everything lives',cards:()=>[
-  ['Where to do things',lines([['Gear:','shop, setup, your room and your look.'],['Shooter:','techniques and your discipline.'],['People:','coaches, team, rivals and sponsors.'],['World:','private leagues, away meets, scenes and titles.']])],
+  ['Where to do things',lines([['Gear:','shop, setup, your room and your look.'],['Shooter:','techniques and your discipline.'],['People:','coaches, team, rivals and sponsors.'],['World:','multiplayer, private leagues, away meets, scenes and titles.']])],
   ['Where to read things',lines([['Records,','the dark button, holds your stats, standings and the leaderboard.'],['Nothing there','spends days or money, so look as often as you like.'],['Your two wheels','show proficiencies and skills at a glance.']])]]}};
 const CHAPTER_LIST={shoot:{name:'Shooting a shot',sub:'Aim, breathe, squeeze, and your heart'},...CHAPTERS};
 function guideDlg(){

@@ -114,7 +114,7 @@ function markSeason(){if(!C||C.kid!=null||!C.stats)return;const m=C.mark;if(!m||
 function gained(g,k){markSeason();return C.mark&&C.kid==null?Math.max(0,C[g][k]-(C.mark[g][k]??C[g][k])):0}
 function markOf(o,out){const m=o.mark;if(!m||m.season!==out.season||m.off!==(out.off?1:0))return freshMark(out);
  const base=freshMark(out);for(const g of MARKED)for(const k in base[g])base[g][k]=num(m[g]?.[k],0,MAXSTAT,base[g][k]);return base}
-const saveC=()=>{markSeason();try{C&&localStorage.setItem(SAVE,JSON.stringify(C))}catch{}}; // never erases: with nothing loaded there's nothing to write
+const saveC=()=>{if(C?.versus)return;markSeason();try{C&&localStorage.setItem(SAVE,JSON.stringify(C))}catch{}}; // never erases: with nothing loaded there's nothing to write
 const num=(v,a,b,d=a)=>Number.isFinite(+v)&&v!==null?clamp(+v,a,b):d;
 function lifeOf(o){const log=Array.isArray(o.log)?o.log:[],l=o.life||{};
  const recent=Object.fromEntries(Object.keys(CLASSES).map(id=>[id,(Array.isArray(l.recent?.[id])?l.recent[id]:log.filter(q=>q&&!q.auto&&(q.cls||'ar10')===id).map(q=>q.a)).map(Number).filter(v=>v>0).slice(-FORM_N)]));

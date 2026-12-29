@@ -42,6 +42,12 @@ Every upload is kept as a new version, so a player can go back to an earlier one
 
 Every account is on the leaderboard. This needs the end of `setup.sql`, which also moves a visitor entry and club from before accounts to the player's account.
 
+## Turn on multiplayer
+
+Postal matches and ratings need accounts, the leaderboard tables from `setup.sql`, and then `versus.sql`: paste all of it into the SQL editor and run it. Running it again is safe. Until then the Multiplayer page says it isn't switched on.
+
+A match settles the first time anyone looks after it is over, and so does the monthly rating reset, so nothing needs to run on a timer.
+
 ## Things to know
 
 - Scores are sent by each player's own browser, so someone who edits their game can post a false score. You can delete rows in the Supabase table editor.

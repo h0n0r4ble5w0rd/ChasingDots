@@ -17,7 +17,7 @@ const sorted=v=>Array.isArray(v)?v.map(sorted):v&&typeof v==='object'?Object.fro
 const careerHash=q=>cloudHash(JSON.stringify(sorted({...q,secs:0})));
 const synced=(rev,q,at)=>({rev,hash:careerHash(q),at});
 const markKey=cid=>`${cloudKeep.user}/${cid}`;
-const inCareer=()=>!!C&&C.kid==null; // the back yard isn't saved online
+const inCareer=()=>!!C&&C.kid==null&&!C.versus; // the back yard isn't saved online
 const otherOwner=()=>{const who=C&&cloudKeep.owner[C.cid];return who&&who!==cloudKeep.user?who:''};
 const dirty=()=>{const m=cloudKeep.marks[markKey(C.cid)];return !m||m.hash!==careerHash(C)};
 const deviceName=()=>{const a=navigator.userAgent;return /iPhone/.test(a)?'an iPhone':/iPad/.test(a)?'an iPad':/Android/.test(a)?'an Android device':/Windows/.test(a)?'a Windows computer':/Mac/.test(a)?'a Mac':'another device'};

@@ -8,7 +8,7 @@ function psql(sql,vars={}){
 const claims=who=>JSON.stringify(who?{sub:who.id,is_anonymous:!!who.anon}:{}),asRole=who=>`set role ${who?'authenticated':'anon'};\nselect set_config('request.jwt.claims', :'claims', false) as c \\gset\n`;
 function rpc(who,fn,args){
  const names=Object.keys(args||{}),vars={claims:claims(who)};
- for(const n of names)if(args[n]!=null)vars[n]=args[n];
+ for(const n of names)if(args[n]!=null)vars[n]=typeof args[n]==='object'?JSON.stringify(args[n]):args[n];
  try{const out=psql(`${asRole(who)}select to_jsonb(public.${fn}(${names.map(n=>`${n} := ${args[n]==null?'null':`:'${n}'`}`).join(', ')}));\n`,vars);
   return {data:out?JSON.parse(out):null,error:null}}
  catch(e){return {data:null,error:{message:/ERROR:\s+(.*)/.exec(e.stderr)?.[1]||String(e.stderr)}}}}

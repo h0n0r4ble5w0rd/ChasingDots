@@ -2,7 +2,7 @@
 // The players in it come from the online board, see live.js.
 const BD={tab:null,sort:{all:'ovr',jr:'best',one:'avg'}};
 const RANKED=3; // matches before an average counts for a place
-const career=()=>typeof C!=='undefined'&&C&&C.kid==null?C:null;
+const career=()=>typeof C!=='undefined'&&C&&C.kid==null&&!C.versus?C:null;
 
 /* ---------- One player's row: who they are and what they've done ---------- */
 const SCOREMAX=id=>id==='bia'?99999:1090; // scores travel in hundredths

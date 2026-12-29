@@ -113,7 +113,7 @@ const opticNow=(q=C)=>q.optic!=null&&effStat('intel',q)>=OPTIC_AT?Math.min(q.opt
 const shown=()=>({...C.gear,sights:opticNow()}); // what you look through. Effects always use the best you own
 
 const AUTOREQ=[['Shop upgrades owned',()=>ownedOf(KIT)[0],90],['Sights level',()=>C.gear.sights,4],['Proficiency average',()=>Math.floor(rating()),75],['Intel',()=>Math.floor(soc('intel')),70]];
-const autoOpen=()=>AUTOREQ.every(([,have,need])=>have()>=need),autoOn=()=>C.auto&&autoOpen();
+const autoOpen=()=>AUTOREQ.every(([,have,need])=>have()>=need),autoOn=()=>C.auto&&!C.versus&&autoOpen(); // nothing in multiplayer is ever automated
 
 /* ---------- Fine tuning: each dial is a trade, and more Intel shrinks the price ---------- */
 const TUNE=[

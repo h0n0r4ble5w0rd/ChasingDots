@@ -23,8 +23,12 @@ sql -f setup.sql
 psql -X -q -t -v ON_ERROR_STOP=1 -f tests/board.sql | grep -v '^\s*$'
 sql -f legacy.sql
 sql -f legacy.sql
+sql -f versus.sql
+sql -f versus.sql
+psql -X -q -t -v ON_ERROR_STOP=1 -f tests/versus.sql | grep -v '^\s*$'
 node tests/load.cjs
 node tests/juniors.cjs
 node tests/cloud.cjs
 node tests/legacy.cjs
 node tests/teams.cjs
+node tests/versus.cjs

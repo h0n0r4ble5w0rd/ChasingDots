@@ -323,6 +323,7 @@ body.touch #touch{display:grid}
 #dlg .pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
 #dlg label{font-size:15px;font-weight:600}
 #dlg select{display:block;width:100%;height:48px;margin-top:4px;padding:0 10px;border:2px solid var(--rim);border-radius:6px;background:var(--track);font-size:16px}
+.vsme{margin:12px 0}.card.vsm{grid-template-columns:1fr}.card.wide{grid-column:1/-1}.vsres{min-width:0}
 @media(max-width:520px){#dlg .res{grid-template-columns:1fr;justify-items:center;text-align:center;gap:12px}#dlg .med{justify-content:center}}
 #dlg{position:relative;padding-top:calc(clamp(20px,4vw,34px) + 14px)!important}
 #dlg::before{content:"";position:absolute;left:0;right:0;top:0;height:20px;border-radius:12px 12px 0 0;background:var(--navy);clip-path:polygon(0 0,100% 0,100% 45%,91% 90%,83% 55%,72% 100%,62% 40%,52% 85%,41% 30%,31% 95%,22% 55%,11% 100%,0 50%);}
@@ -699,6 +700,7 @@ body:has(#veil:not([hidden])) #hub{transform:scale(.97);filter:blur(3px) brightn
 <script src="junior.js"></script>
 <script src="road.js"></script>
 <script src="legacy.js"></script>
+<script src="versus.js"></script>
 <script src="career.js"></script>
 </body>
 </html>

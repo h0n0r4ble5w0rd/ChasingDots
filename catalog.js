@@ -187,7 +187,7 @@ function ecoOf(q=C){
 // what prizes and buy-ins are multiplied by
 const payX=(q=C)=>+(1+.25*heat(q)+.02*mastery(q)+[0,.25,.6][hardLv(q)]+.2*(q.scene||0)+.08*rankOf(q.cls,q)).toFixed(2);
 // the difficulty multiplier also climbs with each step up the ladder. It lifts the field and shrinks what your stats are worth
-const diffX=(q=C)=>{const e=ecoOf(q);return +Math.max(1,payX(q)+.2*(q.tier||0)+[0,.1,.4][hardLv(q)]+.04*e.level-(e.dip?.2:0)).toFixed(2)};
+const diffX=(q=C)=>{if(q.versus)return 1;const e=ecoOf(q);return +Math.max(1,payX(q)+.2*(q.tier||0)+[0,.1,.4][hardLv(q)]+.04*e.level-(e.dip?.2:0)).toFixed(2)};
 const worth=(q=C)=>+clamp(1/(1+.22*(diffX(q)-1)),.6,1).toFixed(3); // the share of your stats that counts on the line
 const edge=(q=C)=>Math.min(2.2,1+.35*(diffX(q)-1));             // how much timing matters
 const lineStat=(k,q=C)=>effStat(k,q)*worth(q);

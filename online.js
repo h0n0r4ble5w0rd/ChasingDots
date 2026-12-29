@@ -187,9 +187,9 @@ function profileDlg(r,back,you){
  const rows=L=>`<dl class="facts">${L.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
  openDlg(`<h2 id="dt">${esc(r.name)}${you?' (you)':''}</h2><p>${esc(you?(LIVE.on&&LIVE.uid?'This is what other players see.':'Only you can see this until you make an account.'):r.live?liveStatus(r.act):liveSeen(r.seen))}</p>
  <div class="profile">${r.look?`<div class="figbox">${(o=>figure(o.look,o.gear))(outfit(r))}</div>`:''}<div><div class="rating"><i${r.ovr>99?' class="three"':''}>${r.ovr}</i><div><b>Overall</b></div></div>${rows(facts)}</div></div>
- ${r.jh?`<h3>Junior record</h3><dl class="facts">${[['Meets',r.jh[0]],['Best a shot',(r.jh[1]/100).toFixed(2)],['Gold, silver, bronze',`${r.jh[2]}, ${r.jh[3]}, ${r.jh[4]}`],['Championships',r.jh[5]]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`:''}${disciplinesHTML(r,you)}${habitsHTML(r,you)}${r.st?`<h3>Proficiencies</h3>${bars(Object.fromEntries(ORDER.map((k,i)=>[k,r.st[i]])))}`:''}<h3>Records</h3>${rows(records)}<div id="scout"></div>${acts([['no','Back']])}`,'no',true);
+ ${r.jh?`<h3>Junior record</h3><dl class="facts">${[['Meets',r.jh[0]],['Best a shot',(r.jh[1]/100).toFixed(2)],['Gold, silver, bronze',`${r.jh[2]}, ${r.jh[3]}, ${r.jh[4]}`],['Championships',r.jh[5]]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`:''}${disciplinesHTML(r,you)}${habitsHTML(r,you)}${r.st?`<h3>Proficiencies</h3>${bars(Object.fromEntries(ORDER.map((k,i)=>[k,r.st[i]])))}`:''}<h3>Records</h3>${rows(records)}<div id="scout"></div><div id="vschal"></div>${acts([['no','Back']])}`,'no',true);
  $('no').dataset.esc=1;on('no',back);
- if(!you&&r.key&&LIVE.on&&LIVE.uid)Promise.resolve(MP.state==='ok'?null:mpRead()).then(()=>scoutPaint(r))}
+ if(!you&&r.key&&LIVE.on&&LIVE.uid){vsChallenge(r);Promise.resolve(MP.state==='ok'?null:mpRead()).then(()=>scoutPaint(r))}}
 // a founder looking at someone else's profile gets a scouting report and can invite them
 function scoutPaint(r,msg=''){
  const box=$('scout'),mine=MP.state==='ok'&&mpMine();if(!box||$('veil').hidden||!mine||mine.owner!==LIVE.uid||MP.noPerks||box.dataset.for&&box.dataset.for!==r.key)return;
