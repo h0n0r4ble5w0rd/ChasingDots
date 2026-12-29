@@ -24,7 +24,7 @@ function makePan(){
  scenery(c,id,p,W,H,hy,s,r,winter);
  weatherNow='clear';
  if(garden){backyard(c,p,hy,s,r);if(scr!=='play')dusk(c,W,H);else vignette(c,W,H);pan=cv;return}
- if(scr!=='play'){dressOutdoor(c,{id,W,H,hy,s,winter});dusk(c,W,H);pan=cv;return}
+ if(scr!=='play'){dressOutdoor(c,{id,W,H,hy,s,winter});dusk(c,W,H);pan=cv;makeNear(W,H);return}
  for(let i=-2;i<3;i++){c.fillStyle=p.snow[0];c.fillRect(cx+i*20-5,hy+5,10,10);c.fillStyle='#14213d';c.beginPath();c.arc(cx+i*20,hy+10,3,0,TAU);c.fill()}
  // range hut, in the host's colors
  const [ha,hb]=match?(LANDS[id]||LANDS.alps).accent:['#a9592a','#6e331b'];
@@ -37,6 +37,22 @@ function makePan(){
  if(match&&warmth[stage.pal]){c.fillStyle=warmth[stage.pal];c.fillRect(0,0,W,H)}
  vignette(c,W,H);pan=cv;
 }
+/* behind the menus the view is in two layers: the far one sits back, and a near stand of trees moves further than it does */
+let near=null;
+function makeNear(W,H){
+ const cv=near||document.createElement('canvas'),c=cv.getContext('2d'),r=rng(11);
+ cv.width=W*D;cv.height=H*D;c.setTransform(D,0,0,D,0,0);
+ for(const side of [0,1])for(let i=0;i<7;i++){const x=side?W-r()*W*.11:r()*W*.11,h=H*(.16+r()*.3);
+  c.globalAlpha=.9;fir(c,x,H*(.99+r()*.08),h,i<3?['#5a2405','#4a1c04']:['#2c1002','#210b01'])}
+ c.globalAlpha=1;near=cv}
+const sway={x:0,y:0,px:0,py:0};
+function depthAt(){
+ if(calm.matches){sway.x=sway.y=0;return sway}
+ const h=$('hub'),down=scr==='hub'&&h?Math.min(h.scrollTop,500):0;
+ sway.x+=(sway.px*-9-sway.x)*.08;sway.y+=(sway.py*-5-down*.018-sway.y)*.08;return sway}
+addEventListener('pointermove',e=>{
+ sway.px=e.clientX/innerWidth-.5;sway.py=e.clientY/innerHeight-.5;
+ if(scr==='title'&&!calm.matches){const t=$('title');t.style.setProperty('--px',sway.px.toFixed(3));t.style.setProperty('--py',sway.py.toFixed(3))}});
 // the eye goes to the middle: corners fall away a little
 function vignette(c,W,H){const g=c.createRadialGradient(W/2,H*.48,Math.min(W,H)*.34,W/2,H*.48,Math.hypot(W,H)*.6);g.addColorStop(0,'#1a080000');g.addColorStop(1,'#1a080070');c.fillStyle=g;c.fillRect(0,0,W,H)}
 // behind the menus the day is always ending, so the view goes over to the same orange as the panels

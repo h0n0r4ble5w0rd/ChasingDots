@@ -596,6 +596,61 @@ body:not(.touch) .corners{display:none}
 #hnav button.locked{opacity:.72}
 .bdhow{margin-top:14px}.bdhow summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;justify-content:flex-start;gap:8px}.bdhow summary::before{content:"+"}.bdhow[open] summary::before{content:"\2212"}.mine{font-size:17px;margin-top:10px}
 </style>
+<style>
+/* ---------- Depth: three levels, the same everywhere. Sunk (meters and wells), slab (panels), key (things you press).
+   The light comes from the top left, so tops catch it, sides fall away and everything that stands up casts a shadow. ---------- */
+:root{
+ --slab:inset 0 1px 0 #ffe9d48c,inset 1px 0 0 #ffe9d426,inset -1px 0 0 #2e0e004d,0 6px 0 #4f1c00,0 22px 34px -10px #100400cc;
+ --sunk:inset 0 3px 6px #2409008c,inset 0 0 0 1px #24090047,0 1px 0 #ffd9bb3d;
+ --raise:inset 0 1px 0 #ffffff80,0 4px 0 #4a1a00,0 9px 14px -5px #100400b3;
+ --lac:linear-gradient(180deg,#ffecd62e,#ffecd612 46px,#ffecd600 88px),radial-gradient(120% 90% at 0 0,#dd751f66,#dd751f00 62%),linear-gradient(180deg,#b5510c,#a0440a 45%,#873306)}
+/* slabs */
+#hday,#htime,#hstats,#halerts>*{box-shadow:var(--slab)}
+.event{box-shadow:inset 0 1px 0 #fff8,0 6px 0 #8a5600,0 22px 34px -10px #100400cc}
+#hcols{gap:22px}#hmain,#hside{gap:20px}#hub{gap:18px}
+#hub>#hbar{box-shadow:inset 0 -1px 0 #ffffff26,0 5px 0 #0a1022,0 18px 28px -8px #100400cc}
+/* keys: they stand on an edge and go down when pressed */
+#hnav{gap:12px}#hnav .navdo{background:none;box-shadow:none;gap:7px}
+#hnav .navdo button,#hnav .navdo button:first-child,#hnav .navdo button:last-child{background:var(--lac);border:0;border-radius:10px;box-shadow:var(--raise)}
+#hnav .navdo button:hover{background:var(--gold)}#hnav button.view{box-shadow:var(--raise)}
+#hnav button:active,#hnav .navdo button:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #ffffff66,0 1px 0 #4a1a00}
+.go{box-shadow:var(--raise)}
+.alt{background:linear-gradient(180deg,#fff0e130,#fff0e10d);box-shadow:inset 0 1px 0 #ffe9d466,0 4px 0 #4a1a00,0 8px 12px -6px #100400a6}
+.alt:hover:enabled{background:linear-gradient(180deg,#fff0e14d,#fff0e124)}
+.alt:active:enabled{transform:translateY(3px);box-shadow:inset 0 1px 0 #ffe9d466,0 1px 0 #4a1a00}
+.alt:disabled{box-shadow:none}
+.seg button[aria-selected=true]{box-shadow:inset 0 -3px 0 var(--gold),inset 0 1px 0 #ffffff47,0 -3px 8px #10040080}
+#htime .grid button{box-shadow:var(--raise)}#htime .grid button[data-k]{box-shadow:inset 5px 0 0 var(--c),var(--raise)}
+#htime .grid button:active:enabled{box-shadow:inset 0 1px 0 #ffffff66,0 1px 0 #4a1a00}#htime .grid button:disabled{box-shadow:var(--sunk)}
+/* the days stand like keys on a board, and today's is the tallest */
+.week{padding-bottom:6px}.week i{box-shadow:inset 0 1px 0 #ffe9d466,0 3px 0 #4a1a00}
+.week i.now{transform:translateY(-3px);box-shadow:0 0 0 2px var(--yellow),0 6px 0 2px #4a1a00,0 12px 12px #100400b3}
+/* meters: a groove with a rounded bar lying in it */
+.fresh span,.stats span,.meter span,.freshline>span{height:13px;padding:2px;border-radius:7px;box-shadow:var(--sunk)}
+.fresh u,.stats u,.meter u,.freshline u{border-radius:5px;box-shadow:inset 0 2px 1px #ffffffa6,inset 0 -3px 2px #0000002e,0 1px 2px #00000066}
+.pips u{height:9px;border-radius:5px;box-shadow:var(--sunk)}.pips u.on{box-shadow:inset 0 2px 1px #ffffff99,0 1px 2px #00000080}
+.pathbtn,.nextstep,.agenda .gap{box-shadow:var(--sunk)}.pathbtn{border-color:#0000;background:var(--well)}
+.pathbtn i{height:9px;border-radius:5px;box-shadow:var(--sunk)}.pathbtn i.did,.pathbtn i.now{box-shadow:inset 0 2px 1px #ffffff99,0 1px 3px #00000080}
+.rating>i{box-shadow:inset 0 3px 6px #00000059,0 4px 0 #8a6000,0 10px 14px -4px #100400cc}
+.radar polygon,.radar circle{filter:drop-shadow(0 4px 3px #1004008c)}
+/* cards and pages */
+.card{background:linear-gradient(180deg,#ffe2c61f,#2e0c0026);border-color:#ffe2c626;box-shadow:inset 0 1px 0 #ffe9d447,0 4px 0 #4f1c00,0 12px 18px -8px #100400b3;margin-bottom:4px}
+.card.nemesis{box-shadow:inset 0 5px 0 var(--gold),0 4px 0 #4f1c00,0 12px 18px -8px #100400b3}
+#dlg{box-shadow:inset 0 1px 0 #ffe9d480,inset -1px 0 0 #2e0e004d,0 8px 0 #4f1c00,0 34px 70px #000000b3,0 0 0 1px #ffe2c633;animation:rise .18s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.97)}}
+/* the club house drops back while a page is open in front of it */
+#hub{transition:transform .2s ease-out,filter .2s}
+body:has(#veil:not([hidden])) #hub{transform:scale(.97);filter:blur(3px) brightness(.8)}
+/* front page: the target hangs off the wall, the shooter stands in front of it, and both give a little with the pointer */
+#chase{transform:translate(calc(var(--px,0)*-22px),calc(var(--py,0)*-12px));filter:drop-shadow(-12px 20px 22px #2e0e0073)}
+#tfig{transform:translate(calc(var(--px,0)*16px),calc(var(--py,0)*5px))}
+#tfig svg{filter:drop-shadow(-2px -1px 0 #ffcb94) drop-shadow(14px 12px 14px #2e0e0080) drop-shadow(46px 8px 9px #2e0e0038)}
+#tline{background:linear-gradient(180deg,#3d568f 0,#1f2d54 22%,#0e1630);box-shadow:0 -10px 24px #2e0e0073}
+#tfig::after{content:"";position:absolute;left:14%;right:14%;bottom:-6px;height:16px;border-radius:50%;background:radial-gradient(closest-side,#050a18b3,#050a1800);z-index:-1}
+/* on the line the panels are slabs too */
+#hud .paper{box-shadow:inset 0 1px 0 #ffe9d48c,inset -1px 0 0 #2e0e004d,0 5px 0 #4f1c00,0 14px 22px -8px #100400cc}
+@media(max-width:760px){#hcols{gap:18px}#hnav{gap:8px}#hnav .navdo{gap:5px}}
+</style>
 <script src="preview.js"></script>
 <script src="data.js"></script>
 <script src="art.js"></script>

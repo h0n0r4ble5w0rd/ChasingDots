@@ -22,8 +22,12 @@ function rangeCard(st){const tb=$('card').querySelector('tbody');tb.innerHTML=Ob
 /* ---------- Drawing a frame ---------- */
 const vc=$('view').getContext('2d');
 function draw(){
- const c=vc;c.setTransform(D,0,0,D,0,0);if(!pan)return;c.drawImage(pan,0,0,W,H);drawLine(c,now);
- if(scr!=='play'){if(scr==='make')return;const w=2.6+1.2*Math.sin(now/5)+.5*Math.sin(now/1.9),k=clamp(W/1100,.55,1.1),x=W*(scr==='title'?.92:W<1000?.76:.8),y=H*(W<1000?.27:.1);if(scr==='menu'||W>=1000){pole(c,x,H*.64,y,6*k);pennant(c,x,y+17*k,150*k,34*k,w,calm.matches?0:now)}return}
+ const c=vc;c.setTransform(D,0,0,D,0,0);if(!pan)return;
+ if(scr!=='play'){if(scr==='make'){c.drawImage(pan,0,0,W,H);drawLine(c,now);return}
+  const d=depthAt(),z=1.04;c.save();c.translate(W/2*(1-z)+d.x,H/2*(1-z)+d.y);c.scale(z,z);c.drawImage(pan,0,0,W,H);drawLine(c,now);
+  const w=2.6+1.2*Math.sin(now/5)+.5*Math.sin(now/1.9),k=clamp(W/1100,.55,1.1),x=W*(scr==='title'?.92:W<1000?.76:.8),y=H*(W<1000?.27:.1);if(scr==='menu'||W>=1000){pole(c,x,H*.64,y,6*k);pennant(c,x,y+17*k,150*k,34*k,w,calm.matches?0:now)}
+  c.restore();if(near&&W>=900)c.drawImage(near,d.x*2.6-W*.04,d.y*2.2-H*.02,W*1.08,H*1.08);return}
+ c.drawImage(pan,0,0,W,H);drawLine(c,now);
  c.fillStyle='#14213d26';c.fillRect(0,0,W,H);
  const S=scope,R=S.r,room=S.x-R;
  if(stage.wind&&room>70){const L=Math.min(104,room*.5),y=S.y-R*.55;for(const q of [-1,1]){const x=S.x+q*(R+Math.min(126,room*.56));pole(c,x,S.y+R*.5,y,5);pennant(c,x,y+13,L,L*.24,windAt(run.t,q>0?.5:0),now+q)}}
