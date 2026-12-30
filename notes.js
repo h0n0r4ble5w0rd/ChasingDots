@@ -1,6 +1,8 @@
 // Patch notes, newest first. The newest v here must match version.json: tests/load.cjs checks it.
 // ver is the number players see: a major update raises the middle number, a small one adds a third. The overhaul will be 2.0
 const PATCHES=[
+ {ver:'1.10.1',v:'2026-12-29.6',date:'December 29, 2026',title:'2.0 is coming',notes:[
+  ['January 1',['A banner on the main menu counts down to version 2.0, at midnight Pacific time going into January 1','Careers started before then retire as Legends and are kept on a Legacy page','The shooter who follows one starts a little ahead']]]},
  {ver:'1.10',major:1,v:'2026-12-29.5',date:'December 29, 2026',title:'Burnt orange',notes:[
   ['New look',['Glossy burnt orange with navy and gold replaces the white pages','Lacquered buttons and panels, sunk meters and lit cards','Shop pictures sit on light cards so the kit is easier to see']],
   ['Graphics',['A burnt orange sight housing with clearer breathing and pull arcs','Ranges have floor shine, pools of light and shaded ceilings','A warmer sky outdoors and dusk light behind the menus','Medal colors burst over a podium finish']],

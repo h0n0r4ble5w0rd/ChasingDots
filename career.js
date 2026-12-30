@@ -204,6 +204,17 @@ const ORDER=['b','c','s','e'],grade=m=>m<.45?0:m<.78?1:2;
 const bars=(st,gain)=>`<div class="stats">${ORDER.map(k=>`<div data-k="${k}"><b>${ic(k)}${STAT[k]}</b><i>${Math.round(st[k])}${gain?.[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${clamp(st[k],0,100)}%"></u></span><small>${STATNOTE[k]}</small></div>`).join('')}</div>`;
 
 /* ---------- Title ---------- */
+/* 2.0 goes live at midnight Pacific time going into January 1 */
+const RELEASE=Date.UTC(2027,0,1,8);
+function releaseIn(){const h=(RELEASE-Date.now())/36e5;return h<=0?'Arriving now':h<1?'In under an hour':h<36?`In ${plural(Math.ceil(h),'hour')}`:`In ${plural(Math.ceil(h/24),'day')}`}
+function soonDlg(){
+ const here=new Date(RELEASE).toLocaleString(undefined,{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
+ openDlg(`<h2 id="dt">2.0 is coming</h2><p>It goes live at midnight Pacific time, as December 31 ends. Where you are, that’s ${esc(here)}.</p>
+  <h3>What happens to your career</h3><p>Careers started before then <b>retire as Legends</b>. Yours is kept for good on a Legacy page, with your results and your place on the leaderboard, and the slot is freed.</p>
+  <p>Your next shooter starts with <b>+3 to every proficiency</b> and <b>$200 extra</b>. Keep playing until then: what you do now is how your Legend is remembered.</p>
+  <h3>What’s coming</h3><ul><li>Twelve disciplines in four paths</li><li>Longer matches that follow real shooting</li><li>Postal multiplayer with ratings and a monthly World Champion</li><li>A career map, injuries and deeper teams</li></ul>
+  ${acts([['no','Got it']])}`,'no');
+ $('no').dataset.esc=1;on('no',title)}
 function title(){
  shut();stage=null;run=null;
  const away=lockedOut(); // a career that needs its own account signed in isn't shown
@@ -211,7 +222,8 @@ function title(){
  const on=!away&&C&&C.kid==null,med=Object.values(best).filter(b=>b&&b.m).length;
  $('tfig').innerHTML=on?figure(C.look,shown()):figure({skin:2,hair:0,top:0,cut:1},{rifle:3,sights:3,butt:2,jacket:2,trousers:2,boots:2,glove:2});
  const where=C&&!away?C.jr?`junior, age ${C.age}`:on?`age ${C.age}, ${tier().name.toLowerCase()}`:'age 10, in the back yard':'';
- $('tband').innerHTML=`<button class="lead" data-a="cont"><b>Start Chasing</b><span>${away?(cloudKeep.user?`Continue as ${esc(cloudKeep.user)}`:'Sign in to keep playing'):C?`${esc(C.name)}${legendTag()}, ${where}. ${playTime(Math.floor((C.secs||0)/60))} played`:'Create your shooter and begin'}</span></button>`
+ $('tband').innerHTML=`<button id="soon" data-a="soon"><b>Version 2.0 arrives January 1</b><span>${releaseIn()}: ${C?'what it means for your career':'see what’s new'}</span></button>`
+  +`<button class="lead" data-a="cont"><b>Start Chasing</b><span>${away?(cloudKeep.user?`Continue as ${esc(cloudKeep.user)}`:'Sign in to keep playing'):C?`${esc(C.name)}${legendTag()}, ${where}. ${playTime(Math.floor((C.secs||0)/60))} played`:'Create your shooter and begin'}</span></button>`
   +`<button data-a="cold"><b>Test it out</b><span>Try the shooting on a mountain range${med?`, ${plural(med,'medal')} so far`:''}</span></button>`
   +`<div class="tmore"><button data-a="how">How to play</button>${liveSet()?'<button data-a="acct">Account</button>':''}${C&&!away&&(cloudKeep.user||!liveSet())?'<button data-a="new">New career</button>':''}</div>`
   +(liveSet()?`<p id="acctline">${!C&&stored(SAVE)?'Your saved career couldn’t be read. It’s kept under Account':esc(cloudLine())}</p>`:'');
@@ -220,7 +232,7 @@ function title(){
 // straight into the game: your career if there is one, a new shooter if not
 function enterGame(){if(!C)make();else if(C.kid==null)hub();else kidHub()}
 $('tver').onclick=()=>{audio();notesDlg();patchLabel()};
-$('tband').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;audio();if(a==='cont')startChasing();if(a==='cold'){cbCareer=false;menu()}if(a==='how')howToPlay();if(a==='acct')cloudDlg();
+$('tband').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;audio();if(a==='cont')startChasing();if(a==='cold'){cbCareer=false;menu()}if(a==='how')howToPlay();if(a==='soon')soonDlg();if(a==='acct')cloudDlg();
  if(a==='new'){if(C||stored(SAVE)){openDlg(`<h2 id="dt">Start over?</h2><p>${C?esc(C.name)+'’s':'Your saved'} career will be replaced as soon as the new shooter picks up the airsoft rifle. A copy stays on this device, under Account.</p>${acts([['yes','Start a new career'],['no','Keep this one']])}`,'no');on('yes',make);on('no',title)}else make()}};
 // careers this device has kept: ones that were replaced, and one that couldn't be read
 function onDevice(){

@@ -1,7 +1,7 @@
 // Accounts: a username and password, and a copy of each career kept in Supabase (see cloud-saves.sql).
 // Rules this file keeps: the career on this device is the one being played; nothing here blocks the game;
 // nothing is replaced without the old copy being set aside; and two different versions are the player's choice.
-const BUILD=2026122905; // matches version.json. Raise both with every release
+const BUILD=2026122906; // matches version.json. Raise both with every release
 const ACCOUNT_DOMAIN='h0n0r4ble5w0rd.github.io'; // never change this: accounts are stored as player.name@ it. No mail is sent
 const CLOUDKEY='chasingdots.cloud',CLOUD={client:null,conn:null,on:false,state:'',note:'',ask:null,busy:null,list:[],read:0,wrote:0,boarded:false,boardTry:0};
 let cloudKeep={user:'',had:false,marks:{},owner:{}}; // what this device last synced, kept apart from the career itself

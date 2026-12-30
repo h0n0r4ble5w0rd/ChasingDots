@@ -526,6 +526,11 @@ button.link{background:none;border:0;padding:0;font:inherit;color:inherit;font-w
 #tband #acctline{color:var(--mute);font-size:13px;padding:8px 14px 0}
 #tband .lead b{font-size:clamp(26px,4.4vh,36px)}
 #tband>button[data-a=cold],#tband .tmore,#tband #acctline{grid-column:1/-1}
+/* the 2.0 announcement. Its second line stays on short screens, where other menu lines are dropped */
+#tband #soon{grid-column:1/-1;flex:none;background:var(--night);border:2px solid var(--gold);border-radius:8px;padding:8px 14px;margin-bottom:10px;min-height:44px}
+#tband #soon:hover{background:var(--night2)}#tband #soon b{color:var(--gold);font-size:17px}#tband #soon span{display:block;color:#fff7ef}
+@media(max-width:760px) and (min-height:701px){#title{grid-template:"head" auto "art" minmax(190px,1fr) "band" auto / 1fr}}
+@media(min-width:761px) and (max-height:520px){#tband #soon{padding:5px 14px;margin-bottom:6px;min-height:36px}#tband #soon b{font-size:15px}#tband #soon span{display:none}}
 @media(max-width:760px){#tband .tmore{grid-column:1/-1;border:0}#tband .tmore button{min-height:44px;padding:6px}#tband #acctline{grid-column:1/-1;padding:4px 6px 0}}
 .account form{margin-top:12px}.account label{display:block;font-weight:700;margin-top:10px}.account input{width:100%}.fine{font-size:14px;color:var(--mute)}
 .story .allow{background:var(--well);border-radius:3px;padding:8px 12px}
