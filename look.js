@@ -28,7 +28,7 @@ let lookTab=0;
 function lookDlg(tab=lookTab){
  if(typeof tab!=='number')tab=0;lookTab=tab;const k=C.look;let body='';
  if(tab===0)body=`<label for="lname">Name</label><input id="lname" maxlength="18" autocomplete="off" value="${esc(C.name)}">${faceSwatches(k)}${swatch('emblem',EMBLEM,'Badge on your chest',k.emblem)}`;
- if(tab===1)body=`<p>Leave a piece on Earned and its color shows the level you’ve bought. A color of your own changes the look and nothing else.</p>${KITPARTS.map(([id,n])=>`<fieldset><legend>${n}</legend>${['Earned',...KITCOL].map((c,i)=>`<button type="button" data-kit="${id}" data-i="${i}" aria-pressed="${k.kit[id]===i}" aria-label="${n}: ${i?`color ${i}`:'Earned'}"${i?` style="background:${c[0]}"`:' class="word"'}>${i?'':c}</button>`).join('')}</fieldset>`).join('')}`;
+ if(tab===1)body=`<p>Earned shows your gear level. Colors are just looks.</p>${KITPARTS.map(([id,n])=>`<fieldset><legend>${n}</legend>${['Earned',...KITCOL].map((c,i)=>`<button type="button" data-kit="${id}" data-i="${i}" aria-pressed="${k.kit[id]===i}" aria-label="${n}: ${i?`color ${i}`:'Earned'}"${i?` style="background:${c[0]}"`:' class="word"'}>${i?'':c}</button>`).join('')}</fieldset>`).join('')}`;
  if(tab===2)body=`<p>What you see through the sights and on your own target.</p>${swatch('tint',TINT.map(t=>t[0]),'Front sight filter, seen with your best sights',k.tint)}${swatch('mark',MARKS,'Latest shot marker',k.mark)}`;
  if(tab===3)body=`${swatch('wall',WALLS,'Wall paint',k.wall)}${swatch('floor',FLOORS,'Floor',k.floor)}`;
  if(tab===4)body=`${swatch('size',SIZES.map(s=>s[0]),'Text and button size',uiSize,'data-sz')}<p>This is kept on this device, not in your save.</p>`;

@@ -16,7 +16,7 @@ const bindMods=()=>$('dlg').querySelectorAll('[data-mod]').forEach(b=>b.onclick=
 /* ---------- The rig shoots a match ---------- */
 const rigCan=ev=>!!ev&&hardLv()<2&&!ev.lg&&!ev.top&&!(ev.kind==='team'&&ev.stage>=2)&&modOn('match');
 function rigMatch(ev){const sa=seasonAvg();if(!sa||!rigCan(ev)||C.money<ev.fee)return;
- openDlg(`<h2 id="dt">Let the rig shoot it?</h2><p>The ${esc(ev.name)} is shot from your ${sa.old?'recent':'season'} form of ${avgText(sa.v)}, with a little help from the rig. It tires you less than shooting it yourself, but you learn nothing from it.</p>${acts([['go',ev.fee?`Enter for ${cash(ev.fee)}`:'Enter'],['no','Back']])}`,'go');$('no').dataset.esc=1;
+ openDlg(`<h2 id="dt">Let the rig shoot it?</h2><p>Shot from your ${sa.old?'recent':'season'} form of ${avgText(sa.v)}. Easier on you, but you learn nothing.</p>${acts([['go',ev.fee?`Enter for ${cash(ev.fee)}`:'Enter'],['no','Back']])}`,'go');$('no').dataset.esc=1;
  on('no',hub);on('go',()=>charmTalk('before','Start the rig',()=>rigShoot(ev,sa)))}
 function rigShoot(ev,sa){
  C.money-=ev.fee;C.life.fees+=ev.fee;M=setup(ev);M.auto=sa;M.sab={};const n=shotsFor(ev),tired=C.fresh<30;
@@ -44,7 +44,7 @@ function pilotPick(){
 function pilotRun(){if(!pilotStop())runRoutine(pilotPick,{quality:pilotMark(),stop:()=>C.offer?'A team wants an answer.':urgent()})}
 function pilotDlg(){
  const P=C.pilot,why=pilotStop(),sel=(attr,v,on_,label)=>`<button type="button" class="word" ${attr}="${v}" aria-pressed="${on_}">${label}</button>`;
- openDlg(`<h2 id="dt">Planner</h2><p>Set a routine and it fills your free days until something needs you: a competition, a team offer or a title on the line. It practices at ${Math.round(pilotMark()*100)}% of a perfect drill, more as your Intel grows. It rests you when you’re tired and takes shifts when money runs short.</p>
+ openDlg(`<h2 id="dt">Planner</h2><p>It fills your free days until something needs you, resting and working when it has to.</p>
  <fieldset><legend>Train</legend>${PFOCUS().map(([k,n])=>sel('data-pf',k,P.focus===k,n)).join('')}</fieldset>
  <fieldset><legend>Intensity</legend>${INTENSITY.map((q,i)=>sel('data-pi',i,C.intensity===i,q.name)).join('')}</fieldset>
  <fieldset><legend>Rest when freshness is under</legend>${[20,40,60,80].map(v=>sel('data-pr',v,P.rest===v,v)).join('')}</fieldset>

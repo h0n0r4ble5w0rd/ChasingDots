@@ -43,7 +43,7 @@ function sponsorDlg(){
  const next=[...SLOTCHARM.slice(1).map(v=>[`Charm ${v}`,c>=v]),...SLOTSTARS.map(v=>[`${v} mastery stars`,stars>=v])];
  openDlg(`<h2 id="dt">Sponsors</h2><p class="purse">You have <b>${cash(C.money)}</b></p>
  <div class="slots" role="img" aria-label="${held} of ${slots} slots filled, 10 at the most">${Array.from({length:10},(_,i)=>`<i class="${i<held?'on':i<slots?'':'shut'}"></i>`).join('')}</div>
- <p>${held} of ${plural(slots,'slot')} filled${held?`, paying ${cash(sponsorPay())} a week`:''}. Charm ${Math.floor(c)} and ${plural(stars,'mastery star')} decide how many you can carry, and Charm decides who comes asking.</p>
+ <p>${held} of ${plural(slots,'slot')} filled${held?`, paying ${cash(sponsorPay())} a week`:''}. More Charm brings more and better offers.</p>
  ${lock?`<p class="lock">${lock}</p>`:''}<div class="acts"><button class="go" id="seek"${lock?' disabled':''}>Seek sponsors, ${plural(days,'day')}</button></div>
  <h3>Offers</h3>${offers?`<div class="kit deals">${offers}</div>${held>=slots?'<p class="lock">Your slots are full. End a deal or raise your Charm to sign another.</p>':''}`:'<p>No offers right now. Go looking, or get on a podium.</p>'}
  ${mine?`<h3>Your sponsors</h3><div class="kit deals">${mine}</div>`:''}

@@ -124,7 +124,7 @@ function fxText(key,v){const [kind,label]=FX[key];
  if(kind==='add')return v?`+${v} ${label}`:'';
  if(kind==='pct')return v?`+${v}% ${label}`:'';
  if(key==='advice')return v?v>1?'calls exact clicks':'shows which way to dial':'';
- return v<(key==='rsp'?.085:.05)?key==='rsp'?'tighter rifle':'fewer flyers':''}
+ return v<(key==='rsp'?.085:.05)?key==='rsp'?'tighter groups':'fewer flyers':''}
 const itemFx=(q,lv)=>Object.keys(q.fx).map(k=>fxText(k,q.fx[k][lv])).filter(Boolean).join(', ');
 const levelName=(q,lv)=>lv?q.ups[lv-1][0]:q.base;
 /* ---------- Milestone gear: nobody sells it. Each shop shelf hands out three pieces as you fill it ---------- */

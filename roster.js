@@ -86,7 +86,7 @@ function squadHTML(){
  const L=teamLineup(),on=new Set(L.map(m=>m.n)),n=lineupSize(),picked=C.pick||[];
  const rows=C.squad.slice().sort((a,b)=>formFor(b)-formFor(a)).map(m=>`<li class="${m.out?'off':on.has(m.n)?'in':''}"><div><b>${esc(m.n)}</b><span>${[m.sp&&`Best at ${CLASSES[m.sp].short}`,m.from&&`from ${esc(m.from)}`,m.stand&&'stand-in'].filter(Boolean).join(', ')}</span></div><div><b>${Math.round(mateK(m))}</b><span>${mateStatus(m)}</span></div><em>${on.has(m.n)?'Shooting':m.out?'Out':'Reserve'}</em><button type="button" class="word" data-pick="${esc(m.n)}" aria-pressed="${picked.includes(m.n)}" aria-label="Always pick ${esc(m.n)}">${picked.includes(m.n)?'Picked':'Pick'}</button></li>`);
  const juniors=L.filter(m=>m.junior).map(m=>`<li class="in"><div><b>${esc(m.n)}</b><span>Junior stand-in</span></div><div><b>${Math.round(m.k)}</b><span>Covering</span></div><em>Shooting</em></li>`);
- return `<p>${esc(C.club)} enters <b>${n} shooters</b> in ${CLASSES[C.cls].name.toLowerCase()}: you and ${n-1} of your teammates. The coach picks the fittest and strongest, and a specialist gets a lift in their own discipline. Pick a teammate yourself and they shoot whenever they’re fit. Whoever shoots a team match learns from it.</p>
+ return `<p>${esc(C.club)} enters <b>${n} shooters</b> in ${CLASSES[C.cls].name.toLowerCase()}: you and ${n-1} of your teammates. The coach picks the best fit. Press Pick to keep someone in.</p>
  <ul class="squadlist">${rows.join('')}${juniors.join('')}</ul>
  <details class="sizes"><summary><b>Team sizes by discipline</b></summary>${sheet(['Discipline','Shooters'],Object.entries(CLASSES).map(([id,c])=>[c.name,lineupSize(id)]))}</details>`}
 // picking more than a match needs keeps the latest picks

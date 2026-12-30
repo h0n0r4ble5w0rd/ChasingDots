@@ -23,10 +23,10 @@ function offDlg(){
  if(!canTakeOff())return;const t=teamTerms();
  if(!offDraft||offDraft.season!==C.season)offDraft={season:C.season,leave:false};
  const D=offDraft,terms=D.leave?null:t,lost=offLosses(),inc=offIncome(terms?.fee||0);
- openDlg(`<h2 id="dt">Take the year off</h2><p>No matches for a season. You spend all ${SEASON} days as you like, and everything you practice pays ${Math.round((OFF_BOOST-1)*100)}% more. See the whole year through and your stats can climb 4 higher for good${C.offDone>=3?' (you’ve reached the most that gives)':''}. You can’t take two years off in a row.</p>
+ openDlg(`<h2 id="dt">Take the year off</h2><p>No matches for a season. Practice pays ${Math.round((OFF_BOOST-1)*100)}% more, and a full year raises your stat cap by 4${C.offDone>=3?' (already at the most)':''}. Not two years running.</p>
  <h3>What you give up</h3>${lost.length?`<ul class="fxlist">${lost.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p>You hold no titles or standings right now.</p>'}<p>Medals, records, gear and money stay yours.</p>
  ${t?`<h3>${esc(C.club)} aren’t happy</h3><p>They’ll keep your place if you agree to their terms.</p><fieldset aria-label="Your answer"><button type="button" class="word" data-lv="0" aria-pressed="${!D.leave}">Agree to their terms</button><button type="button" class="word" data-lv="1" aria-pressed="${D.leave}">Leave the team</button></fieldset><ul class="fxlist">${D.leave?`<li>You give up your place and your chemistry, and owe them nothing</li>${C.tier?'<li>You come back to your home club next season, with new teammates</li>':''}`:termsList(t).map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
- <p>${inc>=0?`You’ll take in ${cash(inc)} a week`:`You’ll be paying ${cash(-inc)} a week`}. You have ${cash(C.money)}.</p>
+ <p>Pay, fees and coach together: <b>${inc>=0?'+':'−'}${cash(Math.abs(inc))} a week</b>. You have ${cash(C.money)}.</p>
  <div class="acts"><button class="go" id="ostart">Start the year off</button><button class="alt" id="no" data-esc="1">Not this year</button></div>`,'no',true);
  on('no',()=>{offDraft=null;hub()});on('ostart',offStart);
  $('dlg').querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{audio();D.leave=b.dataset.lv==='1';keepScroll(offDlg)})}
@@ -85,8 +85,8 @@ const offCardHTML=()=>{const o=C.off;return `<div class="event soon"><p class="w
 function bindOffCard(){
  const o=C.off;
  $('hnext').querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{audio();const [n]=PRESETS[b.dataset.pre];
-  openDlg(`<h2 id="dt">${n}</h2><p>Run the last ${plural(SEASON+1-C.day,'day')} on this routine? It rests you when you’re tired${o.need>o.practiced?' and keeps your team practices':''}. It practices a little below your best drill.${PRESETS[b.dataset.pre][1].includes('camp')?` It goes to training camp up to twice, at ${cash(CAMP[C.tier])} each.`:''}</p>${acts([['go','Run the year'],['no','Back']])}`,'go');$('no').dataset.esc=1;on('no',hub);on('go',()=>offRun(b.dataset.pre))});
- on('oquit',()=>{openDlg(`<h2 id="dt">Cut the year short?</h2><p>You go straight to next season. You keep what you’ve gained, but your stats’ ceiling doesn’t rise${o.team?` and ${esc(C.club)} will think less of you`:''}. The titles you gave up don’t come back.</p>${acts([['go','End the year off'],['no','Keep training']])}`,'no');$('no').dataset.esc=1;on('no',hub);on('go',()=>offEnd(false))})}
+  openDlg(`<h2 id="dt">${n}</h2><p>Run the last ${plural(SEASON+1-C.day,'day')} on this routine? It rests you when tired.${PRESETS[b.dataset.pre][1].includes('camp')?` Includes up to two camps at ${cash(CAMP[C.tier])} each.`:''}</p>${acts([['go','Run the year'],['no','Back']])}`,'go');$('no').dataset.esc=1;on('no',hub);on('go',()=>offRun(b.dataset.pre))});
+ on('oquit',()=>{openDlg(`<h2 id="dt">Cut the year short?</h2><p>You skip to next season. Your gains stay, but your stat cap doesn’t rise${o.team?` and ${esc(C.club)} will think less of you`:''}.</p>${acts([['go','End the year off'],['no','Keep training']])}`,'no');$('no').dataset.esc=1;on('no',hub);on('go',()=>offEnd(false))})}
 
 function yearOf(o){
  const q=o.off,int=(v,a,b)=>Math.round(num(v,a,b,a));

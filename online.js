@@ -124,16 +124,16 @@ const mean10=L=>L.length?Math.round(L.reduce((a,q)=>a+q.row.ovr,0)/L.length):0;
 const clubFacts=L=>{const g=L.reduce((a,q)=>a+q.row.g,0);return `${L.length} of ${CLUBMAX}, average Overall ${mean10(L)}${g?`, ${plural(g,'gold medal')}`:''}`};
 function mpHTML(){
  if(!liveSet())return '<p>Player clubs need the online board, which isn’t set up for this copy of the game.</p>';
- if(!LIVE.on||!LIVE.uid)return '<p>Player clubs are for players with an account. Sign in to see them.</p><div class="acts"><button class="go" id="mpboard">Go to the leaderboard</button></div>';
+ if(!LIVE.on||!LIVE.uid)return '<p>Sign in to see player clubs.</p><p><button type="button" class="alt" id="mpboard">Sign in</button></p>';
  if(MP.state==='off')return '<p>Player clubs aren’t switched on yet. The game’s owner needs to run the new part of setup.sql in Supabase.</p>';
  if(MP.state==='error')return '<p>The player clubs can’t be reached right now.</p><div class="acts"><button class="alt" id="mpagain">Try again</button></div>';
  if(MP.state!=='ok'||!MP.wide)return '<p role="status">Looking for clubs.</p>';
  const mine=mpMine(),young=C.tier<1,owner=mine&&mine.owner===LIVE.uid;let top='';
  if(mine){const L=roster(mine.id),here=C.team==='mp'&&C.mp?.id===mine.id;
   top=`<section class="myclub">${crest(CLUBCOLS[mine.color]||CLUBCOLS[0])}<div><h3>${esc(clubName(mine))}</h3><p>${clubFacts(L)}. ${owner?'You run it.':''}</p></div></section>
-  ${here?`<p>You shoot for them. Your strongest clubmates make up your squad${C.squad.some(m=>m.stand)?', with stand-ins until more people join':''}.</p>`:young?'<p>You’re a member. You can shoot for them once you’re a club shooter.</p>':`<p>You’re a member, but this career shoots for ${onTeam()?esc(C.club):'nobody'}.</p><div class="acts"><button class="go" id="mpshoot">Shoot for them</button></div>`}
+  ${here?`<p>Your best clubmates make up your squad${C.squad.some(m=>m.stand)?', with stand-ins':''}.</p>`:young?'<p>Joined. You can shoot for them at club shooter.</p>':`<p>Joined, but this career shoots for ${onTeam()?esc(C.club):'nobody'}.</p><div class="acts"><button class="go" id="mpshoot">Shoot for them</button></div>`}
   <ul class="roster">${L.map(q=>`<li>${rowFace(q.row)}<button type="button" class="link" data-who="${q.id}">${esc(q.row.name)}${q.me?' (you)':''}</button><span>Overall ${q.row.ovr}${q.id===mine.owner?', founder':''}${q.me||!here?'':`, counts for you as ${fairScore(q.row).toFixed(2)} a shot`}</span>${owner&&!q.me?`<button type="button" class="alt" data-kick="${q.id}" aria-label="Remove ${esc(q.row.name)}">Remove</button>`:''}</li>`).join('')}</ul>
-  ${here?'<p class="mpfine">Scores are fair by stage: a clubmate counts by how they shoot for their own level, carried over to yours.</p>':''}
+  ${here?'<p class="mpfine">Scores are fair by stage.</p>':''}
   ${owner&&invitesFrom(mine.id).length?`<p class="mpfine">Waiting on: ${invitesFrom(mine.id).map(q=>`${esc(MP.cards.get(q.user_id)?.name||'a shooter')} <button type="button" class="link" data-unvite="${q.user_id}">withdraw</button>`).join(', ')}.</p>`:''}
   <div class="acts">${owner?`<button class="alt" id="mpopen">${mine.open?'Stop taking new members':'Take new members again'}</button><button class="alt" id="mpclose">Close the club</button>`:''}<button class="alt" id="mpleave">Leave the club</button></div>`}
  const can=Math.floor(rating())>=FOUND_AT;
@@ -146,7 +146,7 @@ function mpHTML(){
  const others=MP.clubs.filter(c=>c.id!==mine?.id).map(c=>({c,L:roster(c.id)})).sort((a,b)=>b.L.length-a.L.length||mean10(b.L)-mean10(a.L));
  const list=others.map(({c,L})=>{const full=L.length>=CLUBMAX,invited=invitesForMe().some(q=>q.club_id===c.id),why=mine?'Leave yours first':young?'Opens as a club shooter':!c.open&&!invited?'Not taking members':full?'Full':'';
   return `<article class="card">${crest(CLUBCOLS[c.color]||CLUBCOLS[0])}<div class="who"><h3>${esc(clubName(c))}</h3><span>${clubFacts(L)}</span></div><p class="nums">${L.slice(0,4).map(q=>`<button type="button" class="link" data-who="${q.id}">${esc(q.row.name)}</button>`).join(', ')}${L.length>4?` and ${L.length-4} more`:''}</p><footer><span>${why||'Open'}</span><button class="${why?'alt':'go'}" data-mj="${c.id}"${why?' disabled':''} aria-label="Join ${esc(clubName(c))}">Join</button></footer></article>`}).join('');
- return `${MP.msg?`<p class="lock" role="alert">${MP.msg}</p>`:''}${top}<p class="mpfine">A player club is shared, but every career keeps its own calendar. Clubmates shoot in your matches at the level they had when they were last on.</p>${found}<h3>${mine?'Other clubs':'Clubs you can join'}</h3>${list?`<div class="cards">${list}</div>`:'<p>No other clubs yet.</p>'}`}
+ return `${MP.msg?`<p class="lock" role="alert">${MP.msg}</p>`:''}${top}${found}<h3>${mine?'Other clubs':'Clubs you can join'}</h3>${list?`<div class="cards">${list}</div>`:'<p>No other clubs yet.</p>'}`}
 function mpPaint(force){
  const box=$('mpclubs');if(!box||$('veil').hidden)return;
  if(!force&&box.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return; // don't repaint under someone typing
@@ -156,7 +156,7 @@ function mpAsk(title,text,yes,f){
  on('no',()=>teamsDlg(3));on('yes',()=>{teamsDlg(3);f()})}
 function mpBind(){
  const box=$('mpclubs');if(!box)return;const each=(sel,f)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>{audio();f(b)});
- on('mpboard',bdDlg);on('mpagain',()=>{MP.state='idle';mpPaint(true);mpRead().then(()=>mpPaint(true))});
+ on('mpboard',()=>cloudDlg());on('mpagain',()=>{MP.state='idle';mpPaint(true);mpRead().then(()=>mpPaint(true))});
  each('[data-who]',b=>{const id=b.dataset.who;profileDlg(id===LIVE.uid?myRow():MP.cards.get(id),()=>teamsDlg(3),id===LIVE.uid)});
  each('[data-mj]',b=>{const c=clubRow(b.dataset.mj);if(c)mpAsk(`Join ${esc(clubName(c))}?`,switchWarn({id:'mp'}),'Join the club',()=>mpJoin(c.id))});
  each('[data-kick]',b=>{const q=MP.cards.get(b.dataset.kick);mpAsk(`Remove ${esc(q?.name||'this shooter')}?`,'They lose their place in the club. They can join again if you’re taking members.','Remove them',()=>mpRemove(b.dataset.kick))});

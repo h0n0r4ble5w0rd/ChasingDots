@@ -211,7 +211,7 @@ async function historyDlg(cid){
  $('dlg').querySelectorAll('[data-rev]').forEach(b=>b.onclick=async()=>{audio();b.disabled=true;try{if(await cloudRewind(cid,+b.dataset.rev))title();else b.disabled=false}catch(e){cloudFail(e);b.disabled=false}})}
 
 function signDlg(create){
- openDlg(`<h2 id="dt">${create?'Create an account':'Sign in'}</h2><p>${create?'Usernames are 3 to 20 letters, numbers or _. Passwords need at least 8 characters. There’s no email, so there’s no reset link: write your password down. Your shooter’s profile appears on the public leaderboard.':'Sign in to pick up where you left off, on any device.'}</p>
+ openDlg(`<h2 id="dt">${create?'Create an account':'Sign in'}</h2><p>${create?'Name: 3 to 20 letters, numbers or _. Password: 8 or more. There’s no reset, so write it down. Your shooter appears on the public leaderboard.':'Sign in to pick up where you left off, on any device.'}</p>
   <form id="cform" novalidate><label for="cuser">Username</label><input id="cuser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" value="${esc(cloudKeep.user)}">
   <label for="cpass">Password</label><input id="cpass" name="password" type="password" autocomplete="${create?'new-password':'current-password'}" maxlength="72">
   ${create?'<label for="cpass2">Password again</label><input id="cpass2" type="password" autocomplete="new-password" maxlength="72">':''}
@@ -250,7 +250,7 @@ function accountPage(create){
   <p>${old?(create?`${name}’s career comes with you: your account keeps it online and follows you to any device.`:`Sign in and ${name}’s career comes with you.`):create?'Your account holds your shooter. Sign in on any device to pick up where you left off.':'Sign in to pick up where you left off.'}</p>
   <form id="aform" novalidate><label for="auser">Username</label><input id="auser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" value="${esc(cloudKeep.user)}">
   <label for="apass">Password</label><input id="apass" name="password" type="password" autocomplete="${create?'new-password':'current-password'}" maxlength="72">
-  ${create?'<label for="apass2">Password again</label><input id="apass2" type="password" autocomplete="new-password" maxlength="72"><p class="fine">3 to 20 letters, numbers or _ for the name, and at least 8 characters for the password. There’s no email, so there’s no reset link: write it down. Your shooter’s profile appears on the public leaderboard.</p>':''}
+  ${create?'<label for="apass2">Password again</label><input id="apass2" type="password" autocomplete="new-password" maxlength="72"><p class="fine">Name: 3 to 20 letters, numbers or _. Password: 8 or more. There’s no reset, so write it down. Your shooter appears on the public leaderboard.</p>':''}
   <p id="aerr" role="status"></p><div class="acts"><button class="go" id="ago">${create?'Create account':'Sign in'}</button><button type="button" class="alt" id="aswap">${create?'I have an account':'Create an account'}</button>${old?'<button type="button" class="alt" id="askip">Not now</button>':''}<button type="button" class="alt" id="aback">Main menu</button></div></form></div>`;
  on('aswap',()=>accountPage(!create));on('aback',title);on('askip',()=>{acctSkipped=true;enterGame()});
  $('aform').onsubmit=e=>{e.preventDefault();audio();accountSubmit('a',create,()=>{if(CLOUD.ask){title();askDlg()}else enterAccount()})};

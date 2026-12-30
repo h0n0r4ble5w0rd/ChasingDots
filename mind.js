@@ -42,9 +42,9 @@ function storyScreen(done){
  shut();stage=null;run=null;mood=early?'morning':tier().mood;go('make');
  let pick=null,home=fresh?null:C.home;
  $('make').innerHTML=`<div class="figbox">${figure(C.look,early?{}:shown())}</div><div class="paper big story"><p class="step">${early?'Your story':`${esc(C.name)}’s story`}</p><h2>${s.name}</h2><p>${s.text}</p>${early?`<p class="allow">Your allowance is <b>${s.allow} credits a week</b> while you’re a junior.</p>`:''}
-  <h3>What kind of shooter are you?</h3><p>${early?'Pick one trait.':'Your career is just as you left it. Pick one trait to carry from here.'} It can’t be changed later.</p>
+  <h3>What kind of shooter are you?</h3><p>Pick one trait. It’s permanent.</p>
   <div class="traits" role="radiogroup" aria-label="Traits">${TRAITS.map(t=>`<button type="button" role="radio" aria-checked="false" data-trait="${t.id}"><b>${t.name}</b><span>${t.text}</span><small><em>${profName(t.up)} up</em><i>${profName(t.down)} slower</i></small></button>`).join('')}</div>
-  ${fresh?`<h3>Where do you start?</h3><p>This is what you shoot as a junior. Your home path also opens its later formats sooner. The other three are open to you as an adult.</p>
+  ${fresh?`<h3>Where do you start?</h3><p>Your junior discipline. The others open at 18.</p>
   <div class="traits bases" role="radiogroup" aria-label="Starting discipline">${Object.entries(PATHS).map(([p,P])=>{const [id,c]=Object.entries(CLASSES).find(([,c])=>c.path===p&&!c.need);return `<button type="button" role="radio" aria-checked="false" data-home="${p}"><b>${P.name}</b><span>${c.name}. ${c.about}</span><small><em>${STAT[P.stat]} path</em></small></button>`}).join('')}</div>`:''}
   <p id="tmore" role="status"></p><div class="acts"><button class="go" id="tgo" disabled>Choose a trait</button><button class="alt" type="button" id="tback">Main menu</button></div></div>`;
  $('make').querySelectorAll('[data-trait]').forEach(b=>b.onclick=()=>{audio();pick=b.dataset.trait;playSound('click');$('make').querySelectorAll('[data-trait]').forEach(x=>x.setAttribute('aria-checked',x===b));

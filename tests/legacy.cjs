@@ -31,12 +31,12 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
   check(await page.evaluate(()=>ORDER.every(k=>C.stats[k]===24)&&C.money===120),'the head start waits for the end of the junior years',await page.evaluate(()=>JSON.stringify([C.stats,C.money])));
   await page.reload();await page.waitForTimeout(300);
   check(await page.evaluate(()=>C&&C.name==='Heir'&&C.heir===1&&!C.legend&&legacyMine().length===1),'and both are still there after a reload');
-  const sums=await page.evaluate(()=>[[0,0],[43200,200],[90000,400],[43199,200],[43200,199],[21600,100]].map(a=>{const g=headStartFor(...a);return g.stats+'/'+g.money}));
-  check(sums.join(' ')==='2/200 5/1200 5/1200 4/1150 4/1150 3/700','it runs from +2 and $200 to +5 and $1,200, the top needing 12 hours and Overall 200',sums.join(' '));
+  const sums=await page.evaluate(()=>[[0,0,0],[43200,200,50],[90000,400,100],[43200,200,0],[43200,0,50],[0,200,50],[43199,200,50],[43200,200,49],[21600,100,25]].map(a=>{const g=headStartFor(...a);return g.stats+'/'+g.money}));
+  check(sums.join(' ')==='2/200 5/1200 5/1200 4/850 4/850 4/850 4/1150 4/1150 3/700','it runs from +2 and $200 to +5 and $1,200, with time, Overall and completion each a third',sums.join(' '));
   const got=await page.evaluate(()=>{C.story||='t3';C.trait||='hands';C.jr||=jrFirst();C.jr.cr=100;const was=ORDER.map(k=>C.stats[k]),g=headStart();jrGraduate('Done.');
    return {g,rose:ORDER.every((k,i)=>C.stats[k]===was[i]+g.stats),money:C.money,said:$('dlg').textContent.includes('Legacy head start'),names:!!NAMES[C.rival]}});
   check(got.rose&&got.money===220+got.g.money&&got.said&&got.names,'and is paid on leaving the juniors',JSON.stringify(got));
-  const best=await page.evaluate(()=>{const [r]=legacyMine(),q=JSON.parse(r.raw);q.cid='other';q.secs=43200;ORDER.forEach(k=>q.stats[k]=205);legacyKeep({cid:'other'},JSON.stringify(q));return headStart()});
+  const best=await page.evaluate(()=>{const [r]=legacyMine(),q=JSON.parse(r.raw);q.cid='other';q.secs=43200;ORDER.forEach(k=>q.stats[k]=205);q.tier=3;KIT.forEach(k=>q.gear[k.id]=k.ups.length);q.teamTitles={postal:1,regional:1,national:1,continental:1};legacyKeep({cid:'other'},JSON.stringify(q));return headStart()});
   check(best.stats===5&&best.money===1200,'the best retired career is the one that counts',JSON.stringify(best));
   check(!errors.length,'no errors for the next career',errors.join(' | '));await context.close()}
 

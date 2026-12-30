@@ -1,27 +1,27 @@
 // Legacy: careers from before 2.0. They're retired, never deleted. The whole save is kept here as it was
 // (and stays in the account's cloud history), and its page can be opened for good.
 const LEGACY='chasingdots.legacy';
-/* The head start for a career that follows a retired one. Half of it comes from hours played (full at 12) and half
-   from Overall (full at 200), and the best retired career counts. It's paid when the new shooter leaves the juniors */
-const HEIR={stats:[2,5],money:[200,1200],hours:12,rating:200};
-function headStartFor(secs,overall){
- const p=(Math.min(1,secs/(HEIR.hours*3600))+Math.min(1,overall/HEIR.rating))/2,up=([lo,hi],step)=>lo+step*Math.floor((hi-lo)/step*p+1e-9);
- return {stats:up(HEIR.stats,1),money:up(HEIR.money,50),secs,overall}}
+/* The head start for a career that follows a retired one: a third each for time played (full at 12 hours), Overall
+   (full at 200) and game completion (full at 50%, as nobody finishes everything). The best retired career counts,
+   and it's paid when the new shooter leaves the juniors */
+const HEIR={stats:[2,5],money:[200,1200],hours:12,rating:200,done:50};
+function headStartFor(secs,overall,done){
+ const p=(Math.min(1,secs/(HEIR.hours*3600))+Math.min(1,overall/HEIR.rating)+Math.min(1,done/HEIR.done))/3,up=([lo,hi],step)=>lo+step*Math.floor((hi-lo)/step*p+1e-9);
+ return {stats:up(HEIR.stats,1),money:up(HEIR.money,50)}}
 let giftAt=null; // reading a retired career takes a moment, so the answer is remembered
 function headStart(){
  const L=legacyMine(),key=L.map(r=>r.cid+':'+r.raw.length).join();
  if(giftAt?.key===key)return giftAt.best;
- let best=headStartFor(0,0),top=-1;
+ let best=headStartFor(0,0,0),top=-1;
  for(const r of L){const q=legacyRead(r);if(!q)continue;
-  const g=headStartFor(q.secs||0,Math.floor(mean(ORDER,k=>q.stats[k]))),score=g.money*10+g.stats;
+  const g=headStartFor(q.secs||0,Math.floor(mean(ORDER,k=>q.stats[k])),completion(q).all),score=g.money*10+g.stats;
   if(score>top){best=g;top=score}}
  giftAt={key,best};return best}
 const giftWords=g=>`+${g.stats} to every proficiency and ${cash(g.money)}`;
-const giftFrom=g=>`${playTime(Math.floor(g.secs/60))} played and Overall ${g.overall}`;
+const giftRule=()=>`More effort, more reward. Time played, Overall and game completion each count, up to +${HEIR.stats[1]} and ${cash(HEIR.money[1])}.`;
 function giftHTML(){
- const g=headStart(),on=C&&C.heir&&C.jr;
- return `<h3>Head start for your next shooter</h3><p><b>${giftWords(g)}</b>, earned with ${giftFrom(g)}. ${on?`${esc(C.name)} receives it on finishing the junior years.`:C&&C.heir?'It’s paid when the junior years end.':'A new shooter receives it on finishing the junior years.'}</p>
- <p class="mpfine">It runs from +${HEIR.stats[0]} and ${cash(HEIR.money[0])} up to +${HEIR.stats[1]} and ${cash(HEIR.money[1])}, which takes ${HEIR.hours} hours played and an Overall of ${HEIR.rating} or more. Your best retired career counts.</p>`}
+ return `<h3>Head start for your next shooter</h3><p><b>${giftWords(headStart())}</b>, after the junior years.</p>
+ <p class="mpfine">${giftRule()}</p>`}
 function legacyAll(){try{const L=JSON.parse(localStorage.getItem(LEGACY));return Array.isArray(L)?L.filter(r=>r&&typeof r.raw==='string'&&typeof r.cid==='string'):[]}catch{return []}}
 function legacyStore(L){try{localStorage.setItem(LEGACY,JSON.stringify(L));return true}catch{return false}}
 const legacyOwner=r=>cloudKeep.owner[r.cid]||'';
@@ -66,7 +66,7 @@ function hallHTML(){
  const L=HALL.rows.slice().sort((a,b)=>b.ovr-a.ovr||b.g-a.g||b.s-a.s||b.b-a.b||a.name.localeCompare(b.name));
  if(!L.length)return '<p>No Legends on the leaderboard.</p>';
  return sheet(['Legend','Overall','Medals','World titles'],L.slice(0,50).map((r,i)=>[`${i+1}. ${esc(r.name)}${r.key===LIVE.uid?' (you)':''}`,r.ovr,`${r.g}-${r.s}-${r.b}`,r.worlds]))
-  +`<p class="mpfine">Medals are gold, silver, then bronze.${HALL.kept?'':' Taken from today’s leaderboard, and fixed for good when 2.0 is released.'}</p>`}
+  +`<p class="mpfine">Gold, silver, bronze.${HALL.kept?'':' Final when 2.0 is released.'}</p>`}
 /* where one career stood among them */
 async function legacyRank(q){
  const h=await hallRead();if(!h)return null;
@@ -75,7 +75,7 @@ async function legacyRank(q){
  const rows=[['Overall',r=>r.ovr,Math.floor(mean(ORDER,k=>q.stats[k]))],['Medals',r=>medal(r.g,r.s,r.b),medal(...q.medals)],['Match wins',r=>winsOf(r),winsIn(q)],['World titles',r=>r.worlds,q.champ]];
  if(avg)rows.push(['10 m average',r=>discOf(r,'ar10')?.n>=RANKED?discOf(r,'ar10').avg:0,Math.round(avg*100)/100]);
  return {kept:h.kept,of:others.length+1,rows:rows.map(([n,f,mine])=>[n,1+others.filter(r=>f(r)>mine).length])}}
-const rankTable=k=>k?`${sheet(['Among Legend careers','Place'],k.rows.map(([n,p])=>[n,`${ordinal(p)} of ${k.of}`]))}${k.kept?'':'<p class="mpfine">Worked out from today’s leaderboard. It’s fixed for good when 2.0 is released.</p>'}`
+const rankTable=k=>k?`${sheet(['Among Legend careers','Place'],k.rows.map(([n,p])=>[n,`${ordinal(p)} of ${k.of}`]))}${k.kept?'':'<p class="mpfine">Final when 2.0 is released.</p>'}`
  :'<p>Your place shows here once the leaderboard can be reached.</p>';
 
 /* ---------- The page ---------- */
@@ -83,9 +83,9 @@ let legacyAt='';
 function legacyDlg(cid){
  const L=legacyMine(),r=L.find(x=>x.cid===cid)||L.find(x=>x.cid===legacyAt)||L[0];
  const back=()=>{if(scr==='hub')hub();else if(scr==='make')make();else title()};
- if(!r){openDlg(`<h2 id="dt">Legacy</h2><p>Careers from before 2.0 are kept here. There are none on this device.${liveSet()&&!cloudKeep.user?' Sign in to see yours.':''}</p>${acts([['no','Close']])}`,'no');$('no').dataset.esc=1;return on('no',back)}
+ if(!r){openDlg(`<h2 id="dt">Legacy</h2><p>No careers from before 2.0 on this device.${liveSet()&&!cloudKeep.user?' Sign in to see yours.':''}</p>${acts([['no','Close']])}`,'no');$('no').dataset.esc=1;return on('no',back)}
  legacyAt=r.cid;const q=legacyRead(r);
- if(!q){openDlg(`<h2 id="dt">Legacy</h2><p>This career can’t be read by this version of the game. It’s still kept.</p>${acts([['no','Close']])}`,'no');$('no').dataset.esc=1;return on('no',back)}
+ if(!q){openDlg(`<h2 id="dt">Legacy</h2><p>This version can’t read this career. It’s still kept.</p>${acts([['no','Close']])}`,'no');$('no').dataset.esc=1;return on('no',back)}
  const done=completion(q),T=q.teamTitles,teams=T.postal+T.regional+T.national+T.continental,life=q.life,main=mainClass(q);
  const tally=Object.entries(life.tally),sum=k=>tally.reduce((a,[,t])=>a+t[k],0);
  const rows=Object.entries(CLASSES).filter(([id])=>life.tally[id].n||q.wins[id]).map(([id,c])=>{const t=life.tally[id],v=x=>!x?'None':isRace(id)?raceTime(x):x.toFixed(2);
@@ -116,9 +116,9 @@ function legacyDlg(cid){
 /* Shown once, the first time the title screen comes up after a career is retired */
 function retiredDlg(r){
  const q=legacyRead(r);legacySet(r.cid,{seen:1});if(!q)return;const g=headStart();
- openDlg(`<h2 id="dt">${esc(q.name)} retires a Legend</h2><p>The 2.0 overhaul starts everyone again. ${esc(q.name)}’s career is finished and kept for good on your Legacy page, and the slot is free.</p>
-  <p>Your next shooter carries a Legacy badge and gets a head start of <b>${giftWords(g)}</b>, earned with ${giftFrom(g)}. It arrives <b>when they finish the junior years</b>.</p>
-  <h3>New in 2.0</h3><p>You choose where to start: indoor, outdoor, field or action shooting. There’s a career map, four paths of disciplines and postal multiplayer. The version button has the full list.</p>
+ openDlg(`<h2 id="dt">${esc(q.name)} retires a Legend</h2><p>2.0 starts everyone again. ${esc(q.name)}’s career is kept for good on your Legacy page, and the slot is free.</p>
+  <p>Your next shooter wears a Legacy badge and gets <b>${giftWords(g)}</b> after the junior years. ${giftRule()}</p>
+  <h3>New in 2.0</h3><p>Pick indoor, outdoor, field or action shooting. The version button has the full list.</p>
   ${acts([!C&&['lgnew','Start my new career'],['lgsee',`See ${esc(q.name)}’s career`],['no','Later']])}`,C?'lgsee':'lgnew');
  $('no').dataset.esc=1;on('no',title);on('lgnew',()=>{shut();startChasing()});on('lgsee',()=>legacyDlg(r.cid))}
 const retiredNews=()=>{if(scr!=='title'||!$('veil').hidden)return;const r=legacyMine().find(x=>!x.seen);if(r)retiredDlg(r)};

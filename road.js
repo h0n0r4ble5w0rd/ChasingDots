@@ -81,7 +81,7 @@ function pathDlg(){
  <div class="cmap${tall?' tall':''}">${mapSVG(M)}${M.at.map(([x,y],i)=>`<button type="button" class="stop ${i<now?'did':i===now?'now':'far'}" data-stop="${i}" style="left:${x/M.w*100}%;top:${y/M.h*100}%" aria-label="${names[i]}${i===now?', you are here':''}" aria-pressed="false"><span>${i<now?'✓ ':''}${names[i]}</span></button>`).join('')}
   <div class="you" style="left:${(M.at[now][0]+(M.at[now][0]>M.w*.7?-66:66))/M.w*100}%;top:${M.at[now][1]/M.h*100}%" aria-hidden="true">${figure(C.look,C.jr?{}:shown())}</div></div>
  <div id="stopinfo" aria-live="polite"></div>
- <p class="key">${temperOf().name} this year. Your opponents, their clubs and your seasons belong to this career alone.</p>${acts([['no','Back to the season']])}`,'no',true);
+ <p class="key">${temperOf().name} this year.</p>${acts([['no','Back to the season']])}`,'no',true);
  $('dlg').classList.add('map');$('no').dataset.esc=1;on('no',()=>C.jr?jrHub():hub());
  const show=k=>{$('stopinfo').innerHTML=stopHTML(k);$('dlg').querySelectorAll('[data-stop]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.stop===k))};
  $('dlg').querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>{audio();playSound('click');show(+b.dataset.stop);if(tall)$('stopinfo').scrollIntoView({block:'nearest'})});show(now);
