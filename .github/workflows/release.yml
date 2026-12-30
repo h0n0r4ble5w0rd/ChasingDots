@@ -1,0 +1,56 @@
+# Releases 2.0 on its own at midnight Pacific going into January 1 (08:00 UTC on January 1, 2027).
+# It runs several times that day, because GitHub can be late with scheduled runs, and only the first one does anything.
+# To call the release off, delete this file (or disable the workflow on the Actions tab) before then.
+name: release 2.0
+on:
+  schedule:
+    - cron: '7,22,37,52 8-23 1 1 *'
+    - cron: '17 */2 2-3 1 *'
+  workflow_dispatch:
+  push:
+    branches: [release-rehearsal]
+permissions:
+  contents: write
+  pages: write
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      REHEARSAL: ${{ github.ref == 'refs/heads/release-rehearsal' && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Is there anything to do?
+        id: due
+        run: |
+          if [ -n "$REHEARSAL" ] || [ "$(date -u +%Y%m%d%H%M)" -ge 202701010800 ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.due.outputs.yes
+        with:
+          node-version: 22
+      - name: Test tools
+        if: steps.due.outputs.yes
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Release
+        if: steps.due.outputs.yes
+        run: bash .github/release.sh
+      # a push made by a workflow doesn't rebuild the site by itself, so ask for it, and check it arrived
+      - name: Publish the site
+        if: steps.due.outputs.yes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          live() { curl -sf "https://h0n0r4ble5w0rd.github.io/ChasingDots/version.json?$RANDOM" || echo none; }
+          if [ -z "$REHEARSAL" ]; then
+            git fetch -q origin main
+            want=$(git show origin/main:version.json)
+            [ "$(live)" = "$want" ] && { echo "The site is up to date"; exit 0; }
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          [ -n "$REHEARSAL" ] && exit 0
+          for i in $(seq 60); do sleep 10; [ "$(live)" = "$want" ] && { echo "2.0 is live"; exit 0; }; done
+          echo "The site never showed $want"; exit 1
