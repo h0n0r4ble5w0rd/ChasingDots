@@ -1,7 +1,7 @@
 // Patch notes, newest first. The newest v here must match version.json: tests/load.cjs checks it.
-// ver is the number players see: a major update raises the middle number, a small one adds a third. The overhaul is 2.0: at release give it the release day, and the same v as version.json
+// ver is the number players see: a major update raises the middle number, a small one adds a third. The overhaul is 2.0
 const PATCHES=[
- {ver:'2.0',major:1,v:'2026-12-29.5',date:'December 29, 2026',title:'The overhaul',notes:[
+ {ver:'2.0',major:1,v:'2027-01-01.1',date:'January 1, 2027',title:'The overhaul',notes:[
   ['A new start',['Careers from before 2.0 retire as Legends, kept for good on a Legacy page and in a Hall of Fame','The shooter who follows a Legend wears a Legacy badge and starts a little ahead','Choose where to start: indoor, outdoor, field or action shooting','The walkthrough now comes before the junior years']],
   ['Disciplines',['Twelve disciplines in four paths of three, the later ones opened by your stats','Summer biathlon, hunter field target, long range, rapid fire and 50 meter prone are new or reworked','Each one introduces itself the first time']],
   ['Training',['Seven tasks, each raising a proficiency and a skill together','Every number slips a little at the end of each season, and matches alone only take you so far','You can fall ill or get hurt, more often after weeks without practice','Back to basics wins back lost confidence, and low confidence hurts less']],
@@ -10,6 +10,8 @@ const PATCHES=[
   ['Multiplayer',['Four queues: kit or professional, one against one or a group','A kit match draws its kit at random when the lobby fills, the same for everyone in it','One series of 10, with two days to shoot it once the lobby fills','A rating, with part of anything over 1,000 taken back each month','A monthly knock-out for World Champion and a team series','Catch-up brackets, up to two a week, for anyone who misses the first round; only the first bracket crowns the champion']],
   ['Look',['More depth across the menus and screens','On a phone the target gets the room: shorter messages, and the grouping card steps aside','The inbox is grouped by season']],
   ['Fixes',['Summer biathlon times reach the leaderboard','Large bank balances are kept when the game reloads','Junior stand-ins no longer outshoot your teammates','Drills you can’t gain from are no longer suggested','Inbox dates stop at the end of the season']]]},
+ {ver:'1.10.1',v:'2026-12-29.6',date:'December 29, 2026',title:'2.0 is coming',notes:[
+  ['January 1',['A banner on the main menu counts down to version 2.0, at midnight Pacific time going into January 1','Careers started before then retire as Legends and are kept on a Legacy page','The shooter who follows one starts a little ahead']]]},
  {ver:'1.10',major:1,v:'2026-12-29.5',date:'December 29, 2026',title:'Burnt orange',notes:[
   ['New look',['Glossy burnt orange with navy and gold replaces the white pages','Lacquered buttons and panels, sunk meters and lit cards','Shop pictures sit on light cards so the kit is easier to see']],
   ['Graphics',['A burnt orange sight housing with clearer breathing and pull arcs','Ranges have floor shine, pools of light and shaded ceilings','A warmer sky outdoors and dusk light behind the menus','Medal colors burst over a podium finish']],
