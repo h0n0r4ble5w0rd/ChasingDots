@@ -5,8 +5,8 @@
 const VSKEY='chasingdots.versus'; // this device's mark, a card half shot, and a card waiting to be sent
 const VS={state:'idle',data:null,at:0,busy:null,msg:'',real:null,tab:'match'};
 // the queues: kit or professional, against one other or in a group. The discipline changes each week
-const VQUEUES=[['kit','duel','Kit, 1 against 1','The national kit for both of you. Only your own hands differ.'],
- ['kit','group','Kit, group','The national kit, four shooters.'],
+const VQUEUES=[['kit','duel','Kit, 1 against 1','A kit is drawn when the lobby fills, and you both get it. Only your own hands differ.'],
+ ['kit','group','Kit, group','One drawn kit for the whole group, four shooters.'],
  ['pro','duel','Professional, 1 against 1','Your own career: skills, gear, coaches and club. It isn’t an even match.'],
  ['pro','group','Professional, group','Your own careers, four shooters.']];
 // the three kits: the same numbers and the same gear for everyone who shoots one
@@ -123,7 +123,7 @@ function vsNews(){
  const D=VS.data,st=vsStore(),told=new Set(st.told||[]),open=new Set(st.open||[]);let news=false;
  const say=(key,text)=>{if(told.has(key))return;told.add(key);post('Multiplayer',text);news=true};
  vsWaiting().forEach(m=>say(m.id,m.cup?`Your World Championship tie is ready: ${vsRound(m.size,m.round).toLowerCase()}. See World, then Multiplayer.`
-  :`Your lobby filled: ${vsName(m).toLowerCase()}. Shoot your card within two days, under World, then Multiplayer.`));
+  :`Your lobby filled: ${vsName(m).toLowerCase()}.${m.kit?` The draw gave the ${VKITS[m.kit].name.toLowerCase()}.`:''} Shoot your card within two days, under World, then Multiplayer.`));
  D.matches.filter(m=>m.done&&open.has(m.id)).forEach(m=>{const e=vsMine(m);
   say('r:'+m.id,m.void||!e?`No result for your ${vsName(m).toLowerCase()} match: not enough cards came in.`:`${vsName(m)}: you placed ${ordinal(e.place)} of ${m.entries.length}. Rating ${e.became} (${vsSwing(e)}).`)});
  if(D.cup?.holder?.id===D.me.id&&st.crowned!==D.cup.month){vsStore({crowned:D.cup.month});post('Multiplayer',`You are the World Champion for ${vsMonth(D.cup.month)}.`);news=true}
@@ -141,7 +141,7 @@ const vsWho=m=>m.entries.filter(e=>e.id!==VS.data.me.id).map(e=>`${esc(e.name)} 
 const vsSwing=e=>e.became==null?'':e.became>e.was?`+${e.became-e.was}`:e.became<e.was?`−${e.was-e.became}`:'0';
 function vsTurnCard(m){
  const kept=vsStore().run?.id===m.id||vsMine(m).started;
- return `<article class="card vsm"><div class="who"><h3>${vsName(m)}</h3><span>${vsCloses(m.closes)}</span></div><p class="nums">${vsWho(m)}</p><footer><span>${plural(m.shots,'shot')}, one series</span><button class="go" data-vsgo="${m.id}">${kept?'Finish your card':'Shoot your card'}</button></footer></article>`}
+ return `<article class="card vsm"><div class="who"><h3>${vsName(m)}</h3><span>${vsCloses(m.closes)}</span></div>${m.kit?`<p><b>${VKITS[m.kit].name}.</b> ${VKITS[m.kit].text}</p>`:''}<p class="nums">${vsWho(m)}</p><footer><span>${plural(m.shots,'shot')}, one series</span><button class="go" data-vsgo="${m.id}">${kept?'Finish your card':'Shoot your card'}</button></footer></article>`}
 function vsDoneHTML(m){
  if(m.void)return `<article class="card vsm"><div class="who"><h3>${vsName(m)}</h3><span>No result: not enough cards came in</span></div></article>`;
  return `<article class="card vsm wide"><div class="who"><h3>${vsName(m)}</h3></div><div class="vsres">${sheet(['Shooter','Place','Score','Rating'],m.entries.map(e=>[esc(e.name)+(e.id===VS.data.me.id?' (you)':''),ordinal(e.place),e.posted?Number(e.score).toFixed(1):'Not shot',`${e.became} (${vsSwing(e)})`]))}</div></article>`}
@@ -156,7 +156,7 @@ function vsMatchHTML(D){
  return `${turn.length?`<h3>Your turn</h3><div class="cards">${turn.map(vsTurnCard).join('')}</div>`:''}
  ${wait.length?`<h3>Waiting on others</h3><div class="cards">${wait.map(vsWaitCard).join('')}</div>`:''}
  <h3>Join a queue</h3>
- <p class="nums">One series of 10, and two days to shoot it from the moment the lobby fills. This week every queue shoots <b>${week.name}</b>; it changes on Monday. A group is four shooters, and after a day three is enough.</p>
+ <p class="nums">One series of 10, and two days to shoot it from the moment the lobby fills. This week every queue shoots <b>${week.name}</b>; it changes on Monday. A group is four shooters, and after a day three is enough. In a kit queue the kit (${Object.values(VKITS).map(k=>k.name.replace(' kit','').toLowerCase()).join(', ')}) is drawn at random when the lobby fills, and everyone in it shoots with it.</p>
  <div class="cards vsq">${VQUEUES.map(q=>vsQueueCard(q,D)).join('')}</div>
  ${done.length?`<h3>Results</h3><div class="cards">${done.map(vsDoneHTML).join('')}</div>`:''}`}
 function vsCupHTML(D){
@@ -166,7 +166,7 @@ function vsCupHTML(D){
  const rounds=[...new Set(c.ties.map(t=>t.round))];
  return `${c.holder?`<p class="vschamp">${ic('star')} <span><b>${esc(c.holder.name)}</b> is World Champion for ${month}</span></p>`:''}
  <h3>${month}’s World Championship</h3>
- <p class="nums">A knock-out with the national kit, one series of 10 at 10 m. Enter in the first week; from the 8th each round lasts two days. Every tie counts for ratings, and the winner holds the title through the month after.</p>
+ <p class="nums">A knock-out, one series of 10 at 10 m, with a kit drawn at random for each tie. Enter in the first week; from the 8th each round lasts two days. Every tie counts for ratings, and the winner holds the title through the month after.</p>
  ${entering?`<p>${plural(c.entered,'shooter')} entered. Entry closes ${vsCloses(c.entry_closes).replace(/^Closes /,'').replace('Closing now','now')}.</p><div class="acts"><button type="button" class="${c.mine?'alt':'go'}" id="vscup">${c.mine?'Withdraw your entry':'Enter the championship'}</button></div>${c.mine&&c.entered<2?'<p class="nums">It needs at least two shooters to be shot.</p>':''}`
   :c.done?`<p>${c.champion?`<b>${esc(c.champion.name)}</b> won it.`:c.size?'Nobody shot the final, so there is no champion.':'Too few entered to shoot it this month.'} Entry for the next one opens on the 1st.</p>`
   :`<p>${vsRound(c.size,c.round)}. ${vsCloses(c.round_closes)}.${c.mine?'':' Entry for the next one opens on the 1st.'}</p>`}
@@ -177,8 +177,8 @@ function vsSeriesHTML(D){
  const me=D.me.id,mine=S.cards.find(q=>q.id===me),kept=vsStore().run?.id==='team:'+S.round,month=vsMonth(S.month);
  return `${S.holder?`<p class="vschamp">${ic('star')} <span><b>${esc(S.holder.name)}</b> are the Teams’ Champions for ${vsMonth(vsBefore(S.month))}</span></p>`:''}
  <h3>${month}’s team series</h3>
- <p class="nums">Two rounds a week, Monday to Wednesday and Thursday to Sunday. Each member shoots 10 shots at 10 m with the national kit, and a team’s three best cards count. Of the teams that shoot, the best takes a point for each of them, the next one fewer, down to one.</p>
- <p>This round ${vsCloses(S.closes).replace(/^C/,'c')}.</p>
+ <p class="nums">Two rounds a week, Monday to Wednesday and Thursday to Sunday. Each member shoots 10 shots at 10 m with that round’s kit, drawn at random and the same for every team. A team’s three best cards count. Of the teams that shoot, the best takes a point for each of them, the next one fewer, down to one.</p>
+ <p>This round ${vsCloses(S.closes).replace(/^C/,'c')}. The draw gave the <b>${VKITS[S.kit].name.toLowerCase()}</b>.</p>
  ${!S.club?'<p>Join or found a player team under Shooter, then Teams, to shoot in the series.</p>'
   :`${mine?.posted?'':`<div class="acts"><button type="button" class="go" data-vsgo="team">${kept||mine?'Finish your team card':'Shoot your team card'}</button></div>`}
   ${S.cards.some(q=>q.posted)?sheet(['Your team this round','Card'],S.cards.filter(q=>q.posted).map((q,i)=>[esc(q.name)+(q.id===me?' (you)':''),`${Number(q.score).toFixed(1)}${i>2?' (not counted)':''}`])):'<p class="nums">Nobody in your team has shot this round yet.</p>'}`}

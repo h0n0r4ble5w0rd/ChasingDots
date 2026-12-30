@@ -19,7 +19,7 @@ create table if not exists public.versus_matches (
   id uuid primary key default gen_random_uuid(),
   host uuid not null references auth.users (id) on delete cascade,
   format text not null check (format in ('kit', 'pro')),
-  kit smallint check (kit between 1 and 3),
+  kit smallint check (kit between 1 and 3),   -- drawn at random when the lobby fills, the same for everyone in it
   class text not null check (class in ('ar10', 'pr50', 'ft', 'rt')),
   shots smallint not null check (shots = 10),
   seats smallint not null check (seats between 2 and 8),
@@ -31,7 +31,8 @@ create table if not exists public.versus_matches (
   void boolean not null default false,
   cup integer,                       -- a World Championship tie: the month, and the round
   cup_round smallint,
-  check ((format = 'kit') = (kit is not null))
+  check (format = 'kit' or kit is null),
+  check (format = 'pro' or started_at is null or kit is not null)
 );
 
 create table if not exists public.versus_entries (
@@ -187,7 +188,8 @@ $$;
 create or replace function public.versus_begin(p_match uuid) returns void
 language sql security definer set search_path = '' as $$
   update public.versus_matches
-     set started_at = public.versus_now(), closes_at = public.versus_now() + interval '2 days', class = public.versus_week_class()
+     set started_at = public.versus_now(), closes_at = public.versus_now() + interval '2 days', class = public.versus_week_class(),
+         kit = case when format = 'kit' then 1 + floor(random() * 3)::integer end
    where id = p_match and started_at is null
 $$;
 
@@ -236,8 +238,8 @@ begin
    order by abs(a.rating - r), q.made_at limit 1;
 
   if found_id is null then
-    insert into public.versus_matches (host, format, kit, class, shots, seats, seed, made_at, closes_at)
-    values (me, p_format, case when p_format = 'kit' then 2 end, public.versus_week_class(), 10, n,
+    insert into public.versus_matches (host, format, class, shots, seats, seed, made_at, closes_at)
+    values (me, p_format, public.versus_week_class(), 10, n,
             floor(random() * 2147483647)::integer, public.versus_now(), public.versus_now() + interval '7 days')
     returning id into found_id;
   end if;
@@ -434,7 +436,7 @@ begin
     made := null;
     if pa is not null and pb is not null then
       insert into public.versus_matches (host, format, kit, class, shots, seats, seed, started_at, closes_at, cup, cup_round)
-      values (pa, 'kit', 2, 'ar10', 10, 2, (c.seed + p_round) % 2147483647, public.versus_now(),
+      values (pa, 'kit', 1 + floor(random() * 3)::integer, 'ar10', 10, 2, (c.seed + p_round) % 2147483647, public.versus_now(),
               public.versus_cup_opens(p_month, p_round + 1), p_month, p_round)
       returning id into made;
       insert into public.versus_entries (match_id, user_id, accepted) values (made, pa, true), (made, pb, true);
@@ -598,7 +600,7 @@ begin
   select * into mine from public.versus_team_cards where round = r and user_id = me;
   if mine.posted_at is not null then raise exception 'already_shot'; end if;
   if mine.device <> p_device then raise exception 'started_elsewhere'; end if;
-  return jsonb_build_object('id', 'team:' || r, 'team', r, 'format', 'kit', 'kit', 2, 'class', 'ar10', 'shots', 10,
+  return jsonb_build_object('id', 'team:' || r, 'team', r, 'format', 'kit', 'kit', public.versus_team_kit(r), 'class', 'ar10', 'shots', 10,
                             'seed', abs(hashtext('team:' || r) % 2000000000));
 end $$;
 
@@ -616,6 +618,10 @@ begin
   return true;
 end $$;
 
+-- each round's kit is drawn from its date, so every team in it shoots the same one
+create or replace function public.versus_team_kit(r date) returns integer
+language sql immutable set search_path = '' as $$ select 1 + abs(hashtext('kit:' || r::text) % 3) $$;
+
 create or replace function public.versus_series_view(me uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   with now as (
@@ -625,7 +631,7 @@ language sql stable security definer set search_path = '' as $$
     select public.versus_month_before(n.month) as month from now n
   )
   select jsonb_build_object(
-    'round', n.round, 'closes', public.versus_team_ends(n.round), 'month', n.month, 'club', n.club,
+    'round', n.round, 'kit', public.versus_team_kit(n.round), 'closes', public.versus_team_ends(n.round), 'month', n.month, 'club', n.club,
     'cards', coalesce((
       select jsonb_agg(jsonb_build_object('id', t.user_id, 'name', p.name, 'posted', t.posted_at is not null, 'score', t.score)
                        order by t.score desc nulls last, p.name)
@@ -644,7 +650,7 @@ revoke all on function
   public.versus_cup_opens(integer, integer), public.versus_draw(integer), public.versus_cup_round(integer, integer),
   public.versus_cup_turn(), public.versus_cup_join(boolean), public.versus_who(uuid), public.versus_cup_view(uuid),
   public.versus_team_round(timestamptz), public.versus_team_ends(date), public.versus_team_table(integer),
-  public.versus_team_start(text), public.versus_team_post(date, text, jsonb), public.versus_series_view(uuid),
+  public.versus_team_start(text), public.versus_team_post(date, text, jsonb), public.versus_series_view(uuid), public.versus_team_kit(date),
   public.versus_now(), public.versus_month(timestamptz), public.versus_decayed(integer, integer), public.versus_turn(),
   public.versus_settle(uuid), public.versus_player(),
   public.versus_week_class(), public.versus_begin(uuid), public.versus_sweep(), public.versus_queue(text, text),

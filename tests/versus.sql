@@ -65,6 +65,7 @@ create function pg_temp.later(t interval) returns void language sql security def
 reset role; grant execute on all functions in schema pg_temp to authenticated; set role authenticated;
 insert into made values ('duel', pg_temp.q(1, 'kit', 'duel'));
 select pg_temp.sure(not (pg_temp.match(pg_temp.m('duel')) ->> 'started')::boolean, 'waiting for the other');
+select pg_temp.sure(pg_temp.match(pg_temp.m('duel')) ->> 'kit' is null, 'no kit until the lobby fills');
 select pg_temp.refused(format($q$select public.versus_start(%L, 'device-0001')$q$, pg_temp.m('duel')), 'not_started');
 select pg_temp.sure(pg_temp.q(1, 'kit', 'duel') = pg_temp.m('duel'), 'one waiting lobby of a kind');
 select public.versus_leave(pg_temp.m('duel'));
@@ -74,6 +75,7 @@ select pg_temp.sure(pg_temp.q(2, 'kit', 'duel') = pg_temp.m('duel'), 'the next p
 select pg_temp.sure((pg_temp.match(pg_temp.m('duel')) ->> 'started')::boolean and pg_temp.match(pg_temp.m('duel')) ->> 'class' = pg_temp.week()
   and (pg_temp.match(pg_temp.m('duel')) ->> 'shots')::int = 10
   and (pg_temp.match(pg_temp.m('duel')) ->> 'closes')::timestamptz = (public.versus_list() ->> 'now')::timestamptz + interval '2 days', 'two days, one series');
+select pg_temp.sure((pg_temp.match(pg_temp.m('duel')) ->> 'kit')::int between 1 and 3, 'a kit is drawn when it fills');
 select pg_temp.refused(format('select public.versus_leave(%L)', pg_temp.m('duel')), 'cannot_leave');
 select pg_temp.shoot(pg_temp.m('duel'), 1, 10.0);
 select pg_temp.be(3);
@@ -98,6 +100,7 @@ select pg_temp.sure(pg_temp.rating(1) = 15 and pg_temp.rating(2) = 0, 'a win is 
 -- the lower rated shooter wins the return: worth a little more, and it costs a little more
 insert into made values ('return', pg_temp.q(2, 'pro', 'duel'));
 select pg_temp.sure(pg_temp.q(1, 'pro', 'duel') = pg_temp.m('return'), 'the same queue');
+select pg_temp.sure(pg_temp.match(pg_temp.m('return')) ->> 'kit' is null, 'professional matches have no kit');
 select pg_temp.shoot(pg_temp.m('return'), 1, 9.0);
 select pg_temp.shoot(pg_temp.m('return'), 2, 9.9);
 select pg_temp.sure(pg_temp.rating(2) = 16 and pg_temp.rating(1) = 2, 'ratings count in: ' || pg_temp.rating(2) || ' and ' || pg_temp.rating(1));
@@ -170,6 +173,10 @@ create function pg_temp.pair() returns void language plpgsql as
   $$ begin perform pg_temp.q(1, 'kit', 'duel'); perform pg_temp.q(2, 'kit', 'duel'); end $$;
 grant execute on function pg_temp.pair() to authenticated;
 select pg_temp.pair() from generate_series(1, 8);
+reset role;
+select pg_temp.sure((select count(distinct kit) from public.versus_matches where format = 'kit' and started_at is not null) > 1, 'the kit is not always the same one');
+select pg_temp.sure((select count(distinct public.versus_team_kit(d::date)) from generate_series('2027-06-07'::timestamptz, '2027-09-07'::timestamptz, interval '3 days') d) = 3, 'team rounds draw all three');
+set role authenticated;
 select pg_temp.be(1);
 select pg_temp.refused($q$select public.versus_queue('kit', 'duel')$q$, 'too_many_matches');
 
@@ -274,6 +281,7 @@ declare r jsonb;
 begin
   perform pg_temp.be(n);
   r := public.versus_team_start('device-000' || n);
+  perform pg_temp.sure((r ->> 'kit')::int between 1 and 3 and r ->> 'kit' = pg_temp.series() ->> 'kit', 'one drawn kit for the round');
   perform public.versus_team_post((r ->> 'team')::date, 'device-000' || n, (select jsonb_agg(v) from generate_series(1, 10)));
 end $$;
 create function pg_temp.table() returns text language sql as

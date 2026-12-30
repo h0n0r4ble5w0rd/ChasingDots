@@ -41,10 +41,12 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  await b.page.click('[data-vsq="kit:duel"]');await b.wait(1800);
  check(one('select count(*) from public.versus_entries')==='2','the lobby is full',await b.text());
  check(/Your turn/.test(await b.text())&&/Shoot your card/.test(await b.text())&&/Closes .*in 2 days/.test(await b.text()),'two days to shoot',await b.text());
- check(/Your lobby filled/.test(await inbox(b)),'it says so in the inbox',await inbox(b));
+ check(/Your lobby filled.*The draw gave the (club|national|world) kit/.test(await inbox(b)),'it says so in the inbox, with the kit',await inbox(b));
+ const drawn=one('select kit from public.versus_matches where started_at is not null');
+ check(/^[123]$/.test(drawn)&&new RegExp(['Club kit','National kit','World kit'][drawn-1]).test(await b.text()),'the drawn kit is on the card',drawn);
  await b.page.click('[data-vsgo]');await b.wait(900);
- const line=await b.run(()=>({scr,versus:C.versus,cls:C.cls,auto:autoOn(),n:stage.n,sg:stage.sight,stat:C.stats.b,team:C.team,diff:diffX(),week:VS.data.week}));
- check(line.scr==='play'&&line.versus==='kit'&&line.cls===line.week&&line.n===10&&line.sg===5&&!line.auto&&line.stat===70&&!line.team&&line.diff===1,'on the line with the kit, not the career',JSON.stringify(line));
+ const line=await b.run(()=>({scr,versus:C.versus,cls:C.cls,auto:autoOn(),n:stage.n,sg:stage.sight,stat:C.stats.b,team:C.team,diff:diffX(),week:VS.data.week,kit:M.vs.kit}));
+ check(line.scr==='play'&&line.versus==='kit'&&line.cls===line.week&&line.n===10&&line.sg===5&&!line.auto&&line.stat===[45,70,95][line.kit-1]&&!line.team&&line.diff===1,'on the line with the kit, not the career',JSON.stringify(line));
  await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-line.png'});
  const wind=await b.run(()=>run.wind&&[run.wind.base,run.wind.vary,run.wind.a,run.wind.b]);
  await b.run(()=>shootCard(3));
