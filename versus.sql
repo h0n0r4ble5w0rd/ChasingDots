@@ -31,6 +31,7 @@ create table if not exists public.versus_matches (
   void boolean not null default false,
   cup integer,                       -- a World Championship tie: the month, and the round
   cup_round smallint,
+  cup_bracket smallint,              -- 0 is the month's main draw, higher numbers are catch-up brackets
   check (format = 'kit' or kit is null),
   check (format = 'pro' or started_at is null or kit is not null)
 );
@@ -282,7 +283,7 @@ begin
   if mine.device is not null and mine.device <> p_device then raise exception 'started_elsewhere'; end if;
   if coalesce(char_length(p_device), 0) not between 8 and 64 then raise exception 'bad_device'; end if;
   update public.versus_entries set device = p_device where match_id = m.id and user_id = me;
-  return jsonb_build_object('id', m.id, 'format', m.format, 'kit', m.kit, 'class', m.class, 'shots', m.shots, 'seed', m.seed, 'cup', m.cup);
+  return jsonb_build_object('id', m.id, 'format', m.format, 'kit', m.kit, 'class', m.class, 'shots', m.shots, 'seed', m.seed, 'cup', m.cup, 'bracket', m.cup_bracket);
 end $$;
 
 create or replace function public.versus_post(p_match uuid, p_device text, p_card jsonb) returns boolean
@@ -327,7 +328,8 @@ begin
                case when m.done_at is null then extract(epoch from m.closes_at) else -extract(epoch from m.done_at) end as at,
                jsonb_build_object('id', m.id, 'host', m.host, 'format', m.format, 'kit', m.kit, 'class', m.class,
                  'shots', m.shots, 'seats', m.seats, 'started', m.started_at is not null, 'closes', m.closes_at, 'done', m.done_at is not null,
-                 'void', m.void, 'cup', m.cup, 'round', m.cup_round, 'size', (select c.size from public.versus_cups c where c.month = m.cup), 'entries', (
+                 'void', m.void, 'cup', m.cup, 'bracket', m.cup_bracket, 'round', m.cup_round,
+                 'size', (select c.size from public.versus_cups c where c.month = m.cup and c.bracket = m.cup_bracket), 'entries', (
                    select jsonb_agg(jsonb_build_object('id', e.user_id, 'name', p.name, 'rating', p.rating,
                             'accepted', e.accepted, 'posted', e.posted_at is not null, 'started', e.device is not null,
                             'score', case when m.done_at is not null or e.user_id = me then e.score end,
@@ -349,33 +351,47 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- The month: a World Championship and a team series
 -- ---------------------------------------------------------------------------
--- The championship is a knock-out: enter in the first week, then two days a round, everyone with the national
--- kit, one series of 10 at 10 m. Each tie is a match like any other, so it counts for ratings. Whoever wins is World
--- Champion for the month after.
+-- The championship is a knock-out: enter in the first week, then two days a round, one series of 10 at 10 m with a
+-- kit drawn for each tie. Each tie is a match like any other, so it counts for ratings. Whoever wins the month's
+-- first bracket is World Champion for the month after. Those who missed it wait for a catch-up bracket, which opens
+-- when a round ends, at most two a week. Catch-up brackets count for ratings and crown nobody.
 create table if not exists public.versus_cups (
-  month integer primary key,          -- 202702
+  month integer not null,             -- 202702
+  bracket smallint not null default 0,
   seed integer not null,
+  opens timestamptz not null,         -- when round one opens
   size smallint,                      -- places in the draw, a power of two, once it's made
   round smallint not null default 0,  -- the round being shot; 0 before the draw
-  champion uuid references auth.users (id) on delete set null,
-  done boolean not null default false
+  champion uuid references auth.users (id) on delete set null,   -- whoever won this bracket
+  done boolean not null default false,
+  primary key (month, bracket)
 );
 create table if not exists public.versus_cup_entries (
-  month integer not null references public.versus_cups (month) on delete cascade,
+  month integer not null,
+  bracket smallint not null default 0,
   user_id uuid not null references auth.users (id) on delete cascade,
   joined_at timestamptz not null default now(),
   seed_no smallint,
+  primary key (month, bracket, user_id),
+  foreign key (month, bracket) references public.versus_cups (month, bracket) on delete cascade
+);
+create table if not exists public.versus_cup_waiting (
+  month integer not null,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  joined_at timestamptz not null default now(),
   primary key (month, user_id)
 );
 create table if not exists public.versus_ties (
-  month integer not null references public.versus_cups (month) on delete cascade,
+  month integer not null,
+  bracket smallint not null default 0,
   round smallint not null,
   slot smallint not null,
   a uuid references auth.users (id) on delete set null,
   b uuid references auth.users (id) on delete set null,
   match_id uuid references public.versus_matches (id) on delete set null,
   winner uuid references auth.users (id) on delete set null,
-  primary key (month, round, slot)
+  primary key (month, bracket, round, slot),
+  foreign key (month, bracket) references public.versus_cups (month, bracket) on delete cascade
 );
 -- The team series: two rounds a week, Monday to Wednesday and Thursday to Sunday, one card for each member
 create table if not exists public.versus_team_cards (
@@ -392,18 +408,28 @@ create table if not exists public.versus_team_cards (
 
 alter table public.versus_cups enable row level security;
 alter table public.versus_cup_entries enable row level security;
+alter table public.versus_cup_waiting enable row level security;
 alter table public.versus_ties enable row level security;
 alter table public.versus_team_cards enable row level security;
-revoke all on public.versus_cups, public.versus_cup_entries, public.versus_ties, public.versus_team_cards
+revoke all on public.versus_cups, public.versus_cup_entries, public.versus_cup_waiting, public.versus_ties, public.versus_team_cards
   from public, anon, authenticated;
 
 create or replace function public.versus_month_start(m integer) returns timestamptz
 language sql stable set search_path = '' as $$ select make_timestamptz(m / 100, m % 100, 1, 0, 0, 0, 'UTC') $$;
 create or replace function public.versus_month_before(m integer) returns integer
 language sql stable set search_path = '' as $$ select public.versus_month(public.versus_month_start(m) - interval '1 day') $$;
--- round 1 opens on the 8th, and each round lasts two days
+-- in the main bracket round 1 opens on the 8th, and each round lasts two days
 create or replace function public.versus_cup_opens(m integer, r integer) returns timestamptz
 language sql stable set search_path = '' as $$ select public.versus_month_start(m) + make_interval(hours => 24 * (7 + 2 * (r - 1))) $$;
+-- when catch-up brackets can open: each time a round ends, every other day from the 10th to the 24th
+create or replace function public.versus_cup_slots(m integer) returns setof timestamptz
+language sql stable set search_path = '' as $$ select public.versus_cup_opens(m, k) from generate_series(2, 9) k $$;
+-- no more than two open in one week, Monday to Sunday (UTC)
+create or replace function public.versus_cup_room(moment timestamptz) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select count(*) < 2 from public.versus_cups c
+   where c.bracket > 0 and date_trunc('week', c.opens at time zone 'UTC') = date_trunc('week', moment at time zone 'UTC')
+$$;
 
 -- the order seeds are placed in, so the top two can only meet in the final
 create or replace function public.versus_draw(n integer) returns integer[]
@@ -419,33 +445,53 @@ begin
 end $$;
 
 -- set out one round: a match for each pair, and a walk over for anyone without an opponent
-create or replace function public.versus_cup_round(p_month integer, p_round integer) returns void
+create or replace function public.versus_cup_round(p_month integer, p_bracket integer, p_round integer) returns void
 language plpgsql security definer set search_path = '' as $$
 declare c public.versus_cups%rowtype; o integer[]; i integer; pa uuid; pb uuid; made uuid;
 begin
-  select * into c from public.versus_cups where month = p_month;
+  select * into c from public.versus_cups where month = p_month and bracket = p_bracket;
   o := public.versus_draw(c.size);
   for i in 1 .. c.size / (2 ^ p_round)::integer loop
     if p_round = 1 then
-      select user_id into pa from public.versus_cup_entries where month = p_month and seed_no = o[2 * i - 1];
-      select user_id into pb from public.versus_cup_entries where month = p_month and seed_no = o[2 * i];
+      select user_id into pa from public.versus_cup_entries where month = p_month and bracket = p_bracket and seed_no = o[2 * i - 1];
+      select user_id into pb from public.versus_cup_entries where month = p_month and bracket = p_bracket and seed_no = o[2 * i];
     else
-      select winner into pa from public.versus_ties where month = p_month and round = p_round - 1 and slot = 2 * i - 1;
-      select winner into pb from public.versus_ties where month = p_month and round = p_round - 1 and slot = 2 * i;
+      select winner into pa from public.versus_ties where month = p_month and bracket = p_bracket and round = p_round - 1 and slot = 2 * i - 1;
+      select winner into pb from public.versus_ties where month = p_month and bracket = p_bracket and round = p_round - 1 and slot = 2 * i;
     end if;
     made := null;
     if pa is not null and pb is not null then
-      insert into public.versus_matches (host, format, kit, class, shots, seats, seed, started_at, closes_at, cup, cup_round)
-      values (pa, 'kit', 1 + floor(random() * 3)::integer, 'ar10', 10, 2, (c.seed + p_round) % 2147483647, public.versus_now(),
-              public.versus_cup_opens(p_month, p_round + 1), p_month, p_round)
+      insert into public.versus_matches (host, format, kit, class, shots, seats, seed, started_at, closes_at, cup, cup_round, cup_bracket)
+      values (pa, 'kit', 1 + floor(random() * 3)::integer, 'ar10', 10, 2, ((c.seed::bigint + p_round) % 2147483647)::integer,
+              public.versus_now(), c.opens + make_interval(hours => 48 * p_round), p_month, p_round, p_bracket)
       returning id into made;
       insert into public.versus_entries (match_id, user_id, accepted) values (made, pa, true), (made, pb, true);
     end if;
-    insert into public.versus_ties (month, round, slot, a, b, match_id, winner)
-    values (p_month, p_round, i, pa, pb, made, case when made is null then coalesce(pa, pb) end)
+    insert into public.versus_ties (month, bracket, round, slot, a, b, match_id, winner)
+    values (p_month, p_bracket, p_round, i, pa, pb, made, case when made is null then coalesce(pa, pb) end)
     on conflict do nothing;
   end loop;
-  update public.versus_cups set round = p_round where month = p_month;
+  update public.versus_cups set round = p_round where month = p_month and bracket = p_bracket;
+end $$;
+
+-- once a round has ended, two or more who were waiting get a bracket of their own, if the week has room. It opens
+-- when somebody first looks, so they always have the full two days for round one
+create or replace function public.versus_cup_late() returns void
+language plpgsql security definer set search_path = '' as $$
+declare m integer := public.versus_month(); due timestamptz; k integer;
+begin
+  select t into due from public.versus_cup_slots(m) t where t <= public.versus_now() order by t desc limit 1;
+  if due is null or exists (select 1 from public.versus_cups where month = m and bracket > 0 and opens >= due)
+     or not public.versus_cup_room(public.versus_now())
+     or (select count(*) from public.versus_cup_waiting where month = m and joined_at < due) < 2 then
+    return;
+  end if;
+  select coalesce(max(bracket), 0) + 1 into k from public.versus_cups where month = m;
+  insert into public.versus_cups (month, bracket, seed, opens)
+    values (m, k, floor(random() * 2000000000)::integer, public.versus_now());
+  insert into public.versus_cup_entries (month, bracket, user_id, joined_at)
+    select m, k, user_id, joined_at from public.versus_cup_waiting where month = m and joined_at < due;
+  delete from public.versus_cup_waiting where month = m and joined_at < due;
 end $$;
 
 -- moves every championship on to where the clock says it should be. Nothing runs on a timer: the first player
@@ -455,47 +501,50 @@ language plpgsql security definer set search_path = '' as $$
 declare c public.versus_cups%rowtype; n integer; t record; over boolean;
 begin
   perform pg_advisory_xact_lock(hashtext('public.versus_cup'));
-  insert into public.versus_cups (month, seed) values (public.versus_month(), floor(random() * 2000000000)::integer)
+  insert into public.versus_cups (month, bracket, seed, opens)
+    values (public.versus_month(), 0, floor(random() * 2000000000)::integer, public.versus_cup_opens(public.versus_month(), 1))
     on conflict do nothing;
-  for c in select * from public.versus_cups where not done order by month loop
+  perform public.versus_cup_late();
+  for c in select * from public.versus_cups where not done order by month, bracket loop
     if c.round = 0 then
-      continue when public.versus_now() < public.versus_cup_opens(c.month, 1);
-      select count(*) into n from public.versus_cup_entries where month = c.month;
+      continue when public.versus_now() < c.opens;
+      select count(*) into n from public.versus_cup_entries where month = c.month and bracket = c.bracket;
       if n < 2 then
-        update public.versus_cups set done = true where month = c.month;
+        update public.versus_cups set done = true where month = c.month and bracket = c.bracket;
         continue;
       end if;
       perform public.versus_turn();
       update public.versus_cup_entries e set seed_no = q.n
         from (select x.user_id, row_number() over (order by p.rating desc, x.joined_at, x.user_id) as n
                 from public.versus_cup_entries x join public.versus_players p using (user_id)
-               where x.month = c.month) q
-       where e.month = c.month and e.user_id = q.user_id;
+               where x.month = c.month and x.bracket = c.bracket) q
+       where e.month = c.month and e.bracket = c.bracket and e.user_id = q.user_id;
       c.size := 2;
       while c.size < n loop c.size := c.size * 2; end loop;
-      update public.versus_cups set size = c.size where month = c.month;
-      perform public.versus_cup_round(c.month, 1);
+      update public.versus_cups set size = c.size where month = c.month and bracket = c.bracket;
+      perform public.versus_cup_round(c.month, c.bracket, 1);
       c.round := 1;
     end if;
     loop
-      over := public.versus_now() >= public.versus_cup_opens(c.month, c.round + 1);
-      for t in select * from public.versus_ties where month = c.month and round = c.round and match_id is not null loop
+      over := public.versus_now() >= c.opens + make_interval(hours => 48 * c.round);
+      for t in select * from public.versus_ties where month = c.month and bracket = c.bracket and round = c.round and match_id is not null loop
         if over then perform public.versus_settle(t.match_id); end if;
         -- level cards go to the better seed; if neither was shot, neither goes on
         update public.versus_ties set winner = (
           select e.user_id from public.versus_entries e
-            join public.versus_cup_entries s on s.month = c.month and s.user_id = e.user_id
+            join public.versus_cup_entries s on s.month = c.month and s.bracket = c.bracket and s.user_id = e.user_id
            where e.match_id = t.match_id and e.place = 1 order by s.seed_no limit 1)
-         where month = c.month and round = c.round and slot = t.slot;
+         where month = c.month and bracket = c.bracket and round = c.round and slot = t.slot;
       end loop;
       exit when not over;
       if (2 ^ c.round)::integer >= c.size then
         update public.versus_cups set done = true,
-          champion = (select winner from public.versus_ties where month = c.month and round = c.round and slot = 1)
-         where month = c.month;
+          champion = (select winner from public.versus_ties
+                       where month = c.month and bracket = c.bracket and round = c.round and slot = 1)
+         where month = c.month and bracket = c.bracket;
         exit;
       end if;
-      perform public.versus_cup_round(c.month, c.round + 1);
+      perform public.versus_cup_round(c.month, c.bracket, c.round + 1);
       c.round := c.round + 1;
     end loop;
   end loop;
@@ -508,13 +557,44 @@ begin
   perform public.versus_cup_turn();
   if public.versus_now() >= public.versus_cup_opens(m, 1) then raise exception 'cup_closed'; end if;
   if not p_join then
-    delete from public.versus_cup_entries where month = m and user_id = me;
+    delete from public.versus_cup_entries where month = m and bracket = 0 and user_id = me;
     return true;
   end if;
-  if (select count(*) from public.versus_cup_entries where month = m and user_id <> me) >= 64 then
+  if (select count(*) from public.versus_cup_entries where month = m and bracket = 0 and user_id <> me) >= 64 then
     raise exception 'cup_full';
   end if;
-  insert into public.versus_cup_entries (month, user_id, joined_at) values (m, me, public.versus_now())
+  insert into public.versus_cup_entries (month, bracket, user_id, joined_at) values (m, 0, me, public.versus_now())
+    on conflict do nothing;
+  return true;
+end $$;
+
+-- in a bracket that has been drawn this month. One each: a catch-up bracket is for those who missed the first
+create or replace function public.versus_cup_drawn(who uuid, m integer) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.versus_cup_entries e
+                   join public.versus_cups c on c.month = e.month and c.bracket = e.bracket
+                  where e.month = m and e.user_id = who and (c.size is not null or c.bracket > 0))
+$$;
+
+-- the list for the next catch-up bracket
+create or replace function public.versus_cup_wait(p_join boolean default true) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := public.versus_player(); m integer := public.versus_month();
+begin
+  perform public.versus_cup_turn();
+  if not p_join then
+    delete from public.versus_cup_waiting where month = m and user_id = me;
+    return true;
+  end if;
+  if public.versus_now() < public.versus_cup_opens(m, 1) then raise exception 'not_yet'; end if;
+  if public.versus_cup_drawn(me, m) then raise exception 'already_in'; end if;
+  if not exists (select 1 from public.versus_cup_slots(m) t where t > public.versus_now() and public.versus_cup_room(t)) then
+    raise exception 'cup_closed';
+  end if;
+  if (select count(*) from public.versus_cup_waiting where month = m and user_id <> me) >= 64 then
+    raise exception 'cup_full';
+  end if;
+  insert into public.versus_cup_waiting (month, user_id, joined_at) values (m, me, public.versus_now())
     on conflict do nothing;
   return true;
 end $$;
@@ -524,26 +604,44 @@ language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('id', p.user_id, 'name', p.name) from public.versus_players p where p.user_id = p_id
 $$;
 
+create or replace function public.versus_cup_draw(p_month integer, p_bracket integer) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('round', t.round, 'slot', t.slot, 'a', public.versus_who(t.a), 'b', public.versus_who(t.b),
+           'winner', t.winner, 'done', t.match_id is null or m.done_at is not null,
+           'sa', case when m.done_at is not null then (select e.score from public.versus_entries e where e.match_id = m.id and e.user_id = t.a) end,
+           'sb', case when m.done_at is not null then (select e.score from public.versus_entries e where e.match_id = m.id and e.user_id = t.b) end)
+         order by t.round desc, t.slot), '[]')
+    from public.versus_ties t left join public.versus_matches m on m.id = t.match_id
+   where t.month = p_month and t.bracket = p_bracket
+$$;
+
 create or replace function public.versus_cup_view(me uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'month', c.month, 'round', c.round, 'size', c.size, 'done', c.done,
-    'entry_closes', public.versus_cup_opens(c.month, 1),
-    'round_closes', case when c.round > 0 then public.versus_cup_opens(c.month, c.round + 1) end,
-    'entered', (select count(*) from public.versus_cup_entries e where e.month = c.month),
-    'mine', exists (select 1 from public.versus_cup_entries e where e.month = c.month and e.user_id = me),
+    'entry_closes', c.opens,
+    'round_closes', case when c.round > 0 then c.opens + make_interval(hours => 48 * c.round) end,
+    'entered', (select count(*) from public.versus_cup_entries e where e.month = c.month and e.bracket = 0),
+    'mine', exists (select 1 from public.versus_cup_entries e where e.month = c.month and e.bracket = 0 and e.user_id = me),
     'champion', public.versus_who(c.champion),
     'holder', (select public.versus_who(h.champion) from public.versus_cups h
-                where h.month = public.versus_month_before(c.month) and h.done),
-    'ties', coalesce((
-      select jsonb_agg(jsonb_build_object('round', t.round, 'slot', t.slot, 'a', public.versus_who(t.a), 'b', public.versus_who(t.b),
-               'winner', t.winner, 'done', t.match_id is null or m.done_at is not null,
-               'sa', case when m.done_at is not null then (select e.score from public.versus_entries e where e.match_id = m.id and e.user_id = t.a) end,
-               'sb', case when m.done_at is not null then (select e.score from public.versus_entries e where e.match_id = m.id and e.user_id = t.b) end)
-             order by t.round desc, t.slot)
-        from public.versus_ties t left join public.versus_matches m on m.id = t.match_id
-       where t.month = c.month), '[]'))
-    from public.versus_cups c where c.month = public.versus_month()
+                where h.month = public.versus_month_before(c.month) and h.bracket = 0 and h.done),
+    'ties', public.versus_cup_draw(c.month, 0),
+    -- catch-up brackets: this month's, and any from before still being shot
+    'late', coalesce((
+      select jsonb_agg(jsonb_build_object('month', l.month, 'bracket', l.bracket, 'round', l.round, 'size', l.size, 'done', l.done,
+               'closes', l.opens + make_interval(hours => 48 * l.round), 'winner', public.versus_who(l.champion),
+               'mine', exists (select 1 from public.versus_cup_entries e where e.month = l.month and e.bracket = l.bracket and e.user_id = me),
+               'ties', public.versus_cup_draw(l.month, l.bracket))
+             order by l.month desc, l.bracket desc)
+        from public.versus_cups l where l.bracket > 0 and l.size is not null and (l.month = c.month or not l.done)), '[]'),
+    'waiting', (select count(*) from public.versus_cup_waiting w where w.month = c.month),
+    'waiting_mine', exists (select 1 from public.versus_cup_waiting w where w.month = c.month and w.user_id = me),
+    'can_wait', public.versus_now() >= c.opens and not public.versus_cup_drawn(me, c.month)
+                and exists (select 1 from public.versus_cup_slots(c.month) t where t > public.versus_now() and public.versus_cup_room(t)),
+    'next_late', (select min(t) from public.versus_cup_slots(c.month) t
+                   where t > public.versus_now() and public.versus_cup_room(t)))
+    from public.versus_cups c where c.month = public.versus_month() and c.bracket = 0
 $$;
 
 -- Team rounds. Monday to Wednesday is one, Thursday to Sunday the other (UTC)
@@ -647,7 +745,9 @@ $$;
 
 revoke all on function
   public.versus_card(jsonb, integer), public.versus_month_start(integer), public.versus_month_before(integer),
-  public.versus_cup_opens(integer, integer), public.versus_draw(integer), public.versus_cup_round(integer, integer),
+  public.versus_cup_opens(integer, integer), public.versus_draw(integer), public.versus_cup_round(integer, integer, integer),
+  public.versus_cup_slots(integer), public.versus_cup_room(timestamptz), public.versus_cup_late(), public.versus_cup_drawn(uuid, integer),
+  public.versus_cup_draw(integer, integer), public.versus_cup_wait(boolean),
   public.versus_cup_turn(), public.versus_cup_join(boolean), public.versus_who(uuid), public.versus_cup_view(uuid),
   public.versus_team_round(timestamptz), public.versus_team_ends(date), public.versus_team_table(integer),
   public.versus_team_start(text), public.versus_team_post(date, text, jsonb), public.versus_series_view(uuid), public.versus_team_kit(date),
@@ -659,5 +759,5 @@ revoke all on function
 grant execute on function
   public.versus_queue(text, text),
   public.versus_leave(uuid), public.versus_start(uuid, text), public.versus_post(uuid, text, jsonb), public.versus_list(),
-  public.versus_cup_join(boolean), public.versus_team_start(text), public.versus_team_post(date, text, jsonb)
+  public.versus_cup_wait(boolean), public.versus_cup_join(boolean), public.versus_team_start(text), public.versus_team_post(date, text, jsonb)
   to authenticated;

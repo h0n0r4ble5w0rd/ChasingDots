@@ -171,7 +171,27 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  await a.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-top.png'});
  await look(b,'series');await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-series-phone.png'});
 
+ // May: nobody enters in the first week, so both wait for a catch-up bracket
+ at('2027-05-09 09:00+00');
+ for(const d of [a,b]){await look(d,'cup');await d.page.click('#vswait');await d.wait(1800)}
+ check(/You’re on the list, with 1 other\./.test(await b.text())&&/Leave the list/.test(await b.text()),'on the list for the next bracket',await b.text());
+ await b.page.locator('#vswait').scrollIntoViewIfNeeded();await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-waiting.png'});
+ at('2027-05-10 09:00+00');
+ await look(b,'cup');
+ check(/Bracket 1, yours/.test(await b.text())&&/Shoot your card/.test(await b.text())&&!/Join the next bracket/.test(await b.text()),'the bracket opens when the round ends',await b.text());
+ check(/catch-up bracket tie is ready: final/.test(await inbox(b)),'told about it',await inbox(b));
+ await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-late.png'});
+ await b.page.locator('[data-vsgo]').first().click();await b.wait(900);
+ check(await b.run(()=>stage.name==='Catch-up bracket'&&stage.n===10),'on the line for it');
+ await b.run(()=>shootCard());await b.wait(2000);
+ await look(a,'cup');await a.page.locator('[data-vsgo]').first().click();await a.wait(900);
+ await a.run(()=>shootCard(999,.3));await a.wait(2000);
+ at('2027-05-12 09:00+00');
+ await look(b,'cup');
+ check(/Won by [^.]*\(you\)/.test(await b.text())&&/You won a catch-up bracket/.test(await inbox(b)),'won it',await b.text());
+ check(await b.run(()=>!VS.data.cup.champion&&VS.data.cup.holder?.id!==VS.data.me.id),'and it crowns nobody');
  // and if the owner hasn't run versus.sql, the page says so
+ await look(a,'top');
  a.net.unset=true;await a.run(async()=>{VS.state='idle';await vsRead();vsPaint(true)});
  check(/isn’t switched on yet/.test(await a.text()),'it says when it isn’t switched on',await a.text());
  for(const [i,d] of [a,b].entries())check(!d.errors.length,`device ${i+1} has no errors`,d.errors.slice(0,3).join(' | '));

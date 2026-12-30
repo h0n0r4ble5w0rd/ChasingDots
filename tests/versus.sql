@@ -12,7 +12,7 @@ insert into auth.users values ('a0000000-0000-0000-0000-000000000009', null);
 insert into public.board (id, card) select id, jsonb_build_object('name', 'P' || right(id::text, 1), 'ovr', 50)
   from auth.users where id::text like 'a0000000%' and right(id::text, 1) <> '7';
 
-create function pg_temp.id(n int) returns uuid language sql as $$ select ('a0000000-0000-0000-0000-00000000000' || n)::uuid $$;
+create function pg_temp.id(n int) returns uuid language sql as $$ select ('a0000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid $$;
 create function pg_temp.be(n int, anonymous boolean default false) returns void language sql as
   $$ select set_config('request.jwt.claims', json_build_object('sub', pg_temp.id(n), 'is_anonymous', anonymous)::text, false) $$;
 create function pg_temp.refused(q text, why text) returns void language plpgsql as $$
@@ -324,3 +324,87 @@ select pg_temp.sure(pg_temp.series() -> 'holder' ->> 'name' = 'Club 1' and jsonb
 select pg_temp.refused('select * from public.versus_team_cards', 'permission denied');
 reset role;
 \echo 'postal matches: all passed'
+
+-- ---------------------------------------------------------------------------
+-- Catch-up brackets. September 2027: the 8th is a Wednesday, so a week holds the ends of rounds on the 10th and 12th,
+-- and the next on the 14th, 16th and 18th
+reset role;
+delete from public.versus_matches; delete from public.versus_cups; delete from public.versus_cup_waiting;
+update public.test_clock set at = '2027-09-02 10:00+00';
+insert into auth.users select pg_temp.id(n), 'v' || n from generate_series(11, 24) n;
+insert into public.board (id, card) select pg_temp.id(n), jsonb_build_object('name', 'L' || n, 'ovr', 50) from generate_series(11, 24) n;
+create function pg_temp.late(k int) returns jsonb language sql as
+  $$ select x from jsonb_array_elements(public.versus_list() -> 'cup' -> 'late') x where (x ->> 'bracket')::int = k $$;
+create function pg_temp.wait(n int, p_join boolean default true) returns void language plpgsql as
+  $$ begin perform pg_temp.be(n); perform public.versus_cup_wait(p_join); end $$;
+create function pg_temp.brackets() returns int language sql as
+  $$ select jsonb_array_length(public.versus_list() -> 'cup' -> 'late') $$;
+grant execute on all functions in schema pg_temp to authenticated;
+set role authenticated;
+select pg_temp.be(1); select public.versus_cup_join(true);
+select pg_temp.be(2); select public.versus_cup_join(true);
+select pg_temp.refused('select public.versus_cup_wait(true)', 'not_yet');
+select pg_temp.at('2027-09-08 00:05+00');
+select pg_temp.be(1);
+select pg_temp.refused('select public.versus_cup_wait(true)', 'already_in');
+select pg_temp.shoot(pg_temp.mine(), 1, 9.0);
+select pg_temp.be(2); select pg_temp.shoot(pg_temp.mine(), 2, 10.0);
+select pg_temp.wait(11); select pg_temp.wait(12); select pg_temp.wait(12, false);
+select pg_temp.sure((pg_temp.cup() ->> 'waiting')::int = 1 and not (pg_temp.cup() ->> 'waiting_mine')::boolean and (pg_temp.cup() ->> 'can_wait')::boolean, 'can step off the list');
+select pg_temp.wait(12); select pg_temp.wait(12);
+select pg_temp.sure((pg_temp.cup() ->> 'waiting')::int = 2 and (pg_temp.cup() ->> 'waiting_mine')::boolean and pg_temp.brackets() = 0
+  and (pg_temp.cup() ->> 'next_late')::timestamptz = '2027-09-10 00:00+00', 'waiting for the round to end: ' || pg_temp.cup()::text);
+
+-- the 10th: the first round is over, so they get a bracket, and the main one crowns its champion as usual
+select pg_temp.at('2027-09-10 00:05+00');
+select pg_temp.be(11);
+select pg_temp.sure(pg_temp.cup() -> 'champion' ->> 'id' = pg_temp.id(2)::text, 'the main bracket is won');
+select pg_temp.sure((pg_temp.late(1) ->> 'size')::int = 2 and (pg_temp.late(1) ->> 'mine')::boolean and (pg_temp.cup() ->> 'waiting')::int = 0
+  and (pg_temp.late(1) ->> 'closes')::timestamptz = '2027-09-12 00:05+00', 'a catch-up bracket: ' || pg_temp.late(1)::text);
+select pg_temp.sure((select (x ->> 'bracket')::int = 1 and (x ->> 'size')::int = 2 from jsonb_array_elements(public.versus_list() -> 'matches') x
+  where x ->> 'id' = pg_temp.mine()::text), 'its tie says which bracket');
+select pg_temp.refused('select public.versus_cup_wait(true)', 'already_in');
+select pg_temp.shoot(pg_temp.mine(), 11, 10.0);
+select pg_temp.be(12); select pg_temp.shoot(pg_temp.mine(), 12, 9.0);
+select pg_temp.wait(13); select pg_temp.wait(14);
+select pg_temp.at('2027-09-12 00:05+00');
+select pg_temp.be(11);
+select pg_temp.sure((pg_temp.late(1) ->> 'done')::boolean and pg_temp.late(1) -> 'winner' ->> 'id' = pg_temp.id(11)::text
+  and pg_temp.cup() -> 'champion' ->> 'id' = pg_temp.id(2)::text, 'its winner is not the champion');
+select pg_temp.sure((pg_temp.late(2) ->> 'size')::int = 2, 'a second that week');
+
+-- a new week, Monday the 13th to Sunday the 19th: the 14th and 16th have one, so the 18th is one too many
+select pg_temp.wait(15); select pg_temp.wait(16);
+select pg_temp.at('2027-09-14 00:05+00');
+select pg_temp.sure(pg_temp.brackets() = 3, 'the first of the next week');
+select pg_temp.wait(17); select pg_temp.wait(18);
+select pg_temp.at('2027-09-16 00:05+00');
+select pg_temp.sure(pg_temp.brackets() = 4, 'and the second');
+select pg_temp.wait(19); select pg_temp.wait(20);
+select pg_temp.sure((pg_temp.cup() ->> 'next_late')::timestamptz = '2027-09-20 00:00+00', 'the next is after the weekend: ' || (pg_temp.cup() ->> 'next_late'));
+select pg_temp.at('2027-09-18 00:05+00');
+select pg_temp.sure(pg_temp.brackets() = 4 and (pg_temp.cup() ->> 'waiting')::int = 2, 'two a week');
+select pg_temp.at('2027-09-20 00:05+00');
+select pg_temp.sure(pg_temp.brackets() = 5 and (pg_temp.cup() ->> 'waiting')::int = 0, 'Monday');
+
+-- one alone waits, and whoever joins after a round has ended waits for the next
+select pg_temp.wait(21);
+select pg_temp.at('2027-09-22 00:05+00');
+select pg_temp.sure(pg_temp.brackets() = 5 and (pg_temp.cup() ->> 'waiting')::int = 1, 'one is not enough');
+select pg_temp.wait(22);
+select pg_temp.at('2027-09-23 00:05+00');
+select pg_temp.sure(pg_temp.brackets() = 5, 'waits for the end of a round');
+-- nobody looks until the 27th: it opens then, with the full two days
+select pg_temp.at('2027-09-27 06:00+00');
+select pg_temp.sure(pg_temp.brackets() = 6 and (pg_temp.late(6) ->> 'closes')::timestamptz = '2027-09-29 06:00+00', 'the last of the month: ' || pg_temp.cup()::text);
+select pg_temp.be(23);
+select pg_temp.sure(not (pg_temp.cup() ->> 'can_wait')::boolean and pg_temp.cup() ->> 'next_late' is null, 'no more this month');
+select pg_temp.refused('select public.versus_cup_wait(true)', 'cup_closed');
+select pg_temp.refused('select public.versus_cup_late()', 'permission denied');
+
+select pg_temp.at('2027-10-02 10:00+00');
+select pg_temp.sure(pg_temp.cup() -> 'holder' ->> 'id' = pg_temp.id(2)::text and pg_temp.brackets() = 0, 'October: the main winner holds the title');
+reset role;
+select pg_temp.sure((select count(*) from public.versus_cups where month = 202709 and not done) = 0, 'every bracket finished');
+set role authenticated;
+
