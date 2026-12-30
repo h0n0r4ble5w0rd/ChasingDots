@@ -88,11 +88,15 @@ const places=t=>(String(t).split('.')[1]||'').length;
  const by=await run_(()=>{shut();hub();shut();Object.assign(C,{cls:'ar10',tier:2,step:0,champ:0,scene:0,money:99999});
   return [1,2,3,4,5].map(l=>{const a=awayEvent(places().find(p=>p.lv===l&&p.reg!==C.reg)),v=REGIONS[C.reg].subs[C.sub],was=v.lv;v.lv=l;const t=evOf(3);v.lv=was;
    const field=e=>oppAvg(simulate(e.avg,e).a);
-   return {prize:a.prize[0],fee:a.fee,field:field(a),days:a.len+2*a.trip,tour:t.prize[0],tfield:field(t),mate:simulate(9,a,1).a-simulate(9,{...a,edge:0},1).a}})});
+   // biathlon: the average of a lot of races, at this level
+   C.cls='bia';let time=0;for(let i=0;i<4000;i++)time+=simulate(a.avg,a).v;C.cls='ar10';
+   return {ovr:fieldOvr(a),tovr:fieldOvr(t),time:time/4000,prize:a.prize[0],fee:a.fee,field:field(a),days:a.len+2*a.trip,tour:t.prize[0],tfield:field(t),mate:simulate(9,a,1).a-simulate(9,{...a,edge:0},1).a}})});
  const near=(v,want,by_)=>Math.abs(v-want)<=by_;
  check(by.every((q,i)=>near(q.prize/by[0].prize,1+.15*i,.01)&&near(q.tour/by[0].tour,1+.15*i,.02)),'each level pays 15% more, away and on the tour',JSON.stringify(by.map(q=>[q.prize,q.tour])));
  check(by.every((q,i)=>near(q.fee/by[0].fee,1+.25*i,.01)),'and costs 25% more to get to',JSON.stringify(by.map(q=>q.fee)));
- check(by.every((q,i)=>near(q.field-by[0].field,.15*i,1e-6)&&near(q.tfield-by[0].tfield,.15*i,1e-6)),'and the field takes 0.15 more on every shot',JSON.stringify(by.map(q=>[q.field,q.tfield])));
+ check(by.every((q,i)=>near(q.field-by[0].field,.05*i,1e-6)&&near(q.tfield-by[0].tfield,.05*i,1e-6)),'and the field takes 0.05 more on every shot',JSON.stringify(by.map(q=>[q.field,q.tfield])));
+ check(by.every((q,i)=>near(q.ovr,by[0].ovr*(1+.05*i),.5)&&near(q.tovr,q.ovr,0)),'its Overall is 5% higher a level',JSON.stringify(by.map(q=>[q.ovr,q.tovr])));
+ check(by.every((q,i)=>near(q.time/by[0].time,1-.01*i,.005)),'and a biathlon field is 1% quicker a level',JSON.stringify(by.map(q=>Math.round(q.time))));
  check(by.map(q=>q.days).join()==='4,4,4,5,5'&&by.every(q=>q.mate===0),'days away are as they were, and teammates get no lift from where you are',JSON.stringify(by.map(q=>[q.days,q.mate])));
 
  // the mountain keeps tenths, and a perfect shot is said so
