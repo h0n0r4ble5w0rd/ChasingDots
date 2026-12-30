@@ -206,17 +206,12 @@ const bars=(st,gain)=>`<div class="stats">${ORDER.map(k=>`<div data-k="${k}"><b>
 /* ---------- Title ---------- */
 /* 2.0 goes live at midnight Pacific time going into January 1 */
 const RELEASE=Date.UTC(2027,0,1,8);
-// the head start the next career gets for this one: half for hours played (full at 12), half for Overall (full at 200)
-function headStartNow(secs,overall){const p=(Math.min(1,secs/43200)+Math.min(1,overall/200))/2;return {stats:2+Math.floor(3*p+1e-9),money:200+50*Math.floor(20*p+1e-9)}}
 function releaseIn(){const h=(RELEASE-Date.now())/36e5;return h<=0?'Arriving now':h<1?'In under an hour':h<36?`In ${plural(Math.ceil(h),'hour')}`:`In ${plural(Math.ceil(h/24),'day')}`}
 function soonDlg(){
- const mine=!!C&&C.kid==null&&!lockedOut(),secs=mine?C.secs||0:0,overall=mine?Math.floor(rating()):0,gift=headStartNow(secs,overall);
  const here=new Date(RELEASE).toLocaleString(undefined,{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
- openDlg(`<h2 id="dt">2.0 is coming</h2><p>It goes live at midnight Pacific time, as December 31 ends. Where you are, that’s ${esc(here)}.</p>
-  <h3>What happens to your career</h3><p>Careers started before then <b>retire as Legends</b>. Yours is kept for good on a Legacy page, with your results and your place on the leaderboard, and the slot is freed.</p>
-  <h3>Your head start</h3><p>Your next shooter gets one for what this career has done: at least <b>+2 to every proficiency and $200</b>, and up to <b>+5 and $1,200</b> with 12 hours played and an Overall of 200 or more. It arrives <b>when your new shooter finishes the junior years</b>.</p>
-  ${mine?`<p class="said">As things stand: ${playTime(Math.floor(secs/60))} played and Overall ${overall} earns <b>+${gift.stats} and $${gift.money.toLocaleString('en-US')}</b>.</p>`:''}
-  <p>Hours and Overall both count, so keep playing until then. If you have more than one career, the best one counts.</p>
+ openDlg(`<h2 id="dt">2.0 is coming</h2><p>Midnight Pacific, as December 31 ends. For you: ${esc(here)}.</p>
+  <h3>What happens to your career</h3><p>Careers started before then <b>retire as Legends</b>, kept for good on a Legacy page. The slot is freed.</p>
+  <h3>Your head start</h3><p><b>More effort, more reward.</b> Time played, Overall and game completion each count, up to +5 to every proficiency and $1,200 for your next shooter, after their junior years. Your best career counts.</p>
   <h3>What’s coming</h3><ul><li>Twelve disciplines in four paths</li><li>Longer matches that follow real shooting</li><li>Postal multiplayer with ratings and a monthly World Champion</li><li>A career map, injuries and deeper teams</li></ul>
   ${acts([['no','Got it']])}`,'no');
  $('no').dataset.esc=1;on('no',title)}

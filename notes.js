@@ -1,8 +1,10 @@
 // Patch notes, newest first. The newest v here must match version.json: tests/load.cjs checks it.
 // ver is the number players see: a major update raises the middle number, a small one adds a third. The overhaul will be 2.0
 const PATCHES=[
+ {ver:'1.10.5',v:'2026-12-30.3',date:'December 30, 2026',title:'More effort, more reward',notes:[
+  ['For Legends',['Game completion now counts towards your next shooter’s head start, along with time played and Overall']]]},
  {ver:'1.10.4',v:'2026-12-30.2',date:'December 30, 2026',title:'A bigger head start',notes:[
-  ['For Legends',['The head start your next shooter gets now grows with the hours you’ve played and your Overall, from +2 and $200 up to +5 and $1,200','It’s paid when the new shooter finishes the junior years','Press the 2.0 banner on the main menu to see what yours is worth so far']]]},
+  ['For Legends',['The head start your next shooter gets now grows with the hours you’ve played and your Overall, from +2 and $200 up to +5 and $1,200','It’s paid when the new shooter finishes the junior years']]]},
  {ver:'1.10.3',v:'2026-12-30.1',date:'December 30, 2026',title:'Fairer confidence, and our socials',notes:[
   ['Confidence',['A low finish no longer costs confidence if you shot your usual or better, so climbing to stronger fields no longer drags your shooting down']],
   ['Follow us',['New buttons on the main menu open Chasing Dots on Instagram, YouTube and TikTok']]]},
