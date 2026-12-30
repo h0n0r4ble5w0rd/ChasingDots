@@ -47,7 +47,7 @@ begin
     raise exception 'bad_card: name';
   end if;
   if exists (
-    select 1 from (values ('tier', 3), ('age', 99), ('season', 99), ('ovr', 999), ('avg', 10.9), ('g', 999), ('s', 999), ('b', 999),
+    select 1 from (values ('tier', 3), ('age', 99), ('season', 99), ('ovr', 999), ('avg', 11), ('g', 999), ('s', 999), ('b', 999),
       ('worlds', 99), ('titles', 20), ('cold', 18), ('pt', 10000000), ('mx', 35), ('sp', 10), ('jr', 2)) as r (key, top)
     where jsonb_typeof(c -> r.key) <> 'null'
       and case when jsonb_typeof(c -> r.key) <> 'number' then true else (c ->> r.key)::numeric not between 0 and r.top end
@@ -62,7 +62,7 @@ begin
   -- rifle averages, bests and form are in hundredths of a point a shot (both biathlons are times)
   if jsonb_typeof(c -> 'd') = 'object' and exists (
     select 1 from jsonb_each(c -> 'd') as e, (values (1), (2), (3)) as i (n)
-    where e.key not in ('bia', 'sb') and jsonb_typeof(e.value -> i.n) = 'number' and (e.value ->> i.n)::numeric not between 0 and 1090
+    where e.key not in ('bia', 'sb') and jsonb_typeof(e.value -> i.n) = 'number' and (e.value ->> i.n)::numeric not between 0 and 1100
   ) then
     raise exception 'bad_card: score';
   end if;

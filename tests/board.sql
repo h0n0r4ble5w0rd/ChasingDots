@@ -104,7 +104,7 @@ select pg_temp.refused($q$insert into public.board (id, card) values (auth.uid()
 select pg_temp.refused($q$insert into public.board (id, card) values (auth.uid(), '{"name":"A name far longer than the game allows"}')$q$, 'bad_card');
 insert into public.board (id, card) values (auth.uid(), '{"name":"Honest","tier":3,"age":30,"season":14,"ovr":246,"avg":10.89,"worlds":7,"titles":7,"reg":null,"mx":null,"jr":0,"jh":null,"d":{"ar10":[40,1050,1089,1060,12,9,1,10],"bia":[3,9200,8800,9100,1,0,0,200],"sb":[3,8600,8100,8400,1,0,0,200]}}');
 -- both biathlons are times, so neither is held to the rifle limit, and a rifle score still is
-select pg_temp.refused($q$update public.board set card = '{"name":"Honest","d":{"ar10":[40,1091,1089,1060,12,9,1,10],"sb":[3,8600,8100,8400,1,0,0,200]}}' where id = auth.uid()$q$, 'bad_card');
+select pg_temp.refused($q$update public.board set card = '{"name":"Honest","d":{"ar10":[40,1101,1089,1060,12,9,1,10],"sb":[3,8600,8100,8400,1,0,0,200]}}' where id = auth.uid()$q$, 'bad_card');
 select pg_temp.sure((select card ->> 'name' = 'Honest' from public.board where id = auth.uid()), 'an ordinary card is taken');
 delete from public.board where id = auth.uid();
 reset role;

@@ -88,13 +88,15 @@ select public.versus_start(pg_temp.m('duel'), 'device-0002');
 select public.versus_start(pg_temp.m('duel'), 'device-0002');
 select pg_temp.refused(format($q$select public.versus_start(%L, 'device-other')$q$, pg_temp.m('duel')), 'started_elsewhere');
 select pg_temp.refused(format($q$select public.versus_post(%L, 'device-0002', '[10,10,10]')$q$, pg_temp.m('duel')), 'bad_card');
-select pg_temp.refused(format($q$select public.versus_post(%L, 'device-0002', '[11,10,10,10,10,10,10,10,10,10]')$q$, pg_temp.m('duel')), 'bad_card');
+select pg_temp.refused(format($q$select public.versus_post(%L, 'device-0002', '[11.5,10,10,10,10,10,10,10,10,10]')$q$, pg_temp.m('duel')), 'bad_card');
+select pg_temp.refused(format($q$select public.versus_post(%L, 'device-0002', '[10.9995,10,10,10,10,10,10,10,10,10]')$q$, pg_temp.m('duel')), 'bad_card');
 select pg_temp.refused(format($q$select public.versus_post(%L, 'device-0002', '["a",10,10,10,10,10,10,10,10,10]')$q$, pg_temp.m('duel')), 'bad_card');
-select pg_temp.refused(format($q$select public.versus_post(%L, 'device-0002', '[9.55,10,10,10,10,10,10,10,10,10]')$q$, pg_temp.m('duel')), 'bad_card');
-select public.versus_post(pg_temp.m('duel'), 'device-0002', '[9.5,9.5,9.5,9.5,9.5,9.5,9.5,9.5,9.5,9.5]');
+select pg_temp.refused(format($q$select public.versus_post(%L, 'device-0002', '[9.5555,10,10,10,10,10,10,10,10,10]')$q$, pg_temp.m('duel')), 'bad_card');
+select public.versus_post(pg_temp.m('duel'), 'device-0002', '[11,10.999,9.555,9.5,9.5,9.5,9.5,9.5,9.5,9.5]');
 select pg_temp.refused(format($q$select public.versus_post(%L, 'device-0002', '[10,10,10,10,10,10,10,10,10,10]')$q$, pg_temp.m('duel')), 'match_closed');
 select pg_temp.sure((pg_temp.match(pg_temp.m('duel')) ->> 'done')::boolean, 'settled when the last card is in');
 select pg_temp.sure((pg_temp.entry(pg_temp.m('duel'), 1) ->> 'score')::numeric = 100, 'and cards are turned over');
+select pg_temp.sure((pg_temp.entry(pg_temp.m('duel'), 2) ->> 'score')::numeric = 98.054, 'kept to the thousandth, with an 11');
 select pg_temp.sure(pg_temp.rating(1) = 15 and pg_temp.rating(2) = 0, 'a win is 15, and nobody drops below nothing');
 
 -- the lower rated shooter wins the return: worth a little more, and it costs a little more
