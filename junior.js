@@ -45,14 +45,14 @@ function jrSession(id){
  on('go',()=>{if(!a.play){finish();return}const {st,opt}=a.play();Object.assign(st,{quit:jrHub,quitText:'Back to the week',done:r=>{const m=clamp(a.mark(r),0,1);shut();finish(m)}});st.opt=opt;begin(st,opt);shut()})}
 // let the weeks run up to the next meet: your weakest first, and a week off when tired
 function jrRoutine(){
- const L=[];while(C.jr&&!jrMeet()&&L.length<JR.weeks){const all=jrActs(),a=C.fresh<45?all.find(q=>q.id==='rest'):all.find(q=>q.id===weakest(1)[0]);L.push(jrSpend(a,.25));
+ const L=[];while(C.jr&&!jrMeet()&&L.length<JR.weeks){const all=jrActs(),a=C.fresh<45?all.find(q=>q.id==='rest'):all.find(q=>q.id===(nextDrill()||weakest(1)[0]));L.push(jrSpend(a,.25));
   if(C.jr.w>=JR.weeks)break;C.jr.w++;C.jr.cr+=storyOf()?.allow||20;C.fresh=clamp(C.fresh+8,0,100)}
  C.news=L.length?`${plural(L.length,'week')} of routine: ${L.join(', ')}.`:'';saveC();jrHub()}
 
 /* ---------- Meets ---------- */
 function jrEnter(){
  const j=C.jr,n=JR.shots,i=Object.keys(JR.meets).indexOf(String(j.w)),champ=j.w===JR.weeks,name=jrMeet();
- const avg=JR.field[j.y-1][i]+(cls().shift||0)*.6,field=pickShooters(homeLand(),7,new Set(),0,seeded(worldSeed(),'jr',j.y,j.w)).map(q=>{const own=clamp(avg+gauss()*.3,5,10.4);return {n:NAMES[q],q:Array.from({length:n},()=>oppShot({avg:own}))}});
+ const avg=JR.field[j.y-1][i]+((cls().shift||0)+(EVEN[C.cls]||0))*.6,field=pickShooters(homeLand(),7,new Set(),0,seeded(worldSeed(),'jr',j.y,j.w)).map(q=>{const own=clamp(avg+gauss()*.3,5,10.4);return {n:NAMES[q],q:Array.from({length:n},()=>oppShot({avg:own}))}});
  const board=()=>{const k=run.shots.filter(s=>!s.sighter&&s.landed).length,L=[...field.map(o=>sofar(o,run.t)),{n:C.name,v:total(),k,me:1}].sort((a,b)=>b.v-a.v||(a.me?-1:1));
   paintBoard(L.some(q=>q.k)?`<ol>${around(L)}</ol><p class="key">Small figure: shots fired.</p>`:`<p>${name}. ${L.length} juniors on the line. Standings fill in as everyone fires.</p>`)};
  timeField(field,n,n*36);
@@ -93,7 +93,7 @@ function jrHub(){
  $('hnext').innerHTML=m?`<div class="event hall"><p class="when">This week: junior meet</p><h2>${m}</h2><p>${JR.shots} shots of ${cls().name} against seven other juniors, with three sighters. No entry fee. A podium pays ${JR.prize.join(', ')} credits${j.w===JR.weeks?', doubled for the championship':''}.</p><div class="eacts"><button class="go" id="jgo">Shoot the meet</button><button class="alt" id="jskip">Sit it out</button></div></div>`
   :`<div class="event soon"><p class="when">Next meet, in ${plural(n.w-j.w,'week')}</p><h2>${n.name}</h2><p>Week ${n.w}. You have until then to practice.</p></div>`;
  // one gentle pointer for someone who doesn't know what to pick: rest if worn out, else the weakest proficiency
- const tip=C.fresh<45?'rest':ORDER.slice().sort((a,b)=>C.stats[a]-C.stats[b])[0];
+ const tip=C.fresh<45?'rest':nextDrill();
  const tile=a=>`<button data-a="${a.id}"${ORDER.includes(a.id)?` data-k="${a.id}"`:''}>${a.id===tip?'<small class="tag">Suggested</small>':''}${ic(a.icon)}<b>${a.name}</b><span>${a.value}</span><i class="do">${a.group==='Drill'?'Train':'Go'}</i></button>`;
  $('htime').innerHTML=m?`<h2>Meet week</h2><p>Shoot the meet, or sit it out, to move on.</p>${jrFresh()}`:`<div class="freehead"><h2>This week</h2><p>Pick one thing.</p></div>${jrFresh()}<div class="quick"><button class="alt" id="jrun">Practice on routine up to the next meet</button></div><div class="grid">${jrActs().map(tile).join('')}</div>`;
  const s=storyOf(),t=traitOf(C);

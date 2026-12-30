@@ -46,7 +46,7 @@ function offTick(){ // what settles every seventh day of a year off
  for(const q of staffOf())if(C.staff.includes(q.id))C.money=Math.max(0,C.money-coachFee(q));
  const co=coachNow();if(co){if(C.money>=co.pay){C.money-=co.pay;C.bond=clamp(C.bond+1,0,12)}else{C.coach=null;C.bond=0;notes.push(`You couldn’t pay ${co.name}, who has left.`)}}
  if(o.fee){if(C.money>=o.fee)C.money-=o.fee;else{notes.push(`You couldn’t pay to keep your place, so ${C.club} let you go.`);Object.assign(o,{fee:0,need:0,team:null});Object.assign(C,{team:null,club:'',squad:[],chem:40})}}
- C.fresh=clamp(C.fresh+weekFresh(),0,100);synergyTick();
+ C.fresh=clamp(C.fresh+weekFresh(),0,100);synergyTick();bodyTick(notes);
  return notes}
 
 /* Ways to run what's left without picking every day */
@@ -71,12 +71,13 @@ function offEnd(full){
  if(kept&&short&&full){team=`You turned up to ${o.practiced} of ${o.need} practices, so ${C.club} gave your place away.`;Object.assign(C,{team:null,club:'',squad:[],chem:40})}
  else if(kept){C.chem=clamp(C.chem+(full?10:-8),0,100);team=full?`${C.club} are glad to have you back. Chemistry ${C.chem}.`:`${C.club} expected a full year and got less. Chemistry ${C.chem}.`}
  if(full)C.offDone++;
+ const worn=wearDown(stageOf());
  C.offLast=C.season;C.hist=[...C.hist,{s:C.season,tour:0,club:0}].slice(-12);
- (C.squad||[]).forEach(q=>q.k=clamp(q.k+3,30,98));allRivals().forEach(r=>{r.lv++;r.heat=0});
+ winterMates();allRivals().forEach(r=>{r.lv++;r.heat=0});
  Object.assign(C,{off:null,brk:true,season:C.season+1,age:C.age+1,day:1,week:1,done:{},cal:baseCal(C.season+1),leagues:[],fresh:100,teamOut:false,teamQ:0,champs:[],tour:{},cpts:{},up:false,hype:1});
  C.news=`Back to competing. Season ${C.season}. ${goalText()}`;timeTab=0;ensureClub();saveC();hub();
  // hub may have opened the class picker: it comes back after this summary
- openDlg(`<h2 id="dt">${full?'A year well spent':'Back early'}</h2><p>${plural(days,'day')} away from matches.${full&&!capped?` Your stats can now reach ${statCap()}.`:''} ${esc(team)}</p>${changesHTML(gained)||''}<p>The rivals trained too, and all eyes are on your comeback.</p>${acts([['go','Back to competing']])}`,'go');on('go',hub)}
+ openDlg(`<h2 id="dt">${full?'A year well spent':'Back early'}</h2><p>${plural(days,'day')} away from matches.${full&&!capped?` Your stats can now reach ${statCap()}.`:''} ${esc(team)}</p>${changesHTML(gained)||''}${wearText(worn)}<p>The rivals trained too, and all eyes are on your comeback.</p>${acts([['go','Back to competing']])}`,'go');on('go',hub)}
 
 /* ---------- The club house while you're away from competing ---------- */
 const offCardHTML=()=>{const o=C.off;return `<div class="event soon"><p class="when">Back competing in ${plural(SEASON+1-C.day,'day')}</p><h2>Year off</h2><p>Everything you practice pays ${Math.round((OFF_BOOST-1)*100)}% more.${o.need?` ${esc(C.club)} expect ${o.need} team practices: you’ve been to ${o.practiced}.${o.fee?` Holding fee ${cash(o.fee)} a week.`:''}`:''}</p>

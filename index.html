@@ -271,7 +271,7 @@ body.touch #touch{display:grid}
 @media(max-width:559px){#hud{gap:8px;padding:8px}#panel{grid-template-columns:minmax(0,1fr) minmax(0,1.14fr)}#panel .paper{padding:9px 8px}
  #board ol{font-size:13px}#board li{grid-template-columns:13px minmax(0,1fr) auto;gap:3px;padding:4px 3px}
  #string{position:absolute;right:8px;top:112px;width:84px;padding:4px}#string p{font-size:13px}#clear{font-size:13px}
- #info{padding:5px 10px;min-width:9.5em}#tools{flex-wrap:wrap;justify-content:flex-end}#info b{font-size:15px}#info i{display:none}#info span{font-size:13px}#tools button{padding:0 10px;font-size:14px}#call{font-size:15px;top:auto;bottom:0}}
+ #info{padding:5px 10px;min-width:9.5em}#tools{flex-wrap:wrap;justify-content:flex-end}#info b{font-size:15px}#info i{display:none}#info span{font-size:13px}#tools button{padding:0 10px;font-size:14px}#call{font-size:13px;top:auto;bottom:0}#call:not(:empty){padding:4px 8px}}
 @media(min-width:1000px){#hud{padding:18px;gap:14px;grid-template:"info box tools" auto "left box right" minmax(0,1fr) "left strip right" auto "left trace right" 54px / 236px minmax(0,1fr) 236px}
  #panel{display:contents}#dials{grid-area:left;align-self:end}#dials:has(~#card:not([hidden])){margin-bottom:226px}#card{grid-area:left;align-self:end}#board{grid-area:right;align-self:end;margin-bottom:300px}#dials.nodial:not(:has(#meters:not([hidden]))){display:none}#string{grid-area:right;align-self:end}
  #touch{grid-area:right;align-self:start}}
@@ -401,7 +401,7 @@ button.small{min-height:36px;font-size:14px;padding:0 10px}
 #hbar b{display:block;font-size:19px;font-weight:800;line-height:1.15}#hbar span{font-size:14px;color:#d5deea}
 #hbar button{margin-left:auto;background:var(--night2);color:#fff;border:0;border-radius:3px;min-height:44px;padding:0 18px;font-weight:600}
 #hbar #hinbox{display:flex;align-items:center;gap:8px;min-width:44px;justify-content:center}#hbar #hinbox+#hmenu{margin-left:0}#hinbox .ic{width:20px;height:20px}#hinbox em{font-style:normal;font-size:12px;font-weight:800;line-height:1;min-width:20px;padding:4px 6px;border-radius:10px;background:var(--yellow);color:#14213d}
-.inbox{list-style:none;padding:0;margin-top:12px}.inbox li{padding:10px 12px;border:1px solid var(--rim);border-radius:6px;background:var(--well);margin-top:8px}.inbox li.new{border-left:5px solid var(--yellow)}.inbox span{font-size:13px;color:var(--mute)}.inbox p{margin-top:2px}.mailnote{display:flex;gap:8px;align-items:center;font-weight:700;margin-top:12px}.mailnote .ic{width:20px;height:20px;flex:none}
+.mail{margin-top:8px}.inbox{list-style:none;padding:0;margin-bottom:6px}.inbox p b{margin-right:4px}.inbox li{padding:10px 12px;border:1px solid var(--rim);border-radius:6px;background:var(--well);margin-top:8px}.inbox li.new{border-left:5px solid var(--yellow)}.inbox span{font-size:13px;color:var(--mute)}.inbox p{margin-top:2px}.mailnote{display:flex;gap:8px;align-items:center;font-weight:700;margin-top:12px}.mailnote .ic{width:20px;height:20px;flex:none}
 @media(max-width:560px){#hbar #hinbox{padding:0 6px}#hinbox .lbl{display:none}}
 @media(max-width:420px){#hub>#hbar>.crest{display:none}}
 #hnav{display:flex;gap:10px}
@@ -429,7 +429,7 @@ button.small{min-height:36px;font-size:14px;padding:0 10px}
 .agenda{list-style:none;margin:14px 0 0;padding:0}.agenda li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--rim)}.agenda li>i{flex:none;width:8px;align-self:stretch;border-radius:2px;background:var(--red)}.agenda .team>i{background:#2f7550}.agenda .league>i{background:#e8a21c}.agenda .fix>i{background:#8795a8}.agenda li>div{flex:1;min-width:0;line-height:1.25}.agenda li span{display:block;font-size:14px;color:var(--mute)}.agenda em{font-style:normal;font-weight:700;font-size:14px;text-align:right}.agenda button{flex:none;min-height:44px;min-width:92px}.agenda .skipped>div,.agenda .skipped>i{opacity:.5}.agenda .gap{justify-content:center;padding:5px 0;font-size:14px;color:var(--mute);background:var(--hover)}
 #halerts{display:flex;flex-direction:column;gap:10px}#halerts:empty{display:none}#halerts>*{margin:0}
 #halerts .offer{background:var(--lac)}
-#halerts .news{font-size:15px;background:var(--lac);border-radius:4px;padding:10px 14px;line-height:1.4}
+#halerts .news,#halerts .warn{font-size:15px;background:var(--lac);border-radius:4px;padding:10px 14px;line-height:1.4}#halerts .warn{border-left:4px solid var(--yellow);margin-bottom:8px}
 .event h2{font-size:clamp(26px,3.4vw,36px)}
 .event.soon{background:var(--lac)}
 .freehead h2{font-size:26px;font-weight:900;font-stretch:118%;line-height:1.1}.freehead p{margin-top:2px}
@@ -509,7 +509,9 @@ button.small{min-height:36px;font-size:14px;padding:0 10px}
 .joinbox{border:1px solid var(--rim);border-radius:10px;padding:0 14px 14px;margin-top:14px;background:var(--well)}.joinbox h3{margin-top:12px}
 .mpfine{font-size:14px;color:var(--mute)}
 button.link{background:none;border:0;padding:0;font:inherit;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
-.board b button.link{min-height:28px}
+.board b button.link{min-height:44px;display:inline-flex;align-items:center;margin:-10px 0}button.word{min-height:44px}.mods button.word{min-width:64px}
+/* thirteen disciplines: one row to swipe on a phone, so the names stay near the top */
+@media(max-width:560px){fieldset.bdtabs{flex-wrap:nowrap;overflow-x:auto;min-width:0;padding-bottom:6px;scroll-snap-type:x proximity}.bdtabs button{flex:none;white-space:nowrap;scroll-snap-align:center}}
 .pick{display:block;margin-top:16px}
 .myclub{display:flex;gap:14px;align-items:center;margin-top:16px}.myclub .crest{width:54px;flex:none}.myclub h3{margin:0}.myclub p{margin:2px 0 0}
 .roster{list-style:none;margin:12px 0 0;padding:0}.roster li{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--rim);min-height:52px}.roster li span{color:var(--mute);font-size:15px;flex:1}
@@ -579,6 +581,22 @@ body.touch[data-corner^=t] #touch{grid-template-areas:"fire fire" "hold hold" "r
  body.touch[data-corner$=l] #hud{grid-template:"info box tools" auto "touch box dials" minmax(0,1fr) "touch box board" auto / auto minmax(0,1.5fr) minmax(150px,1fr)}
  body.touch #trace{display:none}body.touch #string{display:none}
 }
+/* phones: the target comes first. The grouping card sat on top of it, so the strip carries the score instead */
+@media(max-width:999px){body.touch #string:not(.free){display:none}}
+@media(max-width:759px){#string:not(.free){display:none}}
+@media(min-width:1000px){#strip .tot{display:none}}
+@media(max-width:999px) and (max-height:860px){body.touch #card tbody:has(tr.on) tr:not(.on){display:none}}
+@media(max-width:999px) and (max-height:760px) and (min-height:561px){#trace{height:36px}
+ body.touch #hud,body.touch[data-corner] #hud{row-gap:6px}
+ body.touch #hud,body.touch[data-corner=br] #hud,body.touch[data-corner=bl] #hud{grid-template-rows:auto minmax(0,1fr) auto 36px auto auto}
+ body.touch[data-corner=tr] #hud,body.touch[data-corner=tl] #hud{grid-template-rows:auto auto auto minmax(0,1fr) auto 36px}}
+@media(max-width:999px) and (max-height:700px) and (min-height:561px){#strip ol{display:none}#strip:not(:has(p)){display:none}#strip{padding:3px 10px}}
+@media(max-width:380px){#tools button{padding:0 8px;font-size:13px}#info b{font-size:14px}#call{font-size:13.5px}#call:not(:empty){padding:4px 8px}}
+@media(max-width:999px){body.touch #call:not(:empty){position:absolute;left:0;right:0;bottom:2px;max-width:calc(100% - 16px)}}
+@media(max-height:560px){#call{font-size:13px}#call:not(:empty){padding:4px 8px}}
+/* the range card and the standings share a corner, so only one of them can be on top */
+@media(max-width:999px){body.touch #board:has(~#card:not([hidden])){display:none}}
+@media(max-width:999px) and (min-height:701px) and (max-height:860px){body.touch #board:has(~#card:not([hidden]) tr.on){display:block;margin-top:84px}}
 #dlg .corners{margin:12px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:6px}#dlg .corners p{grid-column:1/-1;font-weight:700;margin:0}
 #dlg .corners button{width:100%;min-width:0;min-height:44px;padding:6px 4px;white-space:nowrap;border:2px solid var(--edge);border-radius:8px;background:none;color:var(--text);font-weight:700}#dlg .corners button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--night)}
 body:not(.touch) .corners{display:none}

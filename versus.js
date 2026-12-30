@@ -138,7 +138,7 @@ const vsRound=(size,r)=>{const left=size/2**(r-1);return left<=2?'Final':left===
 const vsName=m=>m.cup?`${m.bracket?'Catch-up bracket':'World Championship'}, ${vsRound(m.size,m.round).toLowerCase()}`:`${m.format==='kit'?'Kit':'Professional'}, ${m.seats===2?'1 against 1':'group'}${m.started?`, ${CLASSES[m.class].short.toLowerCase()}`:''}`;
 const vsCloses=at=>{const d=new Date(at),h=(d-new Date(VS.data?.now||Date.now()))/36e5;
  return h<=0?'Closing now':h<1?'Closes within the hour':h<24?`Closes in ${plural(Math.floor(h),'hour')}`:`Closes ${d.toLocaleDateString('en-US',{weekday:'long'})}, in ${plural(Math.round(h/24),'day')}`};
-const vsWho=m=>m.entries.filter(e=>e.id!==VS.data.me.id).map(e=>`${esc(e.name)} (${e.rating})${e.posted?' has shot':''}`).join(', ')||'Nobody else yet';
+const vsWho=m=>m.entries.filter(e=>e.id!==VS.data.me.id).map(e=>`${esc(e.name)}, rating ${e.rating}${e.posted?', has shot':''}`).join('; ')||'Nobody else yet';
 const vsSwing=e=>e.became==null?'':e.became>e.was?`+${e.became-e.was}`:e.became<e.was?`−${e.was-e.became}`:'0';
 function vsTurnCard(m){
  const kept=vsStore().run?.id===m.id||vsMine(m).started;

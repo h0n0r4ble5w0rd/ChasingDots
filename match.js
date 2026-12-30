@@ -12,7 +12,7 @@ const order=L=>L.sort((a,b)=>(isBia()?a.v-b.v:b.v-a.v)||(a.me?-1:b.me?1:0));
 // who is good is settled by the world seed. Some are on the rise over the seasons and some are fading
 const skill=i=>{const r=seeded(worldSeed(),'sk',i),v=(r()-.5)*.44,arc=r();return v+(arc<.18?.014:arc>.84?-.012:0)*Math.min(12,(C.season||1)-1)};
 const clubEdge=n=>(seeded(worldSeed(),'club',n)()-.5)*.4;
-const tmAvg=k=>clamp(7.7+k/100*2.6+C.chem/100*.5+.04*tu('trange')+.03*tu('bench'),7,10.6);
+const tmAvg=k=>clamp(7.7+k/100*2.6+mateLift(C.chem)+.04*tu('trange')+.03*tu('bench'),7,10.6);
 const shotsFor=ev=>isBia()?ev.bouts*5:C.cls==='p3'?Math.max(6,Math.round(ev.n/3)*3):ev.n;
 /* ---------- A match grows with you, the way real ones do ---------- */
 // by stage: how many sighters you're offered, and how many shots a final fires before anyone goes home.
@@ -28,18 +28,23 @@ const POSMISS=[.55,1,1.45],posAvg=(a,p)=>10.9-(10.9-a)*POSMISS[p];
 const STANCE=[{breath:.55,pulse:.45,drain:.35,jit:0},{breath:.8,pulse:.8,drain:.7,jit:.045},{breath:1,pulse:1,drain:1,jit:.1}];
 
 const loopTime=ski=>(250-.8*Math.min(100,ski))*overLess(ski,.15); // seconds for one ski loop
+// what a race field is like at each stage: how well it skis, how long it takes on the mat, and how often it hits lying and standing
+const RACE={ski:[20,32,52,112,152,200],mat:[29,25,22,19,17,15],prone:[.78,.81,.84,.87,.89,.9],stand:[.6,.64,.69,.73,.77,.8]};
+const racePar=()=>RACE.ski[stageOf()];
 
 /* A competitor's whole performance, in pieces so a live board can add them up as you go */
 // the field closes on a perfect shooter as the difficulty multiplier climbs
 const fieldLift=()=>Math.min(16,3+6*(diffX()-1));
 // outdoors and at extreme a ring is worth a different amount, so their scores spread the same way yours do
 const spreadX=()=>1+(hardLv()===2?XSPREAD[C.cls]||0:0);
-const oppAvg=a=>clamp(10.9-(10.9-(a+cls().shift))*spreadX(),5,10.75);
+// evens out the disciplines without touching how scores are rated: below zero softens a field, above zero sharpens it
+const EVEN={ar10:-.25,p3:.1,rapid:.22,pr50:-.22,r50:.16,r300:.1,lr:.15,rt:.1,hft:.18};
+const oppAvg=a=>clamp(10.9-(10.9-(a+cls().shift+(EVEN[C.cls]||0)+.05*Math.max(0,stageOf()-3)))*spreadX(),5,10.75);
 function simulate(avg,ev,mate){ // opponents rise with your mastery, world titles and the difficulty, teammates with your mastery
  const eco=ecoOf(),lv=Math.max(0,mastery()+(mate?.3:.5)*eco.level-(eco.dip?2:0)+(mate?0:3*heat()+fieldLift())),push=paceEdge(toughen(ev.avg,lv))*(mate?.6:1),back=mate?0:ease(),a=Math.min(10.72,toughen(avg,lv)+push-back);
  if(!isBia()){const n=shotsFor(ev),m=oppAvg(a),q=Array.from({length:n},(_,j)=>oppShot({avg:C.cls==='p3'?posAvg(m,posAt(j,n)):m}));return {a,q,v:r1(sum(q))}}
- const z=clamp(avg-ev.avg,-.8,.8)-back+lv*.02+(mate?0:.06*(C.scene||0))+paceK()*clamp((effStat('ski')-[22,40,60,76][C.tier])/60,0,1.2)*(mate?.6:1),ski=[22,40,60,76][C.tier]+z*40+gauss()*5,pp=clamp(.76+.05*C.tier+z*.25,.45,.97),ps=clamp(.56+.07*C.tier+z*.3,.3,.93),q=[];
- for(let i=0;i<=ev.bouts;i++){q.push(loopTime(ski)*(1+gauss()*.015));if(i<ev.bouts){let m=0;for(let j=0;j<5;j++)if(Math.random()>(i%2?ps:pp))m++;q.push(m*pen()+28+Math.random()*16)}}
+ const z=clamp(avg-ev.avg,-.8,.8)-back+lv*.02+(mate?0:.06*(C.scene||0))+paceK()*clamp((effStat('ski')-racePar())/60,0,1.2)*(mate?.6:1),st=stageOf(),ski=racePar()+z*28+gauss()*12,acc=clamp(z,-.6,.6),pp=clamp(RACE.prone[st]+acc*.08,.45,.97),ps=clamp(RACE.stand[st]+acc*.12,.3,.92),q=[];
+ for(let i=0;i<=ev.bouts;i++){q.push(loopTime(ski)*(1+gauss()*.015));if(i<ev.bouts){let m=0;for(let j=0;j<5;j++)if(Math.random()>(i%2?ps:pp))m++;q.push(m*pen()+RACE.mat[st]+Math.random()*10)}}
  return {a,q,v:r1(sum(q))}}
 function setup(ev){
  const mates=onTeam()&&!solo(ev)?teamLineup().map(m=>({n:m.n,mate:1,...simulate(tmAvg(m.e),ev,1)})):[];let field=[];
@@ -227,6 +232,7 @@ function finishEvent(place){
   const each=mean(M.mates,m=>m.v),letDown=!quit&&(isBia()?own>each*1.07:own<each*.95);
   let d=(tp===1?6:tp<=3?3:1)*(ev.kind==='team'?2:1)*teamOf().rate*(1+gearFx('chem')/100)*charmX()*chemUp();if(letDown)d=-3/charmX();if(quit)d=-6/charmX(); // walking off on your club costs you
   C.chem=clamp(C.chem+Math.round(d),0,100);
+  if(!quit){clubPoints(tp<=3?2:1);for(const q of C.squad)if(!q.stand&&M.mates.some(m=>m.n===q.n))growMate(q,.4)} // shooting for the team is how people improve
   let after='';
   if(ev.kind==='team'){C.done[ev.day]=tp;const q=teamStage(ev,L,quit);after=q.after;
    if(ev.stage===0&&q.done){const extra=teamPrize(q.place,3);tprize+=extra;after=`The series is over and you finished ${ordinal(q.place)}${extra?`, worth another ${cash(extra)}`:''}. ${after}`}
@@ -239,14 +245,14 @@ function finishEvent(place){
  if(!quit){C.life.matches++;if(!auto){const b=C.life.best[C.cls];C.life.best[C.cls]=b?(isBia()?Math.min:Math.max)(b,M.avg):M.avg;recordScore(C.cls,M.avg);tallyMatch()}}
  const advGain={},gain={},rankWas=rankOf(C.cls),heatWas=heat();
  if(!quit&&!auto){
-  for(const k of ORDER)C.stats[k]=clamp(C.stats[k]+(k==='s'?.9+1.4*ev.press:.7)*(1-C.stats[k]/(statCap()+10)),1,statCap());
-  if(perk('notes')){const w=weakest(1)[0];C.stats[w]=clamp(C.stats[w]+.8*(1-C.stats[w]/(statCap()+10)),1,statCap())}
-  const k=cls().adv;if(k){const q=isBia()?M.hits/(ev.bouts*5):clamp((M.avg-(7.5+cls().shift))/2.5,0,1),boost=(x,f)=>C.adv[x]=clamp(C.adv[x]+gainAdv(x,q)*f,0,statCap());
+  for(const k of ORDER)C.stats[k]=clamp(C.stats[k]+(k==='s'?.9+1.4*ev.press:.7)*matchRoom(C.stats[k]),1,statCap());
+  if(perk('notes')){const w=weakest(1)[0];C.stats[w]=clamp(C.stats[w]+.8*matchRoom(C.stats[w]),1,statCap())}
+  const k=cls().adv;if(k){const q=isBia()?M.hits/(ev.bouts*5):clamp((M.avg-(7.5+cls().shift))/2.5,0,1),boost=(x,f)=>C.adv[x]=clamp(C.adv[x]+Math.min(Math.max(0,statCap()*MATCHTOP-C.adv[x]),gainAdv(x,q)*f*.5),0,statCap());
    boost(k,cls().d>100?.9:.7);if(isBia())boost('position',.35)}
   matchSkills(ev.press,isOut(),!!ev.land&&farness(ev.land)>0)
   const H=(isBia()?M.bshots:M.S)?.filter(s=>!s.miss&&s.bpm)||[];
   if(lowRung()&&H.length){const n=H.filter(s=>s.bpm<CALM_BPM).length,share=n/H.length,was_=C.stats.s;
-   C.stats.s=clamp(C.stats.s+1.1*share*share*traitTrain('s')*(1-C.stats.s/(statCap()+10)),1,statCap());
+   C.stats.s=clamp(C.stats.s+1.1*share*share*traitTrain('s')*matchRoom(C.stats.s),1,statCap());
    heartHtml=`<p><b>Heart:</b> you broke ${n} of ${H.length} shots under ${CALM_BPM} beats a minute.${C.stats.s-was_>=.05?` Staying calm trained your stress management, +${(C.stats.s-was_).toFixed(1)}.`:' Lower your rifle and let it slow before the next one.'}</p>`}}
  for(const k of ORDER)gain[k]=C.stats[k]-before[k];for(const k in C.adv)advGain[k]=C.adv[k]-advBefore[k];
  if(zeroed)gainSoc('intel',1.2);

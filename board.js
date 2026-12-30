@@ -113,6 +113,7 @@ function bdDlg(){
  ${BD.tab==='hall'?'<p>Every Legend career, as it finished before 2.0.</p><div id="bdlist"></div>':`<fieldset aria-label="Rank by">${pick('data-sort',SORTS[kindOf()],BD.sort[kindOf()])}</fieldset><div id="bdlist"></div>
  <p class="mpfine">Choose a name to see their profile.</p>`}${BDHOW}${acts([['no','Back to the season']])}`,'no',true);
  liveBind();$('no').dataset.esc=1;secBar('board');on('no',hub);bdPaint();
+ const tabs=$('dlg').querySelector('.bdtabs'),lit=tabs?.querySelector('[aria-pressed=true]');if(lit)tabs.scrollLeft+=lit.getBoundingClientRect().left-tabs.getBoundingClientRect().left-(tabs.clientWidth-lit.offsetWidth)/2;
  if(BD.tab==='hall')hallRead().then(()=>{if($('bdlist')&&BD.tab==='hall')bdPaint()});
  $('bdlist').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;audio();const me=b.dataset.p==='me';profileDlg(me?myRow():liveRows().find(r=>r.key===b.dataset.p),bdDlg,me)};
  const again=attr=>()=>{const now=document.activeElement?.dataset[attr];keepScroll(bdDlg);$('dlg').querySelector(`[data-${attr}="${now}"]`)?.focus({preventScroll:true})};

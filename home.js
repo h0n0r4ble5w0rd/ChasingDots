@@ -64,8 +64,8 @@ function eventHTML(ev){
 function sitOut(ev){const text=missedEvent(ev);C.done[ev.day]=0;passDays(Math.max(1,ev.day+ev.len-C.day),text)}
 
 /* ---------- Filling the free days ---------- */
-const TIMETABS=()=>[['Training',[...ORDER,'intel','charm','disc']],['With others',[onTeam()&&'squad',!C.off&&partner()&&'partner','lesson',!C.off&&!isLocked('sponsors')&&'pitch']],['Rest and work',['rest','work',C.off?'camp':'cold',!C.off&&'off']]].map(([n,L])=>[n,L.filter(Boolean).map(actOf).filter(Boolean)]);
-const VERB={rest:'Rest',work:'Work',cold:'Play',charm:'Go',intel:'Study',disc:'Train',pitch:'Go',camp:'Go',off:'Look'};
+const TIMETABS=()=>[['Training',[...ORDER,'intel','charm','disc']],['With others',[onTeam()&&'squad',onTeam()&&!C.off&&'duty',onTeam()&&'night',!C.off&&partner()&&'partner','lesson',!C.off&&!isLocked('sponsors')&&'pitch']],['Rest and work',['rest',confOf()<BASICS_TOP&&'basics','work',C.off?'camp':'cold',!C.off&&'off']]].map(([n,L])=>[n,L.filter(Boolean).map(actOf).filter(Boolean)]);
+const VERB={rest:'Rest',basics:'Go',duty:'Go',night:'Go',work:'Work',cold:'Play',charm:'Go',intel:'Study',disc:'Train',pitch:'Go',camp:'Go',off:'Look'};
 let timeTab=0;
 function freshHTML(){
  const f=C.fresh,tired=f<30;
@@ -102,11 +102,21 @@ function nextStep(){
  if(ev)return ev.kind==='fix'?null:{text:'It’s match day. Enter when you’re ready.',go:'Show me',run:()=>{showView('plan');$('hnext').scrollIntoView({block:'center'});$('henter')?.focus()}};
  if(!free)return null;
  if(C.fresh<40)return {text:`You’re ${C.fresh<30?'worn out':'getting tired'}. A rest day brings back ${REST} freshness.`,go:'Rest a day',run:()=>sessionDlg('rest')};
+ if(C.conf<30&&free>=2)return {text:`Your confidence is at ${C.conf}. A quiet session on the basics wins some back.`,go:'Back to basics',run:()=>sessionDlg('basics')};
+ if(onTeam()&&C.chem<CHEMLOW&&free>=daysOf(actOf('squad'),0))return {text:`Chemistry at ${C.club} is down to ${C.chem}. Train with them before it costs you.`,go:'Squad session',run:()=>sessionDlg('squad')};
  const spare=KIT.find(q=>['rifle','jacket','sights'].includes(q.id)&&!C.gear[q.id]&&!lockOn(q)&&C.money>=q.ups[0][1]);
  if(spare&&C.tut.first)return {text:`You can afford better kit: your first ${spare.name.toLowerCase()} upgrade.`,go:'Open the shop',run:()=>kit()};
- const weak=weakest(1)[0],a=actOf(weak);
- if(a&&daysOf(a,0)<=free)return {text:`${STAT[weak]} is your weakest proficiency. A drill would help most.`,go:`Train ${STAT[weak].toLowerCase()}`,run:()=>sessionDlg(weak)};
+ const id=nextDrill(),a=id&&actOf(id);
+ if(!id)return {text:`Everything you can drill is at your cap of ${statCap()}. Match wins, strong scores and more seasons raise it.`,go:'See your numbers',run:()=>statsDlg(1)};
+ if(a&&daysOf(a,0)<=free)return {text:full(id)?`Your proficiencies are at the cap, but ${SKILL[TASKS[id].skill]} still has room.`:`${STAT[id]} is your weakest proficiency. A drill would help most.`,go:`Train ${STAT[id].toLowerCase()}`,run:()=>sessionDlg(id)};
  return null}
+
+// things that are costing you right now
+function warnsHTML(){
+ const L=[];
+ if(C.ail)L.push(ailText());else if(!C.off&&C.idle>=3)L.push(`${C.idle} weeks without practice. You’re more likely to fall ill or get hurt.`);
+ if(onTeam()&&C.chem<CHEMLOW)L.push(`Team chemistry is ${C.chem}. Below ${CHEMLOW} it works against you.`);
+ return L.map(t=>`<p class="warn">${t}</p>`).join('')}
 
 /* ---------- The screen ---------- */
 function hub(){
@@ -125,7 +135,7 @@ function hub(){
  const tt=tourTable(),ct=clubTable();
  $('hday').innerHTML=`<div class="daynum"><h2>Day <b>${Math.min(C.day,SEASON)}</b></h2><p>of ${SEASON}, season ${C.season}${C.off?', year off':''}</p></div>${C.off?'':weekHTML()}<p class="goal">${C.off?'A year off. Titles and standings start again when you come back.':[goalText(),posOf(tt)?`Season tour: ${ordinal(posOf(tt))}.`:'',onTeam()&&posOf(ct)?`Club league: ${ordinal(posOf(ct))}.`:''].filter(Boolean).join(' ')}</p><button type="button" class="pathbtn" id="hpath" aria-label="Career map, stage ${stageOf()+1} of ${LADDER.length}">${LADDER.map((q,i)=>`<i class="${i<stageOf()?'did':i===stageOf()?'now':''}"></i>`).join('')}<b>Stage ${stageOf()+1} of ${LADDER.length}: ${tier().name}<em>Career map</em></b></button>`;
  const tip=nextStep();if(tip)$('hday').insertAdjacentHTML('beforeend',`<div class="nextstep"><p>${tip.text}</p><button type="button" class="alt" id="htip">${tip.go}</button></div>`);
- $('halerts').innerHTML=C.news?`<p class="news">${esc(C.news)}</p>`:'';
+ $('halerts').innerHTML=warnsHTML()+(C.news?`<p class="news">${esc(C.news)}</p>`:'');
  $('hswitch').innerHTML=`<button type="button" data-v="plan">Plan my days</button><button type="button" data-v="stats">My stats, ${score}</button>`;
  $('hnext').innerHTML=C.off?offCardHTML():ev?eventHTML(ev):`<div class="event soon"><p class="when">Next up</p><h2>Season ${C.season+1}</h2><p>No competitions left this season. It ends after day ${SEASON}.</p></div>`;
  $('htime').innerHTML=timeHTML();

@@ -73,11 +73,11 @@ function exercise(v){
  const venue=()=>C.tier?'club':'hall';
  if(v in DRILL){const d=DRILL[v];return {name:d.pro.name,text:d.proText,nofire:v==='c',play:()=>({st:{...d.pro,venue:venue()},opt:{F:feel(),pressure:d.press||0}}),mark:r=>d.mark(r,false)}}
  const d=HONE[v];return {name:d.name,text:d.text,nofire:v==='foc'||v==='bal',play:()=>({st:{...d.drill(),venue:venue()},opt:{F:feel(),pressure:d.pressure||0,puff:d.puff||0}}),mark:d.mark}}
-const gainSkill=(k,m)=>7.5*(.4+.6*m)*Math.max(0,1-C.skill[k]/(statCap()+5))*tier().coach*(C.fresh>=30?1:.6)*lift(SKILLFROM[k]);
+const gainSkill=(k,m)=>7.5*(.4+.6*m)*nearCap(C.skill[k],statCap()+5)*tier().coach*(C.fresh>=30?1:.6)*lift(SKILLFROM[k]);
 const trainSkill=(k,g)=>{C.skill[k]=clamp(C.skill[k]+g,1,statCap());return g};
 const skillBars=gain=>`<div class="stats skills">${Object.keys(SKILL).map(k=>`<div data-k="${k}"><b>${SKILL[k]}</b><i>${Math.round(effStat(k))}${gain?.[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${Math.min(100,effStat(k))}%"></u></span><small>${SKILLNOTE[k]}</small></div>`).join('')}</div>`;
 // matches teach a little of everything
-function matchSkills(press,outdoor,away){const n={trg:.45,foc:.3+.5*press,vis:outdoor?.6:.3,bal:.35,adp:away?2:.1};for(const k in n)trainSkill(k,n[k]*Math.max(0,1-C.skill[k]/(statCap()+8)))}
+function matchSkills(press,outdoor,away){const n={trg:.45,foc:.3+.5*press,vis:outdoor?.6:.3,bal:.35,adp:away?2:.1};for(const k in n)trainSkill(k,n[k]*matchRoom(C.skill[k]))}
 
 /* ---------- What the skills do (under Records), and the techniques you carry (under Shooter) ---------- */
 function skillsNow(){const F=feel();

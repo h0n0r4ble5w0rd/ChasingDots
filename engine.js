@@ -130,7 +130,7 @@ function begin(st,opt={}){
  if(st.career&&st.land){const o=abroad(st.land,F);F=o.F;run.wind.base*=o.wind;run.wind.vary*=o.wind}
  if(opt.shots){run.shots=opt.shots;run.left=opt.left;run.sight=opt.sight;run.wind=opt.wind}
  inp.mx=inp.my=0;inp.fire=false;go('play');setHold(false);
- const cold=!st.venue;$('card').hidden=!cold;$('board').hidden=!st.board;$('wind').hidden=!cold;$('meters').hidden=!F.nerve&&!F.drain;$('dials').classList.toggle('nodial',!cold&&!st.air);$('string').hidden=!!st.track;
+ const cold=!st.venue;$('card').hidden=!cold;$('board').hidden=!st.board;$('wind').hidden=!cold;$('meters').hidden=!F.nerve&&!F.drain;$('dials').classList.toggle('nodial',!cold&&!st.air);$('string').hidden=!!st.track;$('string').classList.toggle('free',!!st.free);
  $('zoom').hidden=!cold;$('rest').hidden=!F.drain;$('trest').hidden=!F.drain;$('touch').classList.toggle('three',!!F.drain);$('tfire').hidden=!!st.track;$('clear').hidden=!st.free;
  rangeCard(st);
  say(st.board&&C?.life?.matches<3?'Shoot between heartbeats, after you breathe out':'',7);setZoom(1);focusBtns();if(st.board)st.board();layout();dials();status();
@@ -196,7 +196,7 @@ function timing(){const h=half(),k=lineEdge(),low=stage.stance?.(run)||STANDING,
 const TEMPO_MIN=2,TEMPO_MAX=45,tempoTol=r=>Math.max(1.5,r*.2);
 const inRhythm=()=>run.tempo.n>=2&&run.tempo.t<=run.tempo.ref+tempoTol(run.tempo.ref);   // the count is still running
 const onCount=()=>inRhythm()&&run.tempo.t>=run.tempo.ref-tempoTol(run.tempo.ref);
-const sureness=()=>typeof C!=='undefined'&&C&&C.kid==null?confOf():50,SURE=55,DOUBT=45;
+const sureness=()=>typeof C!=='undefined'&&C&&C.kid==null?confFelt():50,SURE=55,DOUBT=45;
 const tempoCard=()=>timed()&&carded()&&!stage.mover;
 function keepTempo(){const T=run.tempo,t=T.t,was=onCount();T.t=0;
  if(t<TEMPO_MIN||t>TEMPO_MAX){T.n=0;T.ref=0}
@@ -216,7 +216,7 @@ function fire(){
  const d=near?near.d:stage.d,r=rowOf(stage,d),w=stage.wind?windAt(run.t):0,fl=F.flinch*(1+run.stress*.8);
  const dx=run.w+run.off.x+w*r[2]*(F.wind??1)*(1-(stage.autosight?.lead||0)),dy=run.e+run.off.y-r[1]; // sight error, in clicks
  const fk=stage.release?.5:1,T=timing(),form=timed()&&!run.sight?formRoll():'',zone=form==='zone'?.35:1,jit=stage.stance?.(run).jit||0,sp=Math.hypot(F.spread*T.calm*zone,jit*zone),to={x:run.view.x+dx*ck+gauss()*sp+gauss()*fl*fk*T.calm*zone+T.side*zone+gauss()*T.loose*zone,y:run.view.y+dy*ck+gauss()*sp+gauss()*fl*fk*T.calm*zone+T.up*zone+gauss()*T.loose*zone};
- if(form==='whiff'){const a=Math.random()*TAU,r=half()*(.22+.25*Math.random());to.x+=Math.cos(a)*r;to.y+=Math.sin(a)*r}
+ if(form==='whiff'){const a=Math.random()*TAU,r=half()*(.16+.18*Math.random());to.x+=Math.cos(a)*r;to.y+=Math.sin(a)*r}
  const beat=timed()&&keepTempo(),tempo=beat&&tempoCard()&&form!=='whiff'?tempoTouch(to):'';
  const s={form,tempo,bpm:run.bpm,onBeat:T.onBeat,clean:T.clean,timing:timed()?T.why:'',t:run.t,to,near,wind:w,dx,dy,held:run.held,over:run.held?run.heldFor-run.window:0,b:run.b,e:run.e,w:run.w,stress:run.stress,sighter:run.sight>0,x:0,y:0,score:0,landed:false};
  run.shots.push(s);if(run.sight)run.sight--;else run.left--;
@@ -253,6 +253,7 @@ function land(s){
    if(run.streak&&run.streak%3===0){const back=F.focus&&run.focus.n<F.focus.n;if(back){run.focus.n++;focusBtns()}run.jolt=Math.max(-.1,run.jolt-.15);m+=`. ${run.streak} tens running: you settle${back?', and a Focus comes back':''}`;playSound('cheer')}}
   if(stage.air&&s.score>=10.5&&!s.sighter&&run.pressure>.4&&!(run.streak&&run.streak%3===0))playSound('cheer');
   impact(s);if(stage.table&&run.left>0&&!run.sight){const L=Object.keys(stage.table).map(Number).filter(q=>q!==stage.d);stage.d=stage.nextD?stage.nextD(run.shots.filter(q=>!q.sighter).length):L[Math.floor(Math.random()*L.length)];rangeCard(stage);m+=`. Next target ${stage.d} m`}
+  if(W<560&&s.score)m=m.replace(/^(Sighter: )?\d+\.\d\. /,'$1'); // a phone already shows the score over the sight
   say(m,6);if(stage.onLand)stage.onLand(s);run.per=perOf(run.shots.length)}
  status();
  if(!stage.order&&!run.locked&&(knock()&&run.plates.every(q=>q.down)||!run.left)&&!run.over)run.over=1.5;
@@ -418,4 +419,6 @@ let last=0;
 function loop(ms){const dt=last?Math.min(.05,(ms-last)/1000):0;last=ms;now=ms/1000;
  if(scr==='play'&&run){if(!paused)step(dt);if(run&&scr==='play'){draw();drawTrace()}}else draw();requestAnimationFrame(loop)}
 let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(layout,60)});
+// the scope has to follow its box: the shot strip and the standings arrive after the first layout and push it up
+new ResizeObserver(()=>{if(scr==='play')layout()}).observe($('box'));
 

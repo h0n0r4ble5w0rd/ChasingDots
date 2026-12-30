@@ -46,10 +46,11 @@ function weekTick(){ // what settles every seventh day
  const co=coachNow();if(co){if(C.money>=co.pay)C.money-=co.pay;else{C.coach=null;lines.push(`You couldn’t pay ${co.name}, who has left.`)}}
  if(co&&C.coach){const was=C.bond;C.bond=clamp(C.bond+1,0,12);if(was<12&&C.bond===12)lines.push(`You and ${co.name} are fully bonded. You can keep them for good under People.`)}else C.bond=0;
  if(onTeam()){const t=teamOf();if(t.dues>0&&C.money<duesOf(t)){lines.push(`You couldn’t cover the dues at ${C.club}, so you’re back at your home club.`);joinTeam(clubOf('home'))}else C.money-=duesOf(t);
-  if(tu('troom')<2&&C.trained!==C.week-1&&C.chem>40&&!(soc('charm')>=60&&C.week%2))C.chem--}
+  if(C.trained!==C.week-1){const d=chemDrop(),was=C.chem;C.chem=Math.max(Math.min(C.chem,10),C.chem-d);
+   if(was>=CHEMLOW&&C.chem<CHEMLOW)lines.push(`Chemistry at ${C.club} has slipped to ${C.chem}. Time with the squad would help.`)}}
  sponsorTick(lines);
  if(C.offer&&--C.offer.left<=0)C.offer=null;
- synergyTick();weeklyClub();rosterTick(lines);lines.push(challengeTick());
+ synergyTick();weeklyClub();rosterTick(lines);bodyTick(lines);lines.push(challengeTick());
  C.fresh=clamp(C.fresh+weekFresh(),0,100);driftRivals();
  return lines}
 function catchUp(then){ // settle any weeks that have gone by, then let whatever happened in them happen
@@ -75,11 +76,13 @@ const study=k=>1-C.soc[k]/110;
 const TIP={b:'Your breathing is where the points are leaking.',c:'Let’s quiet that front sight down.',s:'You tighten up when it matters. We work on that.',e:'You tire too fast. Economy first.'};
 const workPay=()=>Math.round(WAGE()*(C.off?1.2:.6)/5)*5,REST=15;
 // what a drill is worth after the session limit, and whether that limit is what's holding it back
-const gainText=(g,days,k)=>{const t=traitTrain(k),up=m=>taper(g(m),sessionCap(days,m)*t).toFixed(1),cap=sessionCap(days)*t;
- return g(1)<.05?'This can’t teach you any more for now.':`Do it well for up to +${up(1)}, or +${up(C.off?.6:.25)} from routine practice.${g(1)>cap*KNEE?` A session this long can add ${+cap.toFixed(1)} at most.`:''}`};
+const atCap=k=>`${k in SOC?SOC[k]:STAT[k]||SKILL[k]||ADV[k]} is at your cap of ${capFor(k)}.`;
+const gainText=(g,days,k)=>{const t=traitTrain(k),up=m=>Math.min(roomFor(k),taper(g(m),sessionCap(days,m)*t)).toFixed(1),cap=sessionCap(days)*t;
+ return full(k)?atCap(k):g(1)<.05?'This can’t teach you any more for now.':`Do it well for up to +${up(1)}, or +${up(C.off?.6:.25)} from routine practice.${g(1)>cap*KNEE?` A session this long can add ${+cap.toFixed(1)} at most.`:''}`};
 // "up to +1.2 Breathing and +0.9 Balance": what a task is worth after the session limit
-const pairText=(parts,days)=>{const at=m=>parts.map(([name,k,g])=>`+${taper(g(m),sessionCap(days,m)*traitTrain(k)).toFixed(1)} ${name}`).join(' and ');
- return parts.every(([,,g])=>g(1)<.05)?'This can’t teach you any more for now.':`Do it well for up to ${at(1)}, or ${at(C.off?.6:.25)} from routine practice.`};
+const pairText=(parts,days)=>{const open=parts.filter(([,k])=>!full(k)),shut=parts.filter(([,k])=>full(k)).map(([,k])=>atCap(k)).join(' ');
+ const at=m=>open.map(([name,k,g])=>`+${Math.min(roomFor(k),taper(g(m),sessionCap(days,m)*traitTrain(k))).toFixed(1)} ${name}`).join(' and ');
+ return !open.length?`${shut} This can’t teach you any more until your cap rises.`:`Do it well for up to ${at(1)}, or ${at(C.off?.6:.25)} from routine practice.${shut?' '+shut:''}`};
 function actOf(id){
  if(ORDER.includes(id)){const T=TASKS[id],k=T.skill,x=exercise(taskPlay(id));
   return {id,name:STAT[id],icon:id,base:2,levels:true,sub:`Builds ${STAT[id]} and ${SKILL[k]}. This time: ${x.name.toLowerCase()}.`,text:x.text,keys:{nofire:x.nofire},value:()=>`${Math.round(C.stats[id])}, and ${SKILL[k]} ${Math.round(C.skill[k])}`,
@@ -92,11 +95,22 @@ function actOf(id){
   best:(sh,days)=>pairText([[ADV[k],k,m=>gainAdv(k,m)*sh],[SKILL[sk],sk,m=>gainSkill(sk,m)*sh*PAIRED]],days),
   run:(m,sh)=>{C.adv[k]=clamp(C.adv[k]+gainAdv(k,m)*sh,0,statCap());trainSkill(sk,gainSkill(sk,m)*sh*PAIRED);for(const x of d.trains)C.stats[x]=clamp(C.stats[x]+gainOf(x,m*.5)*sh,1,statCap())},
   play:()=>{const st={...d.drill(),career:1,venue:k==='ski'?'snow':venueFor()};if(k==='ski')st.pal='winter';return {st,opt:{F:feel(),pressure:d.puff?.3:0,puff:d.puff||0}}},mark:d.mark}}
+ // a way back when the belief has gone: five quiet shots, the way you first learned them
+ if(id==='basics'){const x=exercise('b');return {id,name:'Back to basics',icon:'c',days:2,tire:6,playName:'Shoot the five',autoName:'Just go through the motions',sub:'Wins back confidence.',value:()=>`Confidence ${confOf()}, ${confWord(confOf()).toLowerCase()}`,
+  text:`Nothing on the line and nobody watching. Five slow shots, the way you first learned them. ${x.text}`,keys:{nofire:x.nofire},play:x.play,mark:x.mark,
+  lock:()=>confOf()>=BASICS_TOP?`You believe in your shooting well enough. This is for when confidence is under ${BASICS_TOP}.`:'',
+  best:()=>`Worth ${4+tu('mind')} to ${16+tu('mind')} confidence, up to ${BASICS_TOP}. You’re at ${confOf()}.`,run:m=>{C.conf=Math.round(clamp(confOf()+4+12*(m??.25)+tu('mind'),0,Math.max(confOf(),BASICS_TOP)))}}}
  if(id==='squad')return {id,name:C.off?'Team practice':'Squad session',icon:'team',base:2,levels:true,doName:'Train with the squad',value:()=>`Chemistry ${C.chem}`,
   text:`You train with ${(C.squad||[]).map(m=>esc(m.n)).join(' and ')} at ${esc(C.club)}, working on your two weakest proficiencies. A stronger squad pulls you along, and the time together builds chemistry.`,
   best:sh=>`It falls on your ${weakest(2).map(k=>STAT[k].toLowerCase()).join(' and ')}.`,
   run:(m,sh)=>{ensureClub();const top=Math.max(...C.squad.map(q=>q.k));for(const k of weakest(2))C.stats[k]=clamp(C.stats[k]+gainOf(k,.55)*(.7+top/160)*teamOf().train*sh,1,statCap());
-   C.chem=clamp(C.chem+Math.round(10*teamOf().rate*(1+gearFx('chem')/100)*charmX()*sh*2),0,100);C.squad.forEach(q=>q.k=clamp(q.k+1.2*sh,30,98));C.trained=C.week;if(C.off)C.off.practiced++}};
+   C.chem=clamp(C.chem+Math.round(10*teamOf().rate*(1+gearFx('chem')/100)*charmX()*sh*2),0,100);C.squad.forEach(q=>growMate(q,1.2*sh));C.trained=C.week;clubPoints(2);if(C.off)C.off.practiced++}};
+ if(id==='duty')return onTeam()?{id,name:'Club duty',icon:'team',days:2,tire:8,doName:'Put in the two days',value:()=>`${plural(C.tpts|0,'club point')}`,
+  text:`You set up the range, clean the club rifles and take the juniors through their shots. ${esc(C.club)} notices: 4 club points toward upgrades, a little chemistry, and your least experienced teammate learns from you.`,
+  run:()=>{ensureClub();clubPoints(4);bond(3);const m=C.squad.slice().sort((a,b)=>a.k-b.k)[0];if(m&&!m.stand)growMate(m,1.5);C.trained=C.week}}:null;
+ if(id==='night'){const cost=NIGHTCOST[C.tier];return onTeam()?{id,name:'Team night',icon:'charm',days:1,tire:6,doName:`Pay ${cash(cost)}`,value:()=>`${cash(cost)}, chemistry ${C.chem}`,
+  text:`Food, a long table and nothing about scores. It costs ${cash(cost)}, and it’s the quickest way to pull a squad together. 1 club point too.`,
+  lock:()=>C.money<cost?`You need ${cash(cost)}.`:'',run:()=>{C.money-=cost;bond(11*(1+.1*tu('social')));clubPoints(1);C.trained=C.week}}:null}
  if(id==='partner'){const r=partner(),n=r&&NAMES[r.i];return r&&{id,name:`Train with ${n.split(' ')[0]}`,icon:'vs',base:2,levels:true,doName:'Spend the session',value:()=>'A rival turned partner',
   text:`You’ve shot against each other long enough to be honest. ${esc(n)} watches your two weakest proficiencies, and you learn how they set up.`,
   best:()=>`It falls on your ${weakest(2).map(k=>STAT[k].toLowerCase()).join(' and ')}.`,
@@ -136,6 +150,7 @@ function spendOn(a,i,m){
  const days=daysOf(a,i),cost=tireOf(a,i),was=snap();
  offStreak=C.off&&C.off.last===a.id&&a.id!=='rest'&&a.id!=='work'?Math.min(2,C.off.streak+1):0;
  const before=numbersNow();a.run(m,shareOf(a,i));limitSession(before,fullDays(a,i),a.play?m:1);C.fresh=clamp(C.fresh-cost,0,100);if(a.levels)C.tut.first=1;
+ if(!PASTIMES.has(a.id))C.idle=0;if(a.id==='rest'&&C.ail&&--C.ail.w<=0)C.ail=null;
  if(C.off){C.off.streak=offStreak;C.off.last=a.id}offStreak=0;
  const L=changes(was).filter(q=>q[0]!=='Freshness'),news=a.news?a.news():`${plural(days,'day')} later: ${L.map(([n,d,money])=>`${n} ${d>0?'+':'−'}${money?cash(Math.abs(d)):+Math.abs(d).toFixed(1)}`).join(', ')||(a.id==='rest'?'freshness back':'a little practice')}.`;
  C.day+=days;sweepFix();saveC();return {was,news}}
@@ -153,7 +168,7 @@ function sessionDlg(id,level){
  ${a.levels?`<fieldset class="levels"><legend>Intensity</legend>${INTENSITY.map((q,j)=>`<button type="button" class="word" data-int="${j}" aria-pressed="${j===i}"${fits(j)?'':' disabled'}><b>${q.name}</b><span>${plural(daysOf(a,j),'day')}</span></button>`).join('')}</fieldset>`:''}
  <p class="take"><b>${plural(days,'day')}${cost?`, ${cost} freshness`:''}.</b> ${cost?`You have ${C.fresh}, so this leaves ${Math.max(0,C.fresh-cost)}. `:id==='rest'?`You have ${C.fresh}. `:''}${best}${streak?` Doing it again pays ${streak*10}% more.`:''}</p>
  ${miss.length&&!lock?`<p class="lock">You’d miss the ${miss.join(' and the ').toLowerCase()}.</p>`:''}
- ${C.fresh<30&&a.id!=='rest'&&a.id!=='work'?'<p class="lock">You’re too tired to learn much. Rest first.</p>':''}${co&&ORDER.includes(id)&&weakest(1)[0]===id?`<div class="tip">${portrait(co.face)}<p><b>${co.name}</b> ${TIP[id]}</p></div>`:''}${lock?`<p class="lock">${lock}</p>`:''}
+ ${C.fresh<30&&a.id!=='rest'&&a.id!=='work'?'<p class="lock">You’re too tired to learn much. Rest first.</p>':''}${co&&ORDER.includes(id)&&!full(id)&&weakest(1)[0]===id?`<div class="tip">${portrait(co.face)}<p><b>${co.name}</b> ${TIP[id]}</p></div>`:''}${lock?`<p class="lock">${lock}</p>`:''}
  <div class="acts">${played?`<button class="go" id="go"${off}>${a.playName||'Do the drill'}</button><button class="alt" id="auto"${off}>${a.autoName||'Routine practice'}</button>`:`<button class="go" id="go"${off}>${a.doName}</button>`}${(a.levels||a.repeat)&&!lock&&gapDays()>=days*2?`<button class="alt" id="rep">${a.id==='rest'?'Rest':'Keep at it'} until ${until}</button>`:''}<button class="alt" id="no" data-esc="1">Back</button></div>`,lock?'no':'go');
  on('no',hub);
  $('dlg').querySelectorAll('[data-int]').forEach(b=>b.onclick=()=>{audio();C.intensity=+b.dataset.int;saveC();playSound('click');keepScroll(()=>sessionDlg(id,C.intensity))});

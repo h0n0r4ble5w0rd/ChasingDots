@@ -9,7 +9,7 @@ const BRANDS=[
 const SLOTCHARM=[0,25,40,55,70,85,100],SLOTSTARS=[8,16,25]; // one slot each. All ten take full Charm and every mastery star
 const MAXDEALS=6;
 const sponsorSlots=()=>SLOTCHARM.filter(v=>soc('charm')>=v).length+SLOTSTARS.filter(v=>mastery()>=v).length;
-const sponsorPay=()=>C.sponsors.reduce((a,s)=>a+s.pay,0);
+const sponsorPay=()=>round5(C.sponsors.reduce((a,s)=>a+s.pay,0)*(1+.06*tu('press')));
 
 function makeDeal(){
  if(isLocked('sponsors'))return null;

@@ -146,7 +146,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
  const time=timeOf(o,leagues,nm);leagues=time.leagues;
  const out={v:1,legend:o.legend!==false,heir:o.heir?1:0,heard:(Array.isArray(o.heard)?o.heard:[]).slice(-30).map(x=>String(x).slice(0,8)),nm,cid:cidOf(o,nm),...mindOf(o),...juniorOf(o),...roadOf(o),...extrasOf(o),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),name:o.name.slice(0,18),look:lookOf(k),
   kid:o.kid==null?null:int(o.kid,0,4),marks:(Array.isArray(o.marks)?o.marks:[]).slice(0,4).map(x=>num(x,0,1)),
-  age:int(o.age,16,99),season:int(o.season,1,99),week:weekOf(time.day),day:time.day,cal:time.cal,done:time.done,intensity:int(o.intensity??1,0,2),leagues,reg:o.reg==null?null:int(o.reg,0,4),sub:int(o.sub,0,3),coach:COACHES.some(q=>q.id===o.coach)&&!(Array.isArray(o.staff)&&o.staff.includes(o.coach))?o.coach:null,staff:COACHES.map(q=>q.id).filter(id=>Array.isArray(o.staff)&&o.staff.includes(id)),life:lifeOf(o),inv:!!o.inv,titles:int(o.titles,0,999),tier:int(o.tier,0,3),step:o.step&&(o.tier|0)%2===0?1:0,money:int(o.money,0,1e6),fresh:int(o.fresh,0,100),
+  age:int(o.age,16,99),season:int(o.season,1,99),week:weekOf(time.day),day:time.day,cal:time.cal,done:time.done,intensity:int(o.intensity??1,0,2),leagues,reg:o.reg==null?null:int(o.reg,0,4),sub:int(o.sub,0,3),coach:COACHES.some(q=>q.id===o.coach)&&!(Array.isArray(o.staff)&&o.staff.includes(o.coach))?o.coach:null,staff:COACHES.map(q=>q.id).filter(id=>Array.isArray(o.staff)&&o.staff.includes(id)),life:lifeOf(o),inv:!!o.inv,titles:int(o.titles,0,999),tier:int(o.tier,0,3),step:o.step&&(o.tier|0)%2===0?1:0,money:int(o.money,0,1e12),fresh:int(o.fresh,0,100),
   stats:Object.fromEntries(Object.keys(STAT).map(i=>[i,num(s[i],1,MAXSTAT,20)])),gear:Object.fromEntries(KIT.map(q=>[q.id,int(g[q.id],0,q.ups.length)])),
   cb:Object.fromEntries(STAGES.map(q=>[q.id,int(o.cb?.[q.id],0,3)])),
   cg:1,mp:mpOf(o),paid:String(o.paid||'').slice(0,20),team:validClub(o.team,o)?o.team:null,bond:int(o.bond,0,12),chem:int(o.chem,0,100,40),
@@ -160,7 +160,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
   cpts:Object.fromEntries(Object.entries(o.cpts||{}).slice(0,24).map(([k,v])=>[String(k).slice(0,40),int(v,0,999)])),
   prep:o.prep?1:0,champs:(Array.isArray(o.champs)?o.champs:[]).slice(0,4).map(r=>({t:int(r.t,0,3),c:r.c in CLASSES?r.c:'ar10',L:(Array.isArray(r.L)?r.L:[]).slice(0,12).map(q=>[String(q?.[0]).slice(0,40),num(q?.[1],0,99999,0),q?.[2]?1:0])})),
   offer:o.offer&&validClub(o.offer.id,o)&&o.offer.id!=='mp'?{id:o.offer.id,bonus:int(o.offer.bonus,0,5000),left:int(o.offer.left,1,5)}:null,
-  ...sponsorsOf(o),vouchers:int(o.vouchers,0,30),brk:!!o.brk,rested:int(o.rested,0,99),
+  ...sponsorsOf(o),vouchers:int(o.vouchers,0,30),brk:!!o.brk,rested:int(o.rested,0,99),ail:ailOf(o.ail),idle:int(o.idle,0,12,0),tpts:int(o.tpts,0,99,0),trained:int(o.trained,0,99,0),pick:Array.isArray(o.pick)?o.pick.slice(0,5).map(n=>String(n).slice(0,28)):[],
   hist:(Array.isArray(o.hist)?o.hist:[]).slice(-12).map(h=>({s:int(h.s,1,99),tour:int(h.tour,0,99),club:int(h.club,0,99)})),
   tourTitles:int(o.tourTitles,0,999),clubTitles:int(o.clubTitles,0,999),lastEvent:String(o.lastEvent||'').slice(0,12),bump:o.bump?1:0,hype:o.hype?1:0,
   club:String(o.club||'').slice(0,40),squad:(Array.isArray(o.squad)?o.squad:[]).slice(0,5).map(mateOf),
@@ -171,10 +171,10 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
  return out}
 
 /* Proficiency and kit become feel here */
-function feel(q=C){const g=q.gear,G=k=>gearFx(k,g),wx=worth(q),raw=k=>clamp((q.stats[k]+G(k))*traitEdge(k,q),0,statCap(q))*wx,u=k=>clamp(raw(k)/100,0,1),b=u('b'),c=u('c'),s=u('s'),e=u('e'),gw=G('sway');
+function feel(q=C){const g=q.gear,G=k=>gearFx(k,g),wx=worth(q),raw=k=>clamp((q.stats[k]+G(k))*traitEdge(k,q),0,statCap(q))*wx*(1-ailCut(q)),u=k=>clamp(raw(k)/100,0,1),b=u('b'),c=u('c'),s=u('s'),e=u('e'),gw=G('sway');
  const oc=overLess(raw('c')),oe=raw('e'),sy=k=>synFx(k,q);
  const f=tuned({...F0,breath:lerp(.8,.4,b)*G('breath')*overLess(raw('b')),window:lerp(2.8,7,b)*G('window')*overMore(raw('b'))*(1+sy('window')),cycle:lerp(3.9,4.8,b),wobble:lerp(.5,.17,c)*gw*oc*sy('sway'),held:lerp(.5,.05,Math.pow(c,.72))*gw*oc*sy('sway'),flinch:lerp(.16,.008,Math.pow(c,.8))*G('flinch')*oc,
-  spread:Math.hypot(G('rsp'),G('psp'))*G('spread'),nerve:lerp(1.1,.2,s)*overLess(raw('s'))*G('nerve')*(staffOf(q).some(x=>x.perks.includes('calm'))?.78:1)*(q.team?1-.2*(q.chem-50)/50:1)*sy('nerve'),pulse:.05*G('pulse'),
+  spread:Math.hypot(G('rsp'),G('psp'))*G('spread'),nerve:lerp(1.1,.2,s)*overLess(raw('s'))*G('nerve')*(staffOf(q).some(x=>x.perks.includes('calm'))?.78:1)*(q.team?1-CHEMNERVE*(q.chem-50)/50:1)*sy('nerve'),pulse:.05*G('pulse'),
   drain:lerp(3,1,e)*G('drain')*overLess(oe)*sy('drain'),recover:lerp(4,7,e)*G('recover')*overMore(oe),calm:2.5*G('calm')*sy('calm'),settle:lerp(1.4,.45,e)*G('settle')*overLess(oe)*sy('settle'),wind:G('wind'),squeeze:[.38*G('squeeze'),.62*G('squeeze')],bolt:1.3},q);return skilled(f,q)}
 const coldFeel=()=>{const f=feel(),u=k=>clamp(effStat(k)/100,0,1),ob=effStat('b'),oc=overLess(effStat('c'));return {...F0,breath:lerp(1.05,.65,u('b'))*overLess(ob),window:lerp(3.4,7.5,u('b'))*overMore(ob),wobble:lerp(.27,.12,u('c'))*oc,held:lerp(.13,.025,u('c'))*oc,nerve:f.nerve,pulse:.03,settle:f.settle*.6}};
 const F_KID={...F0,breath:1,wobble:.34,held:.13,window:3.4,flinch:.04,spread:.05,settle:.6,nerve:.9,pulse:.05};
@@ -282,6 +282,11 @@ const canSight=()=>C.tier>1||!!leadCoach(); // the squad brings its own staff
 const perk=k=>staffOf().some(q=>q.perks.includes(k)),ringNow=()=>Math.min(2,opticNow()),advNow=()=>Math.max(gearFx('advice'),perk('call')?2:0,intelAdvice());
 const knocked=()=>perk('zero')?0:[5,2][C.gear.rifle]||0;
 const weakest=n=>ORDER.slice().sort((a,b)=>C.stats[a]-C.stats[b]).slice(0,n);
+// what's left to learn: nothing under half a point counts
+const capFor=k=>k in SOC?100:statCap(),roomFor=k=>Math.max(0,capFor(k)-(k in C.stats?C.stats[k]:k in C.skill?C.skill[k]:k in C.adv?C.adv[k]:C.soc[k]));
+const full=k=>roomFor(k)<.5,taskFull=id=>full(id)&&full(TASKS[id].skill);
+// the drill worth suggesting: the weakest proficiency with room, else the task whose skill has some
+const nextDrill=()=>weakest(4).find(k=>!full(k))||ORDER.filter(k=>!full(TASKS[k].skill)).sort((a,b)=>C.skill[TASKS[a].skill]-C.skill[TASKS[b].skill])[0]||null;
 const REACH=[1,.8,.4,0],shift=s=>s?(s.lv-3)*.12*REACH[C.tier]:0; // how much the local field matters at each tier
 function evOf(p){ // home first, then around your region, then the other four regions
  const e=tier().ev[p];if(!e||C.reg==null)return e;
@@ -319,8 +324,9 @@ function join(d){
 function privateHTML(){
  return `<p>Eight shooters, the same faces every round. A round takes two of your days, and one you skip scores nothing. Points go ${PTS.join(', ')}.${canSight()?'':' You get no sighters until you have a coach.'}${payX()>1?` Each round also has a ${cash(buyIn(0))} buy-in.`:''}</p><p>You have ${cash(C.money)}.${C.titles?` You have won ${plural(C.titles,'private league')}.`:''}</p><div class="kit">${LEAGUES.map((d,i)=>{const g=C.leagues.find(q=>q.id===d.id),fee=buyIn(share(d.fee)),lock=d.inv&&!C.inv,full=!g&&!leagueDays(d.rounds),no=lock||full||C.money<fee;
   return `<div><div><b>${d.name}</b><span>${d.rounds} rounds of ${leagueShots(d)} shots</span></div><div><b>${d.rule}</b><span>${lock?'Finish top 3 in another private league to be invited':full?'Not enough of the season left to fit it in':`Winner takes ${cash(pays(share(d.purse[0])))}, each round pays ${cash(pays(share(d.round)))}`}</span></div>${g?`<b>${begun(g)?ordinal(placeIn(g)):'Joined'}</b>`:`<button class="${no?'alt':'go'}" data-l="${i}" aria-label="Join the ${d.name} for ${cash(fee)}"${no?' disabled':''}>${cash(fee)}</button>`}</div>`}).join('')}</div>${C.leagues.filter(begun).map(tableOf).join('')}`}
-const gainOf=(k,m)=>8*(.35+.65*m)*(1-C.stats[k]/(statCap()+8))*tier().coach*(C.fresh>=30?1:.55)*lift(k)*traitTrain(k);
-const lift=k=>{const h=homeSub();return coachLift(k)*(1+gearFx('train')/100)*(h?1+(h.lv-3)*.05:1)*(1+(C.staff.length?12:coachNow()?C.bond:0)*.01)*(1+.2*chemX())*(1+synFx('train')/100)*offBoost()*(1+.06*tu('lab'))};
+const nearCap=(v,c)=>Math.max(.3,1-v/c); // harder near the ceiling, never nothing
+const gainOf=(k,m)=>8*(.35+.65*m)*nearCap(C.stats[k],statCap()+8)*tier().coach*(C.fresh>=30?1:.55)*lift(k)*traitTrain(k);
+const lift=k=>{const h=homeSub();return coachLift(k)*(1+gearFx('train')/100)*(h?1+(h.lv-3)*.05:1)*(1+(C.staff.length?12:coachNow()?C.bond:0)*.01)*(1+CHEMTRAIN*chemX())*(1+synFx('train')/100)*offBoost()*(1+.06*tu('lab'))*(C.ail?.6:1)};
 function coachDlg(){
  const avg=mean(ORDER,k=>C.stats[k]),pc=x=>Math.round((x-1)*100);
  openDlg(`<h2 id="dt">Coaches</h2><p>A coach makes drills pay more${C.tier<2?', gets you sighters':''} and brings one skill of their own. Stay together and the bond adds up to 12% more. At a bond of 12 you can keep them for good at half the weekly fee, then hire another. Each drill takes your best coach’s bonus plus a quarter of the others’. You pay when you hire, then every seven days.</p><p>You have ${cash(C.money)}. Your proficiencies average ${Math.floor(avg)}.</p><div class="cards">${COACHES.map((q,i)=>{const kept=C.staff.includes(q.id),mine=q.id===C.coach,lock=avg<q.need&&!mine&&!kept,no=lock||C.money<q.pay;
@@ -360,10 +366,10 @@ function seasonEnd(){
  const L=C.log.filter(q=>q.s===C.season),last=stageOf(),earned=last<5&&(C.up||(C.tour.me|0)>=UPPTS),up=earned&&upReady();
  // only a season in which you shot the qualifier counts as a miss
  C.miss=earned||last>4?0:Math.min(9,(C.miss|0)+(L.some(q=>q.e===tier().ev[12].name)?1:0));
- const wrap=seasonWrap();
- const moved=applyMove();C.season++;C.age++;(C.squad||[]).forEach(m=>m.k=clamp(m.k+3,30,98));C.week=1;C.day=1;C.done={};C.cal=baseCal();C.leagues=[];C.fresh=100;C.up=earned&&!up;C.brk=true;if(up){[C.tier,C.step]=STAGEAT[last+1];C.miss=0}C.news=[up?OFFER[stageOf()]:`Season ${C.season}. ${goalText()}`,temperOf()!==TEMPER[1]?`${temperOf().name}. ${temperOf().note}`:'',ecoOf().dip?'A generation of top shooters has retired. Fields are noticeably softer this season, and it’s a good one to take your chance.':C.season===2?'The sport keeps moving on: every season, the field gets a little better.':'',moved].filter(Boolean).join(' ');ensureClub();saveC();
+ const wrap=seasonWrap(),worn=wearDown(last);
+ const moved=applyMove();C.season++;C.age++;winterMates();C.week=1;C.day=1;C.done={};C.cal=baseCal();C.leagues=[];C.fresh=100;C.up=earned&&!up;C.brk=true;if(up){[C.tier,C.step]=STAGEAT[last+1];C.miss=0}C.news=[up?OFFER[stageOf()]:`Season ${C.season}. ${goalText()}`,temperOf()!==TEMPER[1]?`${temperOf().name}. ${temperOf().note}`:'',ecoOf().dip?'A generation of top shooters has retired. Fields are noticeably softer this season, and it’s a good one to take your chance.':C.season===2?'The sport keeps moving on: every season, the field gets a little better.':'',moved].filter(Boolean).join(' ');ensureClub();saveC();
  go('hub');mood=tier().mood;layout();
- openDlg(`<h2 id="dt">Season ${C.season-1} is over</h2>${wrap}${L.length?`<ul class="log">${L.map(q=>`<li><b>${esc(q.e)}</b><span>${q.p?ordinal(q.p):`Club ${ordinal(q.tp)}`}, ${isRace(q.cls)?raceTime(q.a)+' a loop':q.a.toFixed(2)+' a shot'}</span></li>`).join('')}</ul>`:'<p>You didn’t shoot a match this season.</p>'}${moved?`<p><b>${moved}</b></p>`:''}<p>${up?OFFER[stageOf()]:last===5?C.champ?`World champion, ${plural(C.champ,'time')} over. They’ll all be coming for you next year.`:'The title is still out there.':earned?`Your ${LADDER[last+1].place} is earned and waiting. The selectors want an Overall of ${LADDER[last+1].need} first.`:`You stay ${last?'at the same level':'independent'} for now. ${goalText()}`}</p>${up?`<div class="gift"><b>New at this stage</b><p>${tier().what}</p>${doorsOf(C).filter(id=>DOORAT[id]===stageOf()).map(id=>`<p>For you, ${DOORNAME[id]} opens early here.</p>`).join('')}</div>`:''}${acts([['go','Plan the break']])}`,'go',true);on('go',hub);
+ openDlg(`<h2 id="dt">Season ${C.season-1} is over</h2>${wrap}${wearText(worn)}${L.length?`<ul class="log">${L.map(q=>`<li><b>${esc(q.e)}</b><span>${q.p?ordinal(q.p):`Club ${ordinal(q.tp)}`}, ${isRace(q.cls)?raceTime(q.a)+' a loop':q.a.toFixed(2)+' a shot'}</span></li>`).join('')}</ul>`:'<p>You didn’t shoot a match this season.</p>'}${moved?`<p><b>${moved}</b></p>`:''}<p>${up?OFFER[stageOf()]:last===5?C.champ?`World champion, ${plural(C.champ,'time')} over. They’ll all be coming for you next year.`:'The title is still out there.':earned?`Your ${LADDER[last+1].place} is earned and waiting. The selectors want an Overall of ${LADDER[last+1].need} first.`:`You stay ${last?'at the same level':'independent'} for now. ${goalText()}`}</p>${up?`<div class="gift"><b>New at this stage</b><p>${tier().what}</p>${doorsOf(C).filter(id=>DOORAT[id]===stageOf()).map(id=>`<p>For you, ${DOORNAME[id]} opens early here.</p>`).join('')}</div>`:''}${acts([['go','Plan the break']])}`,'go',true);on('go',hub);
 }
 
 /* ---------- Advanced proficiencies and squad sessions ---------- */
@@ -381,10 +387,10 @@ const COMBO={
   text:'Hard intervals, then straight onto the mat with your heart still going. Put all five targets down.',puff:.75,
   drill:()=>({...A10,air:0,field:7,name:'Range under load',tins:'disc',unit:'round',n:8,time:40,at:BIA_AT,span:[6,4]}),
   mark:r=>{const d=r.plates.filter(q=>q.down).length;return .7*d/r.plates.length+.3*clamp(r.clock/20,0,1)}}};
-const gainAdv=(k,m)=>7*(.4+.6*m)*(1-C.adv[k]/(statCap()+5))*tier().coach*(C.fresh>=30?1:.6)*lift(COMBO[k].trains[0]);
+const gainAdv=(k,m)=>7*(.4+.6*m)*nearCap(C.adv[k],statCap()+5)*tier().coach*(C.fresh>=30?1:.6)*lift(COMBO[k].trains[0]);
 const advBars=gain=>{const ks=Object.keys(ADV).filter(k=>C.adv[k]>0||unlocked(k));if(!ks.length)return'';
  return `<div class="stats adv">${ks.map(k=>`<div><b>${ADV[k]}</b><i>${Math.round(effStat(k))}${gain&&gain[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${Math.min(100,effStat(k))}%"></u></span><small>${ADVNOTE[k]}</small></div>`).join('')}</div>`};
-const chemBar=()=>!onTeam()?'':`<div class="fresh chem"><b>Team chemistry</b><i>${C.chem}</i><span><u style="width:${C.chem}%"></u></span><small>${chemX()>=0?'lifting':'dragging on'} your nerves and training</small></div>`;
+const chemBar=()=>!onTeam()?'':`<div class="fresh chem"><b>Team chemistry</b><i>${C.chem}</i><span><u style="width:${C.chem}%"></u></span><small>${chemX()>=0?'lifting':'dragging on'} your nerves, training and teammates</small></div>`;
 function newUnlocks(){const out=[],chk=(f,c,m)=>{if(c&&!C.seen[f]){C.seen[f]=true;out.push(m)}};
  for(const [id,c] of Object.entries(CLASSES))if(c.need)chk('u_'+id,classOpen(id),`${c.name} is open on the ${PATHS[c.path].name.toLowerCase()} path. You can pick it when next season starts, and read about it under Shooter, then Disciplines.`);
  for(const i of [1,2,3])chk('sc'+i,circuitOpen(i),`The ${CIRCUIT[i].name.toLowerCase()} is open to you: harder matches, better team perks and stronger club upgrades. Look under World.`);

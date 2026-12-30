@@ -40,7 +40,7 @@ function pilotPick(){
  const P=C.pilot,free=C.off?freeDays():gapDays(),cost=Math.max(0,-weekMoney())*3,rest={id:'rest',i:1};if(!free)return null;
  if(C.fresh<P.rest)return rest;
  if(C.money<cost&&free>=daysOf(actOf('work'),1))return {id:'work',i:1};
- const id=P.focus==='weak'?weakest(1)[0]:P.focus,a=actOf(id),i=a&&[C.intensity,1,0].find(j=>daysOf(a,j)<=free);return !a||i==null?rest:{id,i}}
+ const id=P.focus==='weak'?nextDrill()||weakest(1)[0]:P.focus,a=actOf(id),i=a&&[C.intensity,1,0].find(j=>daysOf(a,j)<=free);return !a||i==null?rest:{id,i}}
 function pilotRun(){if(!pilotStop())runRoutine(pilotPick,{quality:pilotMark(),stop:()=>C.offer?'A team wants an answer.':urgent()})}
 function pilotDlg(){
  const P=C.pilot,why=pilotStop(),sel=(attr,v,on_,label)=>`<button type="button" class="word" ${attr}="${v}" aria-pressed="${on_}">${label}</button>`;

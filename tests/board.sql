@@ -85,6 +85,8 @@ select pg_temp.refused($q$delete from public.club_perks$q$, 'permission denied')
 select pg_temp.as_user('66666666-0000-0000-0000-000000000006');
 insert into public.club_perks (club_id, perk, level) select id, 'lab', 2 from public.clubs where name = 'Perk Club';
 select pg_temp.sure((select count(*) = 2 and max(level) = 2 from public.club_perks), 'two members, two levels');
+insert into public.club_perks (club_id, perk, level) select c.id, 'gym', n from public.clubs c, generate_series(1, 1) n where c.name = 'Perk Club';
+select pg_temp.refused($q$insert into public.club_perks (club_id, perk, level) select id, 'gym', 7 from public.clubs where name = 'Perk Club'$q$, 'perk_order|level_check');
 delete from public.clubs where name = 'Perk Club';
 select pg_temp.sure((select count(*) = 0 from public.club_perks), 'closing a club takes its perks with it');
 reset role;
@@ -100,7 +102,9 @@ select pg_temp.refused($q$insert into public.board (id, card) values (auth.uid()
 select pg_temp.refused($q$insert into public.board (id, card) values (auth.uid(), '{"name":"Faker","season":2,"worlds":9}')$q$, 'bad_card');
 select pg_temp.refused($q$insert into public.board (id, card) values (auth.uid(), '{"name":"Faker","d":{"ar10":[5,1200,1200,1200]}}')$q$, 'bad_card');
 select pg_temp.refused($q$insert into public.board (id, card) values (auth.uid(), '{"name":"A name far longer than the game allows"}')$q$, 'bad_card');
-insert into public.board (id, card) values (auth.uid(), '{"name":"Honest","tier":3,"age":30,"season":14,"ovr":246,"avg":10.89,"worlds":7,"titles":7,"reg":null,"mx":null,"jr":0,"jh":null,"d":{"ar10":[40,1050,1089,1060,12,9,1,10],"bia":[3,9200,8800,9100,1,0,0,200]}}');
+insert into public.board (id, card) values (auth.uid(), '{"name":"Honest","tier":3,"age":30,"season":14,"ovr":246,"avg":10.89,"worlds":7,"titles":7,"reg":null,"mx":null,"jr":0,"jh":null,"d":{"ar10":[40,1050,1089,1060,12,9,1,10],"bia":[3,9200,8800,9100,1,0,0,200],"sb":[3,8600,8100,8400,1,0,0,200]}}');
+-- both biathlons are times, so neither is held to the rifle limit, and a rifle score still is
+select pg_temp.refused($q$update public.board set card = '{"name":"Honest","d":{"ar10":[40,1091,1089,1060,12,9,1,10],"sb":[3,8600,8100,8400,1,0,0,200]}}' where id = auth.uid()$q$, 'bad_card');
 select pg_temp.sure((select card ->> 'name' = 'Honest' from public.board where id = auth.uid()), 'an ordinary card is taken');
 delete from public.board where id = auth.uid();
 reset role;

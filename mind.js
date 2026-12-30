@@ -55,6 +55,8 @@ function storyScreen(done){
 
 /* ---------- Confidence. Results move it: better than your usual lifts it, worse knocks it ---------- */
 const confOf=(q=C)=>Math.round(num(q?.conf,0,100,50));
+// the bottom half counts for half as much, so a shaken shooter still shoots like one worth 25
+const confFelt=(q=C)=>{const c=confOf(q);return c<50?25+c/2:c},BASICS_TOP=55;
 const confWord=v=>v<25?'Shaken':v<40?'Doubting':v<60?'Steady':v<80?'Sure':'Flying';
 // avg is this match, a point a shot (biathlon: seconds a loop). Call it before the score joins your recent form
 function confAfter({avg,place,field,quit,gentle,past}){
@@ -64,20 +66,21 @@ function confAfter({avg,place,field,quit,gentle,past}){
  else{if(usual&&avg)d+=clamp(isRace(C.cls)&&!past?(usual-avg)/usual*150:(avg-usual)*24,-8,8);
   if(place)d+=place===1?7:place<=3?5:place<=field/2?2:place>field*.75?-4:-1}
  if(d<0&&gentle)d*=.5;
- C.conf=clamp(Math.round(was+(50-was)*.08+d),0,100); // and it drifts back toward the middle
+ if(d<0)d*=clamp(was/50,.35,1)*(1-.1*tu('mind')); // there's less to lose the lower you are
+ C.conf=clamp(Math.round(was+(50-was)*(was<35?.18:.08)+d),0,100); // and it drifts back toward the middle, quicker from the bottom
  return C.conf-was}
 const confNote=d=>`Confidence ${C.conf}${d?` (${d>0?'+':'−'}${Math.abs(d)})`:''}, ${confWord(C.conf).toLowerCase()}.`;
-const confBar=()=>`<div class="fresh conf"><b>Confidence</b><i>${confOf()}</i><span><u style="width:${confOf()}%"></u></span><small>${confWord(confOf())}. Results better than your usual lift it.</small></div>`;
+const confBar=()=>`<div class="fresh conf"><b>Confidence</b><i>${confOf()}</i><span><u style="width:${confOf()}%"></u></span><small>${confWord(confOf())}. ${confOf()<BASICS_TOP?'Good results lift it, and so does Back to basics.':'Results better than your usual lift it.'}</small></div>`;
 
 /* ---------- Shooting form: confidence, freshness, and how developed Focus and Balance are ---------- */
-const shootingForm=()=>clamp(.45*confOf()+.25*C.fresh+.3*clamp((effStat('foc')+effStat('bal'))/2,0,100),0,100);
-const formOdds=(f=shootingForm())=>({zone:clamp((f-45)/55,0,1)*.2,whiff:.015+clamp((60-f)/60,0,1)*.11});
+const shootingForm=()=>clamp(.45*confFelt()+.25*C.fresh+.3*clamp((effStat('foc')+effStat('bal'))/2,0,100),0,100);
+const formOdds=(f=shootingForm())=>({zone:clamp((f-45)/55,0,1)*.2,whiff:.015+clamp((60-f)/60,0,1)*.07});
 // one shot: in the zone, a whiff, or neither. The back yard and the mountain are left alone
 function formRoll(){
  if(!C||C.kid!=null||cbCareer||!stage?.venue)return '';
  const o=formOdds(),r=Math.random();return r<o.zone?'zone':r<o.zone+o.whiff?'whiff':''}
 // what form does to a score that's worked out without shooting it, in points a shot
-const formShift=()=>clamp((shootingForm()-55)*.003,-.12,.1);
+const formShift=()=>clamp((shootingForm()-55)*.003,-.12,.1)-ailCut()*.8;
 
 /* ---------- What the save keeps ---------- */
 const mindOf=o=>({story:STORIES.some(s=>s.id===o.story)||LATER.some(s=>s.id===o.story)?o.story:null,trait:TRAITS.some(t=>t.id===o.trait)?o.trait:null,conf:Math.round(num(o.conf,0,100,50))});

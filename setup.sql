@@ -59,10 +59,10 @@ begin
      and (c ->> 'worlds')::numeric > (c ->> 'season')::numeric + 1 then
     raise exception 'bad_card: worlds';
   end if;
-  -- rifle averages, bests and form are in hundredths of a point a shot (biathlon is a time)
+  -- rifle averages, bests and form are in hundredths of a point a shot (both biathlons are times)
   if jsonb_typeof(c -> 'd') = 'object' and exists (
     select 1 from jsonb_each(c -> 'd') as e, (values (1), (2), (3)) as i (n)
-    where e.key <> 'bia' and jsonb_typeof(e.value -> i.n) = 'number' and (e.value ->> i.n)::numeric not between 0 and 1090
+    where e.key not in ('bia', 'sb') and jsonb_typeof(e.value -> i.n) = 'number' and (e.value ->> i.n)::numeric not between 0 and 1090
   ) then
     raise exception 'bad_card: score';
   end if;
@@ -137,12 +137,17 @@ create policy "Players leave and founders remove" on public.club_members
 -- ---------------------------------------------------------------------------
 create table if not exists public.club_perks (
   club_id uuid not null references public.clubs (id) on delete cascade,
-  perk text not null check (perk in ('scoach','trange','troom','pshop','desk','travel','lab','suite','planner')),
-  level smallint not null check (level between 1 and 4),
+  perk text not null,
+  level smallint not null,
   bought_by uuid not null default auth.uid(),
   bought_at timestamptz not null default now(),
   primary key (club_id, perk, level)
 );
+-- which perks there are and how far each goes, set again on every run so a later version can widen it
+alter table public.club_perks drop constraint if exists club_perks_perk_check, drop constraint if exists club_perks_level_check;
+alter table public.club_perks
+  add constraint club_perks_perk_check check (perk in ('scoach','trange','troom','social','pshop','desk','travel','press','lab','suite','planner','gym','mind')),
+  add constraint club_perks_level_check check (level between 1 and 6);
 create table if not exists public.club_invites (
   club_id uuid not null references public.clubs (id) on delete cascade,
   user_id uuid not null references public.board (id) on delete cascade,

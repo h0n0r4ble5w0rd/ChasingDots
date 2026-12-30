@@ -226,7 +226,7 @@ const worth=(q=C)=>+clamp(1/(1+.22*(diffX(q)-1)),.6,1).toFixed(3); // the share 
 const edge=(q=C)=>Math.min(2.2,1+.35*(diffX(q)-1));             // how much timing matters
 const lineStat=(k,q=C)=>effStat(k,q)*worth(q);
 const STAKE=[10,20,60,150],round5=v=>Math.round(v/5)*5,pays=v=>round5(v*payX()*(1+.08*tu('desk')));
-const buyIn=v=>{const f=payX()>1?Math.max(5,round5(v*payX()+STAKE[C.tier]*(payX()-1))):v,t=tu('travel');return f&&t?round5(f*(1-.2*t)):f};
+const buyIn=v=>{const f=payX()>1?Math.max(5,round5(v*payX()+STAKE[C.tier]*(payX()-1))):v,t=tu('travel');return f&&t?round5(f*(1-TRAVELCUT[t])):f};
 // what a stat above 100 is worth: less of a bad thing, or more of a good one
 const overLess=(v,k=.6)=>1/(1+Math.max(0,v-100)/100*k),overMore=(v,k=.35)=>1+Math.max(0,v-100)/100*k;
 const toughen=(a,lv)=>a<10.75?a+(10.75-a)*(1-Math.pow(.95,lv)):a; // each level closes 5% of the gap to a near-perfect shooter

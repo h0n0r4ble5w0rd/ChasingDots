@@ -80,53 +80,69 @@ function worldDlg(tab=worldTab){
  each('[data-sc]',b=>book({scene:+b.dataset.sc}));each('[data-rg]',b=>pickReg=+b.dataset.rg);each('[data-mv]',b=>{const [r,s]=b.dataset.mv.split(':').map(Number);book({reg:r,sub:s})})}
 
 /* ---------- Club upgrades: they stay with the club you buy them for ---------- */
-const BRANCH=['Squad','Money','Training','Depth'],PSHOP=[0,25,70,160,340],PLAN=[0,.6,1,1.2,1.5],TUPCOST=[400,1500,5000,15000];
+const BRANCH=['Squad','Money','Training','Depth'],PSHOP=[0,25,70,160,340,600,950],PLAN=[0,.6,1,1.2,1.5,1.8,2.1],TUPCOST=[400,1500,5000,15000,40000,90000],
+ // club points are earned by pitching in: each level past the first asks for some, as well as the money
+ TUPPTS=[0,3,5,8,12,16],TUPMAX=6,TRAVELCUT=[0,.2,.4,.6,.8,.85,.9],PHYSIOCARE=[1,.8,.6,.4,.3,.2];
+const maxOf=u=>u.max||TUPMAX;
 const TUP=[
  {id:'scoach',br:0,icon:'coach',name:'Squad coach',fx:l=>`Teammates gain ${(.25*l).toFixed(2)} of a level each week`},
  {id:'trange',br:0,icon:'sights',name:'Team range',fx:l=>`Teammates shoot ${(.04*l).toFixed(2)} a shot better`},
- {id:'troom',br:0,icon:'team',name:'Team room',fx:l=>`Chemistry builds ${10*l}% faster${l>1?' and stops slipping':''}`},
+ {id:'troom',br:0,icon:'team',name:'Team room',fx:l=>`Chemistry builds ${10*l}% faster${l>2?', and slips a point less each week':''}`},
+ {id:'social',br:0,icon:'charm',name:'Clubhouse',fx:l=>`Chemistry slips ${l>=4?'two points':'a point'} less each week, and team nights are worth ${10*l}% more`},
  {id:'pshop',br:1,icon:'shop',name:'Pro shop',fx:l=>`Your cut is ${cash(PSHOP[l])} a week`},
  {id:'desk',br:1,icon:'star',name:'Sponsor desk',fx:l=>`Prizes pay ${8*l}% more`},
- {id:'travel',br:1,icon:'van',name:'Travel office',fx:l=>`Entry fees and dues ${20*l}% lower`},
+ {id:'travel',br:1,icon:'van',name:'Travel office',fx:l=>`Entry fees and dues ${Math.round(TRAVELCUT[l]*100)}% lower`},
+ {id:'press',br:1,icon:'book',name:'Press office',fx:l=>`Sponsors pay you ${6*l}% more`},
  {id:'lab',br:2,icon:'board',name:'Performance lab',fx:l=>`Drills teach ${6*l}% more${l>2?', and one more sighter':''}`},
  {id:'suite',br:2,icon:'rest',name:'Recovery suite',fx:l=>`+${3*l} freshness a week`},
- {id:'planner',br:2,icon:'book',name:'Staff planner',fx:l=>`A weekly focus worth ${PLAN[l]}${l>2?', and training takes a day less':''}`},
+ {id:'planner',br:2,icon:'board',name:'Staff planner',fx:l=>`A weekly focus worth ${PLAN[l]}${l>2?', and training takes a day less':''}`},
+ {id:'gym',br:2,icon:'e',name:'Gym and conditioning',fx:l=>`You fall ill or get hurt ${10*l}% less often, and so do your teammates a little`},
+ {id:'mind',br:2,icon:'s',name:'Sport psychologist',fx:l=>`Bad results cost ${10*l}% less confidence, and Back to basics wins ${l} more`},
  // deeper upgrades, for the world's own clubs. Each level asks for something first
- {id:'physio',br:3,icon:'care',name:'Team physio',max:3,fx:l=>`Teammates are ill or hurt ${20*l}% less often and heal sooner${l>2?', with no rust after':''}`,
+ {id:'physio',br:3,icon:'care',name:'Team physio',max:5,fx:l=>`Teammates are ill or hurt ${Math.round((1-PHYSIOCARE[l])*100)}% less often and heal sooner${l>2?', with no rust after':''}`,
   needs:l=>[[`Recovery suite level ${l}`,tu('suite')>=l]]},
- {id:'academy',br:3,icon:'team',name:'Youth academy',max:3,fx:l=>`Junior stand-ins shoot ${4*l} points better${l>1?', and the roster has one more place':''}`,
+ {id:'academy',br:3,icon:'team',name:'Youth academy',max:5,fx:l=>`Junior stand-ins shoot ${4*l} points better${l>1?', and the roster has one more place':''}`,
   needs:l=>[[`Squad coach level ${l}`,tu('scoach')>=l],[`Chemistry ${40+10*l}`,C.chem>=40+10*l]]},
- {id:'bench',br:3,icon:'brush',name:'Armorer’s bench',max:3,fx:l=>`Your whole lineup shoots ${(.03*l).toFixed(2)} a shot better`,
-  needs:l=>[[`Team range level ${l}`,tu('trange')>=l],...(l>1?[[['','A local series title','A regional title'][l-1],C.teamTitles[['','postal','regional'][l-1]]>0]]:[])]},
- {id:'analyst',br:3,icon:'stats',name:'Match analyst',max:3,fx:l=>`Specialists get a further +${2*l} in their own discipline`,
+ {id:'bench',br:3,icon:'brush',name:'Armorer’s bench',max:5,fx:l=>`Your whole lineup shoots ${(.03*l).toFixed(2)} a shot better`,
+  needs:l=>[[`Team range level ${l}`,tu('trange')>=l],...(l>1?[[['','A local series title','A regional title','A national title','A Continental Cup'][l-1],C.teamTitles[['','postal','regional','national','continental'][l-1]]>0]]:[])]},
+ {id:'analyst',br:3,icon:'stats',name:'Match analyst',max:5,fx:l=>`Specialists get a further +${2*l} in their own discipline`,
   needs:l=>[[`Performance lab level ${l}`,tu('lab')>=l],['Team room level 1',tu('troom')>=1]]}];
 // A player club's perks are shared: anyone in it can buy one for everybody. How much of it you get grows with your
 // own stage, so a veteran's purchases don't carry a newcomer to the top
-const perkCap=(q=C)=>Math.max(1,stageOf(q)-1);
+const perkCap=(q=C)=>[1,1,2,3,4,6][clamp(stageOf(q),0,5)];
 const tu=(id,q=C)=>!q?.team?0:q.team==='mp'?Math.min(q.mp?.perks?.[id]|0,perkCap(q)):q.tup?.[q.team]?.[id]|0;
-const duesOf=t=>t.dues>0&&t.id===C.team?Math.round(t.dues*(1-.2*tu('travel'))):t.dues;
+const duesOf=t=>t.dues>0&&t.id===C.team?Math.round(t.dues*(1-TRAVELCUT[tu('travel')])):t.dues;
 const chemUp=()=>(1+.1*tu('troom'))*(1+.1*(C.scene||0));
+// the scene sets the ceiling for most of it; the last two levels come with the club's biggest titles
+const buildCap=()=>Math.min(TUPMAX,C.scene+1+(C.teamTitles.national>0?1:0)+(C.teamTitles.continental>0?1:0));
+const capWhy=()=>[C.scene<3&&'Move up a scene under World',!C.teamTitles.national&&'win the national team title',!C.teamTitles.continental&&'win the Continental Cup'].filter(Boolean).join(', or ')+' to go further';
+// one section a branch, so a phone isn't a mile of cards. What's open stays open as you buy
+const upOpen=new Set([0]);
+const branchHTML=(i,levelOf,maxFor,intro,cards)=>{const L=TUP.filter(u=>u.br===i);return `<details data-br="${i}"${upOpen.has(i)?' open':''}><summary><b>${BRANCH[i]}</b><span>${L.reduce((a,u)=>a+levelOf(u),0)} of ${L.reduce((a,u)=>a+maxFor(u),0)} levels built</span></summary>${intro}<div class="cards">${cards}</div></details>`};
 function upgradesHTML(){
  if(!onTeam())return'<p>Join a club first. Upgrades are bought for your club.</p>';
  if(C.team==='mp')return sharedPerksHTML();
- const cap=C.scene+1;
- return `<p>You pay for these, and they stay with ${esc(C.club)}. The ${CIRCUIT[C.scene].name.toLowerCase()} allows level ${cap}${cap<4?'. Move up under World to go further':''}.</p>${BRANCH.map((b,i)=>i===3&&C.team==='mp'?'':`<h3>${b}</h3>${i===3?'<p>These build on the others and on what your club has done.</p>':''}<div class="cards">${TUP.filter(u=>u.br===i).map(u=>{const lv=tu(u.id),max=u.max||4,cost=TUPCOST[lv],locked=lv>=cap,needs=lv<max&&u.needs?u.needs(lv+1):[],can=lv<max&&!locked&&C.money>=cost&&needs.every(n=>n[1]);
-  return `<article class="card up${lv>=max?' mine':''}">${ic(u.icon)}<div class="who"><h3>${u.name}</h3>${dots(lv,max)}</div><p class="nums">${lv?`Now: ${u.fx(lv)}`:'Not built yet'}</p>${lv<max?`<p class="perk">${u.fx(lv+1)}</p>${needs.length?`<ul class="needs">${needs.map(([t,ok])=>`<li class="${ok?'met':''}">${ok?'Done':'Needs'}: ${t.toLowerCase()}</li>`).join('')}</ul>`:''}<footer><span>${locked?`Level ${lv+1} needs the ${CIRCUIT[lv].name.toLowerCase()}`:cash(cost)}</span><button class="${can?'go':'alt'}" data-up="${u.id}"${can?'':' disabled'} aria-label="Build ${u.name} level ${lv+1} for ${cash(cost)}">${locked?'Locked':'Build'}</button></footer>`:'<p class="perk">Fully built.</p>'}</article>`}).join('')}</div>`).join('')}`}
+ const cap=buildCap();
+ return `<p>You pay for these, and they stay with ${esc(C.club)}. Right now they can reach level ${cap}${cap<TUPMAX?`. ${capWhy()}`:''}.</p>
+ <p class="take"><b>${plural(C.tpts|0,'club point')}.</b> Earn them by pitching in: a squad session is 2, club duty 4, a team night 1, a team match 1, or 2 on the podium. Levels past the first ask for some.</p>${BRANCH.map((b,i)=>branchHTML(i,u=>tu(u.id),maxOf,i===3?'<p>These build on the others and on what your club has done.</p>':'',TUP.filter(u=>u.br===i).map(u=>{const lv=tu(u.id),max=maxOf(u),cost=TUPCOST[lv],pts=TUPPTS[lv]|0,locked=lv>=cap,needs=lv<max&&u.needs?u.needs(lv+1):[],can=lv<max&&!locked&&C.money>=cost&&(C.tpts|0)>=pts&&needs.every(n=>n[1]);
+  return `<article class="card up${lv>=max?' mine':''}">${ic(u.icon)}<div class="who"><h3>${u.name}</h3>${dots(lv,max)}</div><p class="nums">${lv?`Now: ${u.fx(lv)}`:'Not built yet'}</p>${lv<max?`<p class="perk">${u.fx(lv+1)}</p>${needs.length?`<ul class="needs">${needs.map(([t,ok])=>`<li class="${ok?'met':''}">${ok?'Done':'Needs'}: ${t.toLowerCase()}</li>`).join('')}</ul>`:''}<footer><span>${locked?`Level ${lv+1} is out of reach for now`:`${cash(cost)}${pts?`, ${pts} club points`:''}`}</span><button class="${can?'go':'alt'}" data-up="${u.id}"${can?'':' disabled'} aria-label="Build ${u.name} level ${lv+1} for ${cash(cost)}">${locked?'Locked':'Build'}</button></footer>`:'<p class="perk">Fully built.</p>'}</article>`}).join(''))).join('')}`}
 function sharedPerksHTML(){
  const ready=MP.state==='ok'&&!!mpMine()&&!MP.noPerks;
- return `<p>These belong to ${esc(C.club)}. Anyone in it can pay for the next level, and everyone gets it. You get up to level ${perkCap()} of each at your stage${perkCap()<4?', and more as you move up':''}.</p>
+ return `<p>These belong to ${esc(C.club)}. Anyone in it can pay for the next level, and everyone gets it. You get up to level ${perkCap()} of each at your stage${perkCap()<TUPMAX?', and more as you move up':''}.</p>
  ${ready?'':`<p class="lock">${MP.noPerks?'Shared perks aren’t switched on for this game yet.':'The club can’t be reached, so nothing can be bought right now.'}</p>`}${MP.perkMsg?`<p class="lock" role="alert">${MP.perkMsg}</p>`:''}
- ${BRANCH.slice(0,3).map((b,i)=>`<h3>${b}</h3><div class="cards">${TUP.filter(u=>u.br===i).map(u=>{const lv=C.mp?.perks?.[u.id]|0,mine=tu(u.id),cost=TUPCOST[lv],can=ready&&lv<4&&C.money>=cost;
-  return `<article class="card up${lv>=4?' mine':''}">${ic(u.icon)}<div class="who"><h3>${u.name}</h3>${dots(lv,4)}</div><p class="nums">${lv?`Now: ${u.fx(mine)}${mine<lv?` (the club has level ${lv})`:''}`:'Nobody has bought it yet'}</p>${lv<4?`<p class="perk">Next: ${u.fx(lv+1)}</p><footer><span>${cash(cost)}</span><button class="${can?'go':'alt'}" data-share="${u.id}"${can?'':' disabled'} aria-label="Buy ${u.name} level ${lv+1} for the club for ${cash(cost)}">Buy</button></footer>`:'<p class="perk">Fully built.</p>'}</article>`}).join('')}</div>`).join('')}`}
-function bindUpgrades(again){$('dlg').querySelectorAll('[data-share]').forEach(b=>b.onclick=async()=>{audio();b.disabled=true;await mpBuyPerk(b.dataset.share);if(!$('veil').hidden)keepScroll(again)});
- $('dlg').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{audio();const id=b.dataset.up,lv=tu(id),cost=TUPCOST[lv],u=TUP.find(q=>q.id===id);if(lv>=(u.max||4)||lv>=C.scene+1||C.money<cost||u.needs&&C.team==='mp'||u.needs&&!u.needs(lv+1).every(n=>n[1]))return;
- C.money-=cost;(C.tup[C.team]||={})[id]=lv+1;fillSquad();playSound('cheer');saveC();keepScroll(again)})}
+ ${BRANCH.slice(0,3).map((b,i)=>branchHTML(i,u=>C.mp?.perks?.[u.id]|0,()=>TUPMAX,'',TUP.filter(u=>u.br===i).map(u=>{const lv=C.mp?.perks?.[u.id]|0,mine=tu(u.id),max=TUPMAX,cost=TUPCOST[lv],can=ready&&lv<max&&C.money>=cost;
+  return `<article class="card up${lv>=max?' mine':''}">${ic(u.icon)}<div class="who"><h3>${u.name}</h3>${dots(lv,max)}</div><p class="nums">${lv?`Now: ${u.fx(mine)}${mine<lv?` (the club has level ${lv})`:''}`:'Nobody has bought it yet'}</p>${lv<max?`<p class="perk">Next: ${u.fx(lv+1)}</p><footer><span>${cash(cost)}</span><button class="${can?'go':'alt'}" data-share="${u.id}"${can?'':' disabled'} aria-label="Buy ${u.name} level ${lv+1} for the club for ${cash(cost)}">Buy</button></footer>`:'<p class="perk">Fully built.</p>'}</article>`}).join(''))).join('')}`}
+function bindUpgrades(again){$('dlg').querySelectorAll('details[data-br]').forEach(d=>d.ontoggle=()=>upOpen[d.open?'add':'delete'](+d.dataset.br));
+ $('dlg').querySelectorAll('[data-share]').forEach(b=>b.onclick=async()=>{audio();b.disabled=true;await mpBuyPerk(b.dataset.share);if(!$('veil').hidden)keepScroll(again)});
+ $('dlg').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{audio();const id=b.dataset.up,lv=tu(id),cost=TUPCOST[lv],pts=TUPPTS[lv]|0,u=TUP.find(q=>q.id===id);if(lv>=maxOf(u)||lv>=buildCap()||C.money<cost||(C.tpts|0)<pts||u.needs&&C.team==='mp'||u.needs&&!u.needs(lv+1).every(n=>n[1]))return;
+ C.money-=cost;C.tpts-=pts;(C.tup[C.team]||={})[id]=lv+1;fillSquad();playSound('cheer');saveC();keepScroll(again)})}
 const FOCUS=()=>[...ORDER.map(k=>[k,STAT[k]]),['rest','Recovery'],['squad','Squad']];
 const focusHTML=()=>!tu('planner')?'':`<div class="focus"><b>Staff focus this week</b><fieldset aria-label="Staff focus">${FOCUS().map(([k,n])=>`<button type="button" class="word" data-fo="${k}" aria-pressed="${C.focus===k}">${n}</button>`).join('')}</fieldset></div>`;
 function weeklyClub(){ // what the club does for you between matches
  if(!onTeam())return;const p=tu('planner'),c=tu('scoach');
- if(c)C.squad.forEach(m=>m.k=clamp(m.k+.25*c,30,100));
+ if(c)C.squad.forEach(m=>growMate(m,.25*c));
  if(p&&C.focus){if(C.focus in STAT)bump(C.focus,PLAN[p]);else if(C.focus==='rest')C.fresh=clamp(C.fresh+3*p,0,100);else C.chem=clamp(C.chem+p,0,100)}}
+const NIGHTCOST=[20,40,90,200],clubPoints=n=>C.tpts=Math.min(99,(C.tpts|0)+n);
 /* ---------- Titles, and the people who want them ---------- */
 const BELTS={world:{name:'World champion'},tour:{name:'Season tour champion'},league:{name:'Private league champion'},
  club:{name:'Club league champions',team:1},postal:{name:'Local series champions',team:1},regional:{name:'Regional team champions',team:1},national:{name:'National team champions',team:1},continental:{name:'Continental Cup winners',team:1}};
@@ -173,7 +189,7 @@ function worldOf(o){
  const team=o.teamTitles||{},had={world:o.champ,tour:o.tourTitles,league:o.titles,club:o.clubTitles,postal:team.postal,regional:team.regional,national:team.national,continental:team.continental};
  const belts=Array.isArray(o.belts)?o.belts:Object.keys(BELTS).filter(id=>had[id]>0).map(id=>({id,cls:o.cls,def:0,since:o.season,club:BELTS[id].team?o.club:''}));
  return {scene:int(o.scene,0,3),move,
-  tup:Object.fromEntries(Object.entries(o.tup||{}).filter(([id,v])=>v&&(id==='mp'||validClub(id,o))).slice(0,40).map(([id,v])=>[id,Object.fromEntries(TUP.map(u=>[u.id,int(v[u.id],0,4)]))])),
+  tup:Object.fromEntries(Object.entries(o.tup||{}).filter(([id,v])=>v&&(id==='mp'||validClub(id,o))).slice(0,40).map(([id,v])=>[id,Object.fromEntries(TUP.map(u=>[u.id,int(v[u.id],0,maxOf(u))]))])),
   focus:['b','c','s','e','rest','squad'].includes(o.focus)?o.focus:null,extra:int(o.extra,0,1e6),
   alumni:COACHES.map(q=>q.id).filter(id=>alumni.includes(id)),together:Object.fromEntries(SYN.map(p=>[synKey(p),int(o.together?.[synKey(p)],0,999)]).filter(q=>q[1])),
   belts:Object.keys(BELTS).map(id=>belts.find(b=>b?.id===id)).filter(Boolean).map(b=>({id:b.id,cls:ids.includes(b.cls)?b.cls:'ar10',def:int(b.def,0,999),since:int(b.since,1,99),club:String(b.club||'').slice(0,40)})),
