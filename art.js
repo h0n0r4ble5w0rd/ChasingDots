@@ -139,7 +139,8 @@ function wallWork(c,v,at,H){
 // whose town this is and what kind of room, hung where the eye falls between shots. The board over the targets has the meet's name
 function meetBanner(c,v,land){
  const room=scope.x-scope.r;if(room<170||typeof C==='undefined'||!C)return;
- const town=venueTown(land,stage.hall||stage.name),title=stage.final?'The final':town,sub=stage.final?`${town} ${v.name}`:v.name[0].toUpperCase()+v.name.slice(1);
+ const range=rangeName(land,VENUE[stage.venue]?stage.venue:stage.venue==='snow'||stage.venue==='meadow'?'race':'open'),
+  title=stage.final?'The final':range,sub=stage.final?range:`${venueTown(land,range)}, ${v.name}`;
  const w=Math.min(230,room-26),x=12,y=112,words=title.split(' ');let fs=Math.min(19,w/9);c.font=`800 ${fs}px Archivo,Arial`;
  const lines=[''];for(const q of words){const t=lines.at(-1)?`${lines.at(-1)} ${q}`:q;if(c.measureText(t).width<=w-22||!lines.at(-1))lines[lines.length-1]=t;else lines.push(q)}
  const h=16+lines.length*fs*1.15+fs*1.05;

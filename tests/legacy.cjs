@@ -28,9 +28,16 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
   await page.fill('#mname','Heir');await page.click('#mform .go');await page.waitForTimeout(200);await page.click('#dlg [data-s="0"]');await page.waitForTimeout(200);
   check(await page.evaluate(()=>C.heir===1&&C.legend===false),'a new career after a Legend carries the Legacy mark');
   await page.evaluate(()=>{shut();C.kid=4;C.marks=[.5,.5,.5,.5];C.tut.range=1;saveC();kidHub()});await page.click('#kgo');await page.waitForTimeout(200);
-  check(await page.evaluate(()=>ORDER.every(k=>C.stats[k]===27)&&C.money===320),'with its head start',await page.evaluate(()=>JSON.stringify([C.stats,C.money])));
+  check(await page.evaluate(()=>ORDER.every(k=>C.stats[k]===24)&&C.money===120),'the head start waits for the end of the junior years',await page.evaluate(()=>JSON.stringify([C.stats,C.money])));
   await page.reload();await page.waitForTimeout(300);
   check(await page.evaluate(()=>C&&C.name==='Heir'&&C.heir===1&&!C.legend&&legacyMine().length===1),'and both are still there after a reload');
+  const sums=await page.evaluate(()=>[[0,0],[43200,200],[90000,400],[43199,200],[43200,199],[21600,100]].map(a=>{const g=headStartFor(...a);return g.stats+'/'+g.money}));
+  check(sums.join(' ')==='2/200 5/1200 5/1200 4/1150 4/1150 3/700','it runs from +2 and $200 to +5 and $1,200, the top needing 12 hours and Overall 200',sums.join(' '));
+  const got=await page.evaluate(()=>{C.story||='t3';C.trait||='hands';C.jr||=jrFirst();C.jr.cr=100;const was=ORDER.map(k=>C.stats[k]),g=headStart();jrGraduate('Done.');
+   return {g,rose:ORDER.every((k,i)=>C.stats[k]===was[i]+g.stats),money:C.money,said:$('dlg').textContent.includes('Legacy head start'),names:!!NAMES[C.rival]}});
+  check(got.rose&&got.money===220+got.g.money&&got.said&&got.names,'and is paid on leaving the juniors',JSON.stringify(got));
+  const best=await page.evaluate(()=>{const [r]=legacyMine(),q=JSON.parse(r.raw);q.cid='other';q.secs=43200;ORDER.forEach(k=>q.stats[k]=205);legacyKeep({cid:'other'},JSON.stringify(q));return headStart()});
+  check(best.stats===5&&best.money===1200,'the best retired career is the one that counts',JSON.stringify(best));
   check(!errors.length,'no errors for the next career',errors.join(' | '));await context.close()}
 
  // if the copy can't be written, the career is left where it is

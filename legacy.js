@@ -1,7 +1,27 @@
 // Legacy: careers from before 2.0. They're retired, never deleted. The whole save is kept here as it was
 // (and stays in the account's cloud history), and its page can be opened for good.
 const LEGACY='chasingdots.legacy';
-const HEIR={stats:3,money:200}; // the head start for a career that follows a retired one
+/* The head start for a career that follows a retired one. Half of it comes from hours played (full at 12) and half
+   from Overall (full at 200), and the best retired career counts. It's paid when the new shooter leaves the juniors */
+const HEIR={stats:[2,5],money:[200,1200],hours:12,rating:200};
+function headStartFor(secs,overall){
+ const p=(Math.min(1,secs/(HEIR.hours*3600))+Math.min(1,overall/HEIR.rating))/2,up=([lo,hi],step)=>lo+step*Math.floor((hi-lo)/step*p+1e-9);
+ return {stats:up(HEIR.stats,1),money:up(HEIR.money,50),secs,overall}}
+let giftAt=null; // reading a retired career takes a moment, so the answer is remembered
+function headStart(){
+ const L=legacyMine(),key=L.map(r=>r.cid+':'+r.raw.length).join();
+ if(giftAt?.key===key)return giftAt.best;
+ let best=headStartFor(0,0),top=-1;
+ for(const r of L){const q=legacyRead(r);if(!q)continue;
+  const g=headStartFor(q.secs||0,Math.floor(mean(ORDER,k=>q.stats[k]))),score=g.money*10+g.stats;
+  if(score>top){best=g;top=score}}
+ giftAt={key,best};return best}
+const giftWords=g=>`+${g.stats} to every proficiency and ${cash(g.money)}`;
+const giftFrom=g=>`${playTime(Math.floor(g.secs/60))} played and Overall ${g.overall}`;
+function giftHTML(){
+ const g=headStart(),on=C&&C.heir&&C.jr;
+ return `<h3>Head start for your next shooter</h3><p><b>${giftWords(g)}</b>, earned with ${giftFrom(g)}. ${on?`${esc(C.name)} receives it on finishing the junior years.`:C&&C.heir?'It’s paid when the junior years end.':'A new shooter receives it on finishing the junior years.'}</p>
+ <p class="mpfine">It runs from +${HEIR.stats[0]} and ${cash(HEIR.money[0])} up to +${HEIR.stats[1]} and ${cash(HEIR.money[1])}, which takes ${HEIR.hours} hours played and an Overall of ${HEIR.rating} or more. Your best retired career counts.</p>`}
 function legacyAll(){try{const L=JSON.parse(localStorage.getItem(LEGACY));return Array.isArray(L)?L.filter(r=>r&&typeof r.raw==='string'&&typeof r.cid==='string'):[]}catch{return []}}
 function legacyStore(L){try{localStorage.setItem(LEGACY,JSON.stringify(L));return true}catch{return false}}
 const legacyOwner=r=>cloudKeep.owner[r.cid]||'';
@@ -80,6 +100,7 @@ function legacyDlg(cid){
   <div class="legacytop"><div class="legacyfig">${figure(q.look,q.gear)}</div>
    <div><p class="done"><b>${done.all}%</b> of the game completed</p>${done.parts.map(([n,v])=>`<div class="meter"><b>${n}</b><i>${v}%</i><span><u style="width:${v}%"></u></span></div>`).join('')}</div></div>
   <div class="medals3">${['Gold','Silver','Bronze'].map((n,i)=>`<div><i class="medal m${3-i}"></i><b>${q.medals[i]}</b><span>${n}</span></div>`).join('')}<div><b>${winsIn(q)}</b><span>Match wins</span></div><div><b>${q.champ}</b><span>World titles</span></div></div>
+  ${giftHTML()}
   <h3>Leaderboard</h3><div id="lgrank">${r.rank?rankTable(r.rank):'<p>Looking up your place.</p>'}</div>
   ${liveSet()?`<h3>Hall of Fame</h3><div id="hall">${hallHTML()}</div>`:''}
   <h3>Averages</h3>${rows.length?sheet(['Discipline','Matches','Average','Best','Wins'],rows):'<p>No matches on record.</p>'}
@@ -94,9 +115,9 @@ function legacyDlg(cid){
 
 /* Shown once, the first time the title screen comes up after a career is retired */
 function retiredDlg(r){
- const q=legacyRead(r);legacySet(r.cid,{seen:1});if(!q)return;
+ const q=legacyRead(r);legacySet(r.cid,{seen:1});if(!q)return;const g=headStart();
  openDlg(`<h2 id="dt">${esc(q.name)} retires a Legend</h2><p>The 2.0 overhaul starts everyone again. ${esc(q.name)}’s career is finished and kept for good on your Legacy page, and the slot is free.</p>
-  <p>Your next shooter carries a Legacy badge and starts with <b>+${HEIR.stats} to every proficiency</b> and <b>${cash(HEIR.money)} extra</b>.</p>
+  <p>Your next shooter carries a Legacy badge and gets a head start of <b>${giftWords(g)}</b>, earned with ${giftFrom(g)}. It arrives <b>when they finish the junior years</b>.</p>
   <h3>New in 2.0</h3><p>You choose where to start: indoor, outdoor, field or action shooting. There’s a career map, four paths of disciplines and postal multiplayer. The version button has the full list.</p>
   ${acts([!C&&['lgnew','Start my new career'],['lgsee',`See ${esc(q.name)}’s career`],['no','Later']])}`,C?'lgsee':'lgnew');
  $('no').dataset.esc=1;on('no',title);on('lgnew',()=>{shut();startChasing()});on('lgsee',()=>legacyDlg(r.cid))}

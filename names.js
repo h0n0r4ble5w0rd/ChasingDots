@@ -103,6 +103,36 @@ function meetName(base,p,land){
 // the room you're shooting in, after the town that owns it
 const venueTown=(land,key)=>shuffled(townsOf(land),seeded(worldSeed(),'venue',key))[0];
 
+/* Every region's ranges have names of their own, and the world seed decides which ones a career gets.
+   For each region: the words a range is named after, then how a room, a big venue and an open range are written there */
+const RANGES={
+ pacific:['Breakwater,Tidewater,Redwood Bend,Lantern Point,Driftwood,Kelp Harbor,Foghorn Hill,Sea Stack','% Rifle Hall,% Gun Club','% Arena,% Fieldhouse','% Range,% Shooting Park'],
+ rockies:['Timberline,High Mesa,Eagle Pass,Longhorn Flat,Sawtooth,Copper Basin,Elk Horn,Dust Creek','% Rifle Hall,% Shooting Club','% Arena,% Coliseum','% Range,% Shooting Grounds'],
+ lakes:['Loon Lake,Maple Bay,Ironworks,Birch Point,Millrace,Snowbelt,Cedar Narrows,Sugarbush','% Armory,% Rifle Club','% Arena,% Civic Center','% Range,% Conservation Club'],
+ appalachia:['Laurel Gap,Hollow Ridge,Whippoorwill,Sourwood,Pine Knot,Possum Creek,Bell Mountain,Dogwood','% Gun Club,% Rifle Hall','% Arena,% Fieldhouse','% Range,% Shooting Grounds'],
+ caribbean:['La Palma,El Coral,Flamboyán,La Ceiba,La Brisa,El Ingenio,Cayo Azul,El Morrito','Polígono %,Club de Tiro %','Coliseo %,Arena %','Polígono %,Campo de Tiro %'],
+ andes:['El Cóndor,La Cumbre,Altiplano,Las Nieves,El Nevado,La Quebrada,Los Andenes,Cielo Alto','Polígono %,Club de Tiro %','Coliseo %,Arena %','Polígono %,Campo de Tiro %'],
+ brazil:['Serra Azul,Boa Vista,Ipê Amarelo,Três Palmeiras,Rio Claro,Santa Luz,Pedra Bonita,Mata Verde','Estande %,Clube de Tiro %','Arena %,Ginásio %','Estande %,Campo de Tiro %'],
+ pampas:['El Hornero,La Tranquera,El Ombú,Los Molinos,La Estancia,Tres Álamos,El Jacarandá,La Loma','Tiro Club %,Polígono %','Arena %,Salón %','Polígono %,Tiro Club %'],
+ fjord:['Ravnberg,Granli,Elvebakken,Nordlys,Bjørkelund,Ulvedal,Solvik,Storfjell','% Skytterhall,% Skytterlag','% Arena,% Dome','% Skytebane,% Range'],
+ alps:['Adlerhorst,Talblick,Edelweiß,Hirschsprung,Bergfrieden,Sonnenhang,Gamsfels,Lindenhof','Schützenhaus %,Schützenheim %','Arena %,% Halle','Schießstand %,% Range'],
+ danube:['Sokol,Vltava,Lipa,Orzeł,Tisza,Vrba,Kék Domb,Zlatni Breg','% Shooting Hall,% Rifle Club','% Arena,% Sports Palace','% Range,% Shooting Ground'],
+ med:['San Marco,Cipresso,La Rocca,Oliveto,Las Encinas,Quinta Alta,Kingsmead,Harrow Down','% Rifle Hall,% Shooting Club','% Arena,% Sports Palace','% Range,% Shooting Ground'],
+ desert:['Atlas,Oasis Gate,Al Nakhil,Jasmine,Medina Hill,Nile Bend,Al Manar,Kasbah','% Shooting Club,% Rifle Hall','% Arena,% Sports Palace','% Range,% Shooting Ground'],
+ gulf:['Pearl Diver,Falcon,Al Waha,Dune Crest,Al Noor,Saffron,Wind Tower,Alborz','% Shooting Center,% Rifle Hall','% Arena,% Dome','% Range,% Shooting Grounds'],
+ savanna:['Baobab,Acacia Flats,Rift View,Red Earth,Kifaru,Sankofa,Harmattan,Tamarind','% Shooting Club,% Rifle Hall','% Arena,% Sports Stadium','% Range,% Shooting Ground'],
+ cape:['Protea,Table Rock,Karoo,Fynbos,Springbok,Marula,Umoya,Stone Kraal','% Shooting Club,% Skietsentrum','% Arena,% Dome','% Skietbaan,% Range'],
+ eastasia:['Jade Hill,Crane Gate,Pine Wind,Plum Blossom,Morning Calm,Azure Dragon,Blue Steppe,Paper Lantern','% Shooting Hall,% Gymnasium','% Arena,% Grand Hall','% Range,% Shooting Field'],
+ india:['Banyan,Peacock,Monsoon,Neem Grove,Koel,Marigold,Nilgiri,Deccan','% Shooting Academy,% Rifle Club','% Arena,% Sports Complex','% Range,% Shooting Range'],
+ karst:['Lotus Pond,Limestone,Bamboo Grove,Frangipani,Teak Hill,Kingfisher,Orchid,Rice Terrace','% Shooting Hall,% Shooting Club','% Arena,% Stadium','% Range,% Shooting Park'],
+ oceania:['Southern Cross,Gumtree,Kauri,Wattle Creek,Ironbark,Koru Bay,Billabong,Outrigger','% Rifle Club,% Rifle Hall','% Arena,% Events Center','% Range,% Rifle Range']};
+const RANGESLOT={hall:[0,1],club:[1,1],arena:[2,2],world:[3,2],open:[4,3],race:[5,3]}; // which name, and which way of writing it
+// slot: hall, club, arena, world, open (an outdoor range) or race (a biathlon course). One region never repeats a name
+function rangeName(land,slot){
+ const L=RANGES[land]||RANGES.alps,[at,how]=RANGESLOT[slot]||RANGESLOT.hall,
+  word=shuffled(L[0].split(','),seeded(worldSeed(),'range',land))[at],ways=L[how].split(',');
+ return ways[Math.floor(seeded(worldSeed(),'rangeway',land,slot)()*ways.length)].replace('%',word)}
+
 /* ---------- How hard the field pushes back ---------- */
 // your standard on the ten meter scale: what you have been scoring, backed by what you are built to score
 function playerLevel(){

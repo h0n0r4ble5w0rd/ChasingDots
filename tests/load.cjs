@@ -72,6 +72,18 @@ const DROPPED=['plan','pace','sponsor']; // weekly calendar, rival pace setting,
   check(/^Lane \d+\. Load and start\./.test(got.say),'and the range officer calls your lane',got.say);
   check(!errors.length,'a match opens with no errors',errors.join(' | '));await context.close()}
 
+ // ranges are named for their region, and each world seed picks its own
+ {const [,save]=fixtures().find(([n])=>n==='late-game'),{context,page,errors}=await device(browser,{save,setup:signedIn});
+  const got=await page.evaluate(()=>{const slots=['hall','club','arena','world','open','race'],all=()=>allLands().map(l=>slots.map(s=>rangeName(l,s))),was=C.nm.s;
+   const a=all(),again=JSON.stringify(all())===JSON.stringify(a);C.nm.s=was+1;const b=all();C.nm.s=was;
+   const flat=a.flat(),owner=new Map();let shared=0;a.forEach((L,i)=>L.forEach(n=>{if(owner.has(n)&&owner.get(n)!==i)shared++;owner.set(n,i)}));
+   C.cls='ar10';M=setup({...tier().ev[3],kind:'open',day:C.day,fee:0});const name=rangeFor();enter({...tier().ev[3],kind:'open',day:C.day,fee:0});
+   return {lands:a.length,again,shared,empty:flat.filter(n=>!n||n.includes('%')).length,within:a.filter(L=>new Set(L).size!==6).length,moved:a.filter((L,i)=>L.join()!==b[i].join()).length,shown:$('dlg').textContent.includes(' at '+name)}});
+  check(got.lands===20&&!got.shared&&!got.empty&&!got.within,'every region names its ranges, and no two regions share one',JSON.stringify(got));
+  check(got.again&&got.moved>=18,'the names stay with a career and change with the seed',JSON.stringify(got));
+  check(got.shown,'and a match says where it is',JSON.stringify(got));
+  check(!errors.length,'no errors naming ranges',errors.join(' | '));await context.close()}
+
  // the socials, and confidence: a low finish costs nothing unless you also shot below your usual
  {const {context,page}=await device(browser),links=await page.$$eval('#tfollow a',L=>L.map(a=>a.href));
   check(links.join(' ')==='https://www.instagram.com/official_chasing.s/ https://www.youtube.com/channel/UCshRKRPPHc9J-WGBucEGh2Q https://www.tiktok.com/@chasing.dots','the main menu links to Instagram, YouTube and TikTok',links.join(' '));

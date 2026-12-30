@@ -33,10 +33,11 @@ function jrAdvance(news){
   j.y=2;j.w=1;j.cr+=allow;C.age=17;C.fresh=100;C.news=`${news} You’re 17. One more junior season, and the fields are a little sharper.`;saveC();jrHub();return}
  j.w++;j.cr+=allow;C.news=`${news} ${cash(allow).replace('$','')} credits of pocket money came in.`;saveC();jrHub()}
 function jrGraduate(news){
- const left=C.jr.cr,money=120+Math.min(300,left),h=C.jh;
+ const left=C.jr.cr,gift=C.heir?headStart():null,money=120+Math.min(300,left)+(gift?.money||0),h=C.jh;
+ if(gift)ORDER.forEach(k=>{C.stats[k]=clamp(C.stats[k]+gift.stats,1,Math.max(statCap(),C.stats[k]))});
  Object.assign(C,{jr:null,age:18,season:1,week:1,day:1,cal:baseCal(),done:{},tier:0,money,fresh:100,
   news:'You’re 18. Your first grown-up meet is on day 18: go and see what it feels like.'});saveC();shut();go('hub');
- openDlg(`<h2 id="dt">Junior years, done</h2><p>${news}</p><p>Two seasons: ${h.n} ${h.n===1?'meet':'meets'}, ${h.m[0]} gold, ${h.m[1]} silver and ${h.m[2]} bronze${h.best?`, best ${h.best.toFixed(2)} a shot`:''}.</p><p>From here the season is 100 days, money is in dollars, and you have <b>${cash(money)}</b> to start. Teams, coaches, sponsors and the rest open as you earn them.</p>${acts([['go','Start my first adult season']])}`,'go');on('go',hub)}
+ openDlg(`<h2 id="dt">Junior years, done</h2><p>${news}</p><p>Two seasons: ${h.n} ${h.n===1?'meet':'meets'}, ${h.m[0]} gold, ${h.m[1]} silver and ${h.m[2]} bronze${h.best?`, best ${h.best.toFixed(2)} a shot`:''}.</p><p>From here the season is 100 days, money is in dollars, and you have <b>${cash(money)}</b> to start. Teams, coaches, sponsors and the rest open as you earn them.</p>${gift?`<p class="aim"><b>Your Legacy head start:</b> ${giftWords(gift)}, already added.</p>`:''}${acts([['go','Start my first adult season']])}`,'go');on('go',hub)}
 
 function jrSession(id){
  const a=jrActs().find(q=>q.id===id);if(!a||jrMeet())return;
@@ -63,7 +64,7 @@ function jrEnter(){
  M=null;
  const line=lineFor({name,day:j.w},[],field,[],1),start=()=>{const st=lineStage({venue:'hall',name,line,n,sight:3,time:n*36,board,onLand:board,tick:board,quit:jrHub,quitText:'Leave the meet',done:()=>{shut();jrResult(field,name,champ)}});
   st.opt={F:classFeel(),pressure:champ?.2:.08};begin(st,st.opt);shut()};
- openDlg(`<h2 id="dt">${name}</h2>${lineCardHTML()}<p class="linewords">${lineWords(line)}</p><p>${field.length+1} juniors, ${n} shots each.</p>${acts([['go','Walk out'],['no','Not yet']])}`,'go');
+ openDlg(`<h2 id="dt">${name}</h2>${lineCardHTML()}<p class="linewords">${lineWords(line)}</p><p>${field.length+1} juniors at ${esc(rangeFor())}, ${n} shots each.</p>${acts([['go','Walk out'],['no','Not yet']])}`,'go');
  drawLineCard(line,name);on('go',start);on('no',jrHub)}
 function jrResult(field,name,champ){
  const n=JR.shots,mine=r3(total()),ins=myIns(),avg=mine/n,L=order([...field.map(o=>({n:o.n,v:o.v,x:o.x,ins:o.ins})),{n:C.name,v:mine,x:r3(exactTotal()),ins,me:1}]);
@@ -93,10 +94,10 @@ function jrHub(){
  const j=C.jr,m=jrMeet(),n=jrNextMeet(),score=Math.round(rating()),allow=storyOf()?.allow||20;
  $('hbar').innerHTML=`${MARK}${crest([TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}</b><span>Age ${C.age}, junior</span></div><div><b>${j.cr} credits</b><span>${allow} a week</span></div>${inboxButton()}<button id="hmenu">Menu</button>`;
  $('hnav').innerHTML=`<div class="navdo"><button data-j="shop">${ic('shop')}<span>Junior kit</span></button><button data-j="look">${ic('person')}<span>Look</span></button>${JRLOCKS.map(([id,name,icon])=>`<button class="locked" data-lock="${name}">${ic(icon)}<span>${name}<small>From age 18</small></span></button>`).join('')}</div><button class="view" data-j="records">${ic('stats')}<span>Records<small>Look only</small></span></button>`;
- $('hday').innerHTML=`<div class="daynum"><h2>Week <b>${j.w}</b></h2><p>of ${JR.weeks}, junior season ${j.y} of 2</p></div><ol class="weeks" aria-label="Weeks of the season">${Array.from({length:JR.weeks},(_,i)=>`<li class="${i+1<j.w?'done':i+1===j.w?'now':''}${JR.meets[i+1]?' meet':''}"${JR.meets[i+1]?` title="${JR.meets[i+1]}"`:''}>${i+1}</li>`).join('')}</ol><p class="goal">Learn the sport. The marked weeks are meets, and nothing rides on them but your confidence and some pocket money.</p>`;
+ $('hday').innerHTML=`<div class="daynum"><h2>Week <b>${j.w}</b></h2><p>of ${JR.weeks}, junior season ${j.y} of 2</p></div><ol class="weeks" aria-label="Weeks of the season">${Array.from({length:JR.weeks},(_,i)=>`<li class="${i+1<j.w?'done':i+1===j.w?'now':''}${JR.meets[i+1]?' meet':''}"${JR.meets[i+1]?` title="${JR.meets[i+1]}"`:''}>${i+1}</li>`).join('')}</ol><p class="goal">Learn the sport. The marked weeks are meets, and nothing rides on them but your confidence and some pocket money.</p>${C.heir?`<p class="goal">Waiting for you at 18: your Legacy head start of ${giftWords(headStart())}.</p>`:''}`;
  $('halerts').innerHTML=C.news?`<p class="news">${esc(C.news)}</p>`:'';
  $('hswitch').innerHTML=`<button type="button" data-v="plan">Plan my week</button><button type="button" data-v="stats">My stats, ${score}</button>`;
- $('hnext').innerHTML=m?`<div class="event hall"><p class="when">This week: junior meet</p><h2>${m}</h2><p>${JR.shots} shots of ${cls().name} against seven other juniors, with three sighters. Cards count ${SCALES[scoreDp()][1]}, and dead center is 11. No entry fee. A podium pays ${JR.prize.join(', ')} credits${j.w===JR.weeks?', doubled for the championship':''}.</p><div class="eacts"><button class="go" id="jgo">Shoot the meet</button><button class="alt" id="jskip">Sit it out</button></div></div>`
+ $('hnext').innerHTML=m?`<div class="event hall"><p class="when">This week: junior meet</p><h2>${m}</h2><p>At ${esc(rangeFor())}. ${JR.shots} shots of ${cls().name} against seven other juniors, with three sighters. Cards count ${SCALES[scoreDp()][1]}, and dead center is 11. No entry fee. A podium pays ${JR.prize.join(', ')} credits${j.w===JR.weeks?', doubled for the championship':''}.</p><div class="eacts"><button class="go" id="jgo">Shoot the meet</button><button class="alt" id="jskip">Sit it out</button></div></div>`
   :`<div class="event soon"><p class="when">Next meet, in ${plural(n.w-j.w,'week')}</p><h2>${n.name}</h2><p>Week ${n.w}. You have until then to practice.</p></div>`;
  // one gentle pointer for someone who doesn't know what to pick: rest if worn out, else the weakest proficiency
  const tip=C.fresh<45?'rest':nextDrill();
