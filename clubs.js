@@ -17,12 +17,19 @@ let CLUBSEED=0,CLUBGEN=1;const clubCache=new Map();
 // newer worlds draw from more kinds of name, and some clubs go by a nickname
 const MOREKIND=[['Gun Club','Target Club'],['Rifle Guild','Rangers'],['Shooting Institute','Sports School'],['Polytechnic','Institute of Sport'],['Precision Center','Sport Union'],['Optics works team','Engineering works team'],['High Performance Center','Sports Institute'],['Pro Marksmanship','Shooting Syndicate']];
 const NICKS=['Kestrels','Herons','Foxes','Ravens','Stags','Otters','Falcons','Lynx','Wolves','Ibex','Swifts','Badgers','Owls','Anchors','Lanterns','Arrows'];
+// the newest worlds have more again, and clubs named for a corner of town
+const MORENICKS=['Cranes','Hornets','Pikes','Martens','Kites','Rooks','Hares','Wrens','Beacons','Comets','Flints','Tides','Bisons','Sparrows','Orioles','Embers'];
+const CLUBSTREETS=['Old Mill','Harbour','Station Road','Hillside','Riverside','North Gate','Lakeside','Market','Foundry','Orchard','Bridge','Highfield'];
 
 function landClubs(land){ // the same eight every time for one career, different in the next
  const key=`${CLUBSEED}:${CLUBGEN}:${land}`;let L=clubCache.get(key);if(L)return L;
  const r=rng((CLUBSEED^hashText(land))>>>0),towns=shuffled(townsOf(land),r);
- const kinds=i=>CLUBGEN===2?[...CLUBTYPE[i].kind,...MOREKIND[i]]:CLUBTYPE[i].kind,nicks=shuffled(NICKS,seeded(CLUBSEED,'nick',land));
- L=CLUBTYPE.map((t,i)=>{const K=kinds(i),kind=K[Math.floor(r()*K.length)],nick=CLUBGEN===2&&i<2&&r()<.55;return {name:`${towns[i%towns.length]} ${nick?nicks[i]:kind}`,col:CLUBCOLS[i]}});
+ const kinds=i=>CLUBGEN>=2?[...CLUBTYPE[i].kind,...MOREKIND[i]]:CLUBTYPE[i].kind,nicks=shuffled(CLUBGEN>=3?[...NICKS,...MORENICKS]:NICKS,seeded(CLUBSEED,'nick',land)),corners=shuffled(CLUBSTREETS,seeded(CLUBSEED,'corner',land));
+ L=CLUBTYPE.map((t,i)=>{const K=kinds(i),kind=K[Math.floor(r()*K.length)],town=towns[i%towns.length];
+  let name;
+  if(CLUBGEN<3)name=`${town} ${CLUBGEN===2&&i<2&&r()<.55?nicks[i]:kind}`;
+  else{const v=r();name=i<4&&v<(i<2?.45:.25)?(r()<.4?`${nicks[i]} of ${town}`:`${town} ${nicks[i]}`):i<3&&v<.7&&kind.length<12?`${town} ${corners[i]} ${kind}`:`${town} ${kind}`}
+  return {name,col:CLUBCOLS[i]}});
  clubCache.set(key,L);return L}
 // the opposition in the club tables: your own region's clubs, then some from next door
 function oppositionClubs(order){return [...landClubs(order[0]).map(c=>c.name),...order.slice(1,4).flatMap(id=>landClubs(id).slice(4,6).map(c=>c.name))]}

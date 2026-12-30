@@ -132,8 +132,9 @@ function begin(st,opt={}){
  inp.mx=inp.my=0;inp.fire=false;go('play');setHold(false);
  const cold=!st.venue;$('card').hidden=!cold;$('board').hidden=!st.board;$('wind').hidden=!cold;$('meters').hidden=!F.nerve&&!F.drain;$('dials').classList.toggle('nodial',!cold&&!st.air);$('string').hidden=!!st.track;$('string').classList.toggle('free',!!st.free&&!st.lesson);
  $('zoom').hidden=!cold;$('rest').hidden=!F.drain;$('trest').hidden=!F.drain;$('touch').classList.toggle('three',!!F.drain);$('tfire').hidden=!!st.track;$('clear').hidden=!st.free||!!st.lesson;
- lessonStart();rangeCard(st);
- say(st.board&&C?.life?.matches<3?'Shoot between heartbeats, after you breathe out':'',7);setZoom(1);focusBtns();if(st.board)st.board();layout();dials();status();
+ lessonStart();rangeCard(st);document.body.classList.toggle('line',!!st.line);
+ // the range officer's call, before anything else
+ say([st.line&&(st.final?`Lane ${st.line.lane}. Load. Start.`:`Lane ${st.line.lane}. Load and start.`),st.board&&C?.life?.matches<3?'Shoot between heartbeats, after you breathe out.':''].filter(Boolean).join(' '),7);setZoom(1);focusBtns();if(st.board)st.board();layout();dials();status();
 }
 /* Focus: a few seconds of quiet, as often as your Focus skill allows */
 const focusBtns=()=>{const on_=!!F.focus&&(!stage.track||!!stage.career);for(const id of ['focusb','tfocus']){const b=$(id);b.hidden=!on_;if(on_){b.textContent=run.focus.t>0?'Focusing':`Focus ${run.focus.n}`;b.disabled=!run.focus.n||run.focus.t>0}}$('touch').classList.toggle('focus',!!on_)};

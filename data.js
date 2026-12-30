@@ -58,6 +58,7 @@ const playSound=k=>{if(!sound||!ac)return;const t=ac.currentTime+.005;
  if(k==='click')hiss(t,.022,4200,3000,.12,'bandpass');
  if(k==='steel'){tone(t,.9,2140,2110,.14);tone(t,.6,3370,3340,.07);tone(t,.12,820,600,.12)}
  if(k==='air'){hiss(t,.09,5200,900,.22);tone(t,.07,260,90,.25);hiss(t+.11,.03,1900,900,.16,'bandpass')}
+ if(k==='far'){hiss(t,.08,2600,600,.05);tone(t,.05,300,120,.05)} // somebody else’s shot, along the line
  if(k==='bb'){hiss(t,.05,3800,1200,.18);tone(t,.04,420,200,.1)}
  if(k==='tin'){tone(t,.22,1150,640,.16,'triangle');tone(t,.12,2300,1500,.07,'triangle');tone(t+.16,.14,820,500,.06,'triangle')}
  if(k==='pop'){hiss(t,.16,6000,500,.45);tone(t,.09,500,90,.3)}

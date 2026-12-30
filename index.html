@@ -283,8 +283,12 @@ body.touch #touch{display:grid}
  #info{padding:5px 10px;min-width:9.5em}#tools{flex-wrap:wrap;justify-content:flex-end}#info b{font-size:15px}#info i{display:none}#info span{font-size:13px}#tools button{padding:0 10px;font-size:14px}#call{font-size:13px;top:auto;bottom:0}#call:not(:empty){padding:4px 8px}}
 @media(min-width:1000px){#hud{padding:18px;gap:14px;grid-template:"info box tools" auto "left box right" minmax(0,1fr) "left strip right" auto "left trace right" 54px / 236px minmax(0,1fr) 236px}
  #panel{display:contents}#dials{grid-area:left;align-self:end}#dials:has(~#card:not([hidden])){margin-bottom:226px}#card{grid-area:left;align-self:end}#board{grid-area:right;align-self:end;margin-bottom:300px}#dials.nodial:not(:has(#meters:not([hidden]))){display:none}#string{grid-area:right;align-self:end}
- #touch{grid-area:right;align-self:start}}
+ #touch{grid-area:right;align-self:start}
+ /* with others on the line beside you, the standings sit up out of their way */
+ body.line #board{align-self:start;margin-bottom:0}body.line #board li{padding-block:2px}body.line #board .key{display:none}}
 #dials.nodial:has(#meters[hidden]){visibility:hidden}
+#board li{transition:background-color .5s}#board li.hit{background:#ffd45e66;transition:none}
+.linecard{display:block;width:100%;margin-top:12px;border:2px solid var(--edge);border-radius:6px;background:#10192f}#dlg .linewords{font-weight:700;margin-top:6px}
 .clouds{list-style:none;margin:14px 0 0;padding:0}.clouds li{border-top:2px solid var(--edge);padding:10px 0}.clouds li b,.clouds li span{display:block}.clouds li span{font-size:14px;color:var(--mute)}.clouds .acts{margin-top:8px}
 #cform label{display:block;margin:12px 0 4px}#cform input{font-size:16px}#cerr:empty,#cnote:empty{display:none}#cerr{color:var(--bad);font-weight:600}
 #call:not(:empty){width:fit-content;max-width:100%;margin:0 auto;padding:6px 12px;border-radius:3px;background:var(--lac);color:var(--text);font-weight:700;text-align:center}
@@ -719,6 +723,7 @@ body:has(#veil:not([hidden])) #hub{transform:scale(.97);filter:blur(3px) brightn
 <script src="engine.js"></script>
 <script src="lands.js"></script>
 <script src="scenes.js"></script>
+<script src="line.js"></script>
 <script src="catalog.js"></script>
 <script src="kit.js"></script>
 <script src="shooter.js"></script>

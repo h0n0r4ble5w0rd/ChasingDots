@@ -59,7 +59,7 @@ function dressOutdoor(c,{id,W,H,hy,s,winter,match,final}){
 }
 // rain and snow fall over everything, unless the device asks for less movement
 function drawWeather(c,t){
- if(calm.matches||frontRow||lineUp.length||weatherNow!=='rain'&&weatherNow!=='snow')return;
+ if(calm.matches||frontRow||weatherNow!=='rain'&&weatherNow!=='snow')return;
  const snow=weatherNow==='snow',n=snow?70:90;
  if(snow){c.fillStyle='#ffffffcc';for(let i=0;i<n;i++){const x=(i*137.5+Math.sin(t*.7+i)*14)%W,y=(i*89.3+t*(28+i%5*7))%H;c.beginPath();c.arc((x+W)%W,y,1+i%3*.6,0,TAU);c.fill()}return}
  c.strokeStyle='#dbe6f06e';c.lineWidth=1;c.beginPath();for(let i=0;i<n;i++){const x=(i*151.7-t*90)%W,y=(i*97.1+t*(520+i%6*40))%H,X=(x+W)%W;c.moveTo(X,y);c.lineTo(X-3,y+13)}c.stroke()}

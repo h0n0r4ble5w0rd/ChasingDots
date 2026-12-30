@@ -22,6 +22,29 @@ eastasia:['Yuting Siyu Jiyeon Haruka Minseo Xinyi Aoi Seoyeon Ruoxi Nomin Haoran
 india:['Ananya Ishita Diya Meghana Tasnim Sanya Kavya Nishani Ritika Mehwish Arjun Aarav Rohan Vivaan Tanvir Kartik Ishaan Dhruv Usman Kasun Aditi Sameer','Sharma Patil Singh Rahman Iyer Chaudhary Nair Perera Gupta Hossain Deshmukh Reddy Malik Rathore Fernando Banerjee Ahmed Kulkarni Tomar Silva Joshi Qureshi','Pune Jaipur Sylhet Kandy Mysuru Indore Sialkot Dehradun'],
 karst:['Linh Thanyarat Jasmine Putri Ratchada Trang Dewi Nurul Kanyapat Mylene Minh Somchai Wei Jie Rizky Anh Khoa Natthapon Bagus Hafiz Joshua Ayu Duc','Nguyen Srisai Tan Wijaya Pham Boonmee Lim Pratama Tran Chaiyasit Goh Santoso Le Rattanakorn Ong Saputra Vo Kittisak Teo Hidayat Bui Reyes','Chiang Mai Bandung Da Nang Ipoh Khon Kaen Hue Surabaya Cebu'],
 oceania:['Chloe Isla Matilda Aroha Zoe Charlotte Ruby Mereana Tahlia Frankie Lachlan Cooper Nikau Angus Jai Hamish Tane Darcy Rory Flynn Indie Sione','Thompson Nguyen Walker McKenzie Parata O’Brien Sutherland Harrison Tuhiwai Kelly Fraser Doyle Ngata Cameron Whyte Gallagher Latu Robertson Petrov Henare Mitchell Havili','Ballarat Timaru Toowoomba Rotorua Bendigo Nelson Mackay Dubbo']};
+/* Newer worlds draw from wider lists, so two careers rarely meet the same names. Older ones keep the people they know:
+   extra first names, extra family names and extra towns, only ever added after the originals */
+const MORE={
+pacific:['Willa Nadia Talia Gemma Reese Soleil Amaya Desmond Rowan Felix Nico Silas Anders Lucia','Beaumont Ishikawa Calloway Duarte Faulkner Gallegos Huang Iverson Kessler Marquez Oyelaran Quinlan Stroman Villanueva','Olympia,Eureka,Astoria,Yakima,Monterey,Comox'],
+rockies:['Dakota Brynn Josie Marisol Teagan Wren Ivy Clint Weston Ridge Mateo Boone Gideon Rafael','Abbott Buckner Cordova Dunlap Esquivel Gentry Holbrook Jarvis Kimbrough Larsen Maldonado Oakes Prescott Whitlow','Cody,Durango,Casper,Odessa,Kalispell,Saltillo'],
+lakes:['Maren Delphine Brigid Colette Greta Tessa Juliette Émile Rory Graham Théo Callum Isaac Bastien','Beaulieu Dahl Ferland Grabowski Hennessey Jankowski Kettering Lefebvre Morrow Olafson Pelletier Rasmussen Sokolowski Winslow','Windsor,Traverse,Racine,Gatineau,Marquette,Oswego'],
+appalachia:['Callie Daisy Hattie Loretta Shiloh Tessa Wren Asher Colt Dalton Eli Rhett Silas Wade','Akers Bledsoe Coffey Dillard Fugate Goforth Isom Keeton Lockhart Napier Prater Shumate Vaughn Mullins','Bristol,Athens,Cordele,Hazard,Galax,Puebla'],
+caribbean:['Yadira Liset Mairelys Idalmis Nayeli Gabriela Yanet Alejandro Lázaro Randy Yasmani Eduardo Frank Ernesto','Almonte Báez Cruz Delgado Ferrer Guzmán Herrera Ortiz Pacheco Rivas Salas Torres Vázquez Zamora','Cienfuegos,Caguas,Moca,Trinidad,Baracoa,Mayagüez'],
+andes:['Yesenia Dayana Karol Maribel Nayra Paola Sisa Anthony Brayan Alexis Diego Jhair Mateo Rodrigo','Apaza Bermúdez Choque Delgado Espinoza Flores Guamán Luna Montaño Nina Poma Rivadeneira Tapia Villanueva','Potosí,Ayacucho,Loja,Popayán,Tarija,Huaraz'],
+brazil:['Manuela Heloísa Yasmin Lorena Nicole Sofia Marina Davi Enzo Murilo Otávio Breno Igor Pietro','Alves Azevedo Borges Cardoso Dantas Freitas Gomes Machado Martins Monteiro Prado Rezende Salles Xavier','Ribeirão,Santos,Caxias,Maringá,Anápolis,Blumenau'],
+pampas:['Guadalupe Malena Abril Renata Olivia Lola Emilia Thiago Benjamín Santino Julián Ramiro Lisandro Bruno','Alonso Barrios Castro Duarte Ferreyra Godoy Ibarra Juárez Luna Méndez Ojeda Paz Quintero Villalba','Junín,Chivilcoy,Colonia,Rafaela,Azul,Melo'],
+fjord:['Solveig Liv Thea Hedda Saga Venla Ylva Håkon Torstein Emil Aksel Leif Matti Rasmus','Andersen Berg Dahl Falk Grønlund Heikkinen Iversen Jensen Mäkinen Nordby Sjöberg Tveit Ahlgren Rask','Hamar,Umeå,Vaasa,Odense,Tromsø,Falun'],
+alps:['Alina Camille Eva Johanna Livia Marlene Romy Benedikt Cédric Dario Julien Moritz Nevio Valentin','Aebi Baumann Bonnet Egger Fuchs Graf Hartmann Keller Lanz Maier Roux Schmid Tanner Winkler','Lienz,Sion,Davos,Gap,Schwaz,Bludenz'],
+danube:['Anja Dorka Hana Iga Lucija Nikola Tereza Adam Bogdan Gergő Jakub Nemanja Radek Szymon','Balogh Blažević Černý Farkas Jurić Lukić Mazur Pavlović Pokorný Sipos Veselý Vuković Zając Baran','Eger,Subotica,Varaždin,Opole,Szeged,Nitra'],
+med:['Alba Bianca Cecilia Freya Leonor Noemí Poppy Davide Gonçalo Hugo Iker Owen Riccardo Arthur','Barbieri Cardoso Colombo Delgado Esposito Hawthorne Lombardo Moreno Oliveira Pellegrini Ramos Santoro Serrano Thornbury','Parma,Braga,Segovia,Ludlow,Ravenna,Toledo'],
+desert:['Aya Chaima Imane Layla Nadia Sara Wiam Adel Bilal Hamza Ilyes Mustafa Rachid Walid','Abdelaziz Bouazizi Chaouch Fahmy Ghali Hamdi Jebali Kabbaj Mahrez Ouali Sebti Tazi Yacoubi Ziani','Bizerte,Tlemcen,Fes,Luxor,Gabès,Tetouan'],
+gulf:['Amna Mariam Niloofar Reem Shamma Yasaman Hoda Abdullah Arash Faisal Majid Navid Rashid Soheil','Al-Ajmi Al-Balushi Al-Hajri Al-Marri Al-Nuaimi Al-Sulaiti Azizi Ebrahimi Farahani Ghasemi Kazemi Najafi Salehi Tehrani','Sohar,Tabuk,Nizwa,Yazd,Hofuf,Duqm'],
+savanna:['Abena Aisha Chipo Mariama Nneka Wambui Yewande Chidi Femi Jabari Kiptoo Kwesi Moussa Obinna','Achieng Adjei Bakare Camara Danjuma Gueye Karanja Kimani Nnadi Ofori Sanogo Tetteh Wanyama Yeboah','Thika,Enugu,Takoradi,Saly,Kericho,Kaduna'],
+cape:['Amahle Bianca Karabo Liezl Naledi Rutendo Suné Andile Bongani Christiaan Francois Lwazi Rudo Tiaan','Booysen Cele Dube Engelbrecht Fourie Mahlaba Maluleke Mutasa Ngcobo Olivier Smit Swanepoel Zulu Jacobs','George,Rundu,Knysna,Masvingo,Ghanzi,Worcester'],
+eastasia:['Jiahui Mengyao Soyeon Yuna Sakura Ayane Sarnai Haotian Junseo Kaito Daiki Ruihan Siwoo Bilguun','Wu Xu Sun Zhou Han Shin Seo Yamamoto Nakamura Kondo Lin Guo Ganbold Oh','Xiamen,Jinju,Sendai,Ningbo,Gimhae,Matsue'],
+india:['Anjali Nandini Pooja Sana Ishani Rhea Farzana Aditya Kabir Nikhil Pranav Ayaan Imran Dinesh','Agarwal Bhat Chowdhury Das Ghosh Jayawardena Kapoor Menon Mirza Pillai Rao Shaikh Thakur Verma','Nashik,Udaipur,Khulna,Galle,Kochi,Multan'],
+karst:['Anisa Chanida Intan Kimberly Phuong Siti Thu Aditya Arif Bao Chaiwat Ethan Fajar Huy','Dang Do Halim Kusuma Lee Ng Nugroho Phan Sirisuk Suwannarat Teh Vu Wongsakul Aquino','Lampang,Malang,Vinh,Melaka,Udon,Davao'],
+oceania:['Amelie Freya Harriet Kaia Manaia Poppy Willow Archie Beau Hemi Kauri Mitch Ollie Tui','Barnett Faleafa Hohepa Kingi Lawson Moana Paku Rutherford Tautahi Vaipulu Waaka Whitehead Bright Sefo','Geelong,Napier,Orange,Taupō,Cairns,Albury']};
 const PER=30; // names drawn from each region
 const shuffled=(L,r)=>{const a=L.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const allLands=()=>REGIONS.flatMap(q=>q.subs.map(landOf));
@@ -33,15 +56,15 @@ function drawNames(nm){
  const r=rng(nm.s),seen=new Set(),out=[];order_=landOrder(nm.r,nm.u);
  for(const id of order_){const [f,l]=POOL[id].map(x=>x.split(' '));
   // "van der Merwe" and friends are one family name
-  const last=id==='cape'?POOL.cape[1].match(/(?:van der |du )?\S+/g):l,F=shuffled(f,r),L=shuffled(last,r);
+  const last=id==='cape'?POOL.cape[1].match(/(?:van der |du )?\S+/g):l,wide=nm.g>=3?MORE[id].map(x=>x.split(' ')):[[],[]],F=shuffled(f.concat(wide[0]),r),L=shuffled(last.concat(wide[1]),r);
   for(let i=0,k=0;k<PER;i++){const n=`${F[i%F.length]} ${L[(i+Math.floor(i/L.length)*7)%L.length]}`;if(!seen.has(n)||i>400){seen.add(n);out.push(n);k++}}}
  NAMES.length=0;NAMES.push(...out);
  // clubs you never join, named for towns in your part of the world
- const towns=townsOf;
+ const towns=id=>townsOf(id,1);
  const pick=[...shuffled(towns(order_[0]),r).slice(0,6),...shuffled(order_.slice(1,4).flatMap(towns),r).slice(0,4)];
  OLDNAMES=['Northgate Rifle Club','Lakeside Academy','Ironside Performance','Summit Works factory team',...pick.map(t=>`${t} ${CLUBKIND[Math.floor(r()*CLUBKIND.length)]}`)];
- CLUBSEED=nm.s;CLUBGEN=nm.g===2?2:1;CLUBS.length=0;CLUBS.push(...oppositionClubs(order_))}
-const townsOf=id=>POOL[id][2].match(/(?:Santo |Da |Khon |Chiang |Al |Novi )?\S+/g);
+ CLUBSEED=nm.s;CLUBGEN=nm.g>=3?3:nm.g===2?2:1;CLUBS.length=0;CLUBS.push(...oppositionClubs(order_))}
+const townsOf=(id,gen=CLUBGEN)=>{const L=POOL[id][2].match(/(?:Santo |Da |Khon |Chiang |Al |Novi )?\S+/g);return gen>=3?[...L,...MORE[id][2].split(',')]:L};
 let OLDNAMES=[];
 const blockOf=id=>{const b=order_.indexOf(id);return Array.from({length:PER},(_,i)=>(b<0?0:b)*PER+i)};
 /* a field for a meet: mostly the host's own, then its neighbors, then travellers. The higher you shoot, the more travel */
@@ -53,7 +76,7 @@ function pickShooters(land,n,taken,level=C.tier,r=Math.random){
  return out}
 // the names are rebuilt from a save before anything in it is read
 // g: which world builder made it. Careers already under way keep the clubs they know
-function namesOf(o){const s=o.nm,reg=o.reg==null?null:clamp(o.reg|0,0,4),ok=s&&Number.isFinite(+s.s),g=(ok?s.g===2:o.kid!=null||o.season==null)?{g:2}:{};
+function namesOf(o){const s=o.nm,reg=o.reg==null?null:clamp(o.reg|0,0,4),ok=s&&Number.isFinite(+s.s),gen=ok?(s.g===3?3:s.g===2?2:1):o.kid!=null||o.season==null?3:1,g=gen>1?{g:gen}:{};
  const nm=ok&&s.r!=null?{s:+s.s>>>0,r:clamp(s.r|0,0,4),u:clamp(s.u|0,0,3),...g}:{s:ok?+s.s>>>0:Math.floor(Math.random()*4294967296),r:reg,u:clamp(o.sub|0,0,3),...g};
  drawNames(nm);return nm}
 const OLDCLUBS=['Pine Valley','Harbour RC','Easthill','Red Kite','Oakline','Crosswind','Stonebridge','North Star','Clearwater','Highfield'];
@@ -61,6 +84,24 @@ const OLDCLUBS=['Pine Valley','Harbour RC','Easthill','Red Kite','Oakline','Cros
 function renameOld(q){const to=n=>{const i=OLDCLUBS.indexOf(n);return i<0?n:CLUBS[i+1]??n};
  q.cpts=Object.fromEntries(Object.entries(q.cpts).map(([k,v])=>[to(k),v]));q.champs.forEach(r=>r.L.forEach(x=>x[0]=to(x[0])));
  const local=shuffled(blockOf(order_[0]),Math.random);q.squad.forEach((m,i)=>m.n=NAMES[local[i]])}
+
+/* ---------- What meets and ranges are called ---------- */
+// named afresh each season, by stage and by the month of the tour. The one that moves you up keeps its name,
+// since the road asks for it by name
+const MEETS=[
+ {3:['Village hall open','Parish hall open','Spring fête shoot','Scout hut open','Harvest supper shoot','Church hall open','School gym open','Legion hall open'],6:['County league','District league','Valley league','Winter league','Three towns league','Hill country league'],9:['Harvest cup','Orchard cup','Lantern cup','Millstone cup','Founders’ cup','Kettle cup','Weathervane cup']},
+ {3:['Market town open','Corn exchange open','River town open','Guildhall open','Old armory open','Canal side open'],6:['County championship','Shire championship','District championship','Twin rivers championship'],9:['County cup','Mayor’s cup','Stonemason cup','Clocktower cup','Ferryman’s cup']},
+ {3:['Club shield','Founders’ shield','Ironwood shield','Anchor shield','Beacon shield','Crossed flags shield'],6:['Lakeside cup','Summit cup','Pine ridge cup','Harbour cup','Canyon cup','Lighthouse cup'],9:['Regional championship','Regional masters','Regional classic']},
+ {3:['Winter grand prix','Frost grand prix','Midwinter classic','New year grand prix','Snowline grand prix'],6:['Nations match','Nations trophy','Union match','Friendship match'],9:['Continental open','Continental masters','Grand open','Twelve nations open']},
+ {3:['Continental cup, spring','Spring masters cup','Riviera cup','Blossom cup'],6:['Continental cup, summer','Summer masters cup','Midsummer cup','Long light cup'],9:['Continental grand final','Continental finals night','Continental super final']}];
+function meetName(base,p,land){
+ if(p!==3&&p!==6&&p!==9)return base;
+ const i=stageOf(),r=seeded(worldSeed(),'meet',C.season,i,p),town=shuffled(townsOf(land),r)[0];
+ if(i>=5)return `World circuit, ${town}`;
+ const L=MEETS[i][p],v=r();
+ return p===3&&v<.3?`${town} open`:p===9&&v<.3&&i<3?`${town} cup`:L[Math.floor(r()*L.length)]}
+// the room you're shooting in, after the town that owns it
+const venueTown=(land,key)=>shuffled(townsOf(land),seeded(worldSeed(),'venue',key))[0];
 
 /* ---------- How hard the field pushes back ---------- */
 // your standard on the ten meter scale: what you have been scoring, backed by what you are built to score

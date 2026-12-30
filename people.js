@@ -238,8 +238,14 @@ function startDuel(d){
 function duelLine(){
  const ev=M.ev,n=shotsFor(ev),sg=sighters(2);
  const time=(n+sg)*(isOut()?30:24);timeField([M.duel.o,M.duel.ally].filter(Boolean),n,time);
- const st=lineStage({name:M.duel.title||`1v1 with ${M.duel.name}`,n,sight:sg,time,board:duelBoard,onLand:duelBoard,tick:duelBoard,quit:()=>{shut();endDuel(null)},quitText:'Concede',done:()=>{M.zeroed=handSighted(me());endDuel(r3(total()),r3(exactTotal()),myIns())}});
+ const st=lineStage({name:M.duel.title||`1v1 with ${M.duel.name}`,line:duelFiring(),n,sight:sg,time,board:duelBoard,onLand:duelBoard,tick:duelBoard,quit:()=>{shut();endDuel(null)},quitText:'Concede',done:()=>{M.zeroed=handSighted(me());endDuel(r3(total()),r3(exactTotal()),myIns())}});
  st.opt=sighted(st,{F:classFeel(),pressure:ev.press,arms:startArms(),off:M.off});begin(st,st.opt);shut()}
+// the one you're shooting against stands beside you. In a team defence, a clubmate on the other side
+function duelFiring(){
+ const D=M.duel,r=seeded(worldSeed(),'duel-line',C.season,C.day,D.name),who=[];
+ if(D.ally){const m=teamLineup()[0];who.push({name:m.n,mate:1,state:firing(D.ally,null)})}
+ who.push({name:D.name,...(D.belt&&BELTS[D.belt.id].team&&{bib:D.name.split(/[ ,]/)[0],club:1}),state:firing(D.o,D.belt&&BELTS[D.belt.id].team?null:scoreDp())});
+ return spotted(who,who.length+1,r,onTeam()&&clubOf(C.team).col[0])}
 function duelBoard(){const k=me().length,D=M.duel,them=sofar(D.o,run.t),A=D.ally&&sofar(D.ally,run.t),L=order([{...them,n:D.name},{n:D.side||C.name,v:r3(total()+(A?A.v:0)),x:r3(exactTotal()+(A?A.x||0:0)),ins:myIns()+(A?A.ins||0:0),k,me:1}]);
  paintBoard(k||them.k?`<ol>${around(L)}</ol>`:`<p>${D.belt?'Title defence':'1v1'} against ${esc(D.name)}. Scores fill in as you both fire.</p>`)}
 function duelBia(){

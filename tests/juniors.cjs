@@ -42,6 +42,7 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
  for(let k=0;k<40;k++){const s=await page.evaluate(()=>C.jr&&{w:C.jr.w,y:C.jr.y,meet:!!jrMeet()});if(!s)break;
   if(s.meet){await page.click('#jgo');await wait();
    if(await page.isVisible('#veil #alt1')&&/Your first .* match/.test(await page.textContent('#dlg'))){offers++;await page.click('#dlg #alt1');await wait()} // the practice on offer before a first match
+   await page.click('#dlg #go');await wait(); // the line-up, then out to it
    await meet()}else{await page.click('#jrun');await wait()}
   if(!sawReload&&s.y===2){sawReload=true;const before=await page.evaluate(()=>JSON.stringify([C.jr,C.jh,C.trait,C.story,C.conf,C.home,C.cls]));
    await page.reload();await wait(400);await page.click('#tband [data-a=cont]');await wait(900);if(await page.isVisible('#askip'))await page.click('#askip');await wait();

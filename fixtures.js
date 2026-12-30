@@ -19,7 +19,7 @@ function fixtures(season=C.season||1,seed=worldSeed()){
  for(let i=0;i<want;i++){if(!deck.length)deck=shuffled(others,r);const k=i%7===0?OPEN:deck.pop();
   for(let tries=0;tries<60;tries++){const d=2+Math.floor(r()*(SEASON-2-len(k)));if(clear(d,len(k))){out.push({d,k});break}}}
  return out.sort(byDay)}
-const OPENNAMES=['Saturday open','Village postal match','Church hall open','Riverside open','Lantern open','Orchard open','Harbour invitational','Frost open','Midsummer shoot','Old mill open'];
+const OPENNAMES=['Saturday open','Village postal match','Church hall open','Riverside open','Lantern open','Orchard open','Harbour invitational','Frost open','Midsummer shoot','Old mill open','Market day shoot','Bridge open','Firehouse open','Hilltop invitational','First frost shoot','Cider press open','Lighthouse open','Station yard open','Foundry open','Sunday card match'];
 const spanFix=e=>[e.d,e.d+FIX[e.k][2]-1];
 // a league round or a championship takes the date: whatever optional thing sat there is off
 const makeRoom=(cal,d,len)=>cal.filter(e=>{if(!optional(e)||e.d in C.done&&e.d<C.day)return true;const [a,b]=spanFix(e),keep=b<d-1||a>d+len;if(!keep)delete C.done[e.d];return keep});

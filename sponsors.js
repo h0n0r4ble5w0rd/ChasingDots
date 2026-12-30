@@ -2,10 +2,10 @@
 const SPONSORLEVEL=[ // weekly pay before your level of competition and your Charm are counted, and the Charm it takes to be asked
  {name:'Local',charm:0,pay:12},{name:'Regional',charm:35,pay:22},{name:'National',charm:60,pay:38},{name:'Global',charm:80,pay:55}];
 const BRANDS=[
- ['Fernhill Bakery','Corner Hardware','Brookside Dairy','The Old Mill Café','Harper’s Garage','Elm Street Opticians'],
- ['Ridgeline Outfitters','Kestrel Triggers','Twin Rivers Credit Union','Pinecrest Coffee','Lantern Print Works','Highfield Motors'],
- ['Glacier Pellets','Brass & Birch Optics','Northwind Ski Wax','Meridian Rail','Falcon Insurance','Summit Spring Water'],
- ['Aurora Airlines','Vantage Watches','Polaris Sportswear','Helios Energy','Atlas Optical Group','Zenith Motors']];
+ ['Fernhill Bakery','Corner Hardware','Brookside Dairy','The Old Mill Café','Harper’s Garage','Elm Street Opticians','Plum Lane Grocers','Barley Mow Inn','Tinker’s Cycles','Marigold Florists','Cobblestone Books','Two Ducks Diner','Greenway Feed Store','Ashby Pharmacy'],
+ ['Ridgeline Outfitters','Kestrel Triggers','Twin Rivers Credit Union','Pinecrest Coffee','Lantern Print Works','Highfield Motors','Stonegate Builders','Harbourline Ferries','Copperfield Brewing','Northgate Savings','Wrenfield Dental','Bluebell Creameries','Anvil Tool Supply'],
+ ['Glacier Pellets','Brass & Birch Optics','Northwind Ski Wax','Meridian Rail','Falcon Insurance','Summit Spring Water','Ironwood Stocks','Halcyon Health','Cardinal Freight','Sable Outerwear','Beacon Mutual','Tallgrass Foods'],
+ ['Aurora Airlines','Vantage Watches','Polaris Sportswear','Helios Energy','Atlas Optical Group','Zenith Motors','Orion Telecom','Solstice Bank','Cirrus Computing','Regent Hotels','Kitebird Airways','Monarch Athletics']];
 const SLOTCHARM=[0,25,40,55,70,85,100],SLOTSTARS=[8,16,25]; // one slot each. All ten take full Charm and every mastery star
 const MAXDEALS=6;
 const sponsorSlots=()=>SLOTCHARM.filter(v=>soc('charm')>=v).length+SLOTSTARS.filter(v=>mastery()>=v).length;

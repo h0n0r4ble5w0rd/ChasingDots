@@ -4,8 +4,11 @@ const JR={weeks:14,meets:{4:'Autumn junior shoot',8:'Winter indoor meet',11:'Cou
  field:[[8.5,8.7,8.9,9.1],[8.9,9.1,9.25,9.45]],shots:6,prize:[40,25,15], // set against real playtests: a tidy junior shoots about 9.5
  // the first level of a few things, priced in credits
  kit:['ears','glasses','cap','pellets','sling','glove','mat','stand','boots','trigger','sights','jacket']};
-const jrMeet=()=>JR.meets[C.jr.w]||null;
-const jrNextMeet=()=>{for(let w=C.jr.w;w<=JR.weeks;w++)if(JR.meets[w])return {w,name:JR.meets[w]};return null};
+// the three meets before the championship go by a different name each year
+const JRNAMES={4:['Autumn junior shoot','Conker junior shoot','Half term junior shoot','Apple day junior shoot'],8:['Winter indoor meet','Frost junior meet','Lamplighter junior meet','Midwinter junior meet'],11:['County junior cup','Valley junior cup','Young guns cup','First colors cup']};
+const jrName=w=>{const L=JRNAMES[w];return L?L[Math.floor(seeded(worldSeed(),'jrmeet',C.jr.y,w)()*L.length)]:JR.meets[w]||null};
+const jrMeet=()=>jrName(C.jr.w);
+const jrNextMeet=()=>{for(let w=C.jr.w;w<=JR.weeks;w++)if(JR.meets[w])return {w,name:jrName(w)};return null};
 const jrFirst=()=>({y:1,w:1,cr:0,recent:[],log:[]});
 const jrPrice=q=>q.ups[0][1];
 
@@ -32,7 +35,7 @@ function jrAdvance(news){
 function jrGraduate(news){
  const left=C.jr.cr,money=120+Math.min(300,left),h=C.jh;
  Object.assign(C,{jr:null,age:18,season:1,week:1,day:1,cal:baseCal(),done:{},tier:0,money,fresh:100,
-  news:'You’re 18. The village hall open starts on day 18: go and see what a grown-up match feels like.'});saveC();shut();go('hub');
+  news:'You’re 18. Your first grown-up meet is on day 18: go and see what it feels like.'});saveC();shut();go('hub');
  openDlg(`<h2 id="dt">Junior years, done</h2><p>${news}</p><p>Two seasons: ${h.n} ${h.n===1?'meet':'meets'}, ${h.m[0]} gold, ${h.m[1]} silver and ${h.m[2]} bronze${h.best?`, best ${h.best.toFixed(2)} a shot`:''}.</p><p>From here the season is 100 days, money is in dollars, and you have <b>${cash(money)}</b> to start. Teams, coaches, sponsors and the rest open as you earn them.</p>${acts([['go','Start my first adult season']])}`,'go');on('go',hub)}
 
 function jrSession(id){
@@ -58,8 +61,10 @@ function jrEnter(){
   paintBoard(L.some(q=>q.k)?`<ol>${around(L)}</ol><p class="key">Small figure: shots fired.</p>`:`<p>${name}. ${L.length} juniors on the line. Standings fill in as everyone fires.</p>`)};
  timeField(field,n,n*36);
  M=null;
- const st=lineStage({venue:'hall',name,n,sight:3,time:n*36,board,onLand:board,tick:board,quit:jrHub,quitText:'Leave the meet',done:()=>{shut();jrResult(field,name,champ)}});
- st.opt={F:classFeel(),pressure:champ?.2:.08};begin(st,st.opt);shut()}
+ const line=lineFor({name,day:j.w},[],field,[],1),start=()=>{const st=lineStage({venue:'hall',name,line,n,sight:3,time:n*36,board,onLand:board,tick:board,quit:jrHub,quitText:'Leave the meet',done:()=>{shut();jrResult(field,name,champ)}});
+  st.opt={F:classFeel(),pressure:champ?.2:.08};begin(st,st.opt);shut()};
+ openDlg(`<h2 id="dt">${name}</h2>${lineCardHTML()}<p class="linewords">${lineWords(line)}</p><p>${field.length+1} juniors, ${n} shots each.</p>${acts([['go','Walk out'],['no','Not yet']])}`,'go');
+ drawLineCard(line,name);on('go',start);on('no',jrHub)}
 function jrResult(field,name,champ){
  const n=JR.shots,mine=r3(total()),ins=myIns(),avg=mine/n,L=order([...field.map(o=>({n:o.n,v:o.v,x:o.x,ins:o.ins})),{n:C.name,v:mine,x:r3(exactTotal()),ins,me:1}]);
  const place=L.findIndex(q=>q.me)+1,prize=(JR.prize[place-1]||0)*(champ?2:1),h=C.jh,j=C.jr;

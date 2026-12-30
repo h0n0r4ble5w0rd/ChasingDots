@@ -52,6 +52,26 @@ const DROPPED=['plan','pace','sponsor']; // weekly calendar, rival pace setting,
   check(await page.evaluate(()=>C.money)===2500000,'a balance over a million survives reopening',await page.evaluate(()=>C.money));
   await context.close()}
 
+ // longer name lists must not rename anyone an existing career already knows
+ {const [,save]=fixtures().find(([n])=>n==='before-naming-587c67e'),{context,page,errors}=await device(browser,{save});
+  const [people,clubs,mine,squad]=await page.evaluate(()=>[NAMES.slice(0,12),CLUBS.slice(0,4),landClubs(homeLand()).map(c=>c.name),C.squad.map(m=>m.n)]);
+  check(people.join()==='Bruna Oliveira,Rafaela Sampaio,Felipe Barbosa,Larissa Lima,Raí Cavalcanti,Geovana Pires,Letícia Duarte,Cassiano Silva,Lucas Tavares,Ana Pacheco,Isadora Mendes,Vinícius Ferreira','an existing career keeps its opponents',people.join());
+  check(clubs.join()==='Sorocaba Gun Club,Niterói Lynx,Pelotas Sports School,Goiânia Polytechnic'&&mine.join()===clubs.join()+',Joinville Shooting Center,Uberaba Engineering works team,Londrina Sports Institute,Campinas Racing Rifle Team','and its clubs',mine.join());
+  check(squad.join()==='Larissa Lima,Raí Cavalcanti,Geovana Pires','and its squad',squad.join());
+  const fresh=await page.evaluate(()=>{const nm={...C.nm,g:3};namesOf({nm});return {n:NAMES.length,bad:NAMES.filter(x=>!/^\S+ \S/.test(x)).length,clubs:landClubs(homeLand()).map(c=>c.name)}});
+  check(fresh.n>0&&!fresh.bad&&new Set(fresh.clubs).size===fresh.clubs.length,'a new career gets full names and no club twice',JSON.stringify(fresh));
+  check(!errors.length,'no errors from either',errors.join(' | '));await context.close()}
+
+ // the figures beside you are people in the match, and fire when their own shot goes in
+ {const [,save]=fixtures().find(([n])=>n==='late-game'),{context,page,errors}=await device(browser,{save,setup:signedIn});
+  const got=await page.evaluate(()=>{C.cls='ar10';C.hard=C.extreme=false;const e=tier().ev[3];M=setup({...e,kind:'open',day:C.day,fee:0});M.sg=0;M.off={x:0,y:0};M.sab={};shootLine();
+   const all=[...M.field,...M.mates,...M.clubs],L=stage.line,who=L.who.map(q=>{const o=all.find(p=>p.n===q.name);return o&&[q.state(o.at[0]-.01).k,q.state(o.at[0]+.01).k,q.state(o.at[0]+.01).v===(q.club?'':o.q[0].toFixed(M.dp))]});
+   return {who,lanes:L.who.map(q=>q.lane-L.lane),again:JSON.stringify(lineFor(M.ev,M.mates,M.field,M.clubs).who.map(q=>q.name))===JSON.stringify(L.who.map(q=>q.name)),say:$('call').textContent}});
+  check(got.who.length===4&&got.who.every(q=>q&&q[0]===0&&q[1]===1&&q[2]),'the shooters on the line are in the match and fire on their own shots',JSON.stringify(got.who));
+  check(got.lanes.join()==='-1,1,-2,2'&&got.again,'in their own lanes, the same ones every time',got.lanes.join());
+  check(/^Lane \d+\. Load and start\./.test(got.say),'and the range officer calls your lane',got.say);
+  check(!errors.length,'a match opens with no errors',errors.join(' | '));await context.close()}
+
  // the socials, and confidence: a low finish costs nothing unless you also shot below your usual
  {const {context,page}=await device(browser),links=await page.$$eval('#tfollow a',L=>L.map(a=>a.href));
   check(links.join(' ')==='https://www.instagram.com/official_chasing.s/ https://www.youtube.com/channel/UCshRKRPPHc9J-WGBucEGh2Q https://www.tiktok.com/@chasing.dots','the main menu links to Instagram, YouTube and TikTok',links.join(' '));
