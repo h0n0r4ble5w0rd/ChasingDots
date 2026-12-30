@@ -61,9 +61,8 @@ function showFeature(id){
   {free:1,when:there,title:'Here it is',text:`Next time it’s under ${name}, then ${label}.`,next:'Got it'}])}
 
 /* ---------- Time played, counted while the game is in front of you and you're using it ---------- */
-const PLAYKEY='chasingdots.played',IDLE=300000;
-let lastInput=Date.now(),lastTick=Date.now();
-for(const n of ['pointerdown','pointermove','keydown','wheel','touchstart'])addEventListener(n,()=>lastInput=Date.now(),{passive:true,capture:true});
+const PLAYKEY='chasingdots.played'; // IDLE and lastInput are in live.js
+let lastTick=Date.now();
 const seedOf=q=>q?.nm?.s??0;
 function playTick(){
  const now=Date.now(),d=Math.min(15,(now-lastTick)/1000);lastTick=now;

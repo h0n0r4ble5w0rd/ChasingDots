@@ -92,7 +92,7 @@ function bdStanding(L){
 const BDHOW=`<details class="bdhow"><summary>How the leaderboard works</summary>
  <ul class="tips"><li><b>Who’s on it.</b> Every player with an account.</li>
  <li><b>What’s shared.</b> Your shooter’s name, look and kit, age, level, proficiencies, trait, scores in each discipline, medals, titles, junior record and time played. Never your password.</li>
- <li><b>When it updates.</b> Within seconds of a change, whenever you’re not shooting.</li>
+ <li><b>When it updates.</b> Your changes are sent within seconds, whenever you’re not shooting. An open board refreshes once a minute.</li>
  <li><b>Overall</b> is the average of your four shooting proficiencies. <b>Average</b> and <b>last ten</b> need ${RANKED} matches to take a place. Matches the rig shoots for you don’t count toward scores.</li>
  <li><b>Fair play.</b> The database turns away numbers the game can’t produce, but each score comes from that player’s own game, so treat it as a friendly board.</li></ul></details>`;
 const bdWhere=r=>r.you?(r.live?'On the online leaderboard':'Only you can see this until you make an account'):r.live?liveStatus(r.act):liveSeen(r.seen);
@@ -105,7 +105,7 @@ function bdListHTML(){
 function bdPaint(){const L=$('bdlist'),html=bdListHTML();if(L.dataset.html===html)return;L.dataset.html=html;L.innerHTML=html}
 
 function bdDlg(){
- liveConnect().then(ok=>{if(ok&&Date.now()-LIVE.read>5000)liveRead()});
+ liveConnect().then(ok=>{if(ok&&Date.now()-LIVE.read>30000)liveRead()});
  BD.tab=BD.tab||career()?.cls||'all';
  const pick=(attr,L,now)=>L.map(([k,n])=>`<button type="button" class="word" ${attr}="${k}" aria-pressed="${now===k}">${n}</button>`).join('');
  openDlg(`<h2 id="dt">Leaderboard</h2>${liveSet()?livePanelHTML():'<p>The online leaderboard isn’t set up for this copy of the game.</p>'}

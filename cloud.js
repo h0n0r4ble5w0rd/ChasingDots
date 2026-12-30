@@ -272,7 +272,7 @@ async function accountSubmit(p,create,done){
 
 /* ---------- Keeping up ---------- */
 setInterval(()=>{if(!CLOUD.on||typeof C==='undefined')return;
- if(document.visibilityState==='visible'&&Date.now()-CLOUD.read>60000&&quiet())cloudCheck();
+ if(document.visibilityState==='visible'&&Date.now()-CLOUD.read>(unwatched()?600000:60000)&&quiet())cloudCheck();
  else if(scr!=='play'&&Date.now()-CLOUD.wrote>10000)cloudPush();
  cloudPrompt();
  if(!CLOUD.boarded&&Date.now()-CLOUD.boardTry>60000)cloudBoard()},5000);

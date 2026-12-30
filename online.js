@@ -5,21 +5,27 @@ const MP={state:'idle',clubs:[],members:[],cards:new Map(),at:0,busy:null,msg:''
 
 /* ---------- Reading the clubs ---------- */
 const missing=e=>!!e&&(e.code==='42P01'||e.code==='PGRST205'||/does not exist|schema cache/i.test(e.message||''));
+// every club and every member's card are only downloaded while the club list is on screen
+const mpOpen=()=>!!$('mpclubs')&&!$('veil').hidden;
 function mpRead(){
- if(MP.busy)return MP.busy;
+ const wide=mpOpen();
+ if(MP.busy)return wide&&!MP.reading?MP.busy.then(mpRead):MP.busy;
+ MP.reading=wide;
  return MP.busy=(async()=>{
   if(!await liveConnect())return;
   const db=LIVE.client,clubs=()=>db.from('clubs').select('id,owner,name,color,open,created_at'),members=()=>db.from('club_members').select('user_id,club_id,joined_at');
-  const [a,b,own]=await Promise.all([clubs().order('created_at',{ascending:false}).limit(100),members().limit(1000),members().eq('user_id',LIVE.uid)]);
+  const none={data:[]};
+  const [a,b,own]=await Promise.all([wide?clubs().order('created_at',{ascending:false}).limit(100):{data:[]},wide?members().limit(1000):{data:[]},members().eq('user_id',LIVE.uid)]);
   const fail=a.error||b.error||own.error;if(fail){MP.state=missing(fail)?'off':'error';return}
   // your own club is read by name, so it can't drop off the end of a long list
   const at=own.data[0]?.club_id;
-  if(at){const [c,m]=await Promise.all([clubs().eq('id',at),members().eq('club_id',at)]);if(c.error||m.error){MP.state='error';return}
+  if(at){const [c,m]=await Promise.all([a.data.some(q=>q.id===at)?none:clubs().eq('id',at),
+    wide&&b.data.length<1000?{data:b.data.filter(q=>q.club_id===at)}:members().eq('club_id',at)]);if(c.error||m.error){MP.state='error';return}
    if(!a.data.some(q=>q.id===at))a.data.push(...c.data);b.data=b.data.filter(q=>q.club_id!==at).concat(m.data)}
   const ids=b.data.map(m=>m.user_id),cards=new Map();
   for(let i=0;i<ids.length;i+=100){const r=await db.from('board').select('id,card,updated_at').in('id',ids.slice(i,i+100));if(r.error){MP.state='error';return}
    for(const q of r.data)cards.set(q.id,{...playerClean(q.card),key:q.id,seen:Date.parse(q.updated_at)||0})}
-  Object.assign(MP,{clubs:a.data,members:b.data,cards,state:'ok',at:Date.now()});await mpReadExtras(at);mpSync()})()
+  Object.assign(MP,{clubs:a.data,members:b.data,cards,state:'ok',wide,at:Date.now()});await mpReadExtras(at);mpSync()})()
   .catch(()=>{MP.state='error'}).finally(()=>{MP.busy=null})}
 // shared perks and invites came after clubs did: without their tables, clubs work as before
 async function mpReadExtras(at){
@@ -28,7 +34,7 @@ async function mpReadExtras(at){
  MP.perks=p.error?null:Object.fromEntries(SHARED.map(id=>[id,Math.max(0,...p.data.filter(q=>q.perk===id).map(q=>q.level))]).filter(q=>q[1]));
  MP.invites=i.error?[]:i.data;
  // an invite from a club too old for the list is still read by name
- const extra=MP.invites.map(q=>q.club_id).filter(id=>!MP.clubs.some(c=>c.id===id));
+ const extra=MP.invites.filter(q=>MP.wide||q.user_id===LIVE.uid).map(q=>q.club_id).filter(id=>!MP.clubs.some(c=>c.id===id));
  if(extra.length){const r=await db.from('clubs').select('id,owner,name,color,open,created_at').in('id',extra);if(!r.error)MP.clubs.push(...r.data)}}
 const invitesForMe=()=>(MP.invites||[]).filter(q=>q.user_id===LIVE.uid&&clubRow(q.club_id));
 const invitesFrom=id=>(MP.invites||[]).filter(q=>q.club_id===id&&q.user_id!==LIVE.uid);
@@ -121,7 +127,7 @@ function mpHTML(){
  if(!LIVE.on||!LIVE.uid)return '<p>Player clubs are for players with an account. Sign in to see them.</p><div class="acts"><button class="go" id="mpboard">Go to the leaderboard</button></div>';
  if(MP.state==='off')return '<p>Player clubs aren’t switched on yet. The game’s owner needs to run the new part of setup.sql in Supabase.</p>';
  if(MP.state==='error')return '<p>The player clubs can’t be reached right now.</p><div class="acts"><button class="alt" id="mpagain">Try again</button></div>';
- if(MP.state!=='ok')return '<p role="status">Looking for clubs.</p>';
+ if(MP.state!=='ok'||!MP.wide)return '<p role="status">Looking for clubs.</p>';
  const mine=mpMine(),young=C.tier<1,owner=mine&&mine.owner===LIVE.uid;let top='';
  if(mine){const L=roster(mine.id),here=C.team==='mp'&&C.mp?.id===mine.id;
   top=`<section class="myclub">${crest(CLUBCOLS[mine.color]||CLUBCOLS[0])}<div><h3>${esc(clubName(mine))}</h3><p>${clubFacts(L)}. ${owner?'You run it.':''}</p></div></section>
@@ -227,8 +233,9 @@ function noticePaint(){
 function onlineTick(){
  noticePaint();
  if(!LIVE.on||!LIVE.uid||LIVE.state!=='ready'||scr==='play')return;
- if(Date.now()-NOTE.read>60000)noticeRead();
- if(Date.now()-NOTE.checked>60000)versionRead();
- if(career()&&Date.now()-MP.at>(career().team==='mp'||$('mpclubs')?45000:600000)&&MP.state!=='off'){MP.at=Date.now();mpRead().then(()=>mpPaint())}}
+ if(Date.now()-NOTE.checked>60000)versionRead(); // two small files from the game's own site
+ if(unwatched())return;
+ if(Date.now()-NOTE.read>300000)noticeRead();
+ if(career()&&Date.now()-MP.at>(mpOpen()?120000:career().team==='mp'?300000:600000)&&MP.state!=='off'){MP.at=Date.now();mpRead().then(()=>mpPaint())}}
 setInterval(onlineTick,2000);
 setTimeout(versionRead,0);

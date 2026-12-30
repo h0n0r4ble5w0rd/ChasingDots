@@ -245,6 +245,6 @@ function vsBadge(r){
  const box=$('vschal'),c=VS.data?.cup;if(!box||!r?.key||c?.holder?.id!==r.key)return;
  box.innerHTML=`<p class="vschamp">${ic('star')} <span>World Champion for ${vsMonth(c.month)}</span></p>`}
 function versusTick(){
- if(scr==='play'||!C||C.kid!=null||!vsReady()||VS.state==='off')return;
+ if(scr==='play'||unwatched()||!C||C.kid!=null||!vsReady()||VS.state==='off')return;
  if(Date.now()-VS.at>($('vs')&&!$('veil').hidden?30000:600000)){VS.at=Date.now();vsRead().then(()=>vsPaint())}}
 setInterval(versusTick,3000);
