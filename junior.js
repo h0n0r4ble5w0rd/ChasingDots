@@ -54,22 +54,22 @@ function jrEnter(){
  if(newTo(C.cls))return firstMatch(C.cls,jrEnter);
  const j=C.jr,n=JR.shots,i=Object.keys(JR.meets).indexOf(String(j.w)),champ=j.w===JR.weeks,name=jrMeet();
  const avg=JR.field[j.y-1][i]+((cls().shift||0)+(EVEN[C.cls]||0))*.6,field=pickShooters(homeLand(),7,new Set(),0,seeded(worldSeed(),'jr',j.y,j.w)).map(q=>{const own=clamp(avg+gauss()*.3,5,10.4);return {n:NAMES[q],...oppCard(n,()=>own)}});
- const board=()=>{const k=run.shots.filter(s=>!s.sighter&&s.landed).length,L=order([...field.map(o=>sofar(o,run.t)),{n:C.name,v:r3(total()),x:r3(exactTotal()),k,me:1}]);
+ const board=()=>{const k=run.shots.filter(s=>!s.sighter&&s.landed).length,L=order([...field.map(o=>sofar(o,run.t)),{n:C.name,v:r3(total()),x:r3(exactTotal()),ins:myIns(),k,me:1}]);
   paintBoard(L.some(q=>q.k)?`<ol>${around(L)}</ol><p class="key">Small figure: shots fired.</p>`:`<p>${name}. ${L.length} juniors on the line. Standings fill in as everyone fires.</p>`)};
  timeField(field,n,n*36);
  M=null;
  const st=lineStage({venue:'hall',name,n,sight:3,time:n*36,board,onLand:board,tick:board,quit:jrHub,quitText:'Leave the meet',done:()=>{shut();jrResult(field,name,champ)}});
  st.opt={F:classFeel(),pressure:champ?.2:.08};begin(st,st.opt);shut()}
 function jrResult(field,name,champ){
- const n=JR.shots,mine=r3(total()),avg=mine/n,L=order([...field.map(o=>({n:o.n,v:o.v,x:o.x})),{n:C.name,v:mine,x:r3(exactTotal()),me:1}]);
+ const n=JR.shots,mine=r3(total()),ins=myIns(),avg=mine/n,L=order([...field.map(o=>({n:o.n,v:o.v,x:o.x,ins:o.ins})),{n:C.name,v:mine,x:r3(exactTotal()),ins,me:1}]);
  const place=L.findIndex(q=>q.me)+1,prize=(JR.prize[place-1]||0)*(champ?2:1),h=C.jh,j=C.jr;
  const moved=confAfter({avg,place,field:L.length,gentle:true,past:j.recent});
  j.recent=[...j.recent,avg].slice(-4);j.log=[...j.log,{y:j.y,w:j.w,a:Math.round(avg*100)/100,p:place}].slice(-8);j.cr+=prize;
  h.n++;h.best=Math.max(h.best,Math.round(avg*100)/100);if(place<=3)h.m[place-1]++;if(champ&&place===1)h.champ++;
  for(const k of ORDER)C.stats[k]=clamp(C.stats[k]+(k==='s'?1:.6)*traitTrain(k)*Math.max(0,1-C.stats[k]/85),1,statCap());
  C.fresh=clamp(C.fresh-14,0,100);if(place<=3)playSound('cheer');
- const news=`${name}: ${ordinal(place)} of ${L.length} with ${mine.toFixed(scoreDp())}.`;post('Meet',`${news}${prize?` ${prize} credits.`:''}`);saveC();
- openDlg(`<h2 id="dt">${champ&&place===1?'Junior champion':`${ordinal(place)} of ${L.length}`}</h2><p>${name}: <b>${mine.toFixed(scoreDp())}</b>, ${avg.toFixed(2)} a shot.</p><ol class="miniboard">${around(L)}</ol>${prize?`<p>${prize} credits for ${champ?'the championship podium':'a podium'}.</p>`:''}<p>${confNote(moved)}</p>${acts([['go','Continue']])}`,'go');on('go',()=>jrAdvance(news))}
+ const news=`${name}: ${ordinal(place)} of ${L.length} with ${fmt(mine,ins)}.`;post('Meet',`${news}${prize?` ${prize} credits.`:''}`);saveC();
+ openDlg(`<h2 id="dt">${champ&&place===1?'Junior champion':`${ordinal(place)} of ${L.length}`}</h2><p>${name}: <b>${fmt(mine,ins)}</b>, ${avg.toFixed(2)} a shot.</p><ol class="miniboard">${around(L)}</ol>${prize?`<p>${prize} credits for ${champ?'the championship podium':'a podium'}.</p>`:''}<p>${confNote(moved)}</p>${acts([['go','Continue']])}`,'go');on('go',()=>jrAdvance(news))}
 function jrSitOut(){C.fresh=clamp(C.fresh+20,0,100);jrAdvance(`You sat out the ${jrMeet().toLowerCase()}.`)}
 
 /* ---------- The junior shop: one level of the basics ---------- */

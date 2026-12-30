@@ -158,7 +158,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
   teamQ:int(o.teamQ??o.teamRound,0,4),teamOut:!!o.teamOut,teamTitles:{postal:int(o.teamTitles?.postal,0,999),regional:int(o.teamTitles?.regional,0,999),national:int(o.teamTitles?.national,0,999),continental:int(o.teamTitles?.continental,0,999)},
   tour:Object.fromEntries(Object.entries(o.tour||{}).filter(([k])=>k==='me'||NAMES[k]).map(([k,v])=>[k,int(v,0,999)])),
   cpts:Object.fromEntries(Object.entries(o.cpts||{}).slice(0,24).map(([k,v])=>[String(k).slice(0,40),int(v,0,999)])),
-  prep:o.prep?1:0,champs:(Array.isArray(o.champs)?o.champs:[]).slice(0,4).map(r=>({t:int(r.t,0,3),c:r.c in CLASSES?r.c:'ar10',L:(Array.isArray(r.L)?r.L:[]).slice(0,12).map(q=>[String(q?.[0]).slice(0,40),num(q?.[1],0,99999,0),q?.[2]?1:0])})),
+  prep:o.prep?1:0,champs:(Array.isArray(o.champs)?o.champs:[]).slice(0,4).map(r=>({t:int(r.t,0,3),c:r.c in CLASSES?r.c:'ar10',...(r.left>0&&{left:int(r.left,1,3)}),L:(Array.isArray(r.L)?r.L:[]).slice(0,12).map(q=>[String(q?.[0]).slice(0,40),num(q?.[1],0,99999,0),q?.[2]?1:0,...(q?.[3]!=null?[Math.round(num(q[3],0,999,0))]:[])])})),
   offer:o.offer&&validClub(o.offer.id,o)&&o.offer.id!=='mp'?{id:o.offer.id,bonus:int(o.offer.bonus,0,5000),left:int(o.offer.left,1,5)}:null,
   ...sponsorsOf(o),vouchers:int(o.vouchers,0,30),brk:!!o.brk,rested:int(o.rested,0,99),ail:ailOf(o.ail),idle:int(o.idle,0,12,0),tpts:int(o.tpts,0,99,0),trained:int(o.trained,0,99,0),pick:Array.isArray(o.pick)?o.pick.slice(0,5).map(n=>String(n).slice(0,28)):[],
   hist:(Array.isArray(o.hist)?o.hist:[]).slice(-12).map(h=>({s:int(h.s,1,99),tour:int(h.tour,0,99),club:int(h.club,0,99)})),

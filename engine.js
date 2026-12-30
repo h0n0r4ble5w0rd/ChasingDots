@@ -169,6 +169,10 @@ const ringValue=(ring,dp)=>ring>10?0:ring<PERFECT?11:onCard(ring<.1?10.9+(.1-rin
 const exactOf=s=>s.exact??s.score;
 const exactTotal=()=>run.shots.reduce((a,s)=>a+(s.sighter||!s.landed?0:exactOf(s)),0);
 const r3=v=>Math.round(v*1000)/1000;
+// the inner ten: the pellet has taken the whole centre dot. In whole rings it splits level cards, written 97-5
+const INNER=10.2;
+const insOf=L=>L.filter(v=>v>=INNER).length;
+const myIns=()=>insOf(run.shots.filter(s=>!s.sighter&&s.landed).map(exactOf));
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`, mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 function statline(){const s=stage,n=run.left,t=Math.ceil(run.clock);
  $('istat').textContent=(s.lesson?(s.per?`${Math.max(0,Math.ceil(run.per))} s`:`${run.shots.length} fired`):s.free?`${run.shots.length} fired`:s.track?`${t} s left`:s.air&&s.time?`${run.sight?plural(run.sight,'sighter')+', ':''}${n} to score, ${mmss(run.clock)}`:s.per?`${plural(n,s.tins==='tin'?'can':'shot')} left, ${Math.max(0,Math.ceil(run.per))} s`:knock()?`${plural(n,s.unit||(s.tins==='tin'?'BB':s.tins?'pellet':'round'))}, ${t} s`:run.sight?`${plural(run.sight,'sighter')}, ${n} to score`:`${plural(n,'shot')} left`)+(s.phase?'. '+s.phase(run):'')}

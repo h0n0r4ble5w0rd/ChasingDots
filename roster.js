@@ -100,8 +100,9 @@ function teamStage(ev,L,quit){
   const pts=new Map((C.champs.find(c=>c.t===0)?.L||[]).map(q=>[q[0],q[1]]));
   L.slice(0,8).forEach((q,j)=>pts.set(q.n,(pts.get(q.n)||0)+PTS[j]));for(const q of L)if(!pts.has(q.n))pts.set(q.n,0);
   table=[...pts].map(([n,v])=>({n,v,me:n===C.club})).sort((a,b)=>b.v-a.v||(a.me?-1:b.me?1:0))}
- C.champs=[...C.champs.filter(c=>c.t!==s),{t:s,c:C.cls,L:table.map(q=>[q.n,q.v,q.me?1:0])}].sort((a,b)=>a.t-b.t);
+ C.champs=[...C.champs.filter(c=>c.t!==s),{t:s,c:C.cls,L:table.map(q=>[q.n,q.v,q.me?1:0,...(s&&q.ins!=null&&wholeCard()?[q.ins]:[])])}].sort((a,b)=>a.t-b.t);
  const left=s===0?C.cal.filter(e=>e.k===21&&e.d>ev.day&&!(e.d in C.done)).length:0,place=table.findIndex(q=>q.me)+1;
+ if(left)C.champs.find(c=>c.t===0).left=left;
  if(left)return {table,place,done:false,after:`${plural(left,'round')} of the local series to come.`};
  let after='';const won=place===1&&!quit,through=place<=r.need&&!(quit&&s>0);
  if(won){C.teamTitles[r.key]++;award(r.key);after=`${esc(C.club)} are ${r.champs}. `}
@@ -109,6 +110,30 @@ function teamStage(ev,L,quit){
  else if(through){C.teamQ=s+1;bookTeamWeeks();after+=C.teamQ===3&&!C.cal.some(e=>e.k===24)?'There’s no date left for the Continental Cup this season.':`You’re through to the ${TEAMROUNDS[s+1].name}.`}
  else{C.teamOut=true;C.cal=C.cal.filter(e=>!(e.k>20&&e.k<25&&e.d>ev.day));after=s===2?'The title went elsewhere this year.':'Your club’s run at the championship ends here this season.'}
  return {table,place,done:true,after}}
+/* ---------- Changing clubs part way ----------
+   The championship belongs to clubs, not shooters. You carry on into later rounds only if the club you move to was
+   still in it before you arrived, whatever your old one had won, and a player club can't be joined part way. */
+// the round you'd shoot next if you joined t today, or null if there'd be none
+function roundFor(t){
+ const last=C.champs.at(-1); // they're kept in round order
+ if(!last||t.id==='mp')return null;
+ const at=c=>c.L.findIndex(q=>q[0]===t.name);
+ if(at(last)<0)return null;
+ const left=last.t===0&&last.left?C.teamOut?SERIESDAYS.filter(d=>d>C.day).length:last.left:0;
+ if(left) // the local series is still going: could they still make the places?
+  return last.L[at(last)][1]+left*PTS[0]>=(last.L[TEAMROUNDS[0].need-1]?.[1]??0)?0:null;
+ const q=last.t+1;
+ if(q>3||C.champs.some(c=>at(c)>=TEAMROUNDS[c.t].need))return null;
+ return !C.teamOut||TEAMDAY[q]>C.day?q:null} // once you're out, a round that has been and gone stays gone
+// the clubs you meet in a team round: those who came through the last one, then others. A club that's gone out stays out
+function rivalClubs(ev){
+ if(ev.stage===3)return cupClubs();
+ if(ev.kind!=='team')return CLUBS;
+ if(!ev.stage) // the series is the same clubs every round, whichever of them you're shooting for by then
+  return [...new Set([...(C.champs.find(c=>c.t===0)?.L||[]).map(q=>q[0]),...CLUBS])];
+ const past=C.champs.filter(c=>c.t<ev.stage),out=new Set(past.flatMap(c=>c.L.slice(TEAMROUNDS[c.t].need).map(q=>q[0]))),
+  through=(past.find(c=>c.t===ev.stage-1)?.L||[]).slice(0,TEAMROUNDS[ev.stage-1].need).map(q=>q[0]);
+ return [...new Set([...through,...CLUBS,...ALLLANDS().flatMap(l=>landClubs(l).map(c=>c.name))])].filter(n=>!out.has(n))}
 // who turns out against you at the Continental Cup: the strongest clubs from other parts of the world
 const cupClubs=()=>shuffled(ALLLANDS().filter(l=>l!==homeLand()),seeded(worldSeed(),'cup',C.season)).slice(0,11).map((l,i)=>landClubs(l)[i%2?6:7].name);
 

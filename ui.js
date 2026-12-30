@@ -32,8 +32,8 @@ function shotStrip(){
  const sums=[];if(Number.isFinite(stage.n)&&n>size)for(let i=0;(i+1)*size<=done.length;i++)sums.push(done.slice(i*size,(i+1)*size).reduce((a,s)=>a+s.score,0));
  el.hidden=false;
  const tot=done.reduce((a,s)=>a+s.score,0),avg=done.length?tot/done.length:0;
- const dp=shotDp(),last=done.at(-1),html=`<ol class="dp${dp}">${Array.from({length:show},(_,k)=>{const s=L[first+k];return s&&s.landed?`<li class="${s.score===11?'gold perfect':dotTone(exactOf(s))}${s===last?' new':''}">${s.score.toFixed(s.dp??dp)}</li>`:`<li class="${s?'flying':''}"></li>`}).join('')}</ol>
- ${done.length?`<p><span class="tot">Total <b>${tot.toFixed(dp)}</b>. </span>${sums.map((v,i)=>`${stage.series?P3NAME[P3ORDER[i]]:`Series ${i+1}`} <b>${v.toFixed(dp)}</b>, `).join('')}${sums.length?'average':'Average'} <b>${avg.toFixed(Math.max(2,dp))}</b>${Number.isFinite(stage.n)&&done.length<stage.n?`, on pace for <b>${(avg*stage.n).toFixed(dp)}</b>`:''}</p>`:''}`;
+ const dp=shotDp(),whole=dp===0,tally=(L,v)=>v.toFixed(dp)+(whole?`-${insOf(L.map(exactOf))}`:''),last=done.at(-1),html=`<ol class="dp${dp}">${Array.from({length:show},(_,k)=>{const s=L[first+k];return s&&s.landed?`<li class="${s.score===11?'gold perfect':dotTone(exactOf(s))}${s===last?' new':''}">${s.score.toFixed(s.dp??dp)}</li>`:`<li class="${s?'flying':''}"></li>`}).join('')}</ol>
+ ${done.length?`<p><span class="tot">Total <b>${tally(done,tot)}</b>. </span>${sums.map((v,i)=>`${stage.series?P3NAME[P3ORDER[i]]:`Series ${i+1}`} <b>${tally(done.slice(i*size,(i+1)*size),v)}</b>, `).join('')}${sums.length?'average':'Average'} <b>${avg.toFixed(Math.max(2,dp))}</b>${Number.isFinite(stage.n)&&done.length<stage.n?`, on pace for <b>${(avg*stage.n).toFixed(dp)}</b>`:''}</p>`:''}`;
 
  if(el.drawn!==html)el.innerHTML=el.drawn=html} // only when it changes, so the dots don't keep popping
 function impact(s){ // remembered in target space, so the ripple stays with the card as you move
@@ -81,7 +81,7 @@ function lineup(ev){
  return `<div class="lineup" aria-label="The ones to watch">${top.map(o=>`<figure class="${o.n===nem?'nem':''}">${faceFor(o)}<b>${esc(o.n)}</b><span>${o.n===nem?'Nemesis':o===top[0]?'Favorite':'To watch'}</span></figure>`).join('')}<figure class="me">${faceFor({me:1})}<b>${esc(C.name)}</b><span>You</span></figure></div>`}
 function podiumHTML(L){
  if(!L||L.length<3)return'';
- return `<div class="podium">${[1,0,2].map(i=>{const q=L[i];return `<figure class="p${i+1}${q.me?' me':''}">${faceFor(q)}<b>${esc(q.n)}</b><span>${fmt(q.v)}</span><i>${i+1}</i></figure>`}).join('')}</div>`}
+ return `<div class="podium">${[1,0,2].map(i=>{const q=L[i];return `<figure class="p${i+1}${q.me?' me':''}">${faceFor(q)}<b>${esc(q.n)}</b><span>${fmt(q.v,q.ins)}</span><i>${i+1}</i></figure>`}).join('')}</div>`}
 
 /* ---------- Depth for the places you shoot ---------- */
 function clouds(c,p,W,hy,s){const r=rng(23);c.fillStyle=p.snow[0];

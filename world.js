@@ -170,16 +170,16 @@ function startDefence(){
  M.duel={name:C.challenge.n,title:`${BELTS[b.id].name} defence`,side:team?C.club:C.name,was,cls:C.cls,belt:b,stake:0,
   o:team?merge(Array.from({length:lineupSize()},one)):one(),ally:team?merge(teamLineup().map(m=>simulate(tmAvg(m.e),ev,1))):null};
  const who=M.duel.name,go=()=>isBia()?duelBia():duelLine();
- openDlg(`<h2 id="dt">${BELTS[b.id].name}</h2>${versus(M.duel.side,who,team)}<p>${isBia()?'One ski loop and five targets prone, fastest side wins.':`${shotsFor(ev)} shots, ${team?'team total':'shot for shot'}.`} ${isBia()?'A tie keeps the title with you.':'Level cards go on countback, and a dead heat keeps the title with you.'}</p>${acts([['go','Walk out'],['no','Not yet']])}`,'go');$('no').dataset.esc=1;
+ openDlg(`<h2 id="dt">${BELTS[b.id].name}</h2>${versus(M.duel.side,who,team)}<p>${isBia()?'One ski loop and five targets prone, fastest side wins.':`${shotsFor(ev)} shots, ${team?'team total':'shot for shot'}.`} ${isBia()?'A tie keeps the title with you.':`${scoreDp()?'Level cards go on countback':'Level cards go on inner tens'}, and a dead heat keeps the title with you.`}</p>${acts([['go','Walk out'],['no','Not yet']])}`,'go');$('no').dataset.esc=1;
  on('go',go);on('no',()=>{C.cls=was.cls;C.hard=was.hard;C.extreme=was.extreme;M=null;hub()})}
-function endDefence(mine,exact){
- const D=M.duel,b=D.belt,bia=isBia(),theirs=bia?D.theirs:D.o.v,won=mine!=null&&(bia?mine<=theirs:mine>theirs||mine===theirs&&!(exact<D.o.x)),before=snap(),team=BELTS[b.id].team;
- const show=v=>v==null?'conceded':bia?raceTime(v):v.toFixed(scoreDp());
+function endDefence(mine,exact,ins){
+ const D=M.duel,b=D.belt,bia=isBia(),theirs=bia?D.theirs:D.o.v,whole=wholeCard(),back=((whole?ins-D.o.ins:0)||exact-D.o.x)<0,won=mine!=null&&(bia?mine<=theirs:mine>theirs||mine===theirs&&!back),before=snap(),team=BELTS[b.id].team;
+ const dp=scoreDp(),show=(v,t)=>v==null?'conceded':bia?raceTime(v):v.toFixed(dp)+(whole&&t!=null?`-${t}`:'');
  C.cls=D.was.cls;C.hard=D.was.hard;C.extreme=D.was.extreme;C.fresh=clamp(C.fresh-tire(10),0,100);C.challenge=null;let after;
  if(won){b.def++;C.defences++;const v=pays([60,150,400,1000][C.tier]*(1+.2*Math.min(b.def-1,5)));C.money+=v;C.life.prize+=v;gainSoc('charm',2);if(team)bond(8);after=`The title stays with you, and the organisers pay ${cash(v)}.`}
  else{C.belts=C.belts.filter(x=>x!==b);gainSoc('charm',.5);after=`${esc(D.name)} takes the title home. Win it again to get it back.`}
  saveC();M=null;
- openDlg(`<h2 id="dt">${won?'Title defended':'Title lost'}</h2><div class="res"><div><div class="big">${show(mine)}</div><div>${esc(D.side)}</div></div><div><div class="big">${show(theirs)}</div><div>${esc(D.name)}</div></div></div><p>${after}</p>${changesHTML(changes(before))}${acts([['go','Done']])}`,'go');on('go',()=>passDays(2,won?'You kept your title.':'You lost a title.'))}
+ openDlg(`<h2 id="dt">${won?'Title defended':'Title lost'}</h2><div class="res"><div><div class="big">${show(mine,ins)}</div><div>${esc(D.side)}</div></div><div><div class="big">${show(theirs,D.o.ins)}</div><div>${esc(D.name)}</div></div></div><p>${after}</p>${changesHTML(changes(before))}${acts([['go','Done']])}`,'go');on('go',()=>passDays(2,won?'You kept your title.':'You lost a title.'))}
 
 /* ---------- Saves ---------- */
 function worldOf(o){

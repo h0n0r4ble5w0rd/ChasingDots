@@ -58,7 +58,7 @@ if(o.cg||o.season==null)return o;
   tup:Object.fromEntries(Object.entries(o.tup||{}).map(([k,v])=>[ids(k),v])),
   belts:Array.isArray(o.belts)?o.belts.map(b=>b&&b.club&&b.club===o.club?{...b,club}:b):o.belts,
   cpts:Object.fromEntries(Object.entries(o.cpts||{}).map(([k,v])=>[rename(k),v])),
-  champs:(Array.isArray(o.champs)?o.champs:[]).map(r=>({...r,L:(Array.isArray(r?.L)?r.L:[]).map(q=>[rename(q?.[0]),q?.[1],q?.[2]])}))}}
+  champs:(Array.isArray(o.champs)?o.champs:[]).map(r=>({...r,L:(Array.isArray(r?.L)?r.L:[]).map(q=>[rename(q?.[0]),...(q||[]).slice(1)])}))}}
 // the player club in a save: who was in it the last time the game heard
 const SHARED=['scoach','trange','troom','pshop','desk','travel','lab','suite','planner'];
 function mpOf(o){const m=o.mp;if(!m||typeof m.id!=='string'||!m.id)return null;

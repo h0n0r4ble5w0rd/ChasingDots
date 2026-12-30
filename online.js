@@ -152,11 +152,11 @@ function mpBind(){
  const box=$('mpclubs');if(!box)return;const each=(sel,f)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>{audio();f(b)});
  on('mpboard',bdDlg);on('mpagain',()=>{MP.state='idle';mpPaint(true);mpRead().then(()=>mpPaint(true))});
  each('[data-who]',b=>{const id=b.dataset.who;profileDlg(id===LIVE.uid?myRow():MP.cards.get(id),()=>teamsDlg(3),id===LIVE.uid)});
- each('[data-mj]',b=>{const c=clubRow(b.dataset.mj);if(c)mpAsk(`Join ${esc(clubName(c))}?`,switchWarn(),'Join the club',()=>mpJoin(c.id))});
+ each('[data-mj]',b=>{const c=clubRow(b.dataset.mj);if(c)mpAsk(`Join ${esc(clubName(c))}?`,switchWarn({id:'mp'}),'Join the club',()=>mpJoin(c.id))});
  each('[data-kick]',b=>{const q=MP.cards.get(b.dataset.kick);mpAsk(`Remove ${esc(q?.name||'this shooter')}?`,'They lose their place in the club. They can join again if you’re taking members.','Remove them',()=>mpRemove(b.dataset.kick))});
  const mine=mpMine();
  each('[data-unvite]',b=>mpUninvite(mine.id,b.dataset.unvite));each('[data-decline]',b=>mpUninvite(b.dataset.decline,LIVE.uid));
- on('mpshoot',()=>mpAsk(`Shoot for ${esc(clubName(mine))}?`,switchWarn(),'Shoot for them',()=>{shootFor(mine);mpPaint(true)}));
+ on('mpshoot',()=>mpAsk(`Shoot for ${esc(clubName(mine))}?`,switchWarn({id:'mp'}),'Shoot for them',()=>{shootFor(mine);mpPaint(true)}));
  on('mpleave',()=>mpAsk('Leave the club?',mine.owner!==LIVE.uid?'You give up your place.':roster(mine.id).length>1?'The longest serving member takes over from you.':'You’re the only member, so the club closes.','Leave the club',mpLeave));
  on('mpclose',()=>mpAsk('Close the club?','Everyone loses their place, and the name is free for someone else.','Close it for good',()=>mpClose(mine.id)));
  on('mpopen',()=>mpSetOpen(mine.id,!mine.open));

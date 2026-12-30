@@ -1,5 +1,6 @@
 // How a shot is scored: whole rings, then one, two and three places as a career goes on, 11 for the pinpoint,
-// deep for everyone in multiplayer, and level cards split on countback
+// deep for everyone in multiplayer, and level cards split on inner tens in
+// whole rings and on countback above that
 const fs=require('fs');
 const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
 // holds at the bottom of a breath, squeezes between beats and wobbles a little, like a steady shooter
@@ -44,8 +45,17 @@ const places=t=>(String(t).split('.')[1]||'').length;
   if(o.dp>1)check(o.atTop<600,'no pile-up on the top score',o.atTop)}
  check(opp[0].mean<opp[1].mean&&opp[1].mean-opp[0].mean<.7&&opp[3].mean-opp[1].mean<.08,'whole rings lose about half a ring; the finer levels hardly differ',opp.map(o=>o.mean.toFixed(3)).join(' '));
 
- // level cards go on countback
- check(await run_(()=>order([{n:'a',v:57,x:59.1},{n:'me',v:57,x:58.9,me:1},{n:'b',v:57,x:59.4}]).map(q=>q.n).join()==='b,a,me'),'countback splits level cards');
+ // level cards: inner tens first in whole rings, written 97-5; countback after that, and on its own above
+ const level=()=>run_(()=>order([{n:'a',v:97,x:101.1,ins:5},{n:'me',v:97,x:100.2,ins:7,me:1},{n:'b',v:97,x:101.4,ins:5}]).map(q=>q.n).join());
+ await run_(()=>{C.champ=0;C.tier=0;C.step=0});
+ check(await level()==='me,b,a','in whole rings more inner tens goes ahead, then what was shot underneath',await level());
+ check(await run_(()=>fmt(97,5)==='97-5'&&fmt(97)==='97'&&forPlacing(97,0,1)>forPlacing(97,108,0)&&forPlacing(98,0,0)>forPlacing(97,0,10)),'a whole-ring card is written with its inners, which never outweigh a ring');
+ check(await run_(()=>{const c=oppCard(4000,()=>10.2,0);return c.ins===c.xq.filter(v=>v>=10.2).length&&c.ins>1500&&c.ins<3000&&together([c,c]).ins===2*c.ins}),'inner tens are the shots of 10.2 and better');
+ await run_(()=>{C.tier=1});
+ check(await level()==='b,a,me'&&await run_(()=>fmt(97.4,5)==='97.4'),'finer cards go on countback alone',await level());
+ const duel=(ins,exact)=>run_(([i,x])=>{shut();Object.assign(C,{tier:0,step:0,champ:0,cls:'ar10'});M={ev:{},duel:{o:{v:45,x:47.5,ins:2},name:'Rin',cls:'ar10',stake:0,mate:true,was:{cls:'ar10',hard:C.hard,extreme:C.extreme}}};endDuel(45,x,i);const t=$('dlg').textContent;M=null;return t},[ins,exact]);
+ let said=await duel(3,47);check(/You won the 1v1/.test(said)&&said.includes('45-3')&&said.includes('45-2'),'more inners wins a level 1v1',said.slice(0,120));
+ said=await duel(1,48);check(/You lost the 1v1/.test(said),'fewer inners loses it',said.slice(0,120));
 
  // a match at each level, shot through to the result
  for(const [tier,step,champ,dp] of [[0,0,0,0],[1,0,0,1],[2,1,0,2],[3,0,6,3]]){
@@ -69,6 +79,8 @@ const places=t=>(String(t).split('.')[1]||'').length;
   check(card.length&&card.every(q=>q.dp===dp&&q.x>=q.s&&q.x-q.s<1.001),`every shot scored at level ${dp}`,JSON.stringify(card.slice(0,3)));
   check(strip.length&&strip.every(t=>places(t)===dp),`the strip shows ${dp} places`,strip.join(' '));
   const total=card.reduce((a,q)=>a+q.s,0);
+  if(!dp){const ins=card.filter(q=>q.x>=10.2).length,line=await run_(()=>document.querySelector('#strip .tot b')?.textContent);
+   check(line===`${total}-${ins}`&&(await page.textContent('#dlg')).includes(`${total}-${ins}`),'the strip and the result give the card with its inners',`${line} want ${total}-${ins}`)}
   check(Math.abs(got.a*card.length-total)<1e-6,'the log holds what the card said',`${got.a} ${total}`);
   check(places(got.big)===dp||/\d/.test(got.title),`the result shows the level`,got.big+' | '+got.title)}
 
