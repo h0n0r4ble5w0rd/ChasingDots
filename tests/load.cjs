@@ -39,6 +39,13 @@ const DROPPED=['plan','pace','sponsor']; // weekly calendar, rival pace setting,
   check(await page.evaluate(j=>atob($('cbad')?.value||'')===j,junk),'and can still be copied out');
   await context.close()}
 
+ // a rich career keeps every dollar
+ {const rich=JSON.parse(fixtures().find(([n])=>n==='late-game')[1]);rich.money=2500000;
+  const {context,page}=await device(browser,{save:JSON.stringify(rich)});
+  await page.evaluate(()=>saveC());await page.reload();await page.waitForTimeout(300);
+  check(await page.evaluate(()=>C.money)===2500000,'a balance over a million survives reopening',await page.evaluate(()=>C.money));
+  await context.close()}
+
  const {context,page}=await device(browser),v=JSON.parse(fs.readFileSync(ROOT+'/version.json','utf8')).v;
  const [build,domain,patch]=await page.evaluate(()=>[BUILD,ACCOUNT_DOMAIN,PATCH]),m=/^(\d{4})-(\d\d)-(\d\d)\.(\d+)$/.exec(v);
  check(m&&build===+`${m[1]}${m[2]}${m[3]}${m[4].padStart(2,'0')}`,'BUILD in cloud.js matches version.json',`${build} and ${v}`);

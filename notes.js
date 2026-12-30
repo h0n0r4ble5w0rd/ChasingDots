@@ -1,6 +1,9 @@
 // Patch notes, newest first. The newest v here must match version.json: tests/load.cjs checks it.
 // ver is the number players see: a major update raises the middle number, a small one adds a third. The overhaul will be 2.0
 const PATCHES=[
+ {ver:'1.10.2',v:'2026-12-29.7',date:'December 29, 2026',title:'Money stays put, and a Discord',notes:[
+  ['Money',['A bank balance above $1,000,000 is no longer cut back to $1,000,000 when the game is opened again']],
+  ['Discord',['A button on the main menu takes you to the Chasing Dots Discord server']]]},
  {ver:'1.10.1',v:'2026-12-29.6',date:'December 29, 2026',title:'2.0 is coming',notes:[
   ['January 1',['A banner on the main menu counts down to version 2.0, at midnight Pacific time going into January 1','Careers started before then retire as Legends and are kept on a Legacy page','The shooter who follows one starts a little ahead']]]},
  {ver:'1.10',major:1,v:'2026-12-29.5',date:'December 29, 2026',title:'Burnt orange',notes:[
