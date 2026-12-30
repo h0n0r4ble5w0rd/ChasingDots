@@ -97,6 +97,7 @@ function retiredDlg(r){
  const q=legacyRead(r);legacySet(r.cid,{seen:1});if(!q)return;
  openDlg(`<h2 id="dt">${esc(q.name)} retires a Legend</h2><p>The 2.0 overhaul starts everyone again. ${esc(q.name)}’s career is finished and kept for good on your Legacy page, and the slot is free.</p>
   <p>Your next shooter carries a Legacy badge and starts with <b>+${HEIR.stats} to every proficiency</b> and <b>${cash(HEIR.money)} extra</b>.</p>
-  ${acts([['lgsee',`See ${esc(q.name)}’s career`],['no','Later']])}`,'lgsee');
- $('no').dataset.esc=1;on('no',title);on('lgsee',()=>legacyDlg(r.cid))}
+  <h3>New in 2.0</h3><p>You choose where to start: indoor, outdoor, field or action shooting. There’s a career map, four paths of disciplines and postal multiplayer. The version button has the full list.</p>
+  ${acts([!C&&['lgnew','Start my new career'],['lgsee',`See ${esc(q.name)}’s career`],['no','Later']])}`,C?'lgsee':'lgnew');
+ $('no').dataset.esc=1;on('no',title);on('lgnew',()=>{shut();startChasing()});on('lgsee',()=>legacyDlg(r.cid))}
 const retiredNews=()=>{if(scr!=='title'||!$('veil').hidden)return;const r=legacyMine().find(x=>!x.seen);if(r)retiredDlg(r)};
