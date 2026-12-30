@@ -48,8 +48,17 @@ function introCheck(){
  if(!C||C.kid!=null||C.off||!$('veil').hidden||C.tut?.on)return false;
  const id=Object.keys(LOCKS).find(k=>!C.intro[k]&&featureOpen(k));if(!id)return false;
  const f=LOCKS[id];C.intro[id]=1;saveC();playSound('cheer');
- openDlg(`<h2 id="dt">Now open: ${f.name}</h2><p>${f.intro}</p><div class="acts"><button class="go" id="go">Got it</button><button class="alt" id="alt1">Take me there</button></div>`,'go');
- on('go',hub);on('alt1',()=>{hub();f.go()});return true}
+ openDlg(`<h2 id="dt">Now open: ${f.name}</h2><p>${f.intro}</p><div class="acts"><button class="go" id="go">Got it</button><button class="alt" id="alt1">Show me the way</button></div>`,'go');
+ on('go',hub);on('alt1',()=>showFeature(id));return true}
+// where a newly opened thing lives, found by pressing your own way there
+const WHERE={sponsors:['people','sponsors'],teams:['people','teams'],rivals:['people','rivals'],world:['world','world'],travel:['world','travel'],mpclubs:['people','teams'],titles:['world','world']};
+function showFeature(id){
+ const [g,page]=WHERE[id],name=GROUPS[g].name,label=GROUPS[g].pages.find(q=>q[0]===page)[1];
+ const there=()=>!!$('dlg').querySelector(`[data-sec="${page}"][aria-current]`);
+ shut(); // the club house is already behind the pop-up. Drawing it again could open the next one over the walk
+ tourStart([press(`#hnav [data-g="${g}"]`,`Finding ${LOCKS[id].name.toLowerCase()}`,`Press ${name}.`),
+  {at:()=>there()?null:`#dlg [data-sec="${page}"]`,dlg:1,press:true,title:label,text:`Now press ${label}.`},
+  {free:1,when:there,title:'Here it is',text:`Next time it’s under ${name}, then ${label}.`,next:'Got it'}])}
 
 /* ---------- Time played, counted while the game is in front of you and you're using it ---------- */
 const PLAYKEY='chasingdots.played',IDLE=300000;
@@ -76,6 +85,6 @@ function extrasOf(o){
  const abroad=o.legend===undefined&&(o.tier|0)>=2;
  for(const k in LOCKS)if((old?o.kid==null&&LOCKS[k].open(o):o.intro[k])||k==='travel'&&abroad)intro[k]=1;
  const t=o.tut&&typeof o.tut==='object'?o.tut:{};
- // first: has trained at least once. ref: has been offered the refresher, or started after there was one
+ // first: has trained at least once. ref: has been welcomed back to the current layout, or started on it
  const first=t.first===undefined?o.season>1||o.day>1:t.first,ref=t.ref===undefined?!!t.on||o.kid!=null:t.ref;
  return {secs,intro,inbox:(Array.isArray(o.inbox)?o.inbox:[]).slice(0,40).map(m=>({s:Math.round(num(m?.s,1,999,1)),d:Math.round(num(m?.d,1,999,1)),k:String(m?.k||'News').slice(0,20),t:String(m?.t||'').slice(0,400),r:m?.r?1:0})).filter(m=>m.t),reps:Object.fromEntries(['b','c','s','e','intel','charm','disc'].map(k=>[k,Math.round(num(o.reps?.[k],0,1e6,0))])),tut:{on:t.on?1:0,range:t.range?1:0,hub:t.hub?1:0,jr:t.jr?1:0,first:first?1:0,ref:ref?1:0,six:t.six?1:0}}}

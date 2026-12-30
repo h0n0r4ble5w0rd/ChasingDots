@@ -212,8 +212,8 @@ function introDlg(id,label,go,back){
  C.seen['i_'+id]=true;saveC();
  openDlg(`<h2 id="dt">${c.name}</h2><p class="said">${P.name} path, step ${at+1} of ${steps.length}</p>${c.intro.map(t=>`<p>${t}</p>`).join('')}
  <ul class="fxlist"><li>${c.adv?`Matches build ${ADV[c.adv]}`:'The core event: matches build nothing extra'}</li><li>${c.need?`Opens at ${gateText(id)}`:'Open from the start'}</li></ul>
- <div class="acts"><button class="go" id="go">${label}</button>${back?'<button class="alt" id="no" data-esc="1">Back</button>':''}</div>`,'go');
- on('go',go);if(back)on('no',back)}
+ <div class="acts"><button class="go" id="go">${label}</button><button class="alt" id="try">Try it first</button>${back?'<button class="alt" id="no" data-esc="1">Back</button>':''}</div>`,'go');
+ on('go',go);on('try',()=>discPractice(id,()=>introDlg(id,label,go,back)));if(back)on('no',back)}
 function classDlg(pick){ // the discipline is chosen once, as a season starts
  const card=id=>{const c=CLASSES[id],mine=!pick&&id===C.cls,open=classOpen(id),crown=C.crowns[id],stat=PATHS[c.path].stat;
   return `<article class="card${mine?' mine':''}${open?'':' locked'}">${ic(c.icon)}<div class="who"><h3>${c.name}</h3><span>${c.adv?`Builds ${ADV[c.adv]} ${Math.round(effStat(c.adv))}`:'The core event'}</span></div><p class="perk">${c.about}</p>${open?trackHTML(id):''}${crown?`<p class="nums"><b>Hardened:</b> ${HARD[id]}</p><p class="nums">${exOpen(id)?`<b>Extreme:</b> ${EXTREME[id]}`:`After ${EXWINS} hardened match wins it turns extreme (${C.hwins[id]} so far).`}</p>`:''}<footer><span>${mine?`This season${VERSION[hardLv()]}`:!open?`Opens at ${gateText(id)} (you have ${Math.floor(C.stats[stat])})`:pick?VERSION[exOpen(id)?2:C.crowns[id]?1:0].replace(', ','Shot ')||'':'From next season'}</span><button type="button" class="link" data-about="${id}">About</button>${pick&&open?`<button class="go" data-c="${id}" style="margin-left:auto" aria-label="Shoot ${c.name} this season">Choose</button>`:''}</footer></article>`};

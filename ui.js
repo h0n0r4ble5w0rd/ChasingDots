@@ -26,7 +26,7 @@ function skillWheel(){
 /* ---------- On the line: every shot for score is a dot ---------- */
 const dotTone=v=>v>=10.3?'gold':v>=9.3?'good':v>=8?'mid':'poor';
 function shotStrip(){
- const el=$('strip');if(!stage||!run||knock()||stage.track){el.hidden=true;return}
+ const el=$('strip');if(!stage||!run||knock()||stage.track||stage.lesson){el.hidden=true;return}
  // a long match is shown a series at a time: tens, or one position each in three positions
  const L=run.shots.filter(s=>!s.sighter),done=L.filter(s=>s.landed),n=Number.isFinite(stage.n)?stage.n:10,size=stage.series||(n>12?10:Math.min(n,12)),part=Number.isFinite(stage.n)?Math.floor(Math.max(0,L.length-1)/size):0,first=Number.isFinite(stage.n)?part*size:Math.max(0,L.length-n),show=Math.min(size,n-first);
  const sums=[];if(Number.isFinite(stage.n)&&n>size)for(let i=0;(i+1)*size<=done.length;i++)sums.push(done.slice(i*size,(i+1)*size).reduce((a,s)=>a+s.score,0));

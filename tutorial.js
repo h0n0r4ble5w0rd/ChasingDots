@@ -1,29 +1,15 @@
-// The basics, three ways: cards about shooting before the back yard, a tour of the club house as the first
-// season starts, and a guide that can be read any time. Returning players are offered a short refresher.
-// Every step can be skipped.
+// The basics, three ways: a practice on the range before the back yard (practice.js), a tour of the club house
+// by using it, and a guide that can be read any time. Every one of them can be skipped.
 
 const tutRings=(cx,cy)=>[54,45,36,27,18,9].map((r,i)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${i>2?'#14213d':'#fbfaf4'}" stroke="${i>2?'#fbfaf4':'#14213d'}" stroke-width="1"/>`).join('')+`<circle cx="${cx}" cy="${cy}" r="2.5" fill="#cf1f2b"/>`;
 const tutPic=body=>`<svg class="tutpic" viewBox="0 0 320 130" aria-hidden="true"><rect width="320" height="130" fill="#fff1df"/>${body}</svg>`;
-const TUT_PICS={
- aim:tutPic(tutRings(160,65)+`<path d="M62 100C90 70 96 40 130 44s14 50 44 44 6-40-10-36-16 18-4 13" fill="none" stroke="#cf1f2b" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6"/><circle cx="160" cy="65" r="13" fill="none" stroke="#cf1f2b" stroke-width="3"/>`),
- breath:tutPic(`<path d="M10 78q20-52 40 0t40 0" fill="none" stroke="#4b5876" stroke-width="3"/><path d="M90 78h130" stroke="#1c74b0" stroke-width="6"/><path d="M220 78c8 0 10-10 16 6s8-24 14 2 10-26 16 8 10-22 16 4 12-6 28-4" fill="none" stroke="#cf1f2b" stroke-width="3"/><g font-size="13" font-weight="700" fill="#14213d" text-anchor="middle"><text x="50" y="118">Breathing</text><text x="155" y="118">Held and steady</text><text x="270" y="118">Too long</text></g>`),
- squeeze:tutPic(`<rect x="24" y="52" width="208" height="26" fill="#fbfaf4" stroke="#14213d" stroke-width="2"/><path d="M25 53h150v24H25z" fill="#14213d"/><path d="M232 65h20" stroke="#14213d" stroke-width="3"/><path d="M276 65l-20-7 6 7-6 7zM276 65l20-22-12 18 26-3-24 11 20 16-26-10z" fill="#cf1f2b"/><g font-size="13" font-weight="700" fill="#14213d"><text x="24" y="40">Keep it pressed</text><text x="276" y="112" text-anchor="middle">Shot</text></g>`),
- beat:tutPic(`<path d="M10 66h40l8-30 10 56 8-26h66l8-30 10 56 8-26h66l8-30 10 56 8-26h50" fill="none" stroke="#cf1f2b" stroke-width="3" stroke-linejoin="round"/><g fill="#1c74b0" opacity=".25"><rect x="84" y="20" width="50" height="90"/><rect x="176" y="20" width="50" height="90"/></g><text x="109" y="123" font-size="13" font-weight="700" fill="#14213d" text-anchor="middle">Shoot here</text>`)};
-
-const TUT_RANGE=[
- ['aim','Aim',()=>`The sight never sits still. ${isTouch()?'Drag on the round view':'Move the mouse'} to bring it back to the middle and let it settle. The very center of a target scores 10.9.`],
- ['breath','Hold your breath',()=>`${isTouch()?'Tap Hold breath':'Press the right mouse button, or F'}, and the wobble calms down. The arc around the view shows how long you have. Past that it gets worse than before, so let go and start again.`],
- ['squeeze','Squeeze the trigger',()=>`${isTouch()?'Press Squeeze':'Hold the left mouse button or Space'} and keep it there. The shot breaks once the trigger has had enough, so keep your aim while you wait. Letting go early starts it over.${isTouch()?' Would another corner suit your thumb? Pause and move the buttons.':''}`],
- ['beat','Watch your heart, later on',()=>`The back yard is forgiving. In real matches each heartbeat nudges the sight, and the dot under it turns red. Start your squeeze just after a beat and the shot breaks in the quiet.`]];
-
-function rangeCards(i,done,skip){
- const [pic,title,text]=TUT_RANGE[i],last=i===TUT_RANGE.length-1;
- openDlg(`<p class="step">${i+1} of ${TUT_RANGE.length}</p><h2 id="dt">${title}</h2>${TUT_PICS[pic]}<p>${text()}</p><div class="acts"><button class="go" id="go">${last?'Got it':'Next'}</button>${i?'<button class="alt" id="alt1">Back</button>':''}${skip?'<button class="alt" id="alt2">Skip the tutorial</button>':''}</div>`,'go');
- on('go',()=>last?done():rangeCards(i+1,done,skip));on('alt1',()=>rangeCards(i-1,done,skip));on('alt2',skip)}
+const TUT_AIM=tutPic(tutRings(160,65)+`<path d="M62 100C90 70 96 40 130 44s14 50 44 44 6-40-10-36-16 18-4 13" fill="none" stroke="#cf1f2b" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6"/><circle cx="160" cy="65" r="13" fill="none" stroke="#cf1f2b" stroke-width="3"/>`);
 
 /* before the first drill */
 function rangeTour(){
- rangeCards(0,()=>{C.tut.range=1;saveC();shut()},()=>{Object.assign(C.tut,{on:0,range:1,hub:1});saveC();shut()})}
+ openDlg(`<h2 id="dt">Learn the shot</h2><p>A minute of practice before your first drill. Each step waits until you’ve done it.</p>${TUT_AIM}<div class="acts"><button class="go" id="go">Start practicing</button><button class="alt" id="alt2">Skip the tutorial</button></div>`,'go');
+ on('go',()=>shotPractice('Start my first drill',()=>{C.tut.range=1;saveC();kidHub()}));
+ on('alt2',()=>{Object.assign(C.tut,{on:0,range:1,hub:1});saveC();shut()})}
 /* ---------- The guide: short chapters, readable any time ---------- */
 const lines=L=>`<ul class="tips">${L.map(([b,t])=>`<li><b>${b}</b> ${t}</li>`).join('')}</ul>`;
 const CHAPTERS={
@@ -64,10 +50,14 @@ const CHAPTERS={
  map:{name:'Finding your way',sub:'Where everything lives',cards:()=>[
   ['Where to do things',lines([['Gear:','shop, setup, your room and your look.'],['Shooter:','techniques and your discipline.'],['People:','coaches, team, rivals and sponsors.'],['World:','multiplayer, private leagues, away meets, scenes and titles.']])],
   ['Where to read things',lines([['Records,','the dark button, holds your stats, standings and the leaderboard.'],['Nothing there','spends days or money, so look as often as you like.'],['Your two wheels','show proficiencies and skills at a glance.']])]]}};
-const CHAPTER_LIST={shoot:{name:'Shooting a shot',sub:'Aim, breathe, squeeze, and your heart'},...CHAPTERS};
+const CHAPTER_LIST={shoot:{name:'Shooting a shot',sub:'Practice it: aim, breathe, squeeze, and your heart'},...CHAPTERS};
+// with a shooter on the go, there is also their own discipline to practice and the club house to be shown round
+const guideExtras=()=>{if(!C||C.kid!=null||lockedOut()||!C.trait)return {};
+ return {mine:{name:`Practice ${cls().name}`,sub:'Try your discipline with nothing at stake'},walk:{name:'Tour the club house',sub:'Press your way round it again'}}};
 function guideDlg(){
- openDlg(`<h2 id="dt">How to play</h2><p>Pick what you want to go over.</p><div class="chapters">${Object.entries(CHAPTER_LIST).map(([id,c])=>`<button type="button" data-ch="${id}"><b>${c.name}</b><span>${c.sub}</span></button>`).join('')}</div>${acts([['no','Close']])}`,'no');$('no').dataset.esc=1;on('no',shut);
- $('dlg').querySelectorAll('[data-ch]').forEach(x=>x.onclick=()=>{audio();const id=x.dataset.ch;id==='shoot'?rangeCards(0,guideDlg,null):deck(CHAPTERS[id].cards(),0,guideDlg)})}
+ openDlg(`<h2 id="dt">How to play</h2><p>Pick what you want to go over.</p><div class="chapters">${Object.entries({...guideExtras(),...CHAPTER_LIST}).map(([id,c])=>`<button type="button" data-ch="${id}"><b>${c.name}</b><span>${c.sub}</span></button>`).join('')}</div>${acts([['no','Close']])}`,'no');$('no').dataset.esc=1;on('no',shut);
+ $('dlg').querySelectorAll('[data-ch]').forEach(x=>x.onclick=()=>{audio();const id=x.dataset.ch;
+  if(id==='shoot')shotPractice('Done',guideDlg);else if(id==='mine')discPractice(C.cls,guideDlg);else if(id==='walk')tourAgain();else deck(CHAPTERS[id].cards(),0,guideDlg)})}
 const howToPlay=guideDlg;
 function deck(cards,i,done,skip){
  const [title,body]=cards[i],last=i===cards.length-1;
@@ -77,72 +67,132 @@ function deck(cards,i,done,skip){
 /* ---------- Welcome back: after a layout change, or a week or more away ---------- */
 const SEENKEY='chasingdots.seen',AWAY=7*864e5;
 function awayDays(){let t=0;try{t=+localStorage.getItem(SEENKEY)||0;localStorage.setItem(SEENKEY,Date.now())}catch{}return t?Date.now()-t:0}
-function refresher(){
- const e=nextEv();
- return [['Where you are',lines([['Season '+C.season+', day '+Math.min(C.day,SEASON)+'.',goalText()],['Next up:',e?`${e.name}, day ${e.day}.`:'the end of the season.'],['You have','freshness '+C.fresh+' and '+cash(C.money)+'.']])],
-  ...CHAPTERS.rest.cards().slice(0,1),CHAPTERS.days.cards()[1],...CHAPTERS.map.cards()]}
+function whereNow(){const e=nextEv();return lines([['Season '+C.season+', day '+Math.min(C.day,SEASON)+'.',goalText()],['Next up:',e?`${e.name}, day ${e.day}.`:'the end of the season.'],['You have','freshness '+C.fresh+' and '+cash(C.money)+'.']])}
 /* the last big change to how the game plays, told once to every career that was already under way */
 const NEWS=[['Six stages, not four.','County shooter and continental circuit are new. You keep your place.'],['Standings are live.','Others shoot at their own pace, and in finals you may have to wait for them.'],['Seasons differ.','Quiet or busy, with many new optional dates and surprises.'],['Your heart,','up to the club stage, now follows the meter: stay calm and it barely touches you.'],['Legend.','Your career started before the coming overhaul, and keeps this mark.']];
 function welcomeBack(){
  const gone=awayDays()>AWAY,moved=!C.tut.ref,changed=C.legend&&!C.tut.six&&(C.season>1||C.day>1||C.log.length>0);
  if(C.off||C.tut.on||!(gone||moved||changed)||!$('veil').hidden)return false;
  C.tut.ref=1;C.tut.six=1;saveC();
- if(changed){openDlg(`<h2 id="dt">Welcome back, ${esc(C.name)}</h2><p>The game has changed since your last shot.</p>${lines(NEWS)}<div class="acts"><button class="go" id="go">Show me my path</button><button class="alt" id="alt2">Full refresher</button><button class="alt" id="alt1">Carry on</button></div>`,'go');
-  on('go',pathDlg);on('alt2',()=>deck(refresher(),0,hub,hub));on('alt1',hub);return true}
- openDlg(`<h2 id="dt">Welcome back, ${esc(C.name)}</h2><p>${moved?'The main screen has been rearranged. Planning is up top, your room is under Gear, and everything you only read is under Records.':'It’s been a while.'} Want a quick refresher?</p><div class="acts"><button class="go" id="go">Show me</button><button class="alt" id="alt1">No thanks</button></div>`,'go');
- on('go',()=>deck(refresher(),0,hub,hub));on('alt1',hub);return true}
+ if(changed){openDlg(`<h2 id="dt">Welcome back, ${esc(C.name)}</h2><p>The game has changed since your last shot.</p>${lines(NEWS)}<div class="acts"><button class="go" id="go">Show me my path</button><button class="alt" id="alt2">Show me around</button><button class="alt" id="alt1">Carry on</button></div>`,'go');
+  on('go',pathDlg);on('alt2',tourAgain);on('alt1',hub);return true}
+ openDlg(`<h2 id="dt">Welcome back, ${esc(C.name)}</h2><p>${moved?'The main screen has been rearranged.':'It’s been a while.'}</p>${whereNow()}<p>Want to be shown around again?</p><div class="acts"><button class="go" id="go">Show me around</button><button class="alt" id="alt1">No thanks</button></div>`,'go');
+ on('go',tourAgain);on('alt1',hub);return true}
 
-/* ---------- The club house, one part at a time ---------- */
+/* ---------- The club house, by using it ---------- */
+// Each step lights one control and waits for it to be pressed. Where that opens a page, a second half (then)
+// waits for it to be closed or for the job to be done. A step whose control isn't there is passed over.
 const narrow=()=>matchMedia('(max-width:900px)').matches;
-const wheelsSel=()=>narrow()?'#hswitch':'#hstats .wheels section';
+const atHub=()=>scr==='hub'&&$('veil').hidden;
+const jrWeek=()=>C.jr?C.jr.y*100+C.jr.w:0;
+const tourVal=v=>typeof v==='function'?v():v;
+const closeIt=(title,text,extra)=>({free:1,title,text,until:atHub,...extra});
+const press=(at,title,text,then,extra)=>({at,press:true,title,text,then,...extra});
 // the first one runs in the first junior week, so the basics are known before they matter
-const TUT_JR=[
- ['#hday','Two junior seasons','You start at 16. Each junior season is 14 weeks with one thing to do each week. The marked weeks are meets, and nothing rides on them but confidence and pocket money. Your adult career begins at 18.'],
- ['#htime .grid','Practice builds two things','Each practice task raises a proficiency and a skill together. Its two drills take turns. The Suggested tile is your weakest.'],
- ['#htime .freshline','Watch your freshness','Practice and meets wear you down, and tired practice teaches less. A week off fills the bar.'],
- [wheelsSel,'Your two wheels','Proficiencies are how you shoot: breathing, control, stress and efficiency. Skills are your tools: trigger, focus, vision, balance and adaptability. Matches lean on all of them, and results move your confidence.'],
- ['#hnext','Your meets',()=>`You shoot ${cls().name}, the start of your ${PATHS[cls().path].name.toLowerCase()} path. The other paths open at 18, and each has two more formats to grow into.`],
- ['#hinbox','Your inbox','Messages after a meet or a match collect here. A number means something is new or waiting for your answer.'],
- ['#hnav','The club house','Junior kit spends your allowance. Coaches, team, sponsors and the world open at 18. To go over any of this again, press Menu, then How to play.']];
-// the second runs as the first adult season starts, and only covers what is new by then
-const TUT_HUB=[
- ['#hday','Your season','An adult season is 100 days. Matches fall on fixed days and the rest are yours. Under the calendar is your goal, your path through the six stages, and a suggestion for what to do next.'],
- ['#htime .freehead','Plan your days','Training now takes days rather than weeks. Each tile is a button: press one, see what it costs, then do it.'],
- ['#htime .freshline','Watch your freshness','Training, shifts and matches wear you down. Under 30, training pays about half and you shake more in matches.',1],
- ['#htime .quick','Rest is a move too','Rest a day to fill the bar, or rest until the next match. Arrive at matches rested.',1],
- ['#htime .seg','Three kinds of days','Training makes you better. With others is your squad and coaches. Rest and work gets you fresh and paid.'],
- [wheelsSel,'Your stats','Your overall and two wheels: proficiencies and skills. Matches lean on all of them.',1],
- ['#hnext','What’s next','Your next match. When its day arrives you enter from here. Good results move you up through six stages.'],
- ['#hnav .navdo','Things you can do','Gear to buy, Shooter for your disciplines, People for coaches, World for leagues. Some open as you climb.'],
- ['#hnav .view','Things to read','Records holds your stats, standings and leaderboard. To go over any of this again, press Menu, then How to play.',1]];
-let tourSteps=TUT_HUB,tourJr=false;
-let tourAt=0,tourOn=false;
-function hubTour(){if(tourOn){tourPaint();return}tourOn=true;tourAt=0;showView('plan');
- // a step marked 1 was already learned as a junior
- tourJr=!!C.jr;tourSteps=tourJr?TUT_JR:TUT_HUB.filter(s=>!(s[3]&&C.tut.jr));
- const el=document.createElement('div');el.id='tour';
- el.innerHTML=`<div id="tspot" aria-hidden="true"></div><div id="tcard" class="paper" role="dialog" aria-modal="true" aria-labelledby="thead"></div>`;
- document.body.appendChild(el);addEventListener('resize',tourPaint);addEventListener('keydown',tourKey,true);$('hub').addEventListener('scroll',tourPlace);tourPaint()}
-function tourEnd(skipped){if(!tourOn)return;tourOn=false;$('tour')?.remove();removeEventListener('resize',tourPaint);removeEventListener('keydown',tourKey,true);$('hub').removeEventListener('scroll',tourPlace);
- // finishing the junior tour leaves the short adult one to come; skipping either ends them both
- if(tourJr)Object.assign(C.tut,{jr:1,range:1},skipped===true?{on:0,hub:1}:{});else Object.assign(C.tut,{on:0,range:1,hub:1});
- saveC();$('hub').scrollTop=0;if(!tourJr)introCheck()}
-function tourKey(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();tourEnd(true)}
- else if(e.key==='Tab'){const b=[...$('tcard').querySelectorAll('button')],i=b.indexOf(document.activeElement);e.preventDefault();b[(i+(e.shiftKey?-1:1)+b.length)%b.length].focus()}}
-const tourSel=()=>{const s=tourSteps[tourAt][0];return typeof s==='function'?s():s};
+const tourJunior=()=>[
+ press('#htime .grid','Spend your first week','A junior week holds one thing. Each practice builds a proficiency and a skill, and costs some of your freshness, the bar above. Press the Suggested tile, or any other.',
+  closeIt('Do the week','Play the drill yourself, or take routine practice. Playing it well teaches up to twice as much.',
+   {when:()=>!!$('dlg').querySelector('.take'),until:w=>atHub()&&jrWeek()!==w.week,back:w=>atHub()&&jrWeek()===w.week}),
+  {press:'[data-a]',start:w=>w.week=jrWeek()}),
+ ...(narrow()?[press('#hswitch [data-v="stats"]','See what you’ve built','Press My stats.',
+   press('#hswitch [data-v="plan"]','Your two wheels','Proficiencies are how you shoot. Skills are your tools: trigger, focus, vision, balance and adaptability. Press Plan my week to go back.'))]
+  :[press('#hnav .view','Your two wheels','On the right are your proficiencies, how you shoot, and your skills, your tools. For the numbers behind them, press Records.',
+   closeIt('Just for reading','Nothing in here spends a week or a credit. Close it to go on.'))]),
+ press('#hinbox','Your inbox','Messages after a meet or a match collect here. Press it.',closeIt('Your inbox','A number on the button means something is new. Close it to go on.')),
+ press('#hnav [data-j="shop"]','Junior kit','Your allowance arrives every week. Press Junior kit to see what it buys.',closeIt('Small upgrades','What you buy stays with you as an adult. Close this when you’ve looked.')),
+ {at:'#hnext',next:'Start playing',title:'Your meets',text:()=>`There are four a season, and you shoot ${cls().name}. Coaches, teams and travel open at 18. To practice any of this again, go to the main menu and press How to play.`}];
+// the second runs as the first adult season starts, and covers what is new by then
+const tourAdult=()=>[
+ press('#htime .grid','Plan your days','An adult season is 100 days, and training takes several. Press a tile to see what it costs.',
+  closeIt('Do it, or back out','The card shows the days and freshness it takes. Do it now, or press Back and choose later.',{when:()=>!!$('dlg').querySelector('.take')}),{press:'[data-a]'}),
+ press('#htime .seg [data-tt="2"]','More than training','Days also go on your squad and coaches, or on rest and paid work. Press Rest and work.'),
+ press('#hpath','Where you’re headed','Press the career map to see the six stages and what moves you up.',closeIt('Six stages','Your next step is written on it. Close it to go on.')),
+ press('#hnav [data-g="gear"]','Gear','Press Gear: the shop, your setup, your room and your look.',closeIt('It shows on the line','What you buy helps in matches and changes how you look. Close this when you’ve looked.')),
+ press('#hnav .view','Records','Press Records. Nothing in there spends days or money.',closeIt('Just for reading','Your stats, standings and the leaderboard. Close it to go on.')),
+ {at:'#hnext',next:'Start playing',title:'What’s next',text:'Your next date shows here, and on its day you enter from here. To practice any of this again, go to the main menu and press How to play.'}];
+
+let guided=null;
+function tourStart(steps,end){
+ if(guided)return;showView('plan');
+ const el=document.createElement('div');el.id='tour';el.hidden=true;
+ el.innerHTML=`<div id="tspot" aria-hidden="true"></div><i class="tblock"></i><i class="tblock"></i><i class="tblock"></i><i class="tblock"></i><div id="tcard" class="paper" role="dialog" aria-labelledby="thead"></div>`;
+ document.body.appendChild(el);
+ addEventListener('click',tourClick,true);addEventListener('keydown',tourKey,true);
+ guided={steps,i:0,half:0,end,painted:false,timer:setInterval(tourTick,120)};tourEnter()}
+function tourDrop(){
+ if(!guided)return;clearInterval(guided.timer);guided=null;$('tour')?.remove();document.querySelector('.tnote')?.remove();
+ removeEventListener('click',tourClick,true);removeEventListener('keydown',tourKey,true)}
+function tourEnd(skipped){if(!guided)return;const end=guided.end;tourDrop();end?.(skipped===true)}
+const tourPart=()=>{const s=guided.steps[guided.i];return guided.half?s.then:s};
+function tourTarget(){const at=tourVal(tourPart().at),e=at&&document.querySelector(at);return e&&e.getClientRects().length?e:null}
+function tourEnter(){
+ while(!guided.half&&guided.i<guided.steps.length&&guided.steps[guided.i].at&&!tourTarget())guided.i++;
+ if(guided.i>=guided.steps.length){tourEnd();return}
+ tourPart().start?.(guided);guided.painted=false;tourTick()}
+function tourNext(){
+ if(!guided)return;document.querySelector('.tnote')?.remove();
+ if(!guided.half&&guided.steps[guided.i].then)guided.half=1;else{guided.half=0;guided.i++}tourEnter()}
+function tourTick(){
+ if(!guided)return;
+ if(scr==='title'){tourDrop();return} // left for the main menu: it starts again next time
+ let p=tourPart();
+ if(p.until?.(guided)){tourNext();return}
+ if(p.back?.(guided)){guided.half=0;guided.painted=false;p=tourPart()}
+ const el=$('tour');
+ // on an open page the hint is written into the page itself, where it can't cover a button
+ if(p.free){el.hidden=true;if(!$('veil').hidden&&(!p.when||p.when()))tourNote();return}
+ // out of the way while you shoot, or while something else is open over the club house
+ const show=(p.dlg?scr==='hub'&&!$('veil').hidden:atHub())&&!!tourTarget();
+ if(!show){el.hidden=true;return}
+ const was=el.hidden;el.hidden=false;
+ if(was||!guided.painted)tourPaint();else tourPlace()}
+const tourSays=p=>`<p class="step">${guided.i+1} of ${guided.steps.length}</p><h2 id="thead">${p.title}</h2><p aria-live="polite">${tourVal(p.text)}</p><div class="acts">${p.next?`<button type="button" class="go" id="tnext">${p.next}</button>`:'<button type="button" class="alt" id="tskip">Skip the tour</button>'}</div>`;
+const tourButtons=()=>{on('tnext',tourNext);on('tskip',()=>tourEnd(true))};
+function tourNote(){
+ const k=`${guided.i}.${guided.half}`,had=$('dlg').querySelector('.tnote');if(had?.dataset.k===k)return;had?.remove();
+ $('dlg').insertAdjacentHTML('afterbegin',`<div class="tnote" data-k="${k}">${tourSays(tourPart())}</div>`);tourButtons();
+ $('veil').scrollTop=$('dlg').scrollTop=0} // some pages open part way down, and the hint is at the top
 function tourPaint(){
- if(!tourOn)return;
- if(scr!=='hub'){tourOn=false;$('tour')?.remove();return} // left for the title screen: it starts again next time
- const [,title,t_]=tourSteps[tourAt],text=typeof t_==='function'?t_():t_,sel=tourSel(),last=tourAt===tourSteps.length-1;
- $('tcard').innerHTML=`<p class="step">${tourAt+1} of ${tourSteps.length}</p><h2 id="thead">${title}</h2><p>${text}</p><div class="acts"><button class="go" id="tnext">${last?'Start playing':'Next'}</button>${last?'':'<button class="alt" id="tskip">Skip</button>'}</div>`;
- on('tnext',()=>{if(last)tourEnd();else{tourAt++;tourPaint()}});on('tskip',()=>tourEnd(true));
- document.querySelector(sel)?.scrollIntoView({block:'center'});tourPlace();$('tnext').focus({preventScroll:true})}
-/* the lit box sits over the part being described, and the card goes wherever there's room */
+ const p=tourPart();guided.painted=true;
+ $('tcard').innerHTML=tourSays(p);tourButtons();
+ const t=tourTarget();let r=t.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight){t.scrollIntoView({block:r.height>innerHeight/2?'start':'center'});r=t.getBoundingClientRect()}
+ // on a short screen, move the control to the top so the card has somewhere to go that isn't on top of it
+ const need=$('tcard').offsetHeight+22;if(innerHeight-r.bottom<need&&r.top<need)t.scrollIntoView({block:'start'});
+ (p.next?$('tnext'):t.matches('button')?t:t.querySelector('button:not([disabled])')||$('tskip')).focus({preventScroll:true});
+ tourPlace()}
+/* the lit box sits over the control, the rest is shut off, and the card goes wherever there's room */
 function tourPlace(){
- if(!tourOn)return;const t=document.querySelector(tourSel());if(!t)return;
- const r=t.getBoundingClientRect(),H_=innerHeight,W_=innerWidth,card=$('tcard'),pad=6;
- const top=Math.max(4,r.top-pad),bottom=Math.min(H_-4,r.bottom+pad);
- Object.assign($('tspot').style,{left:`${Math.max(2,r.left-pad)}px`,top:`${top}px`,width:`${Math.min(W_-4,r.width+pad*2)}px`,height:`${bottom-top}px`});
- const ch=card.offsetHeight,cw=card.offsetWidth,below=H_-bottom,above=top;
- card.style.left=`${clamp(r.left,12,Math.max(12,W_-cw-12))}px`;
- card.style.top=`${below>=ch+16?bottom+12:above>=ch+16?top-ch-12:H_-ch-12}px`}
+ const card=$('tcard'),W_=innerWidth,H_=innerHeight,cw=card.offsetWidth,ch=card.offsetHeight,p=tourPart();
+ const t=tourTarget();if(!t)return;
+ const r=t.getBoundingClientRect(),pad=6,left=Math.max(2,r.left-pad),right=Math.min(W_-2,r.right+pad),top=Math.max(2,r.top-pad),fits=H_-r.bottom-pad>=ch+16||top>=ch+16;
+ // a control too tall to leave room for the card is lit only down to where the card begins
+ const bottom=Math.max(top+44,Math.min(H_-2,r.bottom+pad,fits?H_:H_-ch-20));
+ Object.assign($('tspot').style,{left:`${left}px`,top:`${top}px`,width:`${right-left}px`,height:`${bottom-top}px`});
+ const boxes=[[0,0,W_,top],[0,bottom,W_,H_-bottom],[0,top,left,bottom-top],[right,top,W_-right,bottom-top]];
+ $('tour').querySelectorAll('.tblock').forEach((e,i)=>{const [x,y,w,h]=boxes[i];Object.assign(e.style,{left:`${x}px`,top:`${y}px`,width:`${Math.max(0,w)}px`,height:`${Math.max(0,h)}px`})});
+ let x=clamp(r.left,12,Math.max(12,W_-cw-12)),y=H_-bottom>=ch+16?bottom+12:top>=ch+16?top-ch-12:null;
+ // neither under nor over it: beside it, if there's a side with room
+ if(y===null){const side=W_-right>=cw+16?right+12:left>=cw+16?left-cw-12:null;if(side===null)y=H_-ch-8;else{x=side;y=clamp(top,8,Math.max(8,H_-ch-8))}}
+ card.style.left=`${x}px`;card.style.top=`${y}px`}
+function tourClick(e){
+ if(!guided||$('tour').hidden)return;const p=tourPart();if(!p.press)return;const t=tourTarget();if(!t||!t.contains(e.target))return;
+ if(p.press!==true&&!e.target.closest?.(p.press))return;
+ setTimeout(()=>{if(guided&&tourPart()===p)tourNext()},0)}
+function tourKey(e){
+ if(!guided||$('tour').hidden)return;
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();tourEnd(true)}
+ else if(e.key==='Tab'){const t=tourTarget(),L=[...(!t?[]:t.matches('button')?[t]:t.querySelectorAll('button:not([disabled])')),...$('tcard').querySelectorAll('button')],i=L.indexOf(document.activeElement);
+  e.preventDefault();L[(i+(e.shiftKey?-1:1)+L.length)%L.length]?.focus()}}
+
+// the one a new career gets
+function hubTour(){
+ if(guided){tourTick();return}
+ const jr=!!C.jr;
+ tourStart(jr?tourJunior():tourAdult(),skipped=>{
+  // finishing the junior tour leaves the adult one to come; skipping either ends them both
+  if(jr)Object.assign(C.tut,{jr:1,range:1},skipped?{on:0,hub:1}:{});else Object.assign(C.tut,{on:0,range:1,hub:1});
+  saveC();$('hub').scrollTop=0;if(!jr&&atHub())introCheck()})}
+// and the same again for anyone who asks
+function tourAgain(){
+ hub();if(C.tut.on||guided)return;
+ tourStart(C.jr?tourJunior():tourAdult())}

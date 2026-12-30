@@ -77,7 +77,7 @@ const shootingForm=()=>clamp(.45*confFelt()+.25*C.fresh+.3*clamp((effStat('foc')
 const formOdds=(f=shootingForm())=>({zone:clamp((f-45)/55,0,1)*.2,whiff:.015+clamp((60-f)/60,0,1)*.07});
 // one shot: in the zone, a whiff, or neither. The back yard and the mountain are left alone
 function formRoll(){
- if(!C||C.kid!=null||cbCareer||!stage?.venue)return '';
+ if(!C||C.kid!=null||cbCareer||!stage?.venue||stage.lesson)return '';
  const o=formOdds(),r=Math.random();return r<o.zone?'zone':r<o.zone+o.whiff?'whiff':''}
 // what form does to a score that's worked out without shooting it, in points a shot
 const formShift=()=>clamp((shootingForm()-55)*.003,-.12,.1)-ailCut()*.8;

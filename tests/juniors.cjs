@@ -20,10 +20,19 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
  await page.click('[data-home=indoor]');await page.click('#tgo');await wait();
  check(/10 m air rifle/.test(await page.textContent('#dlg')),'which is introduced before it starts');await page.click('#go');await wait();
  check(await page.evaluate(()=>C.home==='indoor'&&C.cls==='ar10'),'and remembered');
- check(await page.isVisible('#tcard'),'the walkthrough starts in the first junior week');
- let steps=0;while(await page.isVisible('#tnext')){await page.click('#tnext');await page.waitForTimeout(60);steps++}
- check(steps===7&&await page.evaluate(()=>C.tut.jr===1&&C.tut.on===1&&!C.tut.hub),'seven steps, with the short adult one still to come',String(steps));
  check(await page.evaluate(()=>C.jr&&C.age===16&&JR.weeks===14&&C.jr.cr>=10&&C.jr.cr<=50),'junior season begins at 16 with an allowance');
+ // the walkthrough only moves when the thing it asks for is pressed
+ const at=t=>page.waitForFunction(t=>{const n=document.querySelector('#veil:not([hidden]) .tnote')||document.querySelector('#tour:not([hidden]) #tcard');return !!n&&n.textContent.includes(t)},t,{timeout:8000}).then(()=>true,()=>false);
+ check(await at('Spend your first week')&&!(await page.isVisible('#tnext')),'the walkthrough starts in the first junior week, with nothing to click past');
+ await wait(600);check(await at('1 of 5'),'and waits for a real press');
+ await page.click('#htime .grid [data-a]');check(await at('Do the week'),'a press on a practice moves it on');
+ await page.click('#dlg #auto');check(await at('See what you’ve built'),'and so does spending the week');
+ await page.click('#hswitch [data-v=stats]');check(await at('Your two wheels'),'their stats are found by pressing for them');
+ await page.click('#hswitch [data-v=plan]');check(await at('3 of 5'),'and left the same way');
+ await page.click('#hinbox');check(await at('Close it to go on'),'the inbox is opened');await page.click('#dlg #no');check(await at('4 of 5'),'and closed');
+ await page.click('#hnav [data-j=shop]');check(await at('Small upgrades'),'junior kit is opened');await page.click('#dlg #no');check(await at('Your meets'),'and closed');
+ await page.click('#tnext');await wait();
+ check(await page.evaluate(()=>!document.getElementById('tour')&&C.tut.jr===1&&C.tut.on===1&&!C.tut.hub),'five steps, with the short adult one still to come');
  check(await page.locator('#hnav button.locked').count()===4,'most of the club house is locked');
  await page.click('#hnav [data-j=look]');await wait();
  check(!(await page.locator('#dlg [data-sec=kit], #dlg [data-sec=setup]').count()),'the adult shop stays shut to juniors');

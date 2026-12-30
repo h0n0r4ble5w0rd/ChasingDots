@@ -130,9 +130,9 @@ function begin(st,opt={}){
  if(st.career&&st.land){const o=abroad(st.land,F);F=o.F;run.wind.base*=o.wind;run.wind.vary*=o.wind}
  if(opt.shots){run.shots=opt.shots;run.left=opt.left;run.sight=opt.sight;run.wind=opt.wind}
  inp.mx=inp.my=0;inp.fire=false;go('play');setHold(false);
- const cold=!st.venue;$('card').hidden=!cold;$('board').hidden=!st.board;$('wind').hidden=!cold;$('meters').hidden=!F.nerve&&!F.drain;$('dials').classList.toggle('nodial',!cold&&!st.air);$('string').hidden=!!st.track;$('string').classList.toggle('free',!!st.free);
- $('zoom').hidden=!cold;$('rest').hidden=!F.drain;$('trest').hidden=!F.drain;$('touch').classList.toggle('three',!!F.drain);$('tfire').hidden=!!st.track;$('clear').hidden=!st.free;
- rangeCard(st);
+ const cold=!st.venue;$('card').hidden=!cold;$('board').hidden=!st.board;$('wind').hidden=!cold;$('meters').hidden=!F.nerve&&!F.drain;$('dials').classList.toggle('nodial',!cold&&!st.air);$('string').hidden=!!st.track;$('string').classList.toggle('free',!!st.free&&!st.lesson);
+ $('zoom').hidden=!cold;$('rest').hidden=!F.drain;$('trest').hidden=!F.drain;$('touch').classList.toggle('three',!!F.drain);$('tfire').hidden=!!st.track;$('clear').hidden=!st.free||!!st.lesson;
+ lessonStart();rangeCard(st);
  say(st.board&&C?.life?.matches<3?'Shoot between heartbeats, after you breathe out':'',7);setZoom(1);focusBtns();if(st.board)st.board();layout();dials();status();
 }
 /* Focus: a few seconds of quiet, as often as your Focus skill allows */
@@ -154,7 +154,7 @@ const dials=()=>{const a=stage.air;$('ev').textContent=run.e?Math.abs(run.e)+(ru
 const total=()=>run.shots.reduce((a,s)=>a+(s.sighter||!s.landed?0:s.score),0);
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`, mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 function statline(){const s=stage,n=run.left,t=Math.ceil(run.clock);
- $('istat').textContent=(s.free?`${run.shots.length} fired`:s.track?`${t} s left`:s.air&&s.time?`${run.sight?plural(run.sight,'sighter')+', ':''}${n} to score, ${mmss(run.clock)}`:s.per?`${plural(n,s.tins==='tin'?'can':'shot')} left, ${Math.max(0,Math.ceil(run.per))} s`:knock()?`${plural(n,s.unit||(s.tins==='tin'?'BB':s.tins?'pellet':'round'))}, ${t} s`:run.sight?`${plural(run.sight,'sighter')}, ${n} to score`:`${plural(n,'shot')} left`)+(s.phase?'. '+s.phase(run):'')}
+ $('istat').textContent=(s.lesson?(s.per?`${Math.max(0,Math.ceil(run.per))} s`:`${run.shots.length} fired`):s.free?`${run.shots.length} fired`:s.track?`${t} s left`:s.air&&s.time?`${run.sight?plural(run.sight,'sighter')+', ':''}${n} to score, ${mmss(run.clock)}`:s.per?`${plural(n,s.tins==='tin'?'can':'shot')} left, ${Math.max(0,Math.ceil(run.per))} s`:knock()?`${plural(n,s.unit||(s.tins==='tin'?'BB':s.tins?'pellet':'round'))}, ${t} s`:run.sight?`${plural(run.sight,'sighter')}, ${n} to score`:`${plural(n,'shot')} left`)+(s.phase?'. '+s.phase(run):'')}
 function status(){
  const s=stage;$('iname').innerHTML=esc(s.name)+(s.steel||s.venue?'':`<i>, ${s.d} m</i>`);statline();
  const L=run.shots.filter(q=>q.landed);$('tally').textContent=knock()?`${run.plates.filter(q=>q.down).length} of ${run.plates.length} down`:s.free?(L.length?`Last ${L[L.length-1].score.toFixed(1)}`:'No shots yet'):L.some(q=>!q.sighter)?`${total().toFixed(1)} points`:L.length?'Sighting in':'No shots yet';
@@ -166,7 +166,7 @@ const setRest=v=>{if(!run||!F.drain)return;run.down=v;if(!v)run.mount=1;else{set
 
 /* ---------- Timing: the two things no amount of training does for you ---------- */
 // heartbeat and breath count in matches and grown-up drills. The back yard and the mountain mini game stay as they were
-const timed=()=>!!(stage.career||stage.venue&&stage.venue!=='garden');
+const timed=()=>!!(stage.career||stage.pulsed||stage.venue&&stage.venue!=='garden'); // pulsed: a lesson asking for it
 // lower down the ladder the heartbeat answers to your heart rate: calm and it barely touches you, racing and it kicks
 const lowRung=()=>typeof C==='undefined'||!C||C.kid!=null||!!C.jr||stageOf()<=2;
 const CALM_BPM=76,beatLoad=()=>lowRung()?clamp((run.bpm-66)/32,0,1):null; // null: the full beat, as it is higher up
@@ -197,7 +197,7 @@ const TEMPO_MIN=2,TEMPO_MAX=45,tempoTol=r=>Math.max(1.5,r*.2);
 const inRhythm=()=>run.tempo.n>=2&&run.tempo.t<=run.tempo.ref+tempoTol(run.tempo.ref);   // the count is still running
 const onCount=()=>inRhythm()&&run.tempo.t>=run.tempo.ref-tempoTol(run.tempo.ref);
 const sureness=()=>typeof C!=='undefined'&&C&&C.kid==null?confFelt():50,SURE=55,DOUBT=45;
-const tempoCard=()=>timed()&&carded()&&!stage.mover;
+const tempoCard=()=>timed()&&carded()&&!stage.mover&&!stage.lesson;
 function keepTempo(){const T=run.tempo,t=T.t,was=onCount();T.t=0;
  if(t<TEMPO_MIN||t>TEMPO_MAX){T.n=0;T.ref=0}
  else if(T.ref&&Math.abs(t-T.ref)<=tempoTol(T.ref)){T.n++;T.ref=lerp(T.ref,t,.35)}
@@ -312,7 +312,8 @@ function step(dt){
  if(st.coach&&(callT<3.5||!$('call').textContent)){const c=coachLine();if($('call').textContent!==c)$('call').textContent=c;callT=0}
  if(st.wind){const w=windAt(run.t),read=st.career&&!st.called&&!st.free?Math.min(F.read||0,st.hard?1:2):0;$('wind').textContent=read===1&&st.wind[1]?`About ${Math.round(Math.abs(w))} m/s from the ${w>0?'left':'right'}`:st.called||st.free||read===2?(Math.abs(w)<.25?'No wind':`Wind ${Math.abs(w).toFixed(1)} m/s from the ${w>0?'left':'right'}`):st.wind[1]?'Read the flags':'No wind'}
  $('mbeat').classList.toggle('on',thumping());const L_=beatLoad();$('mheart').textContent=Math.round(run.bpm)+(L_==null?'':run.bpm<CALM_BPM?' calm':L_<.7?' up':' racing');$('mheartb').style.width=clamp((run.bpm-50),0,100)+'%';$('marms').textContent=Math.round(run.arms);$('marmsb').style.width=run.arms+'%';$('marmsb').className=run.arms<40?'lowbar':'';$('armrow').hidden=!F.drain;
- if(run.over&&!run.bullet&&(run.over-=dt)<=0)finish();
+ if(st.lesson)lessonTick(dt);
+ if(run&&run.over&&!run.bullet&&(run.over-=dt)<=0)finish();
 }
 
 /* ---------- Dialogs ---------- */
@@ -411,7 +412,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 function go(s){scr=s;document.body.dataset.screen=s;for(const [k,id] of [['title','title'],['make','make'],['hub','hub'],['menu','menu'],['play','hud']])$(id).hidden=k!==s}
 function layout(){
  W=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio||1);cv.width=W*D;cv.height=H*D;
- if(scr==='play'){const b=$('box').getBoundingClientRect();scope={x:b.left+b.width/2,y:b.top+b.height/2,r:Math.max(90,Math.min(b.width,b.height)/2/1.035)};
+ if(scr==='play'){const b=$('box').getBoundingClientRect(),cut=$('lesson').hidden?0:$('lesson').offsetHeight+6,hh=b.height-cut; // a lesson's card sits over the top of the box
+  scope={x:b.left+b.width/2,y:b.top+cut+hh/2,r:Math.max(cut?70:90,Math.min(b.width,hh)/2/1.035)};
   const t=$('trace');tw=t.clientWidth;th=t.clientHeight;t.width=tw*D;t.height=th*D;makeClose();if(run)drawMini()}
  makePan();
 }
