@@ -13,8 +13,10 @@ const PATCHES=[
   ['Multiplayer',['Four queues: kit or professional, one against one or a group','A kit match draws its kit at random when the lobby fills, the same for everyone in it','One series of 10, with two days to shoot it once the lobby fills','A rating, with part of anything over 1,000 taken back each month','A monthly knock-out for World Champion and a team series','Catch-up brackets, up to two a week, for anyone who misses the first round; only the first bracket crowns the champion']],
   ['Look',['More depth across the menus and screens','On a phone the target gets the room: shorter messages, and the grouping card steps aside','The inbox is grouped by season']],
   ['Fixes',['Summer biathlon times reach the leaderboard','Junior stand-ins no longer outshoot your teammates','Drills you can’t gain from are no longer suggested','Inbox dates stop at the end of the season']]]},
+ {ver:'1.10.5',v:'2026-12-30.3',date:'December 30, 2026',title:'More effort, more reward',notes:[
+  ['For Legends',['Game completion now counts towards your next shooter’s head start, along with time played and Overall']]]},
  {ver:'1.10.4',v:'2026-12-30.2',date:'December 30, 2026',title:'A bigger head start',notes:[
-  ['For Legends',['The head start your next shooter gets now grows with the hours you’ve played and your Overall, from +2 and $200 up to +5 and $1,200','It’s paid when the new shooter finishes the junior years','Press the 2.0 banner on the main menu to see what yours is worth so far']]]},
+  ['For Legends',['The head start your next shooter gets now grows with the hours you’ve played and your Overall, from +2 and $200 up to +5 and $1,200','It’s paid when the new shooter finishes the junior years']]]},
  {ver:'1.10.3',v:'2026-12-30.1',date:'December 30, 2026',title:'Fairer confidence, and our socials',notes:[
   ['Confidence',['A low finish no longer costs confidence if you shot your usual or better, so climbing to stronger fields no longer drags your shooting down']],
   ['Follow us',['New buttons on the main menu open Chasing Dots on Instagram, YouTube and TikTok']]]},
