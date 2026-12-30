@@ -1,6 +1,9 @@
 // Patch notes, newest first. The newest v here must match version.json: tests/load.cjs checks it.
 // ver is the number players see: a major update raises the middle number, a small one adds a third. The overhaul will be 2.0
 const PATCHES=[
+ {ver:'1.10.3',v:'2026-12-30.1',date:'December 30, 2026',title:'Fairer confidence, and our socials',notes:[
+  ['Confidence',['A low finish no longer costs confidence if you shot your usual or better, so climbing to stronger fields no longer drags your shooting down']],
+  ['Follow us',['New buttons on the main menu open Chasing Dots on Instagram, YouTube and TikTok']]]},
  {ver:'1.10.2',v:'2026-12-29.7',date:'December 29, 2026',title:'Money stays put, and a Discord',notes:[
   ['Money',['A bank balance above $1,000,000 is no longer cut back to $1,000,000 when the game is opened again']],
   ['Discord',['A button on the main menu takes you to the Chasing Dots Discord server']]]},

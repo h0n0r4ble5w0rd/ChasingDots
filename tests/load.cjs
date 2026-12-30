@@ -46,6 +46,14 @@ const DROPPED=['plan','pace','sponsor']; // weekly calendar, rival pace setting,
   check(await page.evaluate(()=>C.money)===2500000,'a balance over a million survives reopening',await page.evaluate(()=>C.money));
   await context.close()}
 
+ // the socials, and confidence: a low finish costs nothing unless you also shot below your usual
+ {const {context,page}=await device(browser),links=await page.$$eval('#tfollow a',L=>L.map(a=>a.href));
+  check(links.join(' ')==='https://www.instagram.com/official_chasing.s/ https://www.youtube.com/channel/UCshRKRPPHc9J-WGBucEGh2Q https://www.tiktok.com/@chasing.dots','the main menu links to Instagram, YouTube and TikTok',links.join(' '));
+  const moves=await page.evaluate(()=>{C=tidy({name:'T',look:{},kid:null});C.cls='ar10';C.life.recent.ar10=[9.5,9.5,9.5];
+   return [9.5,8.8,9.8].map(avg=>{C.conf=50;confAfter({avg,place:14,field:14});return C.conf})});
+  check(moves[0]===50&&moves[1]<42&&moves[2]>50,'finishing last only hurts confidence after a poor shoot',moves.join(', '));
+  await context.close()}
+
  const {context,page}=await device(browser),v=JSON.parse(fs.readFileSync(ROOT+'/version.json','utf8')).v;
  const [build,domain,patch]=await page.evaluate(()=>[BUILD,ACCOUNT_DOMAIN,PATCH]),m=/^(\d{4})-(\d\d)-(\d\d)\.(\d+)$/.exec(v);
  check(m&&build===+`${m[1]}${m[2]}${m[3]}${m[4].padStart(2,'0')}`,'BUILD in cloud.js matches version.json',`${build} and ${v}`);

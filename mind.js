@@ -57,8 +57,10 @@ function confAfter({avg,place,field,quit,gentle,past}){
  const R=past||C.life.recent[C.cls]||[],usual=R.length?R.reduce((a,v)=>a+v,0)/R.length:0,was=confOf();
  let d=0;
  if(quit)d=-8;
- else{if(usual&&avg)d+=clamp(C.cls==='bia'&&!past?(usual-avg)/usual*150:(avg-usual)*24,-8,8);
-  if(place)d+=place===1?7:place<=3?5:place<=field/2?2:place>field*.75?-4:-1}
+ else{const bia=C.cls==='bia'&&!past,low=usual&&avg&&(bia?avg>usual*1.02:avg<usual-.15); // clearly worse than you usually shoot
+  if(usual&&avg)d+=clamp(bia?(usual-avg)/usual*150:(avg-usual)*24,-8,8);
+  // a low finish only stings if you shot badly too: moving up to a stronger field isn't shooting worse
+  if(place)d+=place===1?7:place<=3?5:place<=field/2?2:low?(place>field*.75?-4:-1):0}
  if(d<0&&gentle)d*=.5;
  C.conf=clamp(Math.round(was+(50-was)*.08+d),0,100); // and it drifts back toward the middle
  return C.conf-was}
