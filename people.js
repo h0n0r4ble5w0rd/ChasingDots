@@ -238,9 +238,9 @@ function startDuel(d){
 function duelLine(){
  const ev=M.ev,n=shotsFor(ev),sg=sighters(2);
  const time=(n+sg)*(isOut()?30:24);timeField([M.duel.o,M.duel.ally].filter(Boolean),n,time);
- const st=lineStage({name:M.duel.title||`1v1 with ${M.duel.name}`,n,sight:sg,time,board:duelBoard,onLand:duelBoard,tick:duelBoard,quit:()=>{shut();endDuel(null)},quitText:'Concede',done:()=>{M.zeroed=handSighted(me());endDuel(r1(total()))}});
+ const st=lineStage({name:M.duel.title||`1v1 with ${M.duel.name}`,n,sight:sg,time,board:duelBoard,onLand:duelBoard,tick:duelBoard,quit:()=>{shut();endDuel(null)},quitText:'Concede',done:()=>{M.zeroed=handSighted(me());endDuel(r3(total()),r3(exactTotal()))}});
  st.opt=sighted(st,{F:classFeel(),pressure:ev.press,arms:startArms(),off:M.off});begin(st,st.opt);shut()}
-function duelBoard(){const k=me().length,D=M.duel,them=sofar(D.o,run.t),L=order([{...them,n:D.name},{n:D.side||C.name,v:total()+(D.ally?sofar(D.ally,run.t).v:0),k,me:1}]);
+function duelBoard(){const k=me().length,D=M.duel,them=sofar(D.o,run.t),A=D.ally&&sofar(D.ally,run.t),L=order([{...them,n:D.name},{n:D.side||C.name,v:r3(total()+(A?A.v:0)),x:r3(exactTotal()+(A?A.x||0:0)),k,me:1}]);
  paintBoard(k||them.k?`<ol>${around(L)}</ol>`:`<p>${D.belt?'Title defence':'1v1'} against ${esc(D.name)}. Scores fill in as you both fire.</p>`)}
 function duelBia(){
  const D=M.duel,base=loopTime(effStat('ski'))*(C.fresh<50?1.05:1);D.theirs=r1(D.o.q[0]+D.o.q[1]);
@@ -249,10 +249,10 @@ function duelBia(){
   const st={...A10,venue:CLASSES[D.cls]?.foot?'meadow':'snow',pal:CLASSES[D.cls]?.foot?'noon':'winter',air:0,field:7,name:D.title||`1v1 with ${D.name}`,tins:'disc',unit:'round',n:5,time:60,at:BIA_AT,span:[6,4],ring:ringNow(),career:1,sway:()=>.45,quit:()=>{shut();endDuel(null)},quitText:'Concede',
    done:r=>endDuel(r1(t+60-r.clock+(5-r.plates.filter(q=>q.down).length)*pen()))};
   st.opt={F:classFeel(),pressure:M.ev.press,arms:startArms(),puff:.4};begin(st,st.opt);shut()})}
-function endDuel(mine){
- if(M.duel.belt){endDefence(mine==null?null:r1(mine+(M.duel.ally?(isBia()?M.duel.ally.q[0]+M.duel.ally.q[1]:M.duel.ally.v):0)));return}
- const pre=snap(),D=M.duel,bia=isBia(),theirs=bia?D.theirs:r1(D.o.v),res=mine==null?-1:mine===theirs?0:(bia?mine<theirs:mine>theirs)?1:-1;
- const show=v=>v==null?'conceded':bia?raceTime(v):v.toFixed(1),shot=CLASSES[D.cls].name;
+function endDuel(mine,exact){
+ if(M.duel.belt){endDefence(mine==null?null:r3(mine+(M.duel.ally?(isBia()?M.duel.ally.q[0]+M.duel.ally.q[1]:M.duel.ally.v):0)),exact!=null?r3(exact+(M.duel.ally?.x||0)):null);return}
+ const pre=snap(),D=M.duel,bia=isBia(),theirs=bia?D.theirs:D.o.v,back=!bia&&exact!=null?Math.sign(exact-D.o.x):0,res=mine==null?-1:mine===theirs?back:(bia?mine<theirs:mine>theirs)?1:-1;
+ const show=v=>v==null?'conceded':bia?raceTime(v):v.toFixed(scoreDp()),shot=CLASSES[D.cls].name;
  C.cls=D.was.cls;C.hard=D.was.hard;C.extreme=D.was.extreme;C.dueled=weekKey();if(res)C.conf=clamp(confOf()+(res>0?4:-3),0,100);C.money=Math.max(0,C.money+res*D.stake);C.fresh=clamp(C.fresh-tire(8),0,100);
  if(res>0){C.duels.w++;C.life.prize+=D.stake}else if(res<0){C.duels.l++;C.life.fees+=D.stake}
  const before={...C.soc};if(mine!=null){gainSoc('charm',res>0?2:.8);gainSoc('intel',.8)}

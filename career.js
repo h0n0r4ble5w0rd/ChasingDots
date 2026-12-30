@@ -154,7 +154,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
   disc:{d50:int(o.disc?.d50,0,3),d300:int(o.disc?.d300,0,3),p3:int(o.disc?.p3,0,3)}, // medals from the old side events, kept in the save
   crowns:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,o.crowns?!!o.crowns[id]:(Array.isArray(o.log)?o.log:[]).some(q=>q&&q.e==='World championship'&&q.p===1&&(q.cls||'ar10')===id)])),hard:!!(o.hard&&o.crowns?.[o.cls]),extreme:!!(o.extreme&&o.hard&&o.crowns?.[o.cls]&&(o.hwins?.[o.cls]|0)>=EXWINS),
   hwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.hwins?.[id],0,9999)])),xwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.xwins?.[id],0,9999)])),picked:o.picked==null?(o.week>1||o.day>1?int(o.season,1,99):0):int(o.picked,0,99),
-  adv:{hold:num(o.adv?.hold,0,MAXSTAT,0),position:num(o.adv?.position,0,MAXSTAT,0),ski:num(o.adv?.ski,0,MAXSTAT,0)},seen:Object.fromEntries(['mfocus','mrelease','mmatch','plan','auto','sc1','sc2','sc3',...Object.keys(CLASSES).flatMap(id=>['u_'+id,'i_'+id,'l_'+id])].map(k=>[k,!!o.seen?.[k]])),home:o.home in PATHS?o.home:null,
+  adv:{hold:num(o.adv?.hold,0,MAXSTAT,0),position:num(o.adv?.position,0,MAXSTAT,0),ski:num(o.adv?.ski,0,MAXSTAT,0)},seen:Object.fromEntries(['mfocus','mrelease','mmatch','plan','auto','sc1','sc2','sc3','dp1','dp2','dp3',...Object.keys(CLASSES).flatMap(id=>['u_'+id,'i_'+id,'l_'+id])].map(k=>[k,!!o.seen?.[k]])),home:o.home in PATHS?o.home:null,
   teamQ:int(o.teamQ??o.teamRound,0,4),teamOut:!!o.teamOut,teamTitles:{postal:int(o.teamTitles?.postal,0,999),regional:int(o.teamTitles?.regional,0,999),national:int(o.teamTitles?.national,0,999),continental:int(o.teamTitles?.continental,0,999)},
   tour:Object.fromEntries(Object.entries(o.tour||{}).filter(([k])=>k==='me'||NAMES[k]).map(([k,v])=>[k,int(v,0,999)])),
   cpts:Object.fromEntries(Object.entries(o.cpts||{}).slice(0,24).map(([k,v])=>[String(k).slice(0,40),int(v,0,999)])),
@@ -164,7 +164,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
   hist:(Array.isArray(o.hist)?o.hist:[]).slice(-12).map(h=>({s:int(h.s,1,99),tour:int(h.tour,0,99),club:int(h.club,0,99)})),
   tourTitles:int(o.tourTitles,0,999),clubTitles:int(o.clubTitles,0,999),lastEvent:String(o.lastEvent||'').slice(0,12),bump:o.bump?1:0,hype:o.hype?1:0,
   club:String(o.club||'').slice(0,40),squad:(Array.isArray(o.squad)?o.squad:[]).slice(0,5).map(mateOf),
-  medals:[0,1,2].map(i=>int(o.medals?.[i],0,999)),high:num(o.high,0,10.9),up:!!o.up,miss:int(o.miss??0,0,9),champ:int(o.champ,0,99),rival:int(o.rival,0,NAMES.length-1),
+  medals:[0,1,2].map(i=>int(o.medals?.[i],0,999)),high:num(o.high,0,11),up:!!o.up,miss:int(o.miss??0,0,9),champ:int(o.champ,0,99),rival:int(o.rival,0,NAMES.length-1),
   log:(Array.isArray(o.log)?o.log:[]).slice(-60).map(q=>({s:int(q.s,1,99),e:String(q.e).slice(0,40),p:int(q.p,0,99),a:num(q.a,0,2000,0),auto:q.auto?1:0,cls:q.cls in CLASSES?q.cls:({'50 m rifle':'r50','300 m rifle':'r300','Three positions':'p3'}[q.e]||'ar10'),tp:int(q.tp,0,99,0)})),news:String(o.news||'').slice(0,200)};
  if(!o.nm&&o.kid==null&&o.season!=null)renameOld(out);
  out.mark=markOf(o,out);
@@ -186,7 +186,7 @@ const DRILL={
  b:{kid:{...Y,name:'Breathing',plate:1,rs:.00176,n:5},pro:{...A10,name:'Breathing drill',n:5},
   kidText:'Five shots at a paper plate on the fence. Watch how the sights sink when you breathe in. Wait until all the air is out, hold there, and squeeze.',
   proText:'Five shots. Half your mark is the score, half is how close to the bottom of the breath each one breaks.',
-  mark:(r,kid)=>.5*clamp((mean(r.shots,s=>s.score)-(kid?6.5:8))/(kid?4:2.5),0,1)+.5*mean(r.shots,s=>s.held?(1-clamp(s.b/.6,0,1))*(s.over<0?1:.4):0)*(r.shots.length/5),
+  mark:(r,kid)=>.5*clamp((mean(r.shots,exactOf)-(kid?6.5:8))/(kid?4:2.5),0,1)+.5*mean(r.shots,s=>s.held?(1-clamp(s.b/.6,0,1))*(s.over<0?1:.4):0)*(r.shots.length/5),
   say:['You fired while your chest was still moving. It gets easier.','You found the pause most of the time.','You waited for the bottom of every breath.']},
  c:{kid:{...Y,name:'Control',track:'balloon',time:14,drift:1.5,reach:1.25,n:1,span:[4.4,3.6]},pro:{...A10,air:0,name:'Control drill',track:'dot',time:14,drift:.8,reach:1.15,n:1},
   kidText:'No shooting this time. A balloon is tugging on its string. Keep your front sight on it for 14 seconds. The yellow bar fills while you stay on.',
@@ -196,7 +196,7 @@ const DRILL={
  s:{kid:{...Y,name:'Stress management',tins:'tin',order:1,n:5,per:[8,6.5,5.5,4.8,4.2],at:[[-4.4,0],[2.2,0],[-2.2,0],[4.4,0],[0,0]],span:[6.4,4]},pro:{...A10,name:'Stress drill',n:5,per:[15,13,11.5,10.5,9.5]},press:1,
   kidText:'Your cousins are watching and counting down out loud. One BB for each can, in the order they light up, and every countdown is shorter.',
   proText:'Five shots with the volume up. Each one has a shorter clock than the last.',
-  mark:(r,kid)=>kid?.7*mean(r.plates,q=>q.down?1:0)+.3*Math.min(1,r.shots.reduce((a,s)=>a+(s.score?s.spare/4:0),0)/5):clamp((mean(r.shots,s=>s.score)-6.5)/3.7,0,1),
+  mark:(r,kid)=>kid?.7*mean(r.plates,q=>q.down?1:0)+.3*Math.min(1,r.shots.reduce((a,s)=>a+(s.score?s.spare/4:0),0)/5):clamp((mean(r.shots,exactOf)-6.5)/3.7,0,1),
   say:['The countdown got into your head. It does that to everyone.','You rushed a couple, but you kept your nerve.','They were yelling and you didn’t blink.']},
  e:{kid:{...Y,name:'Efficiency',tins:'tin',n:9,time:30,at:[[-5,0],[-3,0],[-1,0],[1,0],[3,0],[5,0]],span:[6.4,4]},pro:{...A10,air:0,field:7,name:'Efficiency drill',tins:'disc',n:7,time:28,at:[[-4.4,0],[-2.2,0],[0,0],[2.2,0],[4.4,0]],span:[6,4]},
   kidText:'Six cans, nine BBs, 30 seconds. Knock them all down with as few BBs and as little time as you can.',
@@ -394,6 +394,7 @@ const chemBar=()=>!onTeam()?'':`<div class="fresh chem"><b>Team chemistry</b><i>
 function newUnlocks(){const out=[],chk=(f,c,m)=>{if(c&&!C.seen[f]){C.seen[f]=true;out.push(m)}};
  for(const [id,c] of Object.entries(CLASSES))if(c.need)chk('u_'+id,classOpen(id),`${c.name} is open on the ${PATHS[c.path].name.toLowerCase()} path. You can pick it when next season starts, and read about it under Shooter, then Disciplines.`);
  for(const i of [1,2,3])chk('sc'+i,circuitOpen(i),`The ${CIRCUIT[i].name.toLowerCase()} is open to you: harder matches, better team perks and stronger club upgrades. Look under World.`);
+ const dp=scaleOf(C);if(dp&&!C.seen['dp'+dp]){for(let i=1;i<=dp;i++)C.seen['dp'+i]=true;out.push(`${SCALES[dp][0]} scoring starts now: cards count in ${SCALES[dp][1]}, yours and everyone else’s. See How to play, then How shots are scored.`)}
  chk('auto',autoOpen(),'Auto sight-in is open. Your rig can now set and correct your sights in matches. Switch it on or off under Setup.');
  for(const m of MODS)chk('m'+m.id,modOpen(m.id),`Rig add-on open: ${m.name}. ${m.text}`);
  chk('plan',plannerOpen(),'The planner is open. Set a routine and it will fill your free days.');
@@ -422,7 +423,7 @@ function coldDone(){
  const st=stage;let val,big,line,note,g=null;
  if(st.steel){val=run.plates.filter(q=>q.down).length;big=`${val} of 6`;const used=run.shots.length;line=val===6?`All down with ${Math.ceil(run.clock)} seconds left.`:'';
   const left=run.plates.filter(q=>!q.down).map(q=>q.d).sort((a,b)=>a-b);note=val===6?`You used ${used} rounds. ${used===6?'Six for six.':'Next time, try it in six.'}`:`Still standing: ${left.join(', ').replace(/, (\d+)$/,' and $1')} m. ${run.clock?'You ran out of rounds, so slow down on the squeeze.':'You ran out of time. Holding high with the scope marks is quicker than dialing.'}`}
- else{val=Math.round(total()*10)/10;big=val.toFixed(1);const S=run.shots.filter(s=>!s.sighter);g=groupOf(S);line=`out of ${(st.n*10.9).toFixed(1)}`;note=coach(S,g)}
+ else{val=Math.round(total()*10)/10;big=val.toFixed(1);const S=run.shots.filter(s=>!s.sighter);g=groupOf(S);line=`out of ${(st.n*10.9).toFixed(1)}, or ${st.n*11} with every shot perfect`;note=coach(S,g)}
  const m=st.medals.filter(x=>val>=x).length,nx=STAGES[STAGES.indexOf(st)+1],next=st.medals[m];let extra='',rec=false,prev=null;
  if(cbCareer){const was=C.cb[st.id],pay=m>was?PAYOUT[m]:AGAIN[m],k=CBSTAT[st.id],gain=(1+1.4*m)*(1-C.stats[k]/(statCap()+8));C.money+=pay;C.cb[st.id]=Math.max(was,m);C.stats[k]=clamp(C.stats[k]+gain,1,statCap());C.fresh=clamp(C.fresh-12,0,100);const zi=handSighted(run.shots.filter(s=>!s.sighter))?gainSoc('intel',1.2):0;saveC();extra=`<p>${pay?`$${pay} prize money, and `:''}${pay?STAT[k].toLowerCase():STAT[k]} up ${gain.toFixed(1)}.</p>${zi?`<p>You sighted in by hand and got it right. Intel +${zi.toFixed(1)}.</p>`:''}`}
  else{prev=best[st.id];rec=prev==null||val>prev.v;if(rec){best[st.id]={v:val,m};keep()}}

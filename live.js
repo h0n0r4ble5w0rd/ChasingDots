@@ -21,12 +21,12 @@ if(!accountHere())LIVE.on=false;
 /* ---------- What you're doing ---------- */
 function liveAct(){
  if(scr==='play'&&stage&&run){
-  if('autofocus' in stage&&M){const L=run.shots.filter(q=>!q.sighter&&q.landed);return {s:'match',ev:M.ev.name,sight:!!run.sight,n:L.length,of:Number.isFinite(stage.n)&&stage.n<99?stage.n:0,t:Math.round(L.reduce((a,q)=>a+(q.score||0),0)*10)/10}}
+  if('autofocus' in stage&&M){const L=run.shots.filter(q=>!q.sighter&&q.landed);return {s:'match',ev:M.ev.name,sight:!!run.sight,n:L.length,of:Number.isFinite(stage.n)&&stage.n<99?stage.n:0,t:r3(L.reduce((a,q)=>a+(q.score||0),0))}}
   return {s:stage.career?'drill':'cold'}}
  return {s:scr==='hub'?(career()?.off?'year':'club'):scr==='menu'?'cold':'menu'}}
 function liveStatus(a){
  if(a?.s==='match'){const ev=String(a.ev||'a match').slice(0,40),n=Math.max(0,a.n|0),of=Math.max(0,a.of|0),t=Number(a.t)||0;
-  return `Shooting the ${ev}: ${a.sight?'sighting in':n?`${n}${of?` of ${of}`:''} shots${t?`, ${t.toFixed(1)}`:''}`:'on the line'}`}
+  return `Shooting the ${ev}: ${a.sight?'sighting in':n?`${n}${of?` of ${of}`:''} shots${t?`, ${+t.toFixed(3)}`:''}`:'on the line'}`}
  return {drill:'On the practice range',cold:'Trying the mountain range',club:'In the club house',year:'Taking a year off'}[a?.s]||'Here now'}
 const liveSeen=at=>{const d=Math.floor((Date.now()-at)/864e5);return !at?'Not here now':d<1?'Played today':d===1?'Played yesterday':`Played ${d} days ago`};
 

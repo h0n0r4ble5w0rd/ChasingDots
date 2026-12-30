@@ -56,7 +56,8 @@ function roster(id){const me=myRow();
 const FAIRSPAN=.25,typical=s=>{const L=Object.values(LADDER[clamp(s|0,0,LADDER.length-1)].ev);return L.reduce((a,e)=>a+e.avg,0)/L.length};
 function edgeOf(row){ // rings a shot above or below what's usual at their stage, with each discipline put on the air rifle's scale
  const at=id=>{const d=discOf(row,id);return d&&d.n>=RANKED?(d.form||d.avg)-(CLASSES[id].shift||0):0},v=(!isRace(C.cls)&&at(C.cls))||at('ar10');
- return v?clamp(v-typical(row.sg??[0,2,3,5][row.tier|0]),-FAIRSPAN,FAIRSPAN):0}
+ const sg=row.sg??[0,2,3,5][row.tier|0],whole=sg<2&&(row.worlds|0)<DEEPAT?.45:0; // their cards are in whole rings that early
+ return v?clamp(v+whole-typical(sg),-FAIRSPAN,FAIRSPAN):0}
 const fairScore=row=>typical(stageOf())+edgeOf(row);
 // the squad simulation works from a rating: the one that shoots that score at ordinary chemistry
 const fairK=row=>clamp(Math.round((fairScore(row)-7.9)/.026),20,100);

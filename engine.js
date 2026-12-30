@@ -101,7 +101,7 @@ function drawTrace(){
  c.lineJoin='round';let k=-1;const T=run.trace;
  for(let i=0;i<T.length;i++){const q=T[i];if(q.k!==k){if(i)c.stroke();c.beginPath();c.strokeStyle=TRACE[q.k];k=q.k;c.lineWidth=k?4:2.5;if(i)c.moveTo(x(T[i-1].t),y(T[i-1].b))}c.lineTo(x(q.t),y(q.b))}c.stroke();
  if(timed()){c.fillStyle='#ff6a5c';for(const t of run.beats){const u=x(t);if(u<66)continue;c.beginPath();c.moveTo(u-4,th);c.lineTo(u,th-9);c.lineTo(u+4,th);c.fill()}}
- c.textAlign='center';for(const s of run.shots){const u=x(s.t);if(u<70||s.miss)continue;c.fillStyle='#ffd45e';c.fillRect(u-1,4,2,th-8);if(s.landed&&carded()){c.fillStyle='#fbfaf4';c.fillRect(u-15,3,30,16);c.fillStyle='#14213d';c.font='700 13px Archivo,Arial';c.fillText(s.score.toFixed(1),u,12)}}
+ c.textAlign='center';for(const s of run.shots){const u=x(s.t);if(u<70||s.miss)continue;c.fillStyle='#ffd45e';c.fillRect(u-1,4,2,th-8);if(s.landed&&carded()){const txt=s.score.toFixed(s.dp??1);c.font='700 13px Archivo,Arial';const w=Math.max(30,c.measureText(txt).width+8);c.fillStyle='#fbfaf4';c.fillRect(u-w/2,3,w,16);c.fillStyle='#14213d';c.fillText(txt,u,12)}}
  const n=T[T.length-1];if(n){c.beginPath();c.arc(x(n.t),y(n.b),5,0,TAU);c.fillStyle=TRACE[n.k];c.fill()}
  c.textAlign='left';c.font='600 13px Archivo,Arial';c.fillStyle='#ffdfc6';if(n)c.fillText(n.k===2?'Breathe':n.k?'Held':n.b<.06?'Now':n.up?'In':'Out',tw-37,th/2);
 }
@@ -152,12 +152,29 @@ function coachLine(){
  return `${tins?2:3}. ${touch?'Press and hold Squeeze':'Hold Space or the left button'}`}
 const dials=()=>{const a=stage.air;$('ev').textContent=run.e?Math.abs(run.e)+(run.e>0?' up':' down'):'0';$('wv').textContent=run.w?Math.abs(run.w)+(run.w<0?' left':' right'):'0'};
 const total=()=>run.shots.reduce((a,s)=>a+(s.sighter||!s.landed?0:s.score),0);
+/* ---------- How a shot is scored ---------- */
+// Scoring gets finer as a career goes on: whole rings, then one, two and three places. Dead in the middle counts 11
+const SCALES=[['Base','whole rings'],['Integer','tenths'],['Decimal','hundredths'],['Deep','thousandths']];
+const PERFECT=.045,DEEPAT=5; // how near dead center an 11 takes, in rings, and the world titles that open deep scoring
+const scaleOf=q=>(q.champ|0)>=DEEPAT?3:[0,0,1,1,2,2][stageOf(q)];
+// places after the point. Multiplayer is deep for everyone. The mountain is a game of its own, and keeps tenths
+const scoreDp=()=>typeof C==='undefined'||!C?1:C.versus||M?.vs?3:scaleOf(C);
+const shotDp=()=>STAGES.includes(stage)?1:scoreDp();
+// a card takes as many places as it counts, and never rounds up
+const onCard=(v,dp)=>Math.floor(v*10**dp+1e-6)/10**dp;
+// ring is how far out the shot landed: 0 is dead center and 10 is the edge of the card. Inside the last tenth of a ring
+// the scores are stretched over what's left, so every one up to 10.999 can be shot and 11 is its own pinpoint
+const ringValue=(ring,dp)=>ring>10?0:ring<PERFECT?11:onCard(ring<.1?10.9+(.1-ring)/(.1-PERFECT)*.099:11-ring,dp);
+// what really happened, whatever the card shows: rhythm, nerves, drills and countbacks go by this
+const exactOf=s=>s.exact??s.score;
+const exactTotal=()=>run.shots.reduce((a,s)=>a+(s.sighter||!s.landed?0:exactOf(s)),0);
+const r3=v=>Math.round(v*1000)/1000;
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`, mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 function statline(){const s=stage,n=run.left,t=Math.ceil(run.clock);
  $('istat').textContent=(s.lesson?(s.per?`${Math.max(0,Math.ceil(run.per))} s`:`${run.shots.length} fired`):s.free?`${run.shots.length} fired`:s.track?`${t} s left`:s.air&&s.time?`${run.sight?plural(run.sight,'sighter')+', ':''}${n} to score, ${mmss(run.clock)}`:s.per?`${plural(n,s.tins==='tin'?'can':'shot')} left, ${Math.max(0,Math.ceil(run.per))} s`:knock()?`${plural(n,s.unit||(s.tins==='tin'?'BB':s.tins?'pellet':'round'))}, ${t} s`:run.sight?`${plural(run.sight,'sighter')}, ${n} to score`:`${plural(n,'shot')} left`)+(s.phase?'. '+s.phase(run):'')}
 function status(){
  const s=stage;$('iname').innerHTML=esc(s.name)+(s.steel||s.venue?'':`<i>, ${s.d} m</i>`);statline();
- const L=run.shots.filter(q=>q.landed);$('tally').textContent=knock()?`${run.plates.filter(q=>q.down).length} of ${run.plates.length} down`:s.free?(L.length?`Last ${L[L.length-1].score.toFixed(1)}`:'No shots yet'):L.some(q=>!q.sighter)?`${total().toFixed(1)} points`:L.length?'Sighting in':'No shots yet';
+ const L=run.shots.filter(q=>q.landed);$('tally').textContent=knock()?`${run.plates.filter(q=>q.down).length} of ${run.plates.length} down`:s.free?(L.length?`Last ${L[L.length-1].score.toFixed(L[L.length-1].dp??1)}`:'No shots yet'):L.some(q=>!q.sighter)?`${total().toFixed(shotDp())} points`:L.length?'Sighting in':'No shots yet';
  drawMini();shotStrip();
 }
 const turn=(k,n)=>{if(!run||paused||stage.venue&&!stage.air)return;if(k==='e')run.e=clamp(run.e+n,stage.air?-40:0,80);else run.w=clamp(run.w+n,-60,60);playSound('click');dials()};
@@ -236,24 +253,24 @@ function land(s){
   else{const n=stage.order?run.plates[run.cur]:s.near;say('Missed '+(n?where((s.to.x-n.x)/3,(s.to.y-n.y)/3):'')+(s.onBeat?', on a heartbeat':''),1.6);run.jolt+=.1}
   if(stage.order)nextTin()}
  else{const h=half();s.x=(s.to.x-run.tgt.x)/h;s.y=(s.to.y-run.tgt.y)/h;const ring=Math.hypot(s.x,s.y)*10,lane3=stage.venue?0:Math.round(s.to.x/lane()),other=!s.sighter&&Math.abs(lane3)>0&&Math.abs(s.to.x-lane3*lane())<h&&Math.abs(s.to.y)<h;
-  s.score=ring>10?0:Math.min(10.9,Math.floor((11-ring)*10+1e-6)/10);
-  let m=other?'That hit someone else’s target':s.score?`${s.sighter?'Sighter: ':''}${s.score.toFixed(1)}${s.score>=10.5?'':', '+where(s.x,s.y)}`:`${s.sighter?'Sighter: ':''}off the card, ${where(s.x/3,s.y/3)}`;
+  s.dp=shotDp();s.exact=ringValue(ring,3);s.score=ringValue(ring,s.dp);
+  let m=other?'That hit someone else’s target':s.score===11?`${s.sighter?'Sighter: ':''}${s.score.toFixed(s.dp)}. Dead center, a perfect shot`:s.score?`${s.sighter?'Sighter: ':''}${s.score.toFixed(s.dp)}${s.exact>=10.5?'':', '+where(s.x,s.y)}`:`${s.sighter?'Sighter: ':''}off the card, ${where(s.x/3,s.y/3)}`;
   if(stage.autosight&&(Math.abs(s.dx)>=1||Math.abs(s.dy)>=1)){const k=stage.autosight.fix??1;run.w=clamp(run.w-Math.round(s.dx*k),-60,60);run.e=clamp(run.e-Math.round(s.dy*k),stage.air?-40:0,80);dials();m+='. Sights corrected'}
   else if(stage.advice){ // the sighting device: level 1 gives the direction, level 2 the clicks
    const exact=stage.advice>1,tip=(v,a,b)=>Math.abs(v)>=(exact?1:2)?(exact?Math.round(Math.abs(v))+' ':'')+(v<0?a:b):'',t=[tip(s.dy,'up','down'),tip(s.dx,'right','left')].filter(Boolean).join(' and ');
    if(t)m+=`. Your sights are off: dial ${t}`}
-  else if(stage.teach&&!stage.air&&s.score<9){if(Math.abs(s.dy)>=3)m+=`. You need ${Math.abs(s.dy)} ${s.dy<0?'more':'fewer'} clicks up`;else if(stage.called&&Math.abs(s.dx)>=2)m+=`. The wind moved it ${Math.abs(Math.round(s.dx))} clicks, so dial ${s.dx>0?'left':'right'}`;else if(!s.held)m+='. Hold your breath before you squeeze'}
+  else if(stage.teach&&!stage.air&&s.exact<9){if(Math.abs(s.dy)>=3)m+=`. You need ${Math.abs(s.dy)} ${s.dy<0?'more':'fewer'} clicks up`;else if(stage.called&&Math.abs(s.dx)>=2)m+=`. The wind moved it ${Math.abs(Math.round(s.dx))} clicks, so dial ${s.dx>0?'left':'right'}`;else if(!s.held)m+='. Hold your breath before you squeeze'}
   if(s.timing)m+=`. ${s.timing[0].toUpperCase()+s.timing.slice(1)}`;
   const moved=!s.sighter&&stage.changeover?.(run);if(moved)m+=`. ${moved}`;
   if(s.form)m+=s.form==='zone'?'. Everything lined up':'. That one got away from you';
   if(s.tempo)m+={sharp:'. In rhythm',held:'. On your count',flat:'. On your count, but the doubt stays'}[s.tempo];
   else if(run.tempo.n===2&&!run.tempo.told&&tempoCard()){run.tempo.told=true;m+='. That’s a rhythm: take the next one on the same count'}
-  if(stage.venue&&!s.sighter)run.jolt=clamp(run.jolt+(s.score<8.5?.16:s.score<9.5?.05:-.06)*(s.score<9.5?F.jolt??1:1),-.1,.45);
-  if(stage.venue&&!s.sighter){run.streak=s.score>=10?(run.streak||0)+1:0;
+  if(stage.venue&&!s.sighter)run.jolt=clamp(run.jolt+(s.exact<8.5?.16:s.exact<9.5?.05:-.06)*(s.exact<9.5?F.jolt??1:1),-.1,.45);
+  if(stage.venue&&!s.sighter){run.streak=s.exact>=10?(run.streak||0)+1:0;
    if(run.streak&&run.streak%3===0){const back=F.focus&&run.focus.n<F.focus.n;if(back){run.focus.n++;focusBtns()}run.jolt=Math.max(-.1,run.jolt-.15);m+=`. ${run.streak} tens running: you settle${back?', and a Focus comes back':''}`;playSound('cheer')}}
-  if(stage.air&&s.score>=10.5&&!s.sighter&&run.pressure>.4&&!(run.streak&&run.streak%3===0))playSound('cheer');
+  if(!s.sighter&&(s.score===11||stage.air&&s.exact>=10.5&&run.pressure>.4)&&!(run.streak&&run.streak%3===0))playSound('cheer');
   impact(s);if(stage.table&&run.left>0&&!run.sight){const L=Object.keys(stage.table).map(Number).filter(q=>q!==stage.d);stage.d=stage.nextD?stage.nextD(run.shots.filter(q=>!q.sighter).length):L[Math.floor(Math.random()*L.length)];rangeCard(stage);m+=`. Next target ${stage.d} m`}
-  if(W<560&&s.score)m=m.replace(/^(Sighter: )?\d+\.\d\. /,'$1'); // a phone already shows the score over the sight
+  if(W<560&&s.score&&s.score<11)m=m.replace(/^(Sighter: )?\d+(\.\d+)?\. /,'$1'); // a phone already shows the score over the sight
   say(m,6);if(stage.onLand)stage.onLand(s);run.per=perOf(run.shots.length)}
  status();
  if(!stage.order&&!run.locked&&(knock()&&run.plates.every(q=>q.down)||!run.left)&&!run.over)run.over=1.5;
@@ -334,17 +351,17 @@ const acts=L=>`<div class="acts">${L.filter(Boolean).map((q,i)=>`<button class="
 function pause(){if(scr!=='play'||paused||run.over)return;
  openDlg(`<h2 id="dt">Paused</h2>${keysHelp({zoom:!stage.venue,rest:F.drain,nofire:stage.track,dial:stage.venue?stage.air&&'Sights':'Turrets'})}${cornerPick()}${acts([['go','Keep shooting'],!stage.quit&&['again','Restart stage'],['back',stage.quit?stage.quitText||'Leave':'Back to stages']])}`,'go');wireCorners();
  on('go',shut);on('again',()=>{begin(stage,stage.opt);shut()});on('back',()=>stage.quit?stage.quit():menu())}
-const ringScore=(x,y)=>{const r=Math.hypot(x,y)*10;return r>10?0:Math.min(10.9,Math.floor((11-r)*10+1e-6)/10)};
+const ringScore=(x,y)=>ringValue(Math.hypot(x,y)*10,3);
 const groupOf=S=>{const on=S.filter(s=>s.score>0),A=on.length?on:S,g={x:A.reduce((a,s)=>a+s.x,0)/A.length,y:A.reduce((a,s)=>a+s.y,0)/A.length};g.r=A.reduce((a,s)=>Math.max(a,Math.hypot(s.x-g.x,s.y-g.y)),0)+.05;return on.length>1?g:null};
 function coach(S,g){ // reads the group the way a coach would: where it sits, then how tight it is
  const air=stage.venue,r=rowOf(stage,stage.d),unit=air?'mm':'cm',per=stage.rs*(air?1e4:1e3),on=S.filter(s=>s.score>0);
  if(S.length===1&&!air){const s=S[0],need=Math.round(-s.wind*r[2]),k=Math.abs(s.e-r[1]),side=n=>n?`${Math.abs(n)} ${n<0?'left':'right'}`:'0';
   return `The wind was ${Math.abs(s.wind).toFixed(1)} m/s from the ${s.wind>0?'left':'right'}, which called for ${side(need)}. You had ${side(s.w)} dialed${k?`, and your elevation was ${plural(k,'click')} ${s.e<r[1]?'low':'high'}`:' and the right elevation'}.${s.held?'':' You were still breathing when the shot broke.'}`}
  if(!on.length||!g)return air?'Nothing to read in that group. Slow down and wait for the sights to settle.':`Nothing reached the card. Check that your elevation matches the range card for ${stage.d} m.`;
- const gx=Math.abs(g.x)>Math.abs(g.y),dist=(Math.hypot(g.x,g.y)*per).toFixed(air?1:0),sum=S.reduce((a,s)=>a+s.score,0),lost=on.reduce((a,s)=>a+ringScore(s.x-g.x,s.y-g.y)-s.score,0),loose=S.filter(s=>!s.held).length,late=S.filter(s=>s.over>0).length,hot=S.filter(s=>s.stress>.5).length;
+ const gx=Math.abs(g.x)>Math.abs(g.y),dist=(Math.hypot(g.x,g.y)*per).toFixed(air?1:0),lost=on.reduce((a,s)=>a+ringScore(s.x-g.x,s.y-g.y)-exactOf(s),0),loose=S.filter(s=>!s.held).length,late=S.filter(s=>s.over>0).length,hot=S.filter(s=>s.stress>.5).length;
  if(lost>S.length*(air?.3:.55)){ // off center: were the sights wrong, or was the aim?
   const off=(gx?g.x:g.y)*half()/clickOf(),sight=on.reduce((a,s)=>a+(gx?s.dx:s.dy),0)/on.length,n=Math.round(Math.abs(sight)),side=where(gx?g.x:0,gx?0:g.y);
-  const head=`Your group was good for ${(sum+lost).toFixed(1)}, but it sat ${dist} ${unit} ${where(g.x,g.y)||'off center'}. `;
+  const dp=on[0].dp??1,head=`Your group was good for ${on.reduce((a,s)=>a+onCard(ringScore(s.x-g.x,s.y-g.y),dp),0).toFixed(dp)}, but it sat ${dist} ${unit} ${where(g.x,g.y)||'off center'}. `;
   if(sight*off>0&&Math.abs(sight)>Math.abs(off)*.5&&n)return head+(stage.wind?.[1]&&gx?`That is the wind: your windage averaged ${plural(n,'click')} too far ${side}.`:`That is your ${gx?'windage':'elevation'}: it was ${plural(n,'click')} too ${gx?'far '+side:side}.`);
   return head+`Your sights were right, so ${side?`you were aiming ${side}`:'it was the aim'}. `+(loose?`${loose} of ${S.length} shots broke while you were still breathing, and that moves the sights.`:'Settle on the middle before you start the squeeze.')}
  if(loose)return `Your group is centered. ${loose} of ${S.length} shots broke while you were still breathing, so the points are in the hold.`;

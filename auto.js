@@ -22,12 +22,12 @@ function rigShoot(ev,sa){
  C.money-=ev.fee;C.life.fees+=ev.fee;M=setup(ev);M.auto=sa;M.sab={};const n=shotsFor(ev),tired=C.fresh<30;
  if(ev.lag)C.fresh=clamp(C.fresh-ev.lag,0,100);
  if(isBia()){M.mine=r1(sa.v*(ev.bouts+.8)*(.995+gauss()*.022+(tired?.02:0)));M.avg=M.mine/(ev.bouts+.8)}
- else{const form=sa.v+.04+gauss()*.1-(tired?.12:0)-.15*hardLv()-.06*(diffX()-1)-(ev.land?.12*condK(ev.land):0)+formShift();M.shots=Array.from({length:n},()=>oppShot({avg:clamp(form,6,10.65)}));M.mine=r1(sum(M.shots));M.avg=M.mine/n}
- M.table=order([...M.field.map(o=>({n:o.n,v:o.v,a:o.a,mate:o.mate})),{n:C.name,v:M.mine,me:1}]);
+ else{const form=fromCard(sa.v)+.04+gauss()*.1-(tired?.12:0)-.15*hardLv()-.06*(diffX()-1)-(ev.land?.12*condK(ev.land):0)+formShift(),card=oppCard(n,()=>clamp(form,6,10.65));M.shots=card.q;M.mine=card.v;M.exact=card.x;M.avg=M.mine/n}
+ M.table=order([...M.field.map(o=>({n:o.n,v:o.v,x:o.x,a:o.a,mate:o.mate})),{n:C.name,v:M.mine,x:M.exact,me:1}]);
  let place=M.table.findIndex(q=>q.me)+1;
  if(ev.final&&!isBia()&&place<=8){ // the elimination final, run shot by shot
-  let fin=M.table.slice(0,8).map(q=>({name:q.n,me:q.me,avg:q.me?clamp(M.avg,6,10.65):clamp(oppAvg(q.a)-.04*ev.press,5,10.75),v:0,last:0}));const out=[];
-  for(let s=1;fin.length>1;s++){for(const q of fin){q.last=oppShot(q);q.v+=q.last}if(s>=2){fin.sort((a,b)=>a.v-b.v||a.last-b.last||Math.random()-.5);out.unshift(fin.shift())}}
+  let fin=M.table.slice(0,8).map(q=>({name:q.n,me:q.me,avg:q.me?clamp(fromCard(M.avg),6,10.65):clamp(oppAvg(q.a)-.04*ev.press,5,10.75),v:0,x:0,last:0}));const out=[];
+  for(let s=1;fin.length>1;s++){for(const q of fin){const hit=oppExact(q);q.last=onCard(hit,M.dp);q.v=r3(q.v+q.last);q.x=r3(q.x+hit)}if(s>=2){fin.sort((a,b)=>a.v-b.v||a.x-b.x||a.last-b.last||Math.random()-.5);out.unshift(fin.shift())}}
   M.fin=fin;M.out=out;place=[...fin,...out].findIndex(q=>q.me)+1}
  finishEvent(ev.kind==='team'?0:place)}
 

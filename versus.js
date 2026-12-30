@@ -70,12 +70,12 @@ function vsStep(){
  vsKeep();vsRestore(); // leaving doesn't rest your arms, give back a Focus or wind back the clock
 shut();stage=null;run=null;hub();VS.msg='Your shots so far are kept. Finish the card before the match closes.';versusDlg()}
 function vsDone(){
- const info=M.vs,n=info.shots,card=run.shots.filter(q=>!q.sighter).slice(0,n).map(q=>Math.round((q.score||0)*10)/10);
+ const info=M.vs,n=info.shots,card=run.shots.filter(q=>!q.sighter).slice(0,n).map(q=>r3(q.score||0));
  while(card.length<n)card.push(0);
- const total=(card.reduce((a,v)=>a+v*10,0)/10).toFixed(1);
+ const total=r3(card.reduce((a,v)=>a+v,0)).toFixed(3);
  vsStore({run:null,send:{id:info.id,team:info.team,card}});VS.msg='';
  vsRestore();stage=null;run=null;hub();
- openDlg(`<h2 id="dt">Card finished</h2><div class="res"><div><div class="big">${total}</div><div>${plural(n,'shot')}, ${(total/n).toFixed(2)} a shot</div></div></div><p id="vssent" role="status">Sending your card in.</p>${acts([['go','Back to multiplayer']])}`,'go');
+ openDlg(`<h2 id="dt">Card finished</h2><div class="res"><div><div class="big">${total}</div><div>${plural(n,'shot')}, ${(total/n).toFixed(3)} a shot</div></div></div><p id="vssent" role="status">Sending your card in.</p>${acts([['go','Back to multiplayer']])}`,'go');
  on('go',versusDlg);
  vsSend().then(ok=>{const el=$('vssent');if(el)el.textContent=ok?'Your card is in. The other cards stay face down until everyone has shot.':VS.msg||'It couldn’t be sent yet. It’s kept on this device and goes when the connection is back.'})}
 
@@ -102,7 +102,10 @@ function vsRead(){
 // a finished card waits on this device until the database has taken it
 async function vsSend(quietly){
  const s=vsStore().send;if(!s||!vsReady())return false;
- const r=await (s.team?vsCall('versus_team_post',{p_round:s.team,p_device:vsStore().device,p_card:s.card}):vsCall('versus_post',{p_match:s.id,p_device:vsStore().device,p_card:s.card}));
+ const send=card=>s.team?vsCall('versus_team_post',{p_round:s.team,p_device:vsStore().device,p_card:card}):vsCall('versus_post',{p_match:s.id,p_device:vsStore().device,p_card:card});
+ let r=await send(s.card);
+ // a database that hasn't had the deeper scoring yet only takes tenths, so the card goes in that way
+ if(/bad_card/.test(r.error?.message||''))r=await send(s.card.map(v=>Math.min(10.9,Math.floor(v*10+1e-6)/10)));
  if(!r.error){vsStore({send:null});VS.msg='';if(!quietly)vsRead();return true}
  if(VSWHY.some(([re])=>re.test(r.error.message||''))){vsStore({send:null});VS.msg=vsWhy(r.error)}
  return false}
@@ -145,8 +148,8 @@ function vsTurnCard(m){
  return `<article class="card vsm"><div class="who"><h3>${vsName(m)}</h3><span>${vsCloses(m.closes)}</span></div>${m.kit?`<p><b>${VKITS[m.kit].name}.</b> ${VKITS[m.kit].text}</p>`:''}<p class="nums">${vsWho(m)}</p><footer><span>${plural(m.shots,'shot')}, one series</span><button class="go" data-vsgo="${m.id}">${kept?'Finish your card':'Shoot your card'}</button></footer></article>`}
 function vsDoneHTML(m){
  if(m.void)return `<article class="card vsm"><div class="who"><h3>${vsName(m)}</h3><span>No result: not enough cards came in</span></div></article>`;
- return `<article class="card vsm wide"><div class="who"><h3>${vsName(m)}</h3></div><div class="vsres">${sheet(['Shooter','Place','Score','Rating'],m.entries.map(e=>[esc(e.name)+(e.id===VS.data.me.id?' (you)':''),ordinal(e.place),e.posted?Number(e.score).toFixed(1):'Not shot',`${e.became} (${vsSwing(e)})`]))}</div></article>`}
-const vsWaitCard=m=>`<article class="card vsm"><div class="who"><h3>${vsName(m)}</h3><span>${vsCloses(m.closes)}</span></div><p class="nums">Your card: ${Number(vsMine(m).score).toFixed(1)}. ${vsWho(m)}</p></article>`;
+ return `<article class="card vsm wide"><div class="who"><h3>${vsName(m)}</h3></div><div class="vsres">${sheet(['Shooter','Place','Score','Rating'],m.entries.map(e=>[esc(e.name)+(e.id===VS.data.me.id?' (you)':''),ordinal(e.place),e.posted?Number(e.score).toFixed(3):'Not shot',`${e.became} (${vsSwing(e)})`]))}</div></article>`}
+const vsWaitCard=m=>`<article class="card vsm"><div class="who"><h3>${vsName(m)}</h3><span>${vsCloses(m.closes)}</span></div><p class="nums">Your card: ${Number(vsMine(m).score).toFixed(3)}. ${vsWho(m)}</p></article>`;
 function vsQueueCard([format,size,name,text],D){
  const seats=size==='duel'?2:4,m=D.matches.find(m=>!m.done&&!m.started&&m.format===format&&m.seats===seats);
  return `<article class="card vsm${m?' sel':''}"><div class="who"><h3>${name}</h3></div><p class="nums">${text}</p><footer>${m
@@ -157,12 +160,12 @@ function vsMatchHTML(D){
  return `${turn.length?`<h3>Your turn</h3><div class="cards">${turn.map(vsTurnCard).join('')}</div>`:''}
  ${wait.length?`<h3>Waiting on others</h3><div class="cards">${wait.map(vsWaitCard).join('')}</div>`:''}
  <h3>Join a queue</h3>
- <p class="nums">One series of 10, and two days to shoot it from the moment the lobby fills. This week every queue shoots <b>${week.name}</b>; it changes on Monday. A group is four shooters, and after a day three is enough. In a kit queue the kit (${Object.values(VKITS).map(k=>k.name.replace(' kit','').toLowerCase()).join(', ')}) is drawn at random when the lobby fills, and everyone in it shoots with it.</p>
+ <p class="nums">One series of 10, and two days to shoot it from the moment the lobby fills. Every card is scored deep, to a thousandth of a ring. This week every queue shoots <b>${week.name}</b>; it changes on Monday. A group is four shooters, and after a day three is enough. In a kit queue the kit (${Object.values(VKITS).map(k=>k.name.replace(' kit','').toLowerCase()).join(', ')}) is drawn at random when the lobby fills, and everyone in it shoots with it.</p>
  <div class="cards vsq">${VQUEUES.map(q=>vsQueueCard(q,D)).join('')}</div>
  ${done.length?`<h3>Results</h3><div class="cards">${done.map(vsDoneHTML).join('')}</div>`:''}`}
 // one bracket's rounds, the latest first
 function vsDrawHTML(b,me){
- const side=(t,who,score)=>who?`<b${t.winner===who.id?' class="through"':''}>${esc(who.name)}${who.id===me?' (you)':''}</b>${score!=null?` ${Number(score).toFixed(1)}`:''}`:'<i>No one</i>';
+ const side=(t,who,score)=>who?`<b${t.winner===who.id?' class="through"':''}>${esc(who.name)}${who.id===me?' (you)':''}</b>${score!=null?` ${Number(score).toFixed(3)}`:''}`:'<i>No one</i>';
  return [...new Set(b.ties.map(t=>t.round))].map(r=>`<h4>${vsRound(b.size,r)}</h4><ul class="draw">${b.ties.filter(t=>t.round===r).map(t=>`<li>${side(t,t.a,t.sa)}<span>${t.b?'against':'goes through'}</span>${t.b?side(t,t.b,t.sb):''}</li>`).join('')}</ul>`).join('')}
 const vsWhen=at=>{const d=new Date(at),h=(d-new Date(VS.data?.now||Date.now()))/36e5;
  return h<24?`in ${plural(Math.max(1,Math.floor(h)),'hour')}`:`on ${d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}`};
@@ -198,9 +201,9 @@ function vsSeriesHTML(D){
  <p>This round ${vsCloses(S.closes).replace(/^C/,'c')}. The draw gave the <b>${VKITS[S.kit].name.toLowerCase()}</b>.</p>
  ${!S.club?'<p>Join or found a player team under Shooter, then Teams, to shoot in the series.</p>'
   :`${mine?.posted?'':`<div class="acts"><button type="button" class="go" data-vsgo="team">${kept||mine?'Finish your team card':'Shoot your team card'}</button></div>`}
-  ${S.cards.some(q=>q.posted)?sheet(['Your team this round','Card'],S.cards.filter(q=>q.posted).map((q,i)=>[esc(q.name)+(q.id===me?' (you)':''),`${Number(q.score).toFixed(1)}${i>2?' (not counted)':''}`])):'<p class="nums">Nobody in your team has shot this round yet.</p>'}`}
+  ${S.cards.some(q=>q.posted)?sheet(['Your team this round','Card'],S.cards.filter(q=>q.posted).map((q,i)=>[esc(q.name)+(q.id===me?' (you)':''),`${Number(q.score).toFixed(3)}${i>2?' (not counted)':''}`])):'<p class="nums">Nobody in your team has shot this round yet.</p>'}`}
  <h4>The table</h4>
- ${S.table.length?sheet(['Team','Points','Rounds','Average','Lowest','Highest'],S.table.map((t,i)=>[`${i+1}. ${esc(t.name)}${t.club===S.club?' (yours)':''}`,t.points,t.rounds,t.avg.toFixed(2),t.low.toFixed(2),t.high.toFixed(2)]))+'<p class="nums">Level on points: team average, then the lowest shooter’s average, then the highest’s.</p>'
+ ${S.table.length?sheet(['Team','Points','Rounds','Average','Lowest','Highest'],S.table.map((t,i)=>[`${i+1}. ${esc(t.name)}${t.club===S.club?' (yours)':''}`,t.points,t.rounds,t.avg.toFixed(3),t.low.toFixed(3),t.high.toFixed(3)]))+'<p class="nums">Level on points: team average, then the lowest shooter’s average, then the highest’s.</p>'
   :'<p class="nums">The first points go up when this month’s first round closes.</p>'}`}
 function vsTopHTML(D){
  const champ=D.cup?.holder?.id;

@@ -50,7 +50,7 @@ const one=sql=>psql(sql+'\n');
 
  // fair scores: a clubmate is measured against their own stage, and stays within a quarter of a ring of yours
  const fair=await b.run(()=>{const t=s=>typical(s),mine=stageOf(),row=(sg,form)=>({sg,tier:sg>>1,d:{ar10:[10,Math.round(form*100),0,Math.round(form*100),0,0,0,0]}});
-  return {typ:t(mine),ace:fairScore(row(5,10.9)),usual:fairScore(row(5,t(5))),weak:fairScore(row(0,4)),newcomer:fairScore(row(0,t(0)+.2)),none:fairScore({sg:3,d:{}})}});
+  return {typ:t(mine),ace:fairScore(row(5,10.9)),usual:fairScore(row(5,t(5))),weak:fairScore(row(0,4)),newcomer:fairScore(row(0,t(0)-.25)), /* a newcomer's card is in whole rings, about .45 under what they shot */none:fairScore({sg:3,d:{}})}});
  const near=(x,y)=>Math.abs(x-y)<.011;
  check(near(fair.ace,fair.typ+.25),'an expert lifts a team by a set amount at most',JSON.stringify(fair));
  check(near(fair.usual,fair.typ),'an ordinary world shooter is ordinary in a newer squad',JSON.stringify(fair));

@@ -27,6 +27,7 @@ sql -f versus.sql
 sql -f versus.sql
 psql -X -q -t -v ON_ERROR_STOP=1 -f tests/versus.sql | grep -v '^\s*$'
 node tests/load.cjs
+node tests/scoring.cjs
 node tests/juniors.cjs
 node tests/tutorials.cjs
 node tests/cloud.cjs

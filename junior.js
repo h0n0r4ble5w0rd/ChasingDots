@@ -53,23 +53,23 @@ function jrRoutine(){
 function jrEnter(){
  if(newTo(C.cls))return firstMatch(C.cls,jrEnter);
  const j=C.jr,n=JR.shots,i=Object.keys(JR.meets).indexOf(String(j.w)),champ=j.w===JR.weeks,name=jrMeet();
- const avg=JR.field[j.y-1][i]+((cls().shift||0)+(EVEN[C.cls]||0))*.6,field=pickShooters(homeLand(),7,new Set(),0,seeded(worldSeed(),'jr',j.y,j.w)).map(q=>{const own=clamp(avg+gauss()*.3,5,10.4);return {n:NAMES[q],q:Array.from({length:n},()=>oppShot({avg:own}))}});
- const board=()=>{const k=run.shots.filter(s=>!s.sighter&&s.landed).length,L=[...field.map(o=>sofar(o,run.t)),{n:C.name,v:total(),k,me:1}].sort((a,b)=>b.v-a.v||(a.me?-1:1));
+ const avg=JR.field[j.y-1][i]+((cls().shift||0)+(EVEN[C.cls]||0))*.6,field=pickShooters(homeLand(),7,new Set(),0,seeded(worldSeed(),'jr',j.y,j.w)).map(q=>{const own=clamp(avg+gauss()*.3,5,10.4);return {n:NAMES[q],...oppCard(n,()=>own)}});
+ const board=()=>{const k=run.shots.filter(s=>!s.sighter&&s.landed).length,L=order([...field.map(o=>sofar(o,run.t)),{n:C.name,v:r3(total()),x:r3(exactTotal()),k,me:1}]);
   paintBoard(L.some(q=>q.k)?`<ol>${around(L)}</ol><p class="key">Small figure: shots fired.</p>`:`<p>${name}. ${L.length} juniors on the line. Standings fill in as everyone fires.</p>`)};
  timeField(field,n,n*36);
  M=null;
  const st=lineStage({venue:'hall',name,n,sight:3,time:n*36,board,onLand:board,tick:board,quit:jrHub,quitText:'Leave the meet',done:()=>{shut();jrResult(field,name,champ)}});
  st.opt={F:classFeel(),pressure:champ?.2:.08};begin(st,st.opt);shut()}
 function jrResult(field,name,champ){
- const n=JR.shots,mine=Math.round(total()*10)/10,avg=mine/n,L=[...field.map(o=>({n:o.n,v:Math.round(o.q.reduce((a,v)=>a+v,0)*10)/10})),{n:C.name,v:mine,me:1}].sort((a,b)=>b.v-a.v||(a.me?-1:1));
+ const n=JR.shots,mine=r3(total()),avg=mine/n,L=order([...field.map(o=>({n:o.n,v:o.v,x:o.x})),{n:C.name,v:mine,x:r3(exactTotal()),me:1}]);
  const place=L.findIndex(q=>q.me)+1,prize=(JR.prize[place-1]||0)*(champ?2:1),h=C.jh,j=C.jr;
  const moved=confAfter({avg,place,field:L.length,gentle:true,past:j.recent});
  j.recent=[...j.recent,avg].slice(-4);j.log=[...j.log,{y:j.y,w:j.w,a:Math.round(avg*100)/100,p:place}].slice(-8);j.cr+=prize;
  h.n++;h.best=Math.max(h.best,Math.round(avg*100)/100);if(place<=3)h.m[place-1]++;if(champ&&place===1)h.champ++;
  for(const k of ORDER)C.stats[k]=clamp(C.stats[k]+(k==='s'?1:.6)*traitTrain(k)*Math.max(0,1-C.stats[k]/85),1,statCap());
  C.fresh=clamp(C.fresh-14,0,100);if(place<=3)playSound('cheer');
- const news=`${name}: ${ordinal(place)} of ${L.length} with ${mine.toFixed(1)}.`;post('Meet',`${news}${prize?` ${prize} credits.`:''}`);saveC();
- openDlg(`<h2 id="dt">${champ&&place===1?'Junior champion':`${ordinal(place)} of ${L.length}`}</h2><p>${name}: <b>${mine.toFixed(1)}</b>, ${avg.toFixed(2)} a shot.</p><ol class="miniboard">${around(L)}</ol>${prize?`<p>${prize} credits for ${champ?'the championship podium':'a podium'}.</p>`:''}<p>${confNote(moved)}</p>${acts([['go','Continue']])}`,'go');on('go',()=>jrAdvance(news))}
+ const news=`${name}: ${ordinal(place)} of ${L.length} with ${mine.toFixed(scoreDp())}.`;post('Meet',`${news}${prize?` ${prize} credits.`:''}`);saveC();
+ openDlg(`<h2 id="dt">${champ&&place===1?'Junior champion':`${ordinal(place)} of ${L.length}`}</h2><p>${name}: <b>${mine.toFixed(scoreDp())}</b>, ${avg.toFixed(2)} a shot.</p><ol class="miniboard">${around(L)}</ol>${prize?`<p>${prize} credits for ${champ?'the championship podium':'a podium'}.</p>`:''}<p>${confNote(moved)}</p>${acts([['go','Continue']])}`,'go');on('go',()=>jrAdvance(news))}
 function jrSitOut(){C.fresh=clamp(C.fresh+20,0,100);jrAdvance(`You sat out the ${jrMeet().toLowerCase()}.`)}
 
 /* ---------- The junior shop: one level of the basics ---------- */
@@ -91,7 +91,7 @@ function jrHub(){
  $('hday').innerHTML=`<div class="daynum"><h2>Week <b>${j.w}</b></h2><p>of ${JR.weeks}, junior season ${j.y} of 2</p></div><ol class="weeks" aria-label="Weeks of the season">${Array.from({length:JR.weeks},(_,i)=>`<li class="${i+1<j.w?'done':i+1===j.w?'now':''}${JR.meets[i+1]?' meet':''}"${JR.meets[i+1]?` title="${JR.meets[i+1]}"`:''}>${i+1}</li>`).join('')}</ol><p class="goal">Learn the sport. The marked weeks are meets, and nothing rides on them but your confidence and some pocket money.</p>`;
  $('halerts').innerHTML=C.news?`<p class="news">${esc(C.news)}</p>`:'';
  $('hswitch').innerHTML=`<button type="button" data-v="plan">Plan my week</button><button type="button" data-v="stats">My stats, ${score}</button>`;
- $('hnext').innerHTML=m?`<div class="event hall"><p class="when">This week: junior meet</p><h2>${m}</h2><p>${JR.shots} shots of ${cls().name} against seven other juniors, with three sighters. No entry fee. A podium pays ${JR.prize.join(', ')} credits${j.w===JR.weeks?', doubled for the championship':''}.</p><div class="eacts"><button class="go" id="jgo">Shoot the meet</button><button class="alt" id="jskip">Sit it out</button></div></div>`
+ $('hnext').innerHTML=m?`<div class="event hall"><p class="when">This week: junior meet</p><h2>${m}</h2><p>${JR.shots} shots of ${cls().name} against seven other juniors, with three sighters. Cards count ${SCALES[scoreDp()][1]}, and dead center is 11. No entry fee. A podium pays ${JR.prize.join(', ')} credits${j.w===JR.weeks?', doubled for the championship':''}.</p><div class="eacts"><button class="go" id="jgo">Shoot the meet</button><button class="alt" id="jskip">Sit it out</button></div></div>`
   :`<div class="event soon"><p class="when">Next meet, in ${plural(n.w-j.w,'week')}</p><h2>${n.name}</h2><p>Week ${n.w}. You have until then to practice.</p></div>`;
  // one gentle pointer for someone who doesn't know what to pick: rest if worn out, else the weakest proficiency
  const tip=C.fresh<45?'rest':nextDrill();
@@ -111,6 +111,6 @@ const jrFresh=()=>`<div class="freshline${C.fresh<30?' tired':''}"><b>Freshness 
 /* ---------- What the save keeps ---------- */
 function juniorOf(o){
  const j=o.jr,h=o.jh,int=(v,a,b)=>Math.round(num(v,a,b));
- return {jr:j&&typeof j==='object'?{y:int(j.y,1,2),w:int(j.w,1,JR.weeks),cr:int(j.cr,0,5000),recent:(Array.isArray(j.recent)?j.recent:[]).slice(-4).map(v=>num(v,0,10.9)),
-   log:(Array.isArray(j.log)?j.log:[]).slice(-8).map(q=>({y:int(q?.y,1,2),w:int(q?.w,1,JR.weeks),a:num(q?.a,0,10.9),p:int(q?.p,0,99)}))}:null,
-  jh:{n:int(h?.n,0,20),best:num(h?.best,0,10.9,0),m:[0,1,2].map(i=>int(h?.m?.[i],0,20)),champ:int(h?.champ,0,2)}}}
+ return {jr:j&&typeof j==='object'?{y:int(j.y,1,2),w:int(j.w,1,JR.weeks),cr:int(j.cr,0,5000),recent:(Array.isArray(j.recent)?j.recent:[]).slice(-4).map(v=>num(v,0,11)),
+   log:(Array.isArray(j.log)?j.log:[]).slice(-8).map(q=>({y:int(q?.y,1,2),w:int(q?.w,1,JR.weeks),a:num(q?.a,0,11),p:int(q?.p,0,99)}))}:null,
+  jh:{n:int(h?.n,0,20),best:num(h?.best,0,11,0),m:[0,1,2].map(i=>int(h?.m?.[i],0,20)),champ:int(h?.champ,0,2)}}}

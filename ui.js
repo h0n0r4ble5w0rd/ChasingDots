@@ -32,12 +32,12 @@ function shotStrip(){
  const sums=[];if(Number.isFinite(stage.n)&&n>size)for(let i=0;(i+1)*size<=done.length;i++)sums.push(done.slice(i*size,(i+1)*size).reduce((a,s)=>a+s.score,0));
  el.hidden=false;
  const tot=done.reduce((a,s)=>a+s.score,0),avg=done.length?tot/done.length:0;
- const last=done.at(-1),html=`<ol>${Array.from({length:show},(_,k)=>{const s=L[first+k];return s&&s.landed?`<li class="${dotTone(s.score)}${s===last?' new':''}">${s.score.toFixed(1)}</li>`:`<li class="${s?'flying':''}"></li>`}).join('')}</ol>
- ${done.length?`<p><span class="tot">Total <b>${tot.toFixed(1)}</b>. </span>${sums.map((v,i)=>`${stage.series?P3NAME[P3ORDER[i]]:`Series ${i+1}`} <b>${v.toFixed(1)}</b>, `).join('')}${sums.length?'average':'Average'} <b>${avg.toFixed(2)}</b>${Number.isFinite(stage.n)&&done.length<stage.n?`, on pace for <b>${(avg*stage.n).toFixed(1)}</b>`:''}</p>`:''}`;
+ const dp=shotDp(),last=done.at(-1),html=`<ol class="dp${dp}">${Array.from({length:show},(_,k)=>{const s=L[first+k];return s&&s.landed?`<li class="${s.score===11?'gold perfect':dotTone(exactOf(s))}${s===last?' new':''}">${s.score.toFixed(s.dp??dp)}</li>`:`<li class="${s?'flying':''}"></li>`}).join('')}</ol>
+ ${done.length?`<p><span class="tot">Total <b>${tot.toFixed(dp)}</b>. </span>${sums.map((v,i)=>`${stage.series?P3NAME[P3ORDER[i]]:`Series ${i+1}`} <b>${v.toFixed(dp)}</b>, `).join('')}${sums.length?'average':'Average'} <b>${avg.toFixed(Math.max(2,dp))}</b>${Number.isFinite(stage.n)&&done.length<stage.n?`, on pace for <b>${(avg*stage.n).toFixed(dp)}</b>`:''}</p>`:''}`;
 
  if(el.drawn!==html)el.innerHTML=el.drawn=html} // only when it changes, so the dots don't keep popping
 function impact(s){ // remembered in target space, so the ripple stays with the card as you move
- if(!carded()||s.miss)return;run.fx={t:now,x:s.to.x,y:s.to.y,v:s.score,sighter:s.sighter}}
+ if(!carded()||s.miss)return;run.fx={t:now,x:s.to.x,y:s.to.y,v:exactOf(s),text:s.score.toFixed(s.dp??1),sighter:s.sighter}}
 function drawImpact(c,sx,sy){
  const f=run.fx;if(!f)return;const q=(now-f.t)/1.1;if(q>=1){run.fx=null;return}
  const x=sx(f.x),y=sy(f.y),R=scope.r,gold=f.v>=10.3&&!f.sighter,col=f.sighter?'#8fa3b8':gold?'#ffb81c':f.v>=9.3?'#1c74b0':'#cf1f2b';
@@ -48,7 +48,7 @@ function drawImpact(c,sx,sy){
 function drawScore(c){ // the number rises off the top of the scope
  const f=run.fx;if(!f||!f.v)return;const q=(now-f.t)/1.1,S=scope,R=S.r,size=Math.max(26,R*.2),y=S.y-R*.58-(calm.matches?0:q*R*.12);
  c.save();c.globalAlpha=clamp((1-q)*2.2,0,1);c.font=`900 ${size}px Archivo,Arial`;c.textAlign='center';c.textBaseline='middle';
- const t=f.v.toFixed(1),w=c.measureText(t).width+size*.8;c.fillStyle=f.sighter?'#4b5876':f.v>=10.3?'#f2b824':f.v>=9.3?'#14213d':'#cf1f2b';c.beginPath();c.roundRect(S.x-w/2,y-size*.66,w,size*1.32,size*.66);c.fill();
+ const t=f.text,w=c.measureText(t).width+size*.8;c.fillStyle=f.sighter?'#4b5876':f.v>=10.3?'#f2b824':f.v>=9.3?'#14213d':'#cf1f2b';c.beginPath();c.roundRect(S.x-w/2,y-size*.66,w,size*1.32,size*.66);c.fill();
  c.fillStyle=f.v>=10.3&&!f.sighter?'#14213d':'#fbfaf4';c.fillText(t,S.x,y+1);c.restore()}
 function drawBezel(c){ // an anodized orange sight housing, its click marks, and the clock for this shot
  const S=scope,R=S.r,ring=(q,w,col,a0=0,a1=TAU)=>{c.lineWidth=R*w;c.strokeStyle=col;c.beginPath();c.arc(S.x,S.y,R*q,a0,a1);c.stroke()};

@@ -7,7 +7,7 @@ const FORM_N=10,FORM_MIN=5;
 const reached=(id,v,L)=>v?L[id].filter(n=>isRace(id)?v<=n:v>=n-1e-9).length:0;
 const peakRank=(id,q=C)=>reached(id,q.life?.best?.[id],PEAK),formRank=(id,q=C)=>reached(id,q.life?.top?.[id],FORM);
 const scoreRanks=(q=C)=>Object.keys(CLASSES).reduce((a,id)=>a+peakRank(id,q)+formRank(id,q),0);
-const scoreText=(id,v)=>isRace(id)?`${raceTime(v)} a loop`:v.toFixed(2);
+const scoreText=(id,v)=>isRace(id)?`${raceTime(v)} a loop`:v.toFixed(Math.max(2,scoreDp()));
 function recordScore(id,a){const R=C.life.recent[id]=[...(C.life.recent[id]||[]),a].slice(-FORM_N);
  if(R.length>=FORM_MIN){const m=R.reduce((s,v)=>s+v,0)/R.length,t=C.life.top[id];C.life.top[id]=t?(isRace(id)?Math.min:Math.max)(t,m):m}}
 function tracks(id){const R=C.life.recent[id]||[],next=(v,L,rank)=>L[id][rank]==null?'Complete':`${v?scoreText(id,v)+', next at ':'Next at '}${scoreText(id,L[id][rank])}`;
@@ -165,16 +165,16 @@ function startDefence(){
  const b=beltOf(C.challenge);if(!b){C.challenge=null;saveC();hub();return}
  const team=BELTS[b.id].team,was={cls:C.cls,hard:C.hard,extreme:C.extreme};C.cls=!team&&classOpen(b.cls)?b.cls:C.cls;C.hard=C.extreme=false;skiFloor(); // nothing is saved until the class is put back
  const ev={kind:'defence',name:'Title defence',n:Math.max(10,tier().ev[3].n),bouts:1,avg:tier().ev[9].avg+.04*Math.min(b.def,5),press:Math.min(1,.7+.04*b.def),venue:C.tier>1?'world':'arena'};
- const merge=L=>({q:L[0].q.map((_,j)=>sum(L.map(x=>x.q[j]))),v:r1(sum(L.map(x=>x.v)))}),one=()=>simulate(ev.avg+gauss()*.1,ev);
+ const merge=together,one=()=>simulate(ev.avg+gauss()*.1,ev);
  M={ev,field:[],mates:[],clubs:[],hits:0,off:{x:0,y:0}};
  M.duel={name:C.challenge.n,title:`${BELTS[b.id].name} defence`,side:team?C.club:C.name,was,cls:C.cls,belt:b,stake:0,
   o:team?merge(Array.from({length:lineupSize()},one)):one(),ally:team?merge(teamLineup().map(m=>simulate(tmAvg(m.e),ev,1))):null};
  const who=M.duel.name,go=()=>isBia()?duelBia():duelLine();
- openDlg(`<h2 id="dt">${BELTS[b.id].name}</h2>${versus(M.duel.side,who,team)}<p>${isBia()?'One ski loop and five targets prone, fastest side wins.':`${shotsFor(ev)} shots, ${team?'team total':'shot for shot'}.`} A tie keeps the title with you.</p>${acts([['go','Walk out'],['no','Not yet']])}`,'go');$('no').dataset.esc=1;
+ openDlg(`<h2 id="dt">${BELTS[b.id].name}</h2>${versus(M.duel.side,who,team)}<p>${isBia()?'One ski loop and five targets prone, fastest side wins.':`${shotsFor(ev)} shots, ${team?'team total':'shot for shot'}.`} ${isBia()?'A tie keeps the title with you.':'Level cards go on countback, and a dead heat keeps the title with you.'}</p>${acts([['go','Walk out'],['no','Not yet']])}`,'go');$('no').dataset.esc=1;
  on('go',go);on('no',()=>{C.cls=was.cls;C.hard=was.hard;C.extreme=was.extreme;M=null;hub()})}
-function endDefence(mine){
- const D=M.duel,b=D.belt,bia=isBia(),theirs=bia?D.theirs:r1(D.o.v),won=mine!=null&&(bia?mine<=theirs:mine>=theirs),before=snap(),team=BELTS[b.id].team;
- const show=v=>v==null?'conceded':bia?raceTime(v):v.toFixed(1);
+function endDefence(mine,exact){
+ const D=M.duel,b=D.belt,bia=isBia(),theirs=bia?D.theirs:D.o.v,won=mine!=null&&(bia?mine<=theirs:mine>theirs||mine===theirs&&!(exact<D.o.x)),before=snap(),team=BELTS[b.id].team;
+ const show=v=>v==null?'conceded':bia?raceTime(v):v.toFixed(scoreDp());
  C.cls=D.was.cls;C.hard=D.was.hard;C.extreme=D.was.extreme;C.fresh=clamp(C.fresh-tire(10),0,100);C.challenge=null;let after;
  if(won){b.def++;C.defences++;const v=pays([60,150,400,1000][C.tier]*(1+.2*Math.min(b.def-1,5)));C.money+=v;C.life.prize+=v;gainSoc('charm',2);if(team)bond(8);after=`The title stays with you, and the organisers pay ${cash(v)}.`}
  else{C.belts=C.belts.filter(x=>x!==b);gainSoc('charm',.5);after=`${esc(D.name)} takes the title home. Win it again to get it back.`}

@@ -73,7 +73,7 @@ function discLesson(id){
     tick:()=>run.w===need()?1:0},
    {title:'Take the shot',...squeeze,text:()=>'Both dials are set. Aim at the middle and take the shot.',shot:lesScore}].filter(Boolean)}}
  return {st:base,steps:[{title:'One good shot',...squeeze,light:'tfire',text:()=>'The match target is far smaller than a paper plate. Aim, breathe out, hold, and squeeze between heartbeats. Score 7.0 or better.',
-   shot:s=>s.score>=7?true:`${s.score?s.score.toFixed(1):'Off the card'}. Settle, then go again`}]}}
+   shot:s=>exactOf(s)>=7?true:`${s.score?s.score.toFixed(s.dp??1):'Off the card'}. Settle, then go again`}]}}
 
 /* ---------- Running a lesson on the range ---------- */
 // back is called once, when the lesson is finished or left, with the screen it began on showing again
