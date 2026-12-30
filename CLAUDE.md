@@ -6,12 +6,12 @@ Plain HTML and JavaScript with no build step, served by GitHub Pages from `main`
 
 At midnight Pacific going into January 1, 2027 (08:00 UTC), with nobody around:
 
-1. The job `chasingdots-2-0` in the Supabase database (`select * from cron.job`) runs `setup.sql`, `versus.sql` and `legacy.sql` as they were at the commit named in the job.
+1. A job `chasingdots-2-0` in the Supabase database runs `setup.sql`, `versus.sql` and `legacy.sql`. It is booked by running `.github/release-job.sql` (which holds a copy of all three) once in the SQL editor. Auto mode blocked Claude from booking it on December 29, so check `select jobname, active from cron.job;` before counting on it.
 2. `.github/workflows/release.yml` on `main` merges `overhaul` into `main`, removes `preview.js`, runs the tests and publishes.
 
-The owner asked for this, so it needs no further go-ahead. Until then:
+The owner asked for this release date on December 29. Until then:
 
-- After changing `setup.sql`, `versus.sql` or `legacy.sql`, schedule the job again for the new commit and update `.github/release-sql.md5` on both branches. The tests fail until you do.
+- After changing `setup.sql`, `versus.sql` or `legacy.sql`, rebuild the copies inside `.github/release-job.sql`, have it run again, and update `.github/release-sql.md5` on both branches. The tests fail until the last is done.
 - After a V1 fix on `main`, merge `main` into `overhaul` the same day. A merge conflict stops the release.
 - To call it off: delete `.github/workflows/release.yml` from `main`, and run `select cron.unschedule('chasingdots-2-0');`.
 
