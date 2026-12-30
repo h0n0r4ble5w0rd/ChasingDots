@@ -75,7 +75,7 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  check(/has shot/.test(await a.text()),'Ann can see that Ben has shot',await a.text());
  check(await a.run(()=>VS.data.matches[0].entries.every(e=>e.score==null)),'but not what he scored');
  await a.page.click('[data-vsgo]');await a.wait(900);
- await a.run(()=>shootCard(999,.3));await a.wait(2000); // a shaky day, so the two cards can't be level
+ await a.run(()=>shootCard(999,2));await a.wait(2000); // a shaky day, shaky enough that the steady card always wins, so the two cards can't be level
  check(/Your card is in/.test(await a.text()),'sent',await a.text());
  await a.page.click('#go');await a.wait(1800);
  const marks=one("select string_agg(place||':'||rating,',' order by place) from public.versus_entries e join public.versus_players p using (user_id)");
@@ -151,7 +151,7 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  check(await b.run(()=>stage.name==='World Championship'&&stage.n===10),'one series');
  await b.run(()=>shootCard());await b.wait(2000);
  await look(a,'cup');await a.page.locator('[data-vsgo]').first().click();await a.wait(900);
- await a.run(()=>shootCard(999,.3));await a.wait(2000); // a shaky day
+ await a.run(()=>shootCard(999,2));await a.wait(2000); // a shaky day, shaky enough that the steady card always wins
  at('2027-03-10 09:00+00');
  await look(a,'cup');
  check(await a.run(()=>VS.data.cup.done&&!!VS.data.cup.champion),'a champion is made',await a.text());
