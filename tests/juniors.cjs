@@ -38,12 +38,15 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
  check(!(await page.locator('#dlg [data-sec=kit], #dlg [data-sec=setup]').count()),'the adult shop stays shut to juniors');
  await page.evaluate(()=>{shut();hub()});await wait();
  const meet=async()=>{await page.evaluate(()=>{while(run.shots.filter(s=>!s.sighter).length<stage.n)run.shots.push({score:9.5,landed:true,x:.1,y:.1});run.left=0;run.sight=0;finish()});await wait();await page.click('#go');await wait()};
- let sawReload=false;
+ let sawReload=false,offers=0;
  for(let k=0;k<40;k++){const s=await page.evaluate(()=>C.jr&&{w:C.jr.w,y:C.jr.y,meet:!!jrMeet()});if(!s)break;
-  if(s.meet){await page.click('#jgo');await wait();await meet()}else{await page.click('#jrun');await wait()}
+  if(s.meet){await page.click('#jgo');await wait();
+   if(await page.isVisible('#veil #alt1')&&/Your first .* match/.test(await page.textContent('#dlg'))){offers++;await page.click('#dlg #alt1');await wait()} // the practice on offer before a first match
+   await meet()}else{await page.click('#jrun');await wait()}
   if(!sawReload&&s.y===2){sawReload=true;const before=await page.evaluate(()=>JSON.stringify([C.jr,C.jh,C.trait,C.story,C.conf,C.home,C.cls]));
    await page.reload();await wait(400);await page.click('#tband [data-a=cont]');await wait(900);if(await page.isVisible('#askip'))await page.click('#askip');await wait();
    check(await page.evaluate(()=>JSON.stringify([C.jr,C.jh,C.trait,C.story,C.conf,C.home,C.cls]))===before,'a junior season reads back after a reload')}}
+ check(offers===1,'the first junior meet offers a practice, once',offers);
  check(await page.evaluate(()=>!C.jr&&C.age===18&&C.season===1&&C.tier===0&&C.money>=120&&C.money<=420&&C.jh.n===8),'two seasons later they’re 18, with their record');
  check(!errors.length,'no errors on the way',errors.slice(0,2).join(' | '));await context.close();
 

@@ -82,10 +82,19 @@ function practice(lesson,st,feel_,back){
  const stage_={...st,n:99,free:1,sight:0,time:0,coach:false,lesson:{...lesson,back,was,mood:was_mood},quit:()=>lessonOver(false),quitText:'Leave the practice',done:()=>lessonOver(true)};
  stage_.opt={F:feel_};begin(stage_,stage_.opt);shut()}
 const shotPractice=(go_,back)=>practice({...SHOT_LESSON,go:go_},{...DRILL.b.kid,name:'Practice'},F_KID,back);
-function discPractice(id,back){
+function discPractice(id,back,go_='Back'){
  const was=C.cls;let L,feel_;C.cls=id;
  try{L=discLesson(id);feel_=classFeel()}finally{C.cls=was}
- practice({title:'Practice done',go:'Back',after:`That’s how ${CLASSES[id].name} shoots. Matches add the pressure and the clock.`,steps:L.steps},L.st,feel_,back)}
+ practice({title:'Practice done',go:go_,cls:id,after:`That’s how ${CLASSES[id].name} shoots. Matches add the pressure and the clock.`,steps:L.steps},L.st,feel_,back)}
+
+/* ---------- The first match in a discipline: its practice comes first, and can be passed over ---------- */
+// once a career has shot it, or been offered it, it isn't asked again. Skipping the whole tutorial turns these off too
+const sawPractice=id=>{C.seen['l_'+id]=true;saveC()};
+const newTo=id=>!!C.tut?.on&&!C.seen['l_'+id]&&!(C.life.tally[id]?.n>0||C.life.best[id]>0||C.log.some(q=>q.cls===id));
+function firstMatch(id,then){
+ if(!newTo(id))return then();
+ openDlg(`<h2 id="dt">Your first ${CLASSES[id].name} match</h2><p>Walk through it on the practice range first. You do each step yourself, it costs nothing, and you can leave at any point.</p><div class="acts"><button class="go" id="go">Practice first</button><button class="alt" id="alt1">Skip to the match</button></div>`,'go');
+ on('go',()=>{playSound('click');discPractice(id,()=>{sawPractice(id);then()},'Go to the match')});on('alt1',()=>{playSound('click');sawPractice(id);then()})}
 
 const lessonLights=id=>{for(const q of ['thold','tfire','meters','dials'])$(q).classList.toggle('lit',q===id)};
 // called as any stage begins, so an ordinary one clears the card away
@@ -118,6 +127,7 @@ function lessonTick(dt){
 function lessonOver(finished){
  const s=run?.ls,L=stage?.lesson;if(!L||!s||s.over)return;s.over=true;
  if(!finished){lessonLeave();return}
+ if(L.cls)sawPractice(L.cls);
  openDlg(`<h2 id="dt">${L.title}</h2><p>${L.after}</p>${acts([['go',L.go]])}`,'go');on('go',lessonLeave)}
 function lessonLeave(){
  const L=stage.lesson;$('lesson').hidden=true;$('hud').classList.remove('lesson');lessonLights();

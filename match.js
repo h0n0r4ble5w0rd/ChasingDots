@@ -117,6 +117,7 @@ function matchGoal(ev){
  const v=clamp(Math.round((sa.v+.2)*2)/2,7,10.5);return {pay,text:`Three in a row at ${v.toFixed(1)} or better`,ok:()=>inARow(M.S,v,3)}}
 
 function enter(ev){
+ if(newTo(C.cls))return firstMatch(C.cls,()=>enter(ev));
  const sab=rollSabotage();if(sab.kind&&sab.caught){caughtDlg(sab,()=>enter(ev));return}
  M=setup(ev);M.sab=sab;M.goal=matchGoal(ev);M.talk=talkPlan(ev);const n=shotsFor(ev),sg=isBia()?0:sighters(ev.sight??sightBase()),z=isBia()||rigOn()?0:(knocked()+(C.bump&&!perk('zero')?4:0))*knockEase(),r=()=>Math.round((Math.random()*2-1)*z);M.off={x:r(),y:r()};M.sg=sg;
  const what=isBia()?`${ev.bouts} shooting bouts of five targets, prone then standing, with a ski loop before each and one to the finish. Every miss adds ${pen()} seconds, and the fastest total wins.`

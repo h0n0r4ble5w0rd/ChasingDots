@@ -36,6 +36,28 @@ const {chromium,fixtures,device,check,finish}=require('./lib.cjs');
  check(await page.isVisible('#tcard'),'the tour can be taken again');
  await page.keyboard.press('Escape');await wait();
  check(await page.evaluate(()=>!document.getElementById('tour')&&C.tut.on===0),'and left with Escape');
+ // the first match in a discipline brings its practice first, and it can be passed over
+ const meetUp=cls=>page.evaluate(cls=>{shut();C.cls=cls;enter({...tier().ev[3],kind:'open',day:C.day,fee:0})},cls),said=()=>page.textContent('#dlg');
+ await page.evaluate(()=>{C=tidy({name:'Nia',look:{},legend:false,kid:null,trait:TRAITS[0].id,story:STORIES[0].id,cls:'ar10',tut:{on:1,range:1,hub:1,jr:1,ref:1,six:1}});C.picked=C.season;hub();shut()});
+ await meetUp('r50');await wait();
+ check(/Your first 50 m rifle match/.test(await said()),'a first match offers its practice');
+ await page.click('#dlg #alt1');await wait();
+ check(/You’re shooting 50 m rifle/.test(await said())&&await page.evaluate(()=>!stage),'skipping goes to the match');
+ await meetUp('r50');await wait();check(/You’re shooting/.test(await said()),'and it is not asked again');
+ await meetUp('p3');await wait();await page.click('#dlg #go');await wait(900);
+ check(await page.evaluate(()=>!!stage?.lesson&&!!$('lesson').querySelector('#lskip')),'taking it opens the practice, with a way out');
+ await page.click('#lskip');await wait();
+ check(await page.evaluate(()=>!stage)&&/You’re shooting 10 m three positions/.test(await said()),'leaving the practice goes on to the match');
+ check(await page.evaluate(()=>{const c=tidy(JSON.parse(JSON.stringify(C)));return c.seen.l_r50===true&&c.seen.l_p3===true&&c.seen.l_ft===false}),'the save remembers which have been offered');
+ await meetUp('ft');await wait();await page.click('#dlg #go');await wait(900);await page.evaluate(()=>lessonOver(true));await wait();
+ check(/Go to the match/.test(await said()),'finishing the practice offers the match');await page.click('#dlg #go');await wait();
+ check(await page.evaluate(()=>!stage&&C.seen.l_ft===true)&&/You’re shooting/.test(await said()),'and takes you there');
+ // an online match: the offer comes between drawing the match and shooting it
+ await page.evaluate(()=>{shut();window.__shot=null;vsCall=async()=>({data:{id:'x',class:'rt',format:'kit',kit:1,shots:10,seed:5}});vsShoot=i=>{window.__shot=i.class};vsGo('x')});await wait();
+ check(/Your first 10 m running target match/i.test(await said())&&await page.evaluate(()=>window.__shot===null),'an online match in a new discipline offers it too');
+ await page.click('#dlg #alt1');await wait();check(await page.evaluate(()=>window.__shot==='rt'),'and then shoots the match');
+ await page.evaluate(()=>{shut();C.tut.on=0});await meetUp('lr');await wait();check(/You’re shooting/.test(await said()),'no offers once the tutorial has been skipped');
+ await page.evaluate(()=>{shut()});
  // the first offer can be turned down whole
  await page.evaluate(()=>{C.tut={on:1};rangeTour()});await wait();await page.click('#alt2');await wait();
  check(await page.evaluate(()=>C.tut.on===0&&C.tut.range===1&&C.tut.hub===1),'the whole tutorial can be skipped');

@@ -113,7 +113,7 @@ async function vsDo(f){ // one thing at a time, then read it back
 async function vsGo(id){
  const r=await (id==='team'?vsCall('versus_team_start',{p_device:vsStore().device}):vsCall('versus_start',{p_match:id,p_device:vsStore().device}));
  if(r.error){VS.msg=vsWhy(r.error);await vsRead();vsPaint(true);return}
- vsShoot(r.data)}
+ firstMatch(r.data.class,()=>vsShoot(r.data))}
 
 /* ---------- News: it goes to the inbox ---------- */
 const vsMine=m=>m.entries?.find(e=>e.id===VS.data?.me?.id);

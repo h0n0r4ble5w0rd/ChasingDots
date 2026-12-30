@@ -51,6 +51,7 @@ function jrRoutine(){
 
 /* ---------- Meets ---------- */
 function jrEnter(){
+ if(newTo(C.cls))return firstMatch(C.cls,jrEnter);
  const j=C.jr,n=JR.shots,i=Object.keys(JR.meets).indexOf(String(j.w)),champ=j.w===JR.weeks,name=jrMeet();
  const avg=JR.field[j.y-1][i]+((cls().shift||0)+(EVEN[C.cls]||0))*.6,field=pickShooters(homeLand(),7,new Set(),0,seeded(worldSeed(),'jr',j.y,j.w)).map(q=>{const own=clamp(avg+gauss()*.3,5,10.4);return {n:NAMES[q],q:Array.from({length:n},()=>oppShot({avg:own}))}});
  const board=()=>{const k=run.shots.filter(s=>!s.sighter&&s.landed).length,L=[...field.map(o=>sofar(o,run.t)),{n:C.name,v:total(),k,me:1}].sort((a,b)=>b.v-a.v||(a.me?-1:1));
