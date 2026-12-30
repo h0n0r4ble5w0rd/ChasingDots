@@ -84,6 +84,17 @@ const places=t=>(String(t).split('.')[1]||'').length;
   check(Math.abs(got.a*card.length-total)<1e-6,'the log holds what the card said',`${got.a} ${total}`);
   check(places(got.big)===dp||/\d/.test(got.title),`the result shows the level`,got.big+' | '+got.title)}
 
+ // each step up in a region's level, counted from level 1: the purse, the fare and every shot the field takes
+ const by=await run_(()=>{shut();hub();shut();Object.assign(C,{cls:'ar10',tier:2,step:0,champ:0,scene:0,money:99999});
+  return [1,2,3,4,5].map(l=>{const a=awayEvent(places().find(p=>p.lv===l&&p.reg!==C.reg)),v=REGIONS[C.reg].subs[C.sub],was=v.lv;v.lv=l;const t=evOf(3);v.lv=was;
+   const field=e=>oppAvg(simulate(e.avg,e).a);
+   return {prize:a.prize[0],fee:a.fee,field:field(a),days:a.len+2*a.trip,tour:t.prize[0],tfield:field(t),mate:simulate(9,a,1).a-simulate(9,{...a,edge:0},1).a}})});
+ const near=(v,want,by_)=>Math.abs(v-want)<=by_;
+ check(by.every((q,i)=>near(q.prize/by[0].prize,1+.15*i,.01)&&near(q.tour/by[0].tour,1+.15*i,.02)),'each level pays 15% more, away and on the tour',JSON.stringify(by.map(q=>[q.prize,q.tour])));
+ check(by.every((q,i)=>near(q.fee/by[0].fee,1+.25*i,.01)),'and costs 25% more to get to',JSON.stringify(by.map(q=>q.fee)));
+ check(by.every((q,i)=>near(q.field-by[0].field,.15*i,1e-6)&&near(q.tfield-by[0].tfield,.15*i,1e-6)),'and the field takes 0.15 more on every shot',JSON.stringify(by.map(q=>[q.field,q.tfield])));
+ check(by.map(q=>q.days).join()==='4,4,4,5,5'&&by.every(q=>q.mate===0),'days away are as they were, and teammates get no lift from where you are',JSON.stringify(by.map(q=>[q.days,q.mate])));
+
  // the mountain keeps tenths, and a perfect shot is said so
  const mt=await run_(()=>{shut();C.champ=6;cbCareer=false;const st=STAGES.find(s=>!s.steel);stage=st;return shotDp()});
  check(mt===1,'the mountain keeps tenths',mt);

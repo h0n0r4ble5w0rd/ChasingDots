@@ -291,7 +291,8 @@ const REACH=[1,.8,.4,0],shift=s=>s?(s.lv-3)*.12*REACH[C.tier]:0; // how much the
 function evOf(p){ // home first, then around your region, then the other four regions
  const e=tier().ev[p];if(!e||C.reg==null)return e;
  const i=p/3-1,t=C.tier,far=t===3||C.scene>=2?REGIONS[(C.reg+1+i)%5]:null,s=far?far.subs[i]:REGIONS[C.reg].subs[t?(C.sub+i)%4:C.sub];
- return {...e,land:landOf(s),avg:e.avg+shift(s),prize:e.prize.map(x=>Math.round(x*(1+(s.lv-3)*.1*REACH[t])/5)*5),host:far?`${s.name}, ${far.name}`:`${s.name}, ${LEVEL[s.lv].toLowerCase()} field`}}
+ // a level 1 venue is where these start from, and REACH is how far below the listed match that sits at your stage
+ return {...e,land:landOf(s),avg:e.avg-.24*REACH[t],edge:stepUp('field',s.lv),prize:e.prize.map(x=>round5(x*(1-.2*REACH[t])*(1+stepUp('prize',s.lv)))),host:far?`${s.name}, ${far.name}`:`${s.name}, ${LEVEL[s.lv].toLowerCase()} field`}}
 const sceneEdge=()=>.12*(C.scene||0);
 const evAt=x=>{const e=baseEv(x);if(!e)return null;
  if(e.kind==='fix')return {...e,day:x.d,len:e.days,trip:0};
