@@ -59,15 +59,15 @@ const NAMES=[]; // drawn from the save's regions, see names.js
 /* Coaches: need is the average proficiency they ask for, all lifts every drill, best lifts their specialty */
 const COACHES=[
  {id:'walt',name:'Walt Perrin',role:'Retired village coach',need:0,pay:12,all:1.12,spec:'b',best:1.3,face:[1,4,2,0],perks:['fresh'],perk:'Tea and calm talk: +4 freshness every week'},
- {id:'odile',name:'Odile Marsh',role:'School team coach',need:30,pay:20,all:1.18,spec:'c',best:1.4,face:[3,0,3,1],perks:['notes'],perk:'Match notes: each match also lifts your weakest proficiency'},
- {id:'benno',name:'Benno Krail',role:'Club head coach',need:42,pay:40,all:1.28,spec:'e',best:1.5,face:[0,2,1,2],perks:['zero'],perk:'Checks your zero: your rifle never arrives knocked off'},
- {id:'sunniva',name:'Sunniva Holt',role:'Sports psychologist',need:48,pay:55,all:1.25,spec:'s',best:1.7,face:[0,3,4,1],perks:['calm'],perk:'Match routine: 22% less nerves'},
- {id:'imre',name:'Imre Vass',role:'Former national coach',need:51,pay:95,all:1.45,spec:'c',best:1.7,face:[2,4,5,0],perks:['call','extra'],perk:'Calls exact clicks from behind you, and wins you one more sighter'},
- {id:'ansa',name:'Ansa Kettil',role:'Team physio',need:55,pay:80,all:1.3,spec:'e',best:1.65,face:[5,1,3,2],perks:['body'],perk:'Looks after you: illness and injury are half as likely'},
- {id:'teo',name:'Teo Maran',role:'Timing coach',need:58,pay:120,all:1.4,spec:'b',best:1.75,face:[6,0,0,0],perks:['tempo'],perk:'Counts your rhythm: your sights settle 10% sooner'},
- {id:'lin',name:'Lin Seo',role:'World circuit coach',need:63,pay:180,all:1.65,spec:'s',best:1.9,face:[1,0,0,1],perks:['zero','calm','call','extra'],perk:'The full team: checks zero, calms nerves, calls clicks, extra sighter'},
- {id:'dagny',name:'Dagny Roe',role:'Range conditions coach',need:66,pay:150,all:1.45,spec:'c',best:1.8,face:[1,6,1,1],perks:['wind'],perk:'Reads the flags with you: wind pushes your shot 20% less'},
- {id:'bram',name:'Bram Oduya',role:'Performance mentor',need:70,pay:200,all:1.5,spec:'s',best:1.85,face:[3,4,5,2],perks:['belief'],perk:'Keeps your head up: a bad result costs half the confidence'}];
+ {id:'odile',name:'Odile Marsh',role:'School team coach',need:40,pay:20,all:1.18,spec:'c',best:1.4,face:[3,0,3,1],perks:['notes'],perk:'Match notes: each match also lifts your weakest proficiency'},
+ {id:'benno',name:'Benno Krail',role:'Club head coach',need:55,pay:40,all:1.28,spec:'e',best:1.5,face:[0,2,1,2],perks:['zero'],perk:'Checks your zero: your rifle arrives much closer to true'},
+ {id:'sunniva',name:'Sunniva Holt',role:'Sports psychologist',need:70,pay:55,all:1.25,spec:'s',best:1.7,face:[0,3,4,1],perks:['calm'],perk:'Match routine: 22% less nerves'},
+ {id:'imre',name:'Imre Vass',role:'Former national coach',need:82,pay:95,all:1.45,spec:'c',best:1.7,face:[2,4,5,0],perks:['call','extra'],perk:'Calls exact clicks from behind you, and wins you one more sighter'},
+ {id:'ansa',name:'Ansa Kettil',role:'Team physio',need:93,pay:80,all:1.3,spec:'e',best:1.65,face:[5,1,3,2],perks:['body'],perk:'Looks after you: illness and injury are half as likely'},
+ {id:'teo',name:'Teo Maran',role:'Timing coach',need:105,pay:120,all:1.4,spec:'b',best:1.75,face:[6,0,0,0],perks:['tempo'],perk:'Counts your rhythm: your sights settle 10% sooner'},
+ {id:'lin',name:'Lin Seo',role:'World circuit coach',need:117,pay:180,all:1.65,spec:'s',best:1.9,face:[1,0,0,1],perks:['zero','calm','call','extra'],perk:'The full team: checks zero, calms nerves, calls clicks, extra sighter'},
+ {id:'dagny',name:'Dagny Roe',role:'Range conditions coach',need:135,pay:150,all:1.45,spec:'c',best:1.8,face:[1,6,1,1],perks:['wind'],perk:'Reads the flags with you: wind pushes your shot 20% less'},
+ {id:'bram',name:'Bram Oduya',role:'Performance mentor',need:155,pay:200,all:1.5,spec:'s',best:1.85,face:[3,4,5,2],perks:['belief'],perk:'Keeps your head up: a bad result costs half the confidence'}];
 /* Regions: lv runs from 1, a gentle field, to 5, the toughest. It shifts opponents, prizes and practice */
 const LEVEL=['','Gentle','Fair','Solid','Strong','Toughest'];
 const REGIONS=[
@@ -96,14 +96,27 @@ const REGIONS=[
   {name:'South Asia',where:'India, Bangladesh, Pakistan, Sri Lanka',lv:5,note:'India has a huge, very deep air rifle field'},
   {name:'Southeast Asia',where:'Thailand, Vietnam, Singapore, Indonesia',lv:3,note:'Growing programs and regular regional games'},
   {name:'Oceania',where:'Australia, New Zealand, Pacific islands',lv:2,note:'Good clubs, few shooters'}]}];
-/* Private leagues: each round takes two of your free days. purse and round are shares of the tier's second tour prize */
+/* Private leagues: each round takes two of your free days. purse and round are shares of the tier's second tour prize.
+   A season offers a few of them, drawn from the world seed */
 const LEAGUES=[
  {id:'hay',name:'Hayloft league',rounds:3,sight:1,secs:18,avg:-.15,press:.2,fee:.2,purse:[1,.6,.3],round:.15,rule:'One sighter, relaxed company'},
  {id:'quick',name:'Quickfire league',rounds:4,sight:3,secs:12,avg:-.05,press:.35,fee:.35,purse:[1.7,1,.5],round:.2,rule:'A third less time for every shot'},
- {id:'lamp',name:'Lamplight invitational',rounds:5,sight:3,secs:18,avg:.12,press:.5,fee:.6,purse:[3.2,1.9,1.1],round:.3,rule:'Stronger shooters, biggest purse',inv:1}];
+ {id:'dawn',name:'Dawn patrol league',rounds:3,sight:2,secs:18,avg:-.08,press:.25,fee:.25,purse:[1.3,.8,.4],round:.16,rule:'Short and early, two sighters'},
+ {id:'ladder',name:'Postal ladder',rounds:6,sight:3,secs:25,avg:-.03,press:.2,fee:.4,purse:[1.9,1.1,.6],round:.18,rule:'Six unhurried rounds, time to spare'},
+ {id:'iron',name:'Iron arms league',rounds:4,sight:3,secs:18,more:4,avg:0,press:.35,fee:.45,purse:[2.2,1.3,.7],round:.24,rule:'Longer strings, your arms have to last'},
+ {id:'cup',name:'Cup tie series',rounds:3,sight:3,secs:18,avg:0,press:.65,fee:.4,purse:[2.3,1.3,.7],round:.2,rule:'A loud crowd and high nerves'},
+ {id:'harbour',name:'Harbour league',rounds:5,sight:3,secs:18,avg:.06,press:.35,fee:.5,purse:[2.6,1.5,.8],round:.24,rule:'A stronger field, a bigger purse'},
+ {id:'lamp',name:'Lamplight invitational',rounds:5,sight:3,secs:18,avg:.12,press:.5,fee:.6,purse:[3.2,1.9,1.1],round:.3,rule:'Stronger shooters, big purse',inv:1},
+ {id:'masters',name:'Masters invitational',rounds:4,sight:2,secs:16,avg:.17,press:.6,fee:.75,purse:[3.9,2.3,1.2],round:.34,rule:'The strongest private field there is',inv:1}];
+/* A quiet season offers one to three, a steady one two to four and a busy one three to five. Once you've been invited,
+   one of them is an invitational */
+function leagueOffer(season=C.season){
+ const R=seeded(worldSeed(),'leagues',season,C.dd?1:0),n=1+TEMPER.indexOf(temperOf(season))+Math.floor(R()*3),
+  open=shuffled(LEAGUES.filter(d=>!d.inv),R),top=shuffled(LEAGUES.filter(d=>d.inv),R)[0];
+ return C.inv?[...open.slice(0,Math.max(1,n-1)),top]:open.slice(0,n)}
 const PTS=[10,8,6,5,4,3,2,1],SAVE='innerten.career';
 // league rounds are as long as your stage's matches, a little shorter in the relaxed one
-const leagueShots=d=>Math.max(6,tier().ev[3].n-(d.id==='hay'?2:0));
+const leagueShots=d=>Math.max(6,tier().ev[3].n-(d.id==='hay'?2:0)+(d.more||0));
 
 let C=null;
 /* ---------- One session only teaches so much. Each day spent can add at most PERDAY to any one number;
@@ -143,7 +156,7 @@ function timeOf(o,leagues,nm){
  const int=(v,a,b)=>Math.round(num(v,a,b)),done=Object.fromEntries(Object.entries(o.done||{}).slice(0,100).map(([d,p])=>[int(d,1,200),int(p,0,99)]));
  const fits=(list)=>new Set(leagues.map(q=>q.id)).size===leagues.length&&leagues.every((q,i)=>LEAGUES.find(d=>d.id===q.id)?.rounds===list.filter(k=>k===-i-1).length)&&list.every(k=>TOURDAY[k]||FIX[k]||k>20&&k<25||k<0&&-k<=leagues.length);
  if(o.off){const week=int(o.off.week??0,0,12),day=Array.isArray(o.cal)?int(o.day,1,SEASON+1):Math.round((Math.max(1,week)-1)/12*SEASON)+1;return {day,cal:[],done:{},leagues:[]}}
- if(Array.isArray(o.cal)){const cal=o.cal.slice(0,80).map(e=>({d:int(e?.d,1,200),k:int(e?.k,-3,99)})).sort(byDay),list=cal.map(e=>e.k);
+ if(Array.isArray(o.cal)){const cal=o.cal.slice(0,80).map(e=>({d:int(e?.d,1,200),k:int(e?.k,-5,99)})).sort(byDay),list=cal.map(e=>e.k);
   if(fits(list)&&list.filter(k=>TOURDAY[k]).sort((a,b)=>a-b).join()==='3,6,9,12')return {cal:withFixtures(cal,int(o.day,1,200),done,season,seed),done,day:int(o.day,1,200),leagues}}
  else{const plan=(Array.isArray(o.plan)?o.plan:[]).slice(0,30).map(x=>int(x,-3,23)),list=plan.filter(Boolean);
   if(list.filter(k=>TOURDAY[k]).join()==='3,6,9,12'&&fits(list)){const t=calFromWeeks(plan,int(o.week,1,plan.length),done,season,seed);return {...t,cal:withFixtures(t.cal,t.day,t.done,season,seed),leagues}}}
@@ -165,7 +178,7 @@ function eightPoint(o){
 function tidy(o){ // a save may come from a pasted code, so rebuild it field by field
  if(!o||typeof o!=='object'||typeof o.name!=='string')return null;
  const nm=namesOf(o);o=eightPoint(migrateClubs(o,OLDNAMES));const people=peopleOf(o);const k=o.look||{},s=o.stats||{},g=o.gear||{},int=(v,a,b)=>Math.round(num(v,a,b));
- let leagues=(Array.isArray(o.leagues)?o.leagues:[]).slice(0,3).map(q=>{const seven=(L,a,b,f)=>Array.from({length:7},(_,i)=>f(L?.[i],a,b));return {id:String(q?.id),who:seven(q?.who,0,NAMES.length-1,int),av:seven(q?.av,6,10.6,num),pts:seven(q?.pts,0,99,int),me:int(q?.me,0,99)}});
+ let leagues=(Array.isArray(o.leagues)?o.leagues:[]).slice(0,5).map(q=>{const seven=(L,a,b,f)=>Array.from({length:7},(_,i)=>f(L?.[i],a,b));return {id:String(q?.id),who:seven(q?.who,0,NAMES.length-1,int),av:seven(q?.av,6,10.6,num),pts:seven(q?.pts,0,99,int),me:int(q?.me,0,99)}});
  const time=timeOf(o,leagues,nm);leagues=time.leagues;
  const out={v:1,legend:o.legend!==false,heir:o.heir?1:0,heard:(Array.isArray(o.heard)?o.heard:[]).slice(-30).map(x=>String(x).slice(0,8)),nm,cid:cidOf(o,nm),...mindOf(o),...juniorOf(o),...roadOf(o),...extrasOf(o),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),...ddOf(o),name:o.name.slice(0,18),look:lookOf(k),
   title:titleName(o.title)?o.title:'',fits:fitsOf(o),kid:o.kid==null?null:int(o.kid,0,4),marks:(Array.isArray(o.marks)?o.marks:[]).slice(0,4).map(x=>num(x,0,1)),
@@ -175,6 +188,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
   cg:1,mp:mpOf(o),paid:String(o.paid||'').slice(0,20),team:validClub(o.team,o)?o.team:null,bond:int(o.bond,0,12),chem:int(o.chem,0,100,40),
   cls:o.cls in CLASSES?o.cls:'ar10',wins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,o.wins?int(o.wins[id],0,9999):(Array.isArray(o.log)?o.log:[]).filter(q=>q&&q.p===1&&!q.auto&&(q.cls||'ar10')===id).length])),
   disc:{d50:int(o.disc?.d50,0,3),d300:int(o.disc?.d300,0,3),p3:int(o.disc?.p3,0,3)}, // medals from the old side events, kept in the save
+  xtitles:Object.fromEntries(Object.keys(CLASSES).filter(id=>o.xtitles?.[id]).map(id=>[id,true])),
   crowns:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,o.crowns?!!o.crowns[id]:(Array.isArray(o.log)?o.log:[]).some(q=>q&&q.e==='World championship'&&q.p===1&&(q.cls||'ar10')===id)])),hard:!!(o.hard&&o.crowns?.[o.cls]),extreme:!!(o.extreme&&o.hard&&o.crowns?.[o.cls]&&(o.hwins?.[o.cls]|0)>=EXWINS),
   hwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.hwins?.[id],0,9999)])),xwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.xwins?.[id],0,9999)])),picked:o.picked==null?(o.week>1||o.day>1?int(o.season,1,9999):0):int(o.picked,0,9999),
   seen:Object.fromEntries(['mfocus','mrelease','mmatch','plan','auto','sc1','sc2','sc3','dp1','dp2','dp3',...Object.keys(CLASSES).flatMap(id=>['u_'+id,'i_'+id,'l_'+id])].map(k=>[k,!!o.seen?.[k]])),home:o.home in PATHS?o.home:null,
@@ -331,7 +345,13 @@ const canSight=()=>C.tier>1||!!leadCoach(); // the squad brings its own staff
 const perkLv=(k,c=C)=>Math.max(-1,...staffOf(c).filter(q=>q.perks.includes(k)&&!unpaid(q,c)).map(q=>coachLv(q,c)));
 const coachEase=(k,base,step,c=C)=>{const l=perkLv(k,c);return l<0?1:1-base-step*l};
 const perk=k=>perkLv(k)>=0,ringNow=()=>Math.min(2,opticNow()),advNow=()=>Math.max(gearFx('advice'),perk('call')?2:0,intelAdvice());
-const knocked=()=>perk('zero')?0:[5,2][C.gear.rifle]||0;
+/* Every range and every day leaves your zero a little out: sighters find it and your dials take it out. It's measured
+   in rings. A better rifle and sights wander less, a knock adds to it, and a sharp head or a zeroing coach trims it */
+const DRIFT=[1.1,.9,.75];
+const zeroDrift=()=>(DRIFT[Math.min(2,C.gear.rifle)]-.03*Math.min(6,C.gear.sights)+(C.bump&&!perk('zero')?.8:0))*(perk('zero')?.6:1)*knockEase();
+// one click moves a shot .2 of a ring indoors and .4 outdoors
+function dayZero(){const by=zeroDrift()/(isOut()?.4:.2)*(.65+.35*Math.random()),a=Math.random()*2*Math.PI;
+ return {x:Math.round(by*Math.cos(a)),y:Math.round(by*Math.sin(a))}}
 const weakest=n=>ORDER.slice().sort((a,b)=>C.stats[a]-C.stats[b]||effStat(a)-effStat(b)).slice(0,n); // level ones: what kit leaves lowest
 // what's left to learn: nothing under half a point counts
 const capFor=k=>SOCIAL[k]?socCap():statCap(),roomFor=k=>Math.max(0,capFor(k)-(k in C.stats?C.stats[k]:C.skill[k]));
@@ -353,7 +373,7 @@ const baseEv=x=>{const p=x.k;
  if(p>20){const i=p-21,r=TEAMROUNDS[i],h=homeSub(),round=i?0:C.cal.filter(q=>q.k===21&&q.d<=x.d).length;return {kind:'team',stage:i,name:i?r.name:`Local series, round ${round}`,n:tier().ev[3].n,bouts:2,field:r.field,fee:0,prize:[],press:r.press+C.tier*.05,venue:tier().ev[3].venue,avg:[9.0,9.45,9.85,10.15][C.tier]+(h?(h.lv-3)*.08:0)+i*.1+Math.min(.25,.05*C.teamTitles.national)}} // champions get hunted
  if(!(p<0)){const e=evOf(p);return e&&{...e,kind:'tour',bouts:e.final?4:2}}
  const g=C.leagues[-p-1],d=defOf(g),r=C.cal.filter(q=>q.k===p&&q.d<=x.d).length;
- return {kind:'league',name:`${d.name}, round ${r}`,n:leagueShots(d),bouts:2,field:8,fee:0,prize:[share(d.round)],press:d.press+C.tier*.1,venue:tier().ev[3].venue,avg:mean(g.av,v=>v),lg:g,last:r===d.rounds,sight:d.sight===1?1:undefined,secs:d.secs}};
+ return {kind:'league',name:`${d.name}, round ${r}`,n:leagueShots(d),bouts:2,field:8,fee:0,prize:[share(d.round)],press:d.press+C.tier*.1,venue:tier().ev[3].venue,avg:mean(g.av,v=>v),lg:g,last:r===d.rounds,sight:d.sight<3?d.sight:undefined,secs:d.secs}};
 const standing=g=>[...g.who.map((n,i)=>({n:NAMES[n],v:g.pts[i]})),{n:C.name,v:g.me,me:1}].sort((a,b)=>b.v-a.v||(a.me?-1:b.me?1:0));
 const placeIn=g=>standing(g).findIndex(q=>q.me)+1,begun=g=>g.me+g.pts.reduce((a,b)=>a+b,0)>0;
 const tableOf=g=>`<h3>${defOf(g).name} table</h3><ul class="log table">${standing(g).map((q,i)=>`<li${q.me?' class="me"':''}><b>${i+1}. ${esc(q.n)}</b><span>${plural(q.v,'point')}</span></li>`).join('')}</ul>`;
@@ -362,7 +382,7 @@ function scoreRound(ev,mine,opp){ // mine is null when you skipped or withdrew: 
  L.sort((a,b)=>b.v-a.v||(a.me?-1:b.me?1:0)).forEach((q,j)=>{const n=PTS[j]||0;if(q.me)g.me+=n;else g.pts[q.i]+=n});
  if(!ev.last)return '';
  const d=defOf(g),p=placeIn(g),pay=d.purse[p-1]?pays(share(d.purse[p-1])):0,opens=p<=3&&!C.inv;C.money+=pay;C.life.prize+=pay;if(p<=3)C.inv=true;if(p===1){C.titles++;award('league')}
- return `${p===1?`You won the ${d.name}`:`You finished ${ordinal(p)} in the ${d.name}`}${pay?` and took home ${cash(pay)}`:''}.${opens?' The Lamplight invitational will have you now.':''}`}
+ return `${p===1?`You won the ${d.name}`:`You finished ${ordinal(p)} in the ${d.name}`}${pay?` and took home ${cash(pay)}`:''}.${opens?' The invitationals will have you now.':''}`}
 // days for a league's rounds, spread over what's left of the season. null if they won't fit
 function leagueDays(n){
  const cal=C.cal.filter(e=>!optional(e)),days=[];let from=C.day+2;const span=SEASON-C.day;
@@ -374,9 +394,11 @@ function join(d){
  const who=pickShooters(homeLand(),7,new Set([NAMES[C.rival]])),avg=tier().ev[6].avg+d.avg+shift(homeSub())+sceneEdge();
  C.money-=fee;C.life.fees+=fee;C.leagues.push({id:d.id,who,av:who.map(()=>clamp(avg+gauss()*.2,6,10.6)),pts:who.map(()=>0),me:0});
  const code=-C.leagues.length;C.cal=[...days.reduce((L,d)=>makeRoom(L,d,2),C.cal),...days.map(x=>({d:x,k:code}))].sort(byDay);saveC()}
+// what the season offers, and anything you've already joined
+const leaguesShown=()=>{const L=leagueOffer();return LEAGUES.filter(d=>L.includes(d)||C.leagues.some(g=>g.id===d.id))};
 function privateHTML(){
- return `<p>Points every round. A skipped round scores nothing.${canSight()?'':' No sighters without a coach.'}${payX()>1?` ${cash(round5(buyIn(0)*(C.dd?DD_FEE:1)))} a round.`:''}</p><p>You have ${cash(C.money)}.${C.titles?` You have won ${plural(C.titles,'private league')}.`:''}</p>${C.inv?'':'<p class="nextlock">Finish top 3 in a private league to be invited to a bigger one.</p>'}<div class="kit">${LEAGUES.map((d,i)=>{if(d.inv&&!C.inv)return'';const g=C.leagues.find(q=>q.id===d.id),fee=leagueFee(d),full=!g&&!leagueDays(d.rounds),no=full||C.money<fee;
-  return `<div${d.inv?' data-piece="lamp"':''}><div><b>${d.name}</b><span>${d.rounds} rounds of ${leagueShots(d)} shots</span></div><div><b>${d.rule}</b><span>${full?'Not enough of the season left to fit it in':`Winner takes ${cash(pays(share(d.purse[0])))}, each round pays ${cash(pays(share(d.round)))}`}</span></div>${g?`<b>${begun(g)?ordinal(placeIn(g)):'Joined'}</b>`:`<button class="${no?'alt':'go'}" data-l="${i}" aria-label="Join the ${d.name} for ${cash(fee)}"${no?' disabled':''}>${cash(fee)}</button>`}</div>`}).join('')}</div>${C.leagues.filter(begun).map(tableOf).join('')}`}
+ return `<p>Points every round. A skipped round scores nothing.${canSight()?'':' Without a coach you get two sighters.'}${payX()>1?` ${cash(round5(buyIn(0)*(C.dd?DD_FEE:1)))} a round.`:''}</p><p>You have ${cash(C.money)}.${C.titles?` You have won ${plural(C.titles,'private league')}.`:''}</p>${C.inv?'':'<p class="nextlock">Finish top 3 in a private league to be invited to a bigger one.</p>'}<p class="mpfine">On offer this season. The list changes every year.</p><div class="kit">${leaguesShown().map(d=>{const g=C.leagues.find(q=>q.id===d.id),fee=leagueFee(d),full=!g&&!leagueDays(d.rounds),no=full||C.money<fee;
+  return `<div${d.inv?' data-piece="lamp"':''}><div><b>${d.name}</b><span>${d.rounds} rounds of ${leagueShots(d)} shots</span></div><div><b>${d.rule}</b><span>${full?'Not enough of the season left to fit it in':`Winner takes ${cash(pays(share(d.purse[0])))}, each round pays ${cash(pays(share(d.round)))}`}</span></div>${g?`<b>${begun(g)?ordinal(placeIn(g)):'Joined'}</b>`:`<button class="${no?'alt':'go'}" data-l="${d.id}" aria-label="Join the ${d.name} for ${cash(fee)}"${no?' disabled':''}>${cash(fee)}</button>`}</div>`}).join('')}</div>${C.leagues.filter(begun).map(tableOf).join('')}`}
 const nearCap=(v,c)=>Math.max(.3,1-v/c); // harder near the ceiling, never nothing
 // a coach who specializes in a core proficiency helps the position beside it too
 const coreOf=k=>POS.includes(k)?TASKS[k].also:k;
@@ -395,7 +417,7 @@ function coachCard(q,i){
 function upgradeCoach(id){const q=COACHES.find(x=>x.id===id);if(!q||!C.staff.includes(id)||coachLv(q)>=COACHMAX||C.money<coachCost(q))return;C.money-=coachCost(q);C.coachLv={...C.coachLv,[id]:coachLv(q)+1}}
 function coachDlg(){
  const avg=rating();
- openDlg(`<h2 id="dt">Coaches</h2><p>Coaches boost your drills${C.tier<2?' and get you sighters':''}, more the longer you stay. Paid weekly. At bond 12 you can keep one for half price, then upgrade them. A kept coach you can’t pay stays on at half strength.</p><p>You have ${cash(C.money)}. Your proficiencies average ${Math.floor(avg)}.</p>${(q=>q?`<p class="nextlock">Next coach: ${q.name}, at an average of ${q.need}.</p>`:'')(COACHES.find(q=>avg<q.need&&q.id!==C.coach&&!C.staff.includes(q.id)))}<div class="cards">${COACHES.map((q,i)=>avg<q.need&&q.id!==C.coach&&!C.staff.includes(q.id)?'':coachCard(q,i)).join('')}</div>${synergyHTML()}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('coach');
+ openDlg(`<h2 id="dt">Coaches</h2><p>Coaches boost your drills${C.tier<2?' and get you more sighters':''}, more the longer you stay. Paid weekly. At bond 12 you can keep one for half price, then upgrade them. A kept coach you can’t pay stays on at half strength.</p><p>You have ${cash(C.money)}. Your proficiencies average ${Math.floor(avg)}.</p>${(q=>q?`<p class="nextlock">Next coach: ${q.name}, at an average of ${q.need}.</p>`:'')(COACHES.find(q=>avg<q.need&&q.id!==C.coach&&!C.staff.includes(q.id)))}<div class="cards">${COACHES.map((q,i)=>avg<q.need&&q.id!==C.coach&&!C.staff.includes(q.id)?'':coachCard(q,i)).join('')}</div>${synergyHTML()}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('coach');
  on('no',hub);$('dlg').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{audio();const q=COACHES[b.dataset.c];if(q){if(C.money<q.pay)return;C.money-=q.pay}const had=synergies().map(o=>synKey(o.p));C.coach=q?q.id:null;C.bond=0;playSound('bolt');saveC();
   const fresh=q?synergies().filter(o=>!had.includes(synKey(o.p))):[];
   if(!fresh.length){keepScroll(coachDlg);return}

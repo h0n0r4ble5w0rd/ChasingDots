@@ -218,7 +218,7 @@ function standDlg(tab=standTab){
  on('no',hub);bindTabs(standDlg)}
 function leaguesDlg(){
  openDlg(`<h2 id="dt">Private leagues</h2>${privateHTML()}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('leagues');
- on('no',hub);$('dlg').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{audio();join(LEAGUES[b.dataset.l]);playSound('bolt');keepScroll(leaguesDlg)})}
+ on('no',hub);$('dlg').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{audio();join(LEAGUES.find(d=>d.id===b.dataset.l));playSound('bolt');keepScroll(leaguesDlg)})}
 
 /* ---------- Classes ---------- */
 const choices=()=>Object.keys(CLASSES).filter(id=>classOpen(id)).length+heat();
@@ -234,7 +234,7 @@ function introDlg(id,label,go,back){
  on('go',go);on('try',()=>discPractice(id,()=>introDlg(id,label,go,back)));if(back)on('no',back)}
 function classDlg(pick){ // the discipline is chosen once, as a season starts
  const card=id=>{const c=CLASSES[id],mine=!pick&&id===C.cls,open=classOpen(id),crown=C.crowns[id],stat=PATHS[c.path].stat;
-  return `<article data-piece="cls_${id}" class="card${mine?' mine':''}${open?'':' locked'}">${ic(c.icon)}<div class="who"><h3>${c.name}</h3><span>${c.pos.map(k=>`${STAT[k]} ${Math.round(effStat(k))}`).join(', ')}</span></div><p class="perk">${c.about}</p>${open?trackHTML(id):''}${crown?`<p class="nums"><b>Hardened:</b> ${HARD[id]}</p><p class="nums">${exOpen(id)?`<b>Extreme:</b> ${EXTREME[id]}`:`After ${EXWINS} hardened match wins it turns extreme (${C.hwins[id]} so far).`}</p>`:''}<footer><span>${mine?`This season${VERSION[hardLv()]}`:!open?`Opens at ${gateText(id)} (you have ${Math.floor(C.stats[stat])})`:pick?VERSION[exOpen(id)?2:C.crowns[id]?1:0].replace(', ','Shot ')||'':'From next season'}</span><button type="button" class="link" data-about="${id}">About</button>${pick&&open?`<button class="go" data-c="${id}" style="margin-left:auto" aria-label="Shoot ${c.name} this season">Choose</button>`:''}</footer></article>`};
+  return `<article data-piece="cls_${id}" class="card${mine?' mine':''}${open?'':' locked'}">${ic(c.icon)}<div class="who"><h3>${c.name}</h3><span>${c.pos.map(k=>`${STAT[k]} ${Math.round(effStat(k))}`).join(', ')}</span></div><p class="perk">${c.about}</p>${open?trackHTML(id):''}${crown?`<p class="nums"><b>Hardened:</b> ${HARD[id]}</p><p class="nums">${exOpen(id)?`<b>Extreme:</b> ${EXTREME[id]}`:`After ${EXWINS} hardened match wins it turns extreme (${C.hwins[id]} so far).`}</p>${exOpen(id)&&!isRace(id)?`<p class="nums">${xBack(id)?'Finished: your full sighting and auto sight-in are back.':`Three sighters and a set-up until you have every mastery here (${rankOf(id)} of ${MASTERY.length}) and a title won at extreme (${C.xtitles[id]?'done':'not yet'}).`}</p>`:''}`:''}<footer><span>${mine?`This season${VERSION[hardLv()]}`:!open?`Opens at ${gateText(id)} (you have ${Math.floor(C.stats[stat])})`:pick?VERSION[exOpen(id)?2:C.crowns[id]?1:0].replace(', ','Shot ')||'':'From next season'}</span><button type="button" class="link" data-about="${id}">About</button>${pick&&open?`<button class="go" data-c="${id}" style="margin-left:auto" aria-label="Shoot ${c.name} this season">Choose</button>`:''}</footer></article>`};
  // each path folds away, so the page is as long as the one you're reading
  const paths=Object.entries(PATHS).map(([p,P])=>{const ids=Object.keys(CLASSES).filter(id=>CLASSES[id].path===p),shown=CLASSES[C.cls].path===p||C.home===p;
   const open=ids.filter(id=>classOpen(id)),next=ids.filter(id=>!classOpen(id)).sort((a,b)=>needFor(a)-needFor(b))[0];

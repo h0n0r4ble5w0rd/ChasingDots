@@ -111,7 +111,8 @@ const knockEase=()=>1-Math.min(.6,soc('intel')/150);
 const opticNow=(q=C)=>q.optic!=null&&effStat('intel',q)>=OPTIC_AT?Math.min(q.optic,q.gear.sights):q.gear.sights;
 const shown=()=>({...C.gear,sights:opticNow()}); // what you look through. Effects always use the best you own
 
-const AUTOREQ=[['Shop upgrades owned',()=>ownedOf(KIT)[0],90],['Sights level',()=>C.gear.sights,4],['Proficiency average',()=>Math.floor(rating()),64],['Intel',()=>Math.floor(soc('intel')),70]];
+// the rig takes over late on: until the continental circuit, you sight in yourself
+const AUTOREQ=[['Career stage (continental circuit)',()=>stageOf(),4],['Shop upgrades owned',()=>ownedOf(KIT)[0],90],['Sights level',()=>C.gear.sights,4],['Intel',()=>Math.floor(soc('intel')),70]];
 const autoOpen=()=>AUTOREQ.every(([,have,need])=>have()>=need),autoOn=()=>C.auto&&!C.versus&&autoOpen(); // nothing in multiplayer is ever automated
 
 /* ---------- Fine tuning: each dial is a trade, and more Intel shrinks the price ---------- */
@@ -144,7 +145,7 @@ function dayTuned(f,d){const intel=effStat('intel');return TUNE.reduce((o,t)=>{c
 function matchFeel(){const d=M?.tuneDay;if(!d)return classFeel();const keep=C.tune;C.tune={};try{return dayTuned(classFeel(),d)}finally{C.tune=keep}}
 // shows the dials and returns true when the match has to wait for them
 function tuneFirst(next){
- if(hardLv()<2||isBia()||M.tuned)return false;
+ if(!atX()||isBia()||M.tuned)return false;
  const d=M.tuneDay=M.tuneDay||dayTune();
  const draw=()=>{openDlg(`<h2 id="dt">Set up for today</h2><p>At extreme you set the rifle before every match, then sight in with ${plural(M.sg??XSIGHT,'sighter')}. See how the day feels and answer it on the dials.</p><ul class="fxlist">${d.say.map(s=>`<li>${s}</li>`).join('')}</ul>
   ${TUNE.map(t=>{const v=d.set[t.id]|0;return `<fieldset><legend>${t.name}${d.known.includes(t.id)?', from your notes':''}</legend>${t.opts.map((o,i)=>`<button type="button" class="word" data-day="${t.id}" data-v="${i-1}" aria-pressed="${v===i-1}">${o}</button>`).join('')}</fieldset><p class="nums">${v?`${t.about[v<0?0:1]}.`:'Standard setting.'}</p>`}).join('')}${acts([['go','Walk out']])}`,'go');
@@ -165,7 +166,7 @@ function setupDlg(){
  const intel=Math.floor(soc('intel')),open=autoOpen(),sel=(attr,v,on,label)=>`<button type="button" class="word" ${attr} data-v="${v}" aria-pressed="${on}">${label}</button>`;
  const sights=KIT.find(q=>q.id==='sights'),now=opticNow(),tunes=TUNE.filter(t=>intel>=t.need),reads=SIGHTREADS.filter(([n])=>intel>=n),next=setupNext();
  openDlg(`<h2 id="dt">Setup bench</h2><p>Your Intel is ${intel}. Raise it for more adjustments.</p>${next?`<p class="nextlock">${next}</p>`:''}
- ${open?`<div data-piece="auto"><h3>Auto sight-in</h3><p>Your rig sets and corrects the sights for you, and you skip sighting. It stays off at extreme.</p><fieldset aria-label="Auto sight-in">${sel('data-au','1',C.auto,'On')}${sel('data-au','0',!C.auto,'Off')}</fieldset></div>`:''}
+ ${open?`<div data-piece="auto"><h3>Auto sight-in</h3><p>Your rig sets and corrects the sights for you, and you skip sighting. Extreme turns it off in a discipline until you have every mastery there and a title won at extreme.</p><fieldset aria-label="Auto sight-in">${sel('data-au','1',C.auto,'On')}${sel('data-au','0',!C.auto,'Off')}</fieldset></div>`:''}
  ${modsHTML()}
  ${intel>=OPTIC_AT&&C.gear.sights?`<div data-piece="optic"><h3>Optic on the rifle</h3><p>Looks only. You keep your best optic’s effects.</p><div class="swap">${gearPic('sights',now,C.gear)}</div><fieldset aria-label="Optic">${Array.from({length:C.gear.sights+1},(_,i)=>sel('data-op',i,i===now,levelName(sights,i))).join('')}</fieldset></div>`:''}
  ${tunes.length?`<h3>Fine tuning</h3><p>Your usual settings. At extreme you set the rifle afresh before each match.</p>${tunes.map(t=>{const v=C.tune[t.id]|0;return `<div data-piece="tu_${t.id}"><fieldset><legend>${t.name}</legend>${t.opts.map((o,i)=>sel(`data-tu="${t.id}"`,i-1,v===i-1,o)).join('')}</fieldset><p class="nums">${v?`${t.about[v<0?0:1]}.`:'Standard setting.'}</p></div>`}).join('')}`:''}
@@ -266,7 +267,7 @@ function startDuel(d){
  if(C.money<d.stake)return;
  const was={cls:C.cls,hard:C.hard,extreme:C.extreme};C.cls=d.cls;C.hard=C.extreme=false; // nothing is saved until the class is put back
  const ev={kind:'duel',name:`1v1 with ${esc(d.name)}`,n:5,bouts:1,avg:tier().ev[6].avg+shift(homeSub())+sceneEdge(),press:.45+.08*C.tier,venue:venueFor()};
- M={ev,field:[],mates:[],clubs:[],hits:0,off:{x:0,y:0}};
+ M={ev,field:[],mates:[],clubs:[],hits:0,off:isBia()||rigOn()?{x:0,y:0}:dayZero()};
  M.duel={...d,was,o:simulate(d.mate?tmAvg(mateK(d.mate)):ev.avg+skill(d.r.i)+.1+.025*d.r.lv,ev,d.mate?1:0)};
  if(isBia())return duelBia();
  openDlg(`<h2 id="dt">${esc(CLASSES[d.cls].name)} 1v1</h2>${versus(C.name,d.name)}<p>${d.cls==='p3'?'Six shots, two in each position':'Five shots'}, shot for shot. ${d.stake?`${cash(d.stake)} rides on it.`:'Nothing but pride on it.'}</p>${acts([['go','Walk out'],['no','Concede']])}`,'go');

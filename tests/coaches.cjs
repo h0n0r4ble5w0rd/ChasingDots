@@ -34,7 +34,7 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
  check(r.two.n===1&&Math.abs(r.two.held/r.one-.92)<1e-6,'a pair adds its bonus',JSON.stringify([r.one,r.two]));
 
  // the coach screen
- await page.evaluate(()=>{C.money=1e6;C.unpaid=['walt'];coachDlg()});await page.waitForTimeout(300);
+ await page.evaluate(()=>{C.money=1e6;C.unpaid=['walt'];for(const k in C.stats)C.stats[k]=COACHES.at(-1).need;coachDlg()});await page.waitForTimeout(300);
  const cards=await page.$$eval('#dlg [data-piece^=coach_]',L=>L.length),ups=await page.$$('#dlg [data-up]');
  check(cards===10&&ups.length===5,'ten cards, with an upgrade on each kept coach below the top',cards+' '+ups.length);
  check(/Unpaid: half strength/.test(await page.textContent('#dlg')),'an unpaid coach says so');

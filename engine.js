@@ -271,7 +271,7 @@ function land(s){
   s.dp=shotDp();s.exact=ringValue(ring,3);s.score=ringValue(ring,s.dp);
   let m=other?'That hit someone else’s target':s.score===11?`${s.sighter?'Sighter: ':''}${s.score.toFixed(s.dp)}. Dead center, a perfect shot`:s.score?`${s.sighter?'Sighter: ':''}${s.score.toFixed(s.dp)}${s.exact>=10.5?'':', '+where(s.x,s.y)}`:`${s.sighter?'Sighter: ':''}off the card, ${where(s.x/3,s.y/3)}`;
   if(stage.autosight&&(Math.abs(s.dx)>=1||Math.abs(s.dy)>=1)){const k=stage.autosight.fix??1;run.w=clamp(run.w-Math.round(s.dx*k),-60,60);run.e=clamp(run.e-Math.round(s.dy*k),stage.air?-40:0,80);dials();m+='. Sights corrected'}
-  else if(stage.advice){ // the sighting device: level 1 gives the direction, level 2 the clicks
+  else if(stage.advice||s.sighter&&stage.sightHelp){ // the sighting device: level 1 gives the direction, level 2 the clicks. Early on your sighters get the direction anyway
    const exact=stage.advice>1,tip=(v,a,b)=>Math.abs(v)>=(exact?1:2)?(exact?Math.round(Math.abs(v))+' ':'')+(v<0?a:b):'',t=[tip(s.dy,'up','down'),tip(s.dx,'right','left')].filter(Boolean).join(' and ');
    if(t)m+=`. Your sights are off: dial ${t}`}
   else if(stage.teach&&!stage.air&&s.exact<9){if(Math.abs(s.dy)>=3)m+=`. You need ${Math.abs(s.dy)} ${s.dy<0?'more':'fewer'} clicks up`;else if(stage.called&&Math.abs(s.dx)>=2)m+=`. The wind moved it ${Math.abs(Math.round(s.dx))} clicks, so dial ${s.dx>0?'left':'right'}`;else if(!s.held)m+='. Hold your breath before you squeeze'}

@@ -168,7 +168,7 @@ const NIGHTCOST=[20,40,90,200],clubPoints=n=>C.tpts=Math.min(99,(C.tpts|0)+n);
 /* ---------- Titles, and the people who want them ---------- */
 const BELTS={world:{name:'World champion'},tour:{name:'Season tour champion'},league:{name:'Private league champion'},
  club:{name:'Club league champions',team:1},postal:{name:'Local series champions',team:1},regional:{name:'Regional team champions',team:1},national:{name:'National team champions',team:1},continental:{name:'Continental Cup winners',team:1}};
-function award(id,cls=C.cls){const b=C.belts.find(b=>b.id===id);if(b){b.cls=cls;if(BELTS[id].team&&b.club!==C.club){b.club=C.club;b.def=0}return}C.belts.push({id,cls,def:0,since:C.season,club:BELTS[id].team?C.club:''})}
+function award(id,cls=C.cls){if(cls===C.cls&&hardLv()===2)C.xtitles[cls]=true;const b=C.belts.find(b=>b.id===id);if(b){b.cls=cls;if(BELTS[id].team&&b.club!==C.club){b.club=C.club;b.def=0}return}C.belts.push({id,cls,def:0,since:C.season,club:BELTS[id].team?C.club:''})}
 const heldBelts=()=>C.belts.filter(b=>!BELTS[b.id].team||onTeam()&&b.club===C.club);
 const beltOf=ch=>heldBelts().find(b=>b.id===ch?.id);
 function challengeTick(){ // returns a line for the week's news

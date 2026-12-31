@@ -41,6 +41,7 @@ node tests/look.cjs
 node tests/aims.cjs
 node tests/rig.cjs
 node tests/coaches.cjs
+node tests/sighting.cjs
 node tests/cloud.cjs
 node tests/legacy.cjs
 node tests/teams.cjs

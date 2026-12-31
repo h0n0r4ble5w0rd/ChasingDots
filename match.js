@@ -88,9 +88,13 @@ const sofar=(o,t)=>{const k=firedBy(o,t);return {n:o.n,v:r3(sum(o.q.slice(0,k)))
 const paintBoard=html=>{const b=$('board');if(b._html!==html||!b.firstChild){b.innerHTML=html;b._html=html}};
 
 /* ---------- Your class on the line ---------- */
-const XSIGHT=3; // at extreme everyone gets three, whatever else adds to them
-const sighterCount=n=>hardLv()===2?XSIGHT:canSight()?Math.min(SIGHTMAX,n+(perk('extra')?1:0)+(onTeam()&&C.chem>=75?1:0)+intelSighter()+synFx('sighter')+(onTeam()&&C.scene>=2?1:0)+(tu('lab')>=3?1:0)):0;
-const rigOn=()=>autoOn()&&hardLv()<2; // nothing sights itself in at extreme. At field target it also dials each new range (engine.js)
+/* Sighters. Everyone gets two, and a coach (or the squad) brings the full count. Extreme cuts it to three and stops
+   the rig, until that discipline is finished: every mastery, and a title won in it at extreme */
+const XSIGHT=3,LONESIGHT=2;
+const xBack=(id=C.cls,q=C)=>rankOf(id,q)>=MASTERY.length&&!!q.xtitles?.[id];
+const atX=()=>hardLv()===2&&!xBack(); // extreme's own rules for sighting
+const sighterCount=n=>atX()?XSIGHT:canSight()?Math.min(SIGHTMAX,n+(perk('extra')?1:0)+(onTeam()&&C.chem>=75?1:0)+intelSighter()+synFx('sighter')+(onTeam()&&C.scene>=2?1:0)+(tu('lab')>=3?1:0)):Math.min(n,LONESIGHT);
+const rigOn=()=>autoOn()&&!atX(); // at field target it also dials each new range (engine.js)
 const rangeNow=()=>hardLv()===2&&XRANGE[C.cls]?.d||cls().d||10;
 const sighters=n=>rigOn()?0:sighterCount(n);
 // auto sight-in learns from the sighters you would have fired: the more of them, the less it leaves to chance
@@ -114,7 +118,7 @@ function baseFeel(){const f=feel();
  if(C.cls==='p3')return {...f,wobble:f.wobble*1.05};
  return trim(posRel(2),posRel(2))}
 function lineStage(o){
- const base={...A10,venue:venueFor(),ring:ringNow(),advice:advNow(),autosight:rigOn()&&autoRig(sighterCount(M?.ev.sight??sightBase())),career:1,land:M?.ev.land||homeLand(),autofocus:modOn('focus'),release:modOn('release')&&hardLv()<2?releaseTol():0,hard:C.hard,...o};
+ const base={...A10,venue:venueFor(),ring:ringNow(),advice:advNow(),sightHelp:stageOf()<2,autosight:rigOn()&&autoRig(sighterCount(M?.ev.sight??sightBase())),career:1,land:M?.ev.land||homeLand(),autofocus:modOn('focus'),release:modOn('release')&&hardLv()<2?releaseTol():0,hard:C.hard,...o};
  const lv=hardLv(),far=lv===2&&XRANGE[C.cls];
  if(isOut()){const d=cls();return {...base,venue:undefined,sights:undefined,air:0,click:.1,field:7,span:[5,4.2],d:(far||d).d,rs:(far||d).rs,wind:[d.wind,[d.wind[0]+1,d.wind[1]+1,d.wind[2]*2.5],[d.wind[0]+1.5,d.wind[1]+2,d.wind[2]*3]][lv].map(x=>x*(1+.1*heat())),called:!C.hard&&onTeam()&&C.chem>=60?1:0,pal:C.tier>1?'evening':'noon',...(d.kind==='field'&&fieldStage(lv,d.ranges)),
    ...(d.stance!=null&&{stance:()=>STANCE[d.stance],sway:()=>p3Sway(d.stance)}),...(d.per&&{per:d.per[lv]})}}
@@ -125,7 +129,7 @@ function lineStage(o){
  if(C.cls==='p3'){const fired=run=>run.shots.filter(s=>!s.sighter).length,pos=run=>posAt(Math.min(fired(run),base.n-1),base.n);
   // moving to the next position: a breather, and a couple of sighters if you had any to begin with
   const changeover=run=>{const i=fired(run);if(i>=base.n||posAt(i,base.n)===posAt(i-1,base.n))return '';
-   run.cap=Math.min(100,run.cap+15);run.arms=run.cap;const sg=base.sight&&lv<2?Math.min(2,base.sight):0;run.sight=sg;if(run.clock)run.clock+=15+sg*20;
+   run.cap=Math.min(100,run.cap+15);run.arms=run.cap;const sg=base.sight&&!atX()?Math.min(2,base.sight):0;run.sight=sg;if(run.clock)run.clock+=15+sg*20;
    return `Changing to ${P3NAME[posAt(i,base.n)].toLowerCase()}${sg?`, with ${plural(sg,'sighter')}`:''}`};
   return {...base,...far,changeover,series:base.n/3,sway:run=>p3Sway(pos(run)),stance:run=>STANCE[pos(run)],phase:run=>P3NAME[pos(run)]}}
  return {...base,...far}}
@@ -149,11 +153,11 @@ function matchGoal(ev){
 function enter(ev){
  if(newTo(C.cls))return firstMatch(C.cls,()=>enter(ev));
  const sab=rollSabotage();if(sab.kind&&sab.caught){caughtDlg(sab,()=>enter(ev));return}
- M=setup(ev);M.sab=sab;M.goal=matchGoal(ev);M.talk=talkPlan(ev);const n=shotsFor(ev),sg=isBia()?0:sighters(ev.sight??sightBase()),z=isBia()||rigOn()?0:(knocked()+(C.bump&&!perk('zero')?4:0))*knockEase(),r=()=>Math.round((Math.random()*2-1)*z);M.off={x:r(),y:r()};M.sg=sg;
+ M=setup(ev);M.sab=sab;M.goal=matchGoal(ev);M.talk=talkPlan(ev);const n=shotsFor(ev),sg=isBia()?0:sighters(ev.sight??sightBase()),z=!isBia()&&!rigOn()&&!!C.bump&&!perk('zero');M.off=isBia()||rigOn()?{x:0,y:0}:dayZero();M.sg=sg;
  const what=isBia()?`${ev.bouts} shooting bouts of five targets, prone then standing, with a ski loop before each and one to the finish. Every miss adds ${pen()} seconds, and the fastest total wins.`
-   :`${n} shots for score${C.cls==='p3'?', a third kneeling, then a third prone and a third standing':''}${isField()?`, each at a different range. ${rigOn()?'The rig dials each one, so the wind is yours to call':'Find it on the range card and dial before you fire'}`:isOut()?` at ${rangeNow()} m${cls().d>100?`. Dial ${row(rangeNow())[1]} clicks up before you fire`:''}`:''}. ${rigOn()?`Auto sight-in is on, so there is no sighting stage and every shot counts from the first. ${rigText(autoRig(sighterCount(ev.sight||3)))}`:sg?hardLv()===2?`You get ${plural(sg,'sighter')}, after you set the rifle for the day.`:`You get ${plural(sg,'sighter')}.`:'You get no sighters, so every shot counts from the first. A coach gets you sighters.'}`;
+   :`${n} shots for score${C.cls==='p3'?', a third kneeling, then a third prone and a third standing':''}${isField()?`, each at a different range. ${rigOn()?'The rig dials each one, so the wind is yours to call':'Find it on the range card and dial before you fire'}`:isOut()?` at ${rangeNow()} m${cls().d>100?`. Dial ${row(rangeNow())[1]} clicks up before you fire`:''}`:''}. ${rigOn()?`Auto sight-in is on, so there is no sighting stage and every shot counts from the first. ${rigText(autoRig(sighterCount(ev.sight||3)))}`:sg?`Your zero is never quite where you left it: fire your ${plural(sg,'sighter')}, then dial it in${atX()?', after you set the rifle for the day':''}.${canSight()||atX()?'':' A coach gets you more.'}`:'You get no sighters, so every shot counts from the first.'}`;
  const team=onTeam()&&!solo(ev)?ev.kind==='team'?`${esc(C.club)} fields ${M.mates.length+1}: you, ${M.mates.map(m=>esc(m.n)).join(', ')}. ${ev.stage===0?'One day, against the clubs near you.':''} ${TEAMROUNDS[ev.stage].goal}`:`Your result also counts for ${esc(C.club)}, with ${M.mates.map(m=>esc(m.n)).join(', ').replace(/, ([^,]*)$/,' and $1')}.`:'';
- openDlg(`<h2 id="dt">${ev.name}</h2><p class="said">You’re shooting ${cls().name}${VERSION[hardLv()]} at ${esc(rangeFor(ev.land))}. Field Overall ${fieldOvr(ev)}.</p>${hardLv()?`<p>${[HARD,EXTREME][hardLv()-1][C.cls]}</p>`:''}${M.line?`${lineCardHTML()}<p class="linewords">${lineWords(M.line)}</p>`:''}${lineup(ev)}<p>${what}</p>${isBia()?'':`<p class="nums">${SCALES[M.dp][0]} scoring, in ${SCALES[M.dp][1]}. Dead center counts 11.${M.dp?'':' Ties go on inners, like 97-5.'}</p>`}${M.goal?`<p class="aim"><b>Your target:</b> ${M.goal.text}. Worth ${cash(M.goal.pay)}.</p>`:''}${ev.land&&farness(ev.land)?`<p class="cond"><b>${placeOf(ev.land).name}.</b> ${condHTML(ev.land)}${ev.lag?` The journey costs ${ev.lag} freshness.`:''}</p>`:''}${team?`<p>${team}</p>`:''}${ev.kind==='tour'&&nemesisHere()?`<p class="sab">${NAMES[nemesis().i]}, your nemesis, is here.</p>`:''}${Math.round(z)?'<p>Your rifle has taken a knock, so its sights are probably off.</p>':''}${ev.final&&!isBia()?'<p>The top eight go through to a final that starts from zero.</p>':''}${keysHelp({rest:!isBia(),zoom:isOut(),dial:!isBia()&&'Sights'})}${acts([['go',ev.fee?`Pay $${ev.fee} and ${isBia()?'go to the start':'go to the line'}`:isBia()?'Go to the start':'Go to the line'],['no','Back']])}`,'go');$('no').dataset.esc=1;
+ openDlg(`<h2 id="dt">${ev.name}</h2><p class="said">You’re shooting ${cls().name}${VERSION[hardLv()]} at ${esc(rangeFor(ev.land))}. Field Overall ${fieldOvr(ev)}.</p>${hardLv()?`<p>${[HARD,EXTREME][hardLv()-1][C.cls]}</p>`:''}${M.line?`${lineCardHTML()}<p class="linewords">${lineWords(M.line)}</p>`:''}${lineup(ev)}<p>${what}</p>${isBia()?'':`<p class="nums">${SCALES[M.dp][0]} scoring, in ${SCALES[M.dp][1]}. Dead center counts 11.${M.dp?'':' Ties go on inners, like 97-5.'}</p>`}${M.goal?`<p class="aim"><b>Your target:</b> ${M.goal.text}. Worth ${cash(M.goal.pay)}.</p>`:''}${ev.land&&farness(ev.land)?`<p class="cond"><b>${placeOf(ev.land).name}.</b> ${condHTML(ev.land)}${ev.lag?` The journey costs ${ev.lag} freshness.`:''}</p>`:''}${team?`<p>${team}</p>`:''}${ev.kind==='tour'&&nemesisHere()?`<p class="sab">${NAMES[nemesis().i]}, your nemesis, is here.</p>`:''}${z?'<p>Your rifle has taken a knock, so its sights are further out than usual.</p>':''}${ev.final&&!isBia()?'<p>The top eight go through to a final that starts from zero.</p>':''}${keysHelp({rest:!isBia(),zoom:isOut(),dial:!isBia()&&'Sights'})}${acts([['go',ev.fee?`Pay $${ev.fee} and ${isBia()?'go to the start':'go to the line'}`:isBia()?'Go to the start':'Go to the line'],['no','Back']])}`,'go');$('no').dataset.esc=1;
  if(M.line)drawLineCard(M.line,ev.name);
  on('no',()=>{M=null;hub()});on('go',()=>{C.money-=ev.fee;C.life.fees+=ev.fee;if(ev.lag)C.fresh=clamp(C.fresh-ev.lag,0,100);saveC();charmTalk('before',isBia()?'Go to the start':'Go to the line',()=>isBia()?biaStart():shootLine(),M.talk.before)})}
 function shootLine(){const ev=M.ev,n=shotsFor(ev),sg=M.sg;
