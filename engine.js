@@ -149,8 +149,8 @@ function coachLine(){
  if(run.held&&run.heldFor>run.window)return 'Too long. Let your breath go and start again';
  const tins=!!st.tins,L=tins?(st.order?[run.plates[run.cur]]:run.plates.filter(q=>!q.down)):[run.tgt];
  if(!L.some(q=>q&&off(q)<(tins?.8:half()*.5)))return `1. ${move} to put your front sight on ${tins?'the '+(st.order?'lit can':'next can'):'the red middle'}`;
- if(!tins&&!run.held)return run.b>.2?'2. Wait until you’ve breathed out':`2. ${touch?'Tap Hold breath':'Press F or the right button'}`;
- return `${tins?2:3}. ${touch?'Press and hold Squeeze':'Hold Space or the left button'}`}
+ if(!tins&&!run.held)return run.b>.2?'2. Wait until you’ve breathed out':`2. ${touch?'Tap Hold breath':`Press ${withKeys('breath')}`}`;
+ return `${tins?2:3}. ${touch?'Press and hold Squeeze':`Hold ${withKeys('fire')}`}`}
 const dials=()=>{const a=stage.air;$('ev').textContent=run.e?Math.abs(run.e)+(run.e>0?' up':' down'):'0';$('wv').textContent=run.w?Math.abs(run.w)+(run.w<0?' left':' right'):'0'};
 const total=()=>run.shots.reduce((a,s)=>a+(s.sighter||!s.landed?0:s.score),0);
 /* ---------- How a shot is scored ---------- */
@@ -314,7 +314,7 @@ function step(dt){
  if(run.held){run.heldFor+=dt;const o=run.heldFor-run.window;run.wob=lerp(run.wob,o>0?Math.min(.75,F.held+o*.17):F.held,1-Math.exp(-dt*6));if(o>4.5){setHold(false);say('Out of breath. Let it settle and try again',2.5)}}
  else{run.debt=Math.max(0,run.debt-dt*.12);run.p=(run.p+dt/(F.cycle*(1-.45*run.debt)*(1-.35*run.stress)*(1-.45*run.puff)))%1;const p=run.p;run.b=p<.34?.5-.5*Math.cos(p/.34*Math.PI):p<.7?.5+.5*Math.cos((p-.34)/.36*Math.PI):0;run.wob=lerp(run.wob,F.wobble*(1+run.debt*.7),1-Math.exp(-dt*3))}
  // aim eases to the pointer: a rifle has weight
- const K=inp.keys,sp=spanOf(),nud=dt*1.6;inp.mx+=((K.d?1:0)-(K.a?1:0))*nud/sp[0];inp.my+=((K.s?1:0)-(K.w?1:0))*nud/sp[1];
+ const K=inp.keys,sp=spanOf(),nud=dt*1.6;inp.mx+=((K.right?1:0)-(K.left?1:0))*nud/sp[0];inp.my+=((K.down?1:0)-(K.up?1:0))*nud/sp[1];
  const e=1-Math.exp(-dt*11);run.aim.x=lerp(run.aim.x,clamp(inp.mx,-1.3,1.3)*sp[0]+run.npa.x,e);run.aim.y=lerp(run.aim.y,-clamp(inp.my,-1.3,1.3)*sp[1]+run.npa.y,e);
  run.rec*=Math.exp(-dt*6.5);run.kick*=Math.exp(-dt*8);if(run.kick<.004)run.kick=0;
  const t=run.t,tired=1-run.arms/100,o=(1+run.puff*.8)*run.wob*(run.focus.t>0?F.focus.sway:1)*(1+.9*run.stress)*(1+(F.drain?1.1*tired*tired:0))*(1+1.5*run.mount)*(st.sway?st.sway(run):1)*grit(1.1);
@@ -352,11 +352,13 @@ document.body.dataset.corner=corner;
 const cornerPick=()=>`<div class="corners" role="group" aria-label="Corner for the match buttons"><p>Match buttons</p>${CORNERS.map(([v,n])=>`<button type="button" data-corner-pick="${v}" aria-pressed="${v===corner}">${n}</button>`).join('')}</div>`;
 const setCorner=v=>{corner=v;try{localStorage.setItem('chasingdots.corner',v)}catch{}document.body.dataset.corner=v;if(scr==='play')layout()};
 function wireCorners(){const L=$('dlg').querySelectorAll('[data-corner-pick]');L.forEach(b=>b.onclick=()=>{audio();playSound('click');setCorner(b.dataset.cornerPick);L.forEach(x=>x.setAttribute('aria-pressed',x===b))})}
-const keysHelp=(o={})=>'<dl>'+[['Aim',isTouch()?'Drag on the round view':'Move the mouse'+(o.zoom?'. The wheel zooms':'')],['Hold breath',isTouch()?'Tap Hold breath, tap again to let go':'Right mouse button, or F'],!o.nofire&&['Squeeze',isTouch()?'Press Squeeze and keep it pressed':'Left mouse button or Space, held until it fires'],F.focus&&['Focus',isTouch()?'Tap Focus for a few calm seconds':'G, for a few calm seconds'],typeof run!=='undefined'&&run&&stage&&timed()&&['Timing','Break the shot between heartbeats, at the bottom of a breath. The dot under the sight turns red on each beat'],o.rest&&['Rest arms',isTouch()?'Tap Rest arms to lower the rifle':'R lowers the rifle, R again raises it'],o.dial&&[o.dial,isTouch()?'The − + and arrow buttons':'Arrow keys, or the buttons']].filter(Boolean).map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')+'</dl>';
+const keysHelp=(o={})=>'<dl>'+[['Aim',isTouch()?'Drag on the round view':'Move the mouse'+(o.zoom?'. The wheel zooms':'')],['Hold breath',isTouch()?'Tap Hold breath, tap again to let go':capFirst(listKeys('breath'))],!o.nofire&&['Squeeze',isTouch()?'Press Squeeze and keep it pressed':`${capFirst(listKeys('fire'))}, held until it fires`],F.focus&&['Focus',isTouch()?'Tap Focus for a few calm seconds':`${capFirst(listKeys('focus'))||'The Focus button'}, for a few calm seconds`],typeof run!=='undefined'&&run&&stage&&timed()&&['Timing','Break the shot between heartbeats, at the bottom of a breath. The dot under the sight turns red on each beat'],o.rest&&['Rest arms',isTouch()?'Tap Rest arms to lower the rifle':binds.rest[0]?`${capFirst(proseKey(binds.rest[0]))} lowers the rifle, and again raises it`:'The Rest arms button lowers the rifle, and again raises it'],o.dial&&[o.dial,isTouch()?'The − + and arrow buttons':dialKeys()]].filter(Boolean).map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')+'</dl>';
 const acts=L=>`<div class="acts">${L.filter(Boolean).map((q,i)=>`<button class="${i?'alt':'go'}" id="${q[0]}">${q[1]}</button>`).join('')}</div>`;
-function pause(){if(scr!=='play'||paused||run.over)return;
- openDlg(`<h2 id="dt">Paused</h2>${keysHelp({zoom:!stage.venue,rest:F.drain,nofire:stage.track,dial:stage.venue?stage.air&&'Sights':'Turrets'})}${cornerPick()}${acts([['go','Keep shooting'],!stage.quit&&['again','Restart stage'],['back',stage.quit?stage.quitText||'Leave':'Back to stages']])}`,'go');wireCorners();
- on('go',shut);on('again',()=>{begin(stage,stage.opt);shut()});on('back',()=>stage.quit?stage.quit():menu())}
+function pause(){if(scr!=='play'||paused||run.over)return;pauseDlg()}
+function pauseDlg(){
+ openDlg(`<h2 id="dt">Paused</h2>${keysHelp({zoom:!stage.venue,rest:F.drain,nofire:stage.track,dial:stage.venue?stage.air&&'Sights':'Turrets'})}${cornerPick()}${acts([['go','Keep shooting'],!stage.quit&&['again','Restart stage'],!isTouch()&&['ckeys','Change keys'],['back',stage.quit?stage.quitText||'Leave':'Back to stages']])}`,'go');wireCorners();
+ on('go',shut);on('again',()=>{begin(stage,stage.opt);shut()});on('ckeys',keysDlg);on('back',()=>stage.quit?stage.quit():menu())}
+function keysDlg(){openDlg(`<h2 id="dt">Controls</h2>${bindsHTML()}<div class="acts"><button class="go" id="no" data-esc="1">Done</button></div>`,'no');on('no',pauseDlg);wireBinds(()=>keepScroll(keysDlg))}
 const ringScore=(x,y)=>ringValue(Math.hypot(x,y)*10,3);
 const groupOf=S=>{const on=S.filter(s=>s.score>0),A=on.length?on:S,g={x:A.reduce((a,s)=>a+s.x,0)/A.length,y:A.reduce((a,s)=>a+s.y,0)/A.length};g.r=A.reduce((a,s)=>Math.max(a,Math.hypot(s.x-g.x,s.y-g.y)),0)+.05;return on.length>1?g:null};
 function coach(S,g){ // reads the group the way a coach would: where it sits, then how tight it is
@@ -384,10 +386,22 @@ const cv=$('view');
 function setHold(v){inp.hold=v;$('thold').setAttribute('aria-pressed',v);$('thold').textContent=v?'Breathe':'Hold breath'}
 const aimAt=e=>{inp.mx=(e.clientX-scope.x)/scope.r;inp.my=(e.clientY-scope.y)/scope.r};
 let drag=null,btn=0;
+const TURN={eup:['e',1],edown:['e',-1],wleft:['w',-1],wright:['w',1]},keysDown=new Map(); // what's down -> what it went down as
+function keyGo(src,a,again){ // src is the key or mouse button, again is the keyboard repeating
+ if(TURN[a])return turn(...TURN[a]);
+ if(again)return;
+ if(a==='sound')return setSound(!sound);
+ if(a==='rest')return setRest(!run.down);
+ if(a==='focus')return focus();
+ keysDown.set(src,a);
+ if(a==='fire'){audio();inp.fire=true}else if(a==='breath')setHold(true);else inp.keys[a]=true}
+function keyStop(src){const a=keysDown.get(src);if(!a)return;keysDown.delete(src);
+ if([...keysDown.values()].includes(a))return; // something else is still holding it
+ if(a==='fire')inp.fire=false;else if(a==='breath')setHold(false);else inp.keys[a]=false}
 // with one mouse button already down, a second press arrives as a pointermove, so read the button bits
+const MOUSEBITS=[[1,'Mouse0'],[2,'Mouse2'],[4,'Mouse1']]; // the bits of e.buttons
 const buttons=e=>{if(e.pointerType==='touch')return;const b=e.buttons,on=b&~btn,off=btn&~b;btn=b;
- if(e.target===cv&&scr==='play'&&!paused){if(on&1)inp.fire=true;if(on&2)setHold(true)}
- if(off&1&&!inp.keys[' '])inp.fire=false;if(off&2)setHold(false)};
+ for(const [bit,k] of MOUSEBITS){const a=on&bit&&e.target===cv&&scr==='play'&&!paused&&actionOf(k);if(a)keyGo(k,a);if(off&bit)keyStop(k)}};
 const touchy=()=>{if(!isTouch()){document.body.classList.add('touch');if(scr==='play')layout()}};
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touchy()},true);
@@ -415,20 +429,15 @@ document.querySelectorAll('[data-dial]').forEach(b=>{const k=b.dataset.dial[0],n
  b.addEventListener('pointerdown',e=>{e.preventDefault();audio();turn(k,n);stopRep();let w=95;const more=()=>{turn(k,n);w=Math.max(35,w-5);rep=setTimeout(more,w)};rep=setTimeout(more,380)});
  for(const x of ['pointerup','pointerleave','pointercancel'])b.addEventListener(x,stopRep);
  b.addEventListener('click',e=>{if(e.detail===0)turn(k,n)})});
-const ARROW={ArrowUp:['e',1],ArrowDown:['e',-1],ArrowLeft:['w',-1],ArrowRight:['w',1]};
 const typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'');
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.length===1?e.key.toLowerCase():e.key;
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
  if(k==='Escape'){if(scr==='play'&&!paused)pause();else if($('dt')?.textContent==='Paused')shut();else $('dlg').querySelector('[data-esc]')?.click();return}
  if(scr!=='play'||paused||typing())return;
- if(k==='m'){setSound(!sound);return}
- if(k==='r'&&!e.repeat){setRest(!run.down);return}
- if(k==='g'&&!e.repeat){focus();return}
- if(ARROW[k]){e.preventDefault();turn(...ARROW[k]);return}
- if(k===' '){if(document.activeElement?.matches?.('button:focus-visible'))return;e.preventDefault();audio();if(!e.repeat){inp.keys[' ']=true;inp.fire=true}}
- if((k==='f'||k==='Shift')&&!e.repeat)setHold(true);
- if('wasd'.includes(k))inp.keys[k]=true});
-addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;inp.keys[k]=false;if(k===' ')inp.fire=false;if(k==='f'||k==='Shift')setHold(false)});
-addEventListener('blur',()=>{inp.keys={};inp.fire=false;pause()});
+ const q=keyId(e),a=actionOf(q);if(!a)return;
+ if((q===' '||q==='Enter')&&document.activeElement?.matches?.('button:focus-visible'))return; // that presses the button
+ e.preventDefault();keyGo(e.code||q,a,e.repeat)});
+addEventListener('keyup',e=>keyStop(e.code||keyId(e)));
+addEventListener('blur',()=>{keysDown.clear();inp.keys={};inp.fire=false;pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
 /* ---------- Screens, layout and loop ---------- */

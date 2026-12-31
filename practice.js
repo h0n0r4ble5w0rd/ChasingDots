@@ -14,7 +14,7 @@ const lesPushOff=()=>{inp.mx=.65;inp.my=.5;const sp=spanOf();run.aim.x=inp.mx*sp
 const lesScore=s=>s.miss?'Too slow. Start your squeeze as you settle':s.score?true:'Off the card. Settle, then go again';
 const LES_WHY={'on a heartbeat':'It broke on a heartbeat','on a racing heart':'It broke on a racing heart','while breathing':'You were still breathing','held too long':'You held too long','off the breathing pause':'There was still air in your lungs'};
 const lesHold={title:'Hold your breath',light:'thold',
- text:()=>`The sight sinks as you breathe in. When the air is out, ${lesPress('tap Hold breath','hold F or the right mouse button')}. Stay steady for two seconds, then ${lesPress('tap again to let go','let go')}.`,
+ text:()=>`The sight sinks as you breathe in. When the air is out, ${lesPress('tap Hold breath',`hold ${withKeys('breath')}`)}. Stay steady for two seconds, then ${lesPress('tap again to let go','let go')}.`,
  tick(dt){const s=run.ls;if(s.full)return run.held?.9:1;
   const p=lesFill(lesSteady(),2,dt);if(p>=1){s.full=true;say('Good. Now let the breath go',3)}
   else if(run.held&&run.b>.2){if(!s.warned){s.warned=true;say('There’s still air in. Let go, breathe out, then hold',4)}}else s.warned=false;
@@ -27,7 +27,7 @@ const SHOT_LESSON={title:'That’s a shot',after:'Aim, breathe out and hold, the
   tick:dt=>lesFill(lesMoved()&&lesOff()<half()*.55,1.5,dt)},
  lesHold,
  {title:'Squeeze the trigger',light:'tfire',
-  text:()=>`${lesPress('Press Squeeze and keep it pressed','Hold Space or the left mouse button')} until the shot breaks. Letting go early starts it over.`,
+  text:()=>`${lesPress('Press Squeeze and keep it pressed',`Hold ${withKeys('fire')}`)} until the shot breaks. Letting go early starts it over.`,
   tick:()=>run.pull*.95,shot:()=>true},
  {title:'Shoot between heartbeats',light:'meters',start(){stage.pulsed=1},
   text:()=>'Now the whole shot. The dot below the round view turns red on each heartbeat. Breathe out, hold, then start your squeeze just after a beat.',
@@ -56,7 +56,7 @@ function discLesson(id){
  if(c.kind==='field'){
   const near=(c.ranges||[30,35,40,45]).filter(d=>FIELD[d][1]>0),f=fieldStage(0,near),up=()=>rowOf(stage,stage.d)[1];
   return {st:{...outdoors,...f,wind:[0,0,0]},steps:[
-   {title:'Read the distance',light:'dials',text:()=>`This target is ${stage.d} m away. Find it on the range card: ${up()} clicks up. Press Elevation + (or the up arrow) until it reads ${up()} up.`,
+   {title:'Read the distance',light:'dials',text:()=>`This target is ${stage.d} m away. Find it on the range card: ${up()} clicks up. Press Elevation +${orKey('eup')} until it reads ${up()} up.`,
     tick:()=>run.e===up()?1:clamp(run.e/up(),0,.95)},
    {title:'Take the shot',...squeeze,text:()=>'The sights are set for this range. Aim at the middle and take the shot.',shot:lesScore},
    {title:'A new distance',light:'dials',...squeeze,text:()=>'Each target is somewhere else. Read the new distance at the top, dial its clicks from the card, then hit it.',
@@ -67,9 +67,9 @@ function discLesson(id){
   const need=()=>{const v=run.wind.base*rowOf(stage,stage.d)[2]*(F.wind??1);return -Math.sign(v)*Math.round(Math.abs(v))};
   const way=n=>`${Math.abs(n)} ${n<0?'left':'right'}`;
   return {st:{...outdoors,wind:[speed,speed,0]},steps:[
-   up&&{title:'Dial the distance',light:'dials',text:()=>`The range card says ${c.d} m needs ${up} clicks up. Hold Elevation + (or the up arrow) until it reads ${up} up.`,
+   up&&{title:'Dial the distance',light:'dials',text:()=>`The range card says ${c.d} m needs ${up} clicks up. Hold Elevation +${orKey('eup')} until it reads ${up} up.`,
     tick:()=>run.e===up?1:clamp(run.e/up,0,.95)},
-   {title:'Dial for the wind',light:'dials',text:()=>`The wind is ${speed} m/s from the ${run.wind.base>0?'left':'right'}. The card gives the drift for each m/s. Press the Windage arrows (or left and right) until it reads ${way(need())}.`,
+   {title:'Dial for the wind',light:'dials',text:()=>`The wind is ${speed} m/s from the ${run.wind.base>0?'left':'right'}. The card gives the drift for each m/s. Press the Windage arrows${orWindage()} until it reads ${way(need())}.`,
     tick:()=>run.w===need()?1:0},
    {title:'Take the shot',...squeeze,text:()=>'Both dials are set. Aim at the middle and take the shot.',shot:lesScore}].filter(Boolean)}}
  return {st:base,steps:[{title:'One good shot',...squeeze,light:'tfire',text:()=>'The match target is far smaller than a paper plate. Aim, breathe out, hold, and squeeze between heartbeats. Score 7.0 or better.',
