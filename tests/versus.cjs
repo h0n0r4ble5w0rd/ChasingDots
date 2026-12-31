@@ -120,7 +120,7 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  const look=async(d,tab)=>{await d.run(async t=>{shut();hub();VS.tab=t;await vsRead();versusDlg()},tab);await d.wait(900)};
  a.net.unset=false;
  await look(a,'cup');
- check(/Tempest League/.test(await a.text())&&/March’s knock-out/.test(await a.text())&&/Enter Spring Showdown/.test(await a.text()),'entry is open',await a.text());
+ check(/Tempest League/.test(await a.text())&&/March’s knock-out/.test(await a.text())&&/Enter March Mayhem/.test(await a.text()),'entry is open',await a.text());
  await a.page.click('#vscup');await a.wait(1500);
  check(/Withdraw your entry/.test(await a.text())&&/1 shooter entered/.test(await a.text()),'entered',await a.text());
  await look(b,'cup');await b.page.click('#vscup');await b.wait(1500);
