@@ -22,5 +22,6 @@ sql -f setup.sql
 sql -f setup.sql
 psql -X -q -t -v ON_ERROR_STOP=1 -f tests/board.sql | grep -v '^\s*$'
 node tests/load.cjs
+node tests/maintenance.cjs
 node tests/juniors.cjs
 node tests/cloud.cjs

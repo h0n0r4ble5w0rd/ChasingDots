@@ -4,16 +4,20 @@ Plain HTML and JavaScript with no build step, served by GitHub Pages from `main`
 
 ## 2.0 releases itself
 
-At midnight Pacific going into January 1, 2027 (08:00 UTC), with nobody around:
+Players get in at midnight Pacific going into January 1, 2027 (08:00 UTC). The game is closed for the hour before (see below), and the update goes in during that hour with nobody around:
 
 1. A job `chasingdots-2-0` in the Supabase database runs `setup.sql`, `versus.sql` and `legacy.sql`. It is booked by running `.github/release-job.sql` (which holds a copy of all three) once in the SQL editor. Auto mode blocked Claude from booking it on December 29, so check `select jobname, active from cron.job;` before counting on it.
-2. `.github/workflows/release.yml` on `main` merges `overhaul` into `main`, removes `preview.js`, runs the tests and publishes.
+2. `.github/workflows/release.yml` on `main` merges `overhaul` into `main`, removes `preview.js`, runs the tests and publishes. It waits for that job's tables, so if the job still runs at 08:00 UTC the release is just a quarter of an hour after midnight, with the game still closed until it arrives.
 
 The owner asked for this release date on December 29. Until then:
 
 - After changing `setup.sql`, `versus.sql` or `legacy.sql`, rebuild the copies inside `.github/release-job.sql`, have it run again, and update `.github/release-sql.md5` on both branches. The tests fail until the last is done.
 - After a V1 fix on `main`, merge `main` into `overhaul` the same day. A merge conflict stops the release.
 - To call it off: delete `.github/workflows/release.yml` from `main`, and run `select cron.unschedule('chasingdots-2-0');`.
+
+## Closing for an update
+
+`maintenance.json` names the next release: `{"release":"<ISO time it opens>","version":"<version.json v it brings>"}`, or `{}`. `maintenance.js` warns players for three hours, closes the game for the hour before that time, and opens it once that version is up (or after two more hours, so a failed release locks nobody out). To announce an update this way, push that file to `main` more than four hours ahead, and put the update in during the closed hour.
 
 ## Warn players before changing the game
 

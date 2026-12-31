@@ -1,4 +1,4 @@
--- Chasing Dots: schedules 2.0's database changes for midnight Pacific going into January 1 (08:00 UTC).
+-- Chasing Dots: schedules 2.0's database changes for 11 PM Pacific on December 31 (07:00 UTC January 1), inside the maintenance hour.
 -- Run this once, whole, in the Supabase SQL editor. It changes no game data when you run it: it only books the job.
 -- At that time the job runs setup.sql, versus.sql and legacy.sql (copied below) and then removes itself.
 -- If it fails it leaves nothing half-done and tries again every ten minutes that day.
@@ -7,7 +7,7 @@
 
 create extension if not exists pg_cron with schema pg_catalog;
 
-select cron.schedule('chasingdots-2-0', '*/10 8-23 1 1 *', $cmd$
+select cron.schedule('chasingdots-2-0', '*/10 7-23 1 1 *', $cmd$
 -- Run this once in the Supabase SQL editor. Running it again is safe.
 create table if not exists public.board (
   id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
