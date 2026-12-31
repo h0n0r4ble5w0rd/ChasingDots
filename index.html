@@ -26,8 +26,8 @@ button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--yellow);outline-offset:2px;box-shadow:0 0 0 2px var(--night)}
 h1,h2,p{margin:0}
 [hidden]{display:none!important}
-.go{background:var(--gloss);color:var(--night);--mute:#553311;border:0;border-radius:6px;font-weight:800;font-size:17px;padding:0 22px;min-height:48px;box-shadow:inset 0 1px 0 #fff8,0 3px 0 #4a1a00}
-.go:active:enabled{transform:translateY(2px);box-shadow:inset 0 1px 0 #fff8,0 1px 0 #4a1a00}
+.go{background:var(--gloss);color:var(--night);--mute:#553311;border:0;border-radius:6px;font-weight:800;font-size:17px;padding:0 22px;min-height:48px;box-shadow:inset 0 1px 0 #fff8,0 3px 0 var(--lip,#4a1a00)}
+.go:active:enabled{transform:translateY(2px);box-shadow:inset 0 1px 0 #fff8,0 1px 0 var(--lip,#4a1a00)}
 .go:hover:enabled{filter:brightness(1.07)}
 .alt{background:#fff0e114;border:2px solid var(--edge);border-radius:6px;font-weight:700;padding:0 16px;min-height:48px}
 .alt:hover{background:var(--hover)}
@@ -80,7 +80,7 @@ details{border-top:1px solid var(--rim);padding:4px 0}summary{display:flex;justi
 #tband button{background:none;border:0;border-top:2px solid var(--edge);text-align:left;padding:clamp(7px,1.3vh,13px) 14px;display:flex;flex-direction:column}
 #tband button:last-child{border-bottom:2px solid var(--edge)}
 #tband b{font-size:clamp(18px,2.6vh,23px);font-weight:800;font-stretch:112%;line-height:1.2}#tband span{color:var(--mute);font-size:14px;line-height:1.3}
-#tband button:hover{background:var(--hover)}#tband .lead{background:var(--gloss);border:0;border-radius:8px;color:var(--night);--mute:#4a2c0c;box-shadow:inset 0 1px 0 #fff8,0 5px 0 #4a1a00,0 12px 24px #2e0e0066;margin-bottom:10px}#tband .lead:hover{filter:brightness(1.07)}#tband .lead+button{border-top-color:#0000}
+#tband button:hover{background:var(--hover)}#tband .lead{background:var(--gloss);border:0;border-radius:8px;color:var(--night);--mute:#4a2c0c;box-shadow:inset 0 1px 0 #fff8,0 5px 0 var(--lip,#4a1a00),0 12px 24px #2e0e0066;margin-bottom:10px}#tband .lead:hover{filter:brightness(1.07)}#tband .lead+button{border-top-color:#0000}
 @media(max-width:760px){#title{grid-template:"head" auto "art" minmax(250px,1fr) "band" auto / 1fr}
  #title header{padding:18px 16px 0;position:relative;z-index:1;pointer-events:none}#title h1{font-size:clamp(44px,15vw,76px)}#title header p{font-size:15px;max-width:17em;margin-top:8px}
  #chase{right:-46%;top:-30%;width:118%}#tfig{left:0;right:0;height:96%;bottom:3%}
@@ -94,7 +94,7 @@ details{border-top:1px solid var(--rim);padding:4px 0}summary{display:flex;justi
 @media(max-height:600px) and (min-width:761px){#title header p{display:none}}
 </style>
 <section id="title">
-  <header><h1><span>Chasing</span> <span>Dots</span></h1><p>From cans on the back fence to the world final. Raise a shooter who can breathe, hold still and keep their nerve.</p></header>
+  <header><h1><span>Chasing</span> <span>Dots</span></h1><p>From cans on the back fence to the world final. Raise a shooter who can breathe, hold still and keep their nerve.</p><div id="tlchip"></div></header>
   <div id="tart" aria-hidden="true"><div id="chase"></div><div id="tline"></div><div id="tfig"></div></div>
   <nav id="tband" aria-label="Main menu"></nav>
   <div id="tfoot">
@@ -323,7 +323,7 @@ body.touch #touch{display:grid}
 </section>
 
 <style>
-#veil{position:fixed;inset:0;background:#240b00c7;display:grid;place-items:center;padding:16px;overflow-y:auto}
+#veil{position:fixed;inset:0;background:var(--veil,#240b00c7);display:grid;place-items:center;padding:16px;overflow-y:auto}
 #dlg{background:var(--lac);border-radius:12px;width:min(620px,100%);padding:clamp(20px,4vw,34px);box-shadow:var(--lift),0 24px 60px #1a060099}
 #dlg h2{font-size:clamp(32px,6vw,44px);font-weight:900;font-stretch:118%;line-height:1.02;letter-spacing:-.02em}
 #dlg p{margin-top:12px;font-size:17px;max-width:62ch}
@@ -467,9 +467,9 @@ button.small{min-height:36px;font-size:14px;padding:0 10px}
 .seg button{background:none;border:0;border-radius:4px 4px 0 0;min-height:44px;padding:0 12px;font-weight:700}
 .seg button:hover{background:var(--hover)}.seg button[aria-selected=true]{background:var(--navy);color:#fff;box-shadow:inset 0 -3px 0 var(--gold)}
 #htime .grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:12px}#htime .grid.pairs{grid-template-columns:1fr 1fr}#htime .grid .colhead{margin:0 0 -4px}
-#htime .grid button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-content:start;min-height:84px;background:var(--tile);border:1px solid var(--rim);border-radius:10px;box-shadow:0 4px 0 #4a1a00}
-#htime .grid button[data-k]{box-shadow:inset 5px 0 0 var(--c),0 4px 0 #4a1a00}
-#htime .grid button:hover:enabled{filter:brightness(1.12)}#htime .grid button:active:enabled{transform:translateY(3px);box-shadow:0 1px 0 #4a1a00}
+#htime .grid button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-content:start;min-height:84px;background:var(--tile);border:1px solid var(--rim);border-radius:10px;box-shadow:0 4px 0 var(--lip,#4a1a00)}
+#htime .grid button[data-k]{box-shadow:inset 5px 0 0 var(--c),0 4px 0 var(--lip,#4a1a00)}
+#htime .grid button:hover:enabled{filter:brightness(1.12)}#htime .grid button:active:enabled{transform:translateY(3px);box-shadow:0 1px 0 var(--lip,#4a1a00)}
 #htime .grid button:disabled{box-shadow:none;background:var(--well)}
 #htime .grid button .ic{float:none;margin:2px 0 0;grid-row:1/span 3}
 #htime .grid em{font-style:normal;font-size:13px;font-weight:700;line-height:1.25}
@@ -653,9 +653,9 @@ body:not(.touch) .corners{display:none}
 /* ---------- Depth: three levels, the same everywhere. Sunk (meters and wells), slab (panels), key (things you press).
    The light comes from the top left, so tops catch it, sides fall away and everything that stands up casts a shadow. ---------- */
 :root{
- --slab:inset 0 1px 0 #ffe9d48c,inset 1px 0 0 #ffe9d426,inset -1px 0 0 #2e0e004d,0 6px 0 #4f1c00,0 22px 34px -10px #100400cc;
+ --slab:inset 0 1px 0 #ffe9d48c,inset 1px 0 0 #ffe9d426,inset -1px 0 0 #2e0e004d,0 6px 0 var(--lip2,#4f1c00),0 22px 34px -10px #100400cc;
  --sunk:inset 0 3px 6px #2409008c,inset 0 0 0 1px #24090047,0 1px 0 #ffd9bb3d;
- --raise:inset 0 1px 0 #ffffff80,0 4px 0 #4a1a00,0 9px 14px -5px #100400b3;
+ --raise:inset 0 1px 0 #ffffff80,0 4px 0 var(--lip,#4a1a00),0 9px 14px -5px #100400b3;
  --lac:linear-gradient(180deg,#ffecd62e,#ffecd612 46px,#ffecd600 88px),radial-gradient(120% 90% at 0 0,#dd751f66,#dd751f00 62%),linear-gradient(180deg,#b5510c,#a0440a 45%,#873306)}
 /* slabs */
 #hday,#htime,#hstats,#halerts>*{box-shadow:var(--slab)}
@@ -663,18 +663,18 @@ body:not(.touch) .corners{display:none}
 #hcols{gap:22px}#hmain,#hside{gap:20px}#hub{gap:18px}
 #hub>#hbar{box-shadow:inset 0 -1px 0 #ffffff26,0 5px 0 #0a1022,0 18px 28px -8px #100400cc}
 /* keys: they stand on an edge and go down when pressed */
-#hnav button:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #ffffff66,0 1px 0 #4a1a00}
+#hnav button:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #ffffff66,0 1px 0 var(--lip,#4a1a00)}
 .go{box-shadow:var(--raise)}
-.alt{background:linear-gradient(180deg,#fff0e130,#fff0e10d);box-shadow:inset 0 1px 0 #ffe9d466,0 4px 0 #4a1a00,0 8px 12px -6px #100400a6}
+.alt{background:linear-gradient(180deg,#fff0e130,#fff0e10d);box-shadow:inset 0 1px 0 #ffe9d466,0 4px 0 var(--lip,#4a1a00),0 8px 12px -6px #100400a6}
 .alt:hover:enabled{background:linear-gradient(180deg,#fff0e14d,#fff0e124)}
-.alt:active:enabled{transform:translateY(3px);box-shadow:inset 0 1px 0 #ffe9d466,0 1px 0 #4a1a00}
+.alt:active:enabled{transform:translateY(3px);box-shadow:inset 0 1px 0 #ffe9d466,0 1px 0 var(--lip,#4a1a00)}
 .alt:disabled{box-shadow:none}
 .seg button[aria-selected=true]{box-shadow:inset 0 -3px 0 var(--gold),inset 0 1px 0 #ffffff47,0 -3px 8px #10040080}
 #htime .grid button{box-shadow:var(--raise)}#htime .grid button[data-k]{box-shadow:inset 5px 0 0 var(--c),var(--raise)}
-#htime .grid button:active:enabled{box-shadow:inset 0 1px 0 #ffffff66,0 1px 0 #4a1a00}#htime .grid button:disabled{box-shadow:var(--sunk)}
+#htime .grid button:active:enabled{box-shadow:inset 0 1px 0 #ffffff66,0 1px 0 var(--lip,#4a1a00)}#htime .grid button:disabled{box-shadow:var(--sunk)}
 /* the days stand like keys on a board, and today's is the tallest */
-.week{padding-bottom:6px}.week i{box-shadow:inset 0 1px 0 #ffe9d466,0 3px 0 #4a1a00}
-.week i.now{transform:translateY(-3px);box-shadow:0 0 0 2px var(--yellow),0 6px 0 2px #4a1a00,0 12px 12px #100400b3}
+.week{padding-bottom:6px}.week i{box-shadow:inset 0 1px 0 #ffe9d466,0 3px 0 var(--lip,#4a1a00)}
+.week i.now{transform:translateY(-3px);box-shadow:0 0 0 2px var(--yellow),0 6px 0 2px var(--lip,#4a1a00),0 12px 12px #100400b3}
 /* meters: a groove with a rounded bar lying in it */
 .fresh span,.stats span,.meter span,.freshline>span{height:13px;padding:2px;border-radius:7px;box-shadow:var(--sunk)}
 .fresh u,.stats u,.meter u,.freshline u{border-radius:5px;box-shadow:inset 0 2px 1px #ffffffa6,inset 0 -3px 2px #0000002e,0 1px 2px #00000066}
@@ -684,9 +684,9 @@ body:not(.touch) .corners{display:none}
 .rating>i{box-shadow:inset 0 3px 6px #00000059,0 4px 0 #8a6000,0 10px 14px -4px #100400cc}
 .radar polygon,.radar circle{filter:drop-shadow(0 4px 3px #1004008c)}
 /* cards and pages */
-.card{background:linear-gradient(180deg,#ffe2c61f,#2e0c0026);border-color:#ffe2c626;box-shadow:inset 0 1px 0 #ffe9d447,0 4px 0 #4f1c00,0 12px 18px -8px #100400b3;margin-bottom:4px}
-.card.nemesis{box-shadow:inset 0 5px 0 var(--gold),0 4px 0 #4f1c00,0 12px 18px -8px #100400b3}
-#dlg{box-shadow:inset 0 1px 0 #ffe9d480,inset -1px 0 0 #2e0e004d,0 8px 0 #4f1c00,0 34px 70px #000000b3,0 0 0 1px #ffe2c633;animation:rise .18s ease-out}
+.card{background:linear-gradient(180deg,#ffe2c61f,#2e0c0026);border-color:#ffe2c626;box-shadow:inset 0 1px 0 #ffe9d447,0 4px 0 var(--lip2,#4f1c00),0 12px 18px -8px #100400b3;margin-bottom:4px}
+.card.nemesis{box-shadow:inset 0 5px 0 var(--gold),0 4px 0 var(--lip2,#4f1c00),0 12px 18px -8px #100400b3}
+#dlg{box-shadow:inset 0 1px 0 #ffe9d480,inset -1px 0 0 #2e0e004d,0 8px 0 var(--lip2,#4f1c00),0 34px 70px #000000b3,0 0 0 1px #ffe2c633;animation:rise .18s ease-out}
 @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.97)}}
 /* the club house drops back while a page is open in front of it */
 #hub{transition:transform .2s ease-out,filter .2s}
@@ -697,6 +697,18 @@ body:has(#veil:not([hidden])) #hub{transform:scale(.97);filter:blur(3px) brightn
 #tfig svg{filter:drop-shadow(-2px -1px 0 #ffcb94) drop-shadow(14px 12px 14px #2e0e0080) drop-shadow(46px 8px 9px #2e0e0038)}
 #tline{background:linear-gradient(180deg,#3d568f 0,#1f2d54 22%,#0e1630);box-shadow:0 -10px 24px #2e0e0073}
 #tfig::after{content:"";position:absolute;left:14%;right:14%;bottom:-6px;height:16px;border-radius:50%;background:radial-gradient(closest-side,#050a18b3,#050a1800);z-index:-1}
+/* the Tempest League: this month on the front page, the heading in multiplayer, and a card held up to save */
+#tlchip{display:inline-flex;align-items:center;gap:10px;margin-top:14px;padding:6px 16px 6px 8px;border-radius:12px;background:#0b1224d9;border:2px solid var(--gold);font-size:13px;line-height:1.3;color:#fbfaf4}#tlchip:empty{display:none}
+#tlchip svg{width:40px;height:43px;flex:none}#tlchip b{display:block;font-size:17px;font-weight:900;color:var(--gold)}
+.tlbanner{display:flex;gap:14px;align-items:center;margin-top:14px;padding:14px;border-radius:12px;background-size:cover;background-position:center 62%;box-shadow:var(--raise);color:#fff7ef}
+.tlbanner .tlcrest{width:92px;height:115px;flex:none}.tlbanner h3{margin:0;font-size:14px;font-weight:700}
+.tlbanner b{display:block;font-size:clamp(24px,7vw,34px);font-weight:900;font-stretch:112%;line-height:1.05;background:linear-gradient(180deg,#fff,var(--a) 45%,var(--b));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #0b1224)}
+.tlbanner p{margin-top:6px;font-size:14px;line-height:1.35}@media(max-width:420px){.tlbanner{gap:10px;padding:10px}.tlbanner .tlcrest{width:68px;height:85px}}
+#tlview{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;background:#050a18f2;color:#fff7ef;overflow-y:auto}
+#tlview img{display:block;max-width:min(100%,440px);max-height:calc(100dvh - 150px);min-height:0;width:auto;height:auto;border-radius:10px;box-shadow:0 14px 40px #000c}
+#tlview p{font-size:14px;margin:0;text-align:center}#tlview .acts{margin:0;justify-content:center}
+.tlpick{display:flex;gap:14px;align-items:center;margin-top:12px}.tlpick img{width:92px;height:138px;border-radius:8px;border:2px solid var(--edge);flex:none}
+.tlpick fieldset{border:0;margin:0;padding:0}.tlpick button{margin:0 6px 6px 0}
 /* the Legacy page */
 .legacytop{display:grid;grid-template-columns:minmax(130px,200px) minmax(0,1fr);gap:16px;align-items:center;margin-top:14px;padding:14px;border-radius:12px;background:var(--well);box-shadow:var(--sunk)}
 .legacyfig svg{display:block;width:100%;height:auto;max-height:300px;filter:drop-shadow(8px 8px 8px #10040099)}
@@ -706,7 +718,7 @@ body:has(#veil:not([hidden])) #hub{transform:scale(.97);filter:blur(3px) brightn
 #lgrank~h3,#dlg .legacytop~h3{margin-top:18px}
 @media(max-width:520px){.legacytop{grid-template-columns:1fr}.legacyfig svg{max-height:220px}.medals3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* on the line the panels are slabs too */
-#hud .paper{box-shadow:inset 0 1px 0 #ffe9d48c,inset -1px 0 0 #2e0e004d,0 5px 0 #4f1c00,0 14px 22px -8px #100400cc}
+#hud .paper{box-shadow:inset 0 1px 0 #ffe9d48c,inset -1px 0 0 #2e0e004d,0 5px 0 var(--lip2,#4f1c00),0 14px 22px -8px #100400cc}
 @media(max-width:760px){#hcols{gap:18px}#hnav .navdo{gap:5px}#hnav button{flex-basis:calc(33.333% - 5px)}#hnav .navdo[data-n="4"] button{flex-basis:calc(50% - 5px)}}
 /* hands-on lessons: a card over the top of the range, and a pulse on the control it is asking for */
 #lesson{position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(560px,100%);box-sizing:border-box;padding:9px 12px 10px;z-index:2;line-height:1.35}
@@ -769,6 +781,7 @@ body:has(#veil:not([hidden])) #hub{transform:scale(.97);filter:blur(3px) brightn
 <script src="road.js"></script>
 <script src="legacy.js"></script>
 <script src="versus.js"></script>
+<script src="tempest.js"></script>
 <script src="career.js"></script>
 <script src="maintenance.js"></script>
 </body>

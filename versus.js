@@ -45,7 +45,7 @@ function vsShoot(info){
   const n=info.shots;
   M={ev:{kind:'versus',n:info.shots,secs:20,press:.5},hits:0,sab:{},vs:info};
   const sg=info.format==='kit'?5:sighters(sightBase()),time=Math.round((n+sg)*(20+(isOut()?5:0)));
-  const name=info.team?'Team series':info.cup?(info.bracket?'Catch-up bracket':'World Championship'):`Postal match, ${info.format==='kit'?VKITS[info.kit].name.toLowerCase():'professional'}`;
+  const name=info.team?'Team series':info.cup?(info.bracket?'Catch-up bracket':'Tempest League'):`Postal match, ${info.format==='kit'?VKITS[info.kit].name.toLowerCase():'professional'}`;
   M.ev.name=name;
   const st=lineStage({name,n,sight:sg,time,quit:vsStep,quitText:'Leave the line',done:vsDone,onLand:vsKeep});
   st.land=undefined; // the same conditions for everyone, wherever they live
@@ -83,7 +83,7 @@ function vsDone(){
 const VSWHY=[[/match_closed/,'That match has closed.'],[/not_invited/,'You aren’t in that match.'],[/not_started/,'That lobby hasn’t filled yet.'],[/started_elsewhere/,'That card was started on another device. Finish it there.'],
  [/already_shot/,'Your card for that match is already in.'],[/too_many_matches/,'You already have eight matches going. Wait for one to finish.'],[/cannot_leave/,'That lobby has filled, so the match stands.'],
  [/bad_card/,'That card didn’t add up, so it wasn’t taken.'],
- [/cup_closed/,'Entry for this month has closed.'],[/cup_full/,'The championship is full this month.'],[/already_in/,'You’re already in a bracket this month.'],[/not_yet/,'The first bracket is still taking entries.'],[/no_team/,'Join or found a player team first.']];
+ [/cup_closed/,'Entry for this month has closed.'],[/cup_full/,'The Tempest League is full this month.'],[/already_in/,'You’re already in a bracket this month.'],[/not_yet/,'The first bracket is still taking entries.'],[/no_team/,'Join or found a player team first.']];
 const vsWhy=e=>VSWHY.find(([re])=>re.test(e?.message||''))?.[1]||'That didn’t work just now. Try again in a little while.';
 const vsReady=()=>!!(liveSet()&&LIVE.on&&LIVE.uid);
 async function vsCall(fn,args){
@@ -125,20 +125,20 @@ function vsNews(){
  if(!C||C.kid!=null||scr==='play')return;
  const D=VS.data,st=vsStore(),told=new Set(st.told||[]),open=new Set(st.open||[]);let news=false;
  const say=(key,text)=>{if(told.has(key))return;told.add(key);post('Multiplayer',text);news=true};
- vsWaiting().forEach(m=>say(m.id,m.cup?`Your ${m.bracket?'catch-up bracket':'World Championship'} tie is ready: ${vsRound(m.size,m.round).toLowerCase()}. See Multiplayer.`
+ vsWaiting().forEach(m=>say(m.id,m.cup?`Your ${m.bracket?'catch-up bracket':'Tempest League'} tie is ready: ${vsRound(m.size,m.round).toLowerCase()}. See Multiplayer.`
   :`Your lobby filled: ${vsName(m).toLowerCase()}.${m.kit?` The draw gave the ${VKITS[m.kit].name.toLowerCase()}.`:''} Shoot your card within two days, under Multiplayer.`));
  D.matches.filter(m=>m.done&&open.has(m.id)).forEach(m=>{const e=vsMine(m);
   say('r:'+m.id,m.void||!e?`No result for your ${vsName(m).toLowerCase()} match: not enough cards came in.`:`${vsName(m)}: you placed ${ordinal(e.place)} of ${m.entries.length}. Rating ${e.became} (${vsSwing(e)}).`)});
  (D.cup?.late||[]).filter(l=>l.done&&l.winner?.id===D.me.id).forEach(l=>say(`late:${l.month}:${l.bracket}`,`You won a catch-up bracket. It counts for your rating; the world title is decided in the first bracket.`));
- if(D.cup?.holder?.id===D.me.id&&st.crowned!==D.cup.month){vsStore({crowned:D.cup.month});post('Multiplayer',`You are the World Champion for ${vsMonth(D.cup.month)}.`);news=true}
+ if(D.cup?.holder?.id===D.me.id&&st.crowned!==D.cup.month){vsStore({crowned:D.cup.month});post('Multiplayer',`You won the Tempest League. You are the World Champion for ${vsMonth(D.cup.month)}.`);news=true}
  vsStore({told:[...told].slice(-60),open:D.matches.filter(m=>!m.done).map(m=>m.id)});
  if(news){saveC();if(scr==='hub'&&$('veil').hidden)hub()}}
 
 /* ---------- The page ---------- */
 const VMONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const vsMonth=m=>VMONTHS[m%100-1], vsBefore=m=>m%100===1?m-89:m-1;
+const vsMonth=m=>VMONTHS[m%100-1], vsBefore=m=>m%100===1?m-89:m-1, vsArt=m=>TL_MONTHS[m%100-1];
 const vsRound=(size,r)=>{const left=size/2**(r-1);return left<=2?'Final':left===4?'Semi-final':left===8?'Quarter-final':`Round of ${left}`};
-const vsName=m=>m.cup?`${m.bracket?'Catch-up bracket':'World Championship'}, ${vsRound(m.size,m.round).toLowerCase()}`:`${m.format==='kit'?'Kit':'Professional'}, ${m.seats===2?'1 against 1':'group'}${m.started?`, ${CLASSES[m.class].short.toLowerCase()}`:''}`;
+const vsName=m=>m.cup?`${m.bracket?'Catch-up bracket':'Tempest League'}, ${vsRound(m.size,m.round).toLowerCase()}`:`${m.format==='kit'?'Kit':'Professional'}, ${m.seats===2?'1 against 1':'group'}${m.started?`, ${CLASSES[m.class].short.toLowerCase()}`:''}`;
 const vsCloses=at=>{const d=new Date(at),h=(d-new Date(VS.data?.now||Date.now()))/36e5;
  return h<=0?'Closing now':h<1?'Closes within the hour':h<24?`Closes in ${plural(Math.floor(h),'hour')}`:`Closes ${d.toLocaleDateString('en-US',{weekday:'long'})}, in ${plural(Math.round(h/24),'day')}`};
 const vsWho=m=>m.entries.filter(e=>e.id!==VS.data.me.id).map(e=>`${esc(e.name)}, rating ${e.rating}${e.posted?', has shot':''}`).join('; ')||'Nobody else yet';
@@ -182,12 +182,14 @@ function vsLateHTML(c,me){
 function vsCupHTML(D){
  const c=D.cup;if(!c)return '';
  const month=vsMonth(c.month),entering=!c.done&&!c.round,me=D.me.id,turn=vsWaiting().filter(m=>m.cup),wait=D.matches.filter(m=>m.cup&&!m.done&&vsMine(m)?.posted);
- const next=c.mine||c.can_wait||c.waiting_mine?'':' Entry for the next championship opens on the 1st.';
- return `${c.holder?`<p class="vschamp">${ic('star')} <span><b>${esc(c.holder.name)}</b> is World Champion for ${month}</span></p>`:''}
+ const next=c.mine||c.can_wait||c.waiting_mine?'':' Entry for the next one opens on the 1st.';
+ return `${tlBanner(vsArt(c.month),`A knock-out, 10 shots a tie, with a random kit. Enter in the first week of ${month}.`)}
+ ${c.holder?`<p class="vschamp">${ic('star')} <span><b>${esc(c.holder.name)}</b> is World Champion for ${month}</span></p>`:''}
+ ${c.holder?.id===me?'<div class="acts"><button type="button" class="alt" data-tlcard="champion">Share your champion card</button></div>':''}
  ${turn.length?`<h3>Your turn</h3><div class="cards">${turn.map(vsTurnCard).join('')}</div>`:''}${wait.length?`<div class="cards">${wait.map(vsWaitCard).join('')}</div>`:''}
- <h3>${month}’s World Championship</h3>
- <p class="nums">Knock-out, 10 shots a tie, random kit. Enter in the first week. The winner holds the title next month.</p>
- ${entering?`<p>${plural(c.entered,'shooter')} entered. Entry closes ${vsCloses(c.entry_closes).replace(/^Closes /,'').replace('Closing now','now')}.</p><div class="acts"><button type="button" class="${c.mine?'alt':'go'}" id="vscup">${c.mine?'Withdraw your entry':'Enter the championship'}</button></div>${c.mine&&c.entered<2?'<p class="nums">It needs at least two shooters to be shot.</p>':''}`
+ <h3>${month}’s knock-out</h3>
+ <p class="nums">Whoever wins it is World Champion next month.</p>
+ ${entering?`<p>${plural(c.entered,'shooter')} entered. Entry closes ${vsCloses(c.entry_closes).replace(/^Closes /,'').replace('Closing now','now')}.</p><div class="acts"><button type="button" class="${c.mine?'alt':'go'}" id="vscup">${c.mine?'Withdraw your entry':`Enter ${vsArt(c.month).name}`}</button></div>${c.mine&&c.entered<2?'<p class="nums">It needs at least two shooters to be shot.</p>':''}`
   :c.done?`<p>${c.champion?`<b>${esc(c.champion.name)}</b> won it.`:c.size?'Nobody shot the final, so there is no champion.':'Too few entered to shoot it this month.'}${next}</p>`
   :`<p>${vsRound(c.size,c.round)}. ${vsCloses(c.round_closes)}.${next}</p>`}
  ${vsDrawHTML(c,me)}
@@ -196,8 +198,9 @@ function vsSeriesHTML(D){
  const S=D.series;if(!S)return '';
  const me=D.me.id,mine=S.cards.find(q=>q.id===me),kept=vsStore().run?.id==='team:'+S.round,month=vsMonth(S.month);
  return `${S.holder?`<p class="vschamp">${ic('star')} <span><b>${esc(S.holder.name)}</b> are the Teams’ Champions for ${vsMonth(vsBefore(S.month))}</span></p>`:''}
- <h3>${month}’s team series</h3>
- <p class="nums">Two rounds a week, 10 shots each. A team’s best three cards count.</p>
+ <h3>${vsArt(S.month).name} team series</h3>
+ <p class="nums">The Tempest League’s team table for ${month}. Two rounds a week, 10 shots each. A team’s best three cards count.</p>
+ ${S.holder&&S.holder.id===S.club?'<div class="acts"><button type="button" class="alt" data-tlcard="teamchamps">Share your champions card</button></div>':''}
  <p>This round ${vsCloses(S.closes).replace(/^C/,'c')}. The draw gave the <b>${VKITS[S.kit].name.toLowerCase()}</b>.</p>
  ${!S.club?'<p>Join or found a player team under Team to shoot in the series.</p>'
   :`${mine?.posted?'':`<div class="acts"><button type="button" class="go" data-vsgo="team">${kept||mine?'Finish your team card':'Shoot your team card'}</button></div>`}
@@ -207,8 +210,14 @@ function vsSeriesHTML(D){
   :'<p class="nums">The first points go up when this month’s first round closes.</p>'}`}
 function vsTopHTML(D){
  const champ=D.cup?.holder?.id;
- return D.top.length?sheet(['','Rating','Matches','Won'],D.top.slice(0,50).map((p,i)=>[`${i+1}. ${esc(p.name)}${p.id===D.me.id?' (you)':''}${p.id===champ?' <em class="wc">World Champion</em>':''}`,p.rating,p.played,p.won])):'<p>No matches have finished yet. The first ratings start here.</p>'}
-const VTABS=[['match','Matches',vsMatchHTML],['cup','Championship',vsCupHTML],['series','Team series',vsSeriesHTML],['top','Ratings',vsTopHTML]];
+ return D.top.length?sheet(['','Rating','Matches','Won'],D.top.slice(0,50).map((p,i)=>[`${i+1}. ${esc(p.name)}${p.id===D.me.id?' (you)':''}${p.id===champ?' <em class="wc">World Champion</em>':''}`,p.rating,p.played,p.won]))+(D.top.length>2?'<div class="acts"><button type="button" class="alt" data-tlcard="ratings">Share the top three</button></div>':''):'<p>No matches have finished yet. The first ratings start here.</p>'}
+// the cards the league gives out
+function vsCard(kind){
+ const D=VS.data,c=D.cup,S=D.series;
+ if(kind==='champion')return {head:'CHAMPION',sub:`Tempest League, ${vsArt(vsBefore(c.month)).name}`,name:c.holder.name,line:`World Champion for ${vsMonth(c.month)}`,month:vsArt(vsBefore(c.month))};
+ if(kind==='teamchamps')return {head:'CHAMPIONS',sub:`Tempest League team series, ${vsArt(vsBefore(S.month)).name}`,plate:S.holder.name,line:`Teams’ Champions for ${vsMonth(vsBefore(S.month))}`,month:vsArt(vsBefore(S.month))};
+ return {head:'TOP 3',sub:'Multiplayer ratings',medals:true,rows:D.top.slice(0,3).map(p=>[p.name,String(p.rating),p.id===D.me.id])}}
+const VTABS=[['match','Matches',vsMatchHTML],['cup','Tempest League',vsCupHTML],['series','Team series',vsSeriesHTML],['top','Ratings',vsTopHTML]];
 function vsHTML(){
  if(!liveSet())return '<p>Multiplayer needs the online board, which isn’t set up for this copy of the game.</p>';
  if(!LIVE.on||!LIVE.uid)return '<p>Sign in to play multiplayer.</p><p><button type="button" class="alt" id="vsin">Sign in</button></p>';
@@ -233,6 +242,7 @@ function vsBind(){
  each('[data-vsq]',b=>{b.disabled=true;const [p_format,p_size]=b.dataset.vsq.split(':');playSound('click');vsDo(()=>vsCall('versus_queue',{p_format,p_size}))});
  each('[data-vsno]',b=>{b.disabled=true;vsDo(()=>vsCall('versus_leave',{p_match:b.dataset.vsno}))});
  each('[data-vsgo]',b=>{b.disabled=true;vsGo(b.dataset.vsgo)});
+ each('[data-tlcard]',b=>tlShow(vsCard(b.dataset.tlcard),`tempest-league-${b.dataset.tlcard}`));
  each('[data-vt]',b=>{VS.tab=b.dataset.vt;playSound('click');vsPaint(true)});
  on('vscup',()=>{$('vscup').disabled=true;vsDo(()=>vsCall('versus_cup_join',{p_join:!VS.data.cup.mine}))});
  on('vswait',()=>{$('vswait').disabled=true;playSound('click');vsDo(()=>vsCall('versus_cup_wait',{p_join:!VS.data.cup.waiting_mine}))})}

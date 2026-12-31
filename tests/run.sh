@@ -34,6 +34,7 @@ node tests/juniors.cjs
 node tests/tutorials.cjs
 node tests/unlocks.cjs
 node tests/endgame.cjs
+node tests/tempest.cjs
 node tests/cloud.cjs
 node tests/legacy.cjs
 node tests/teams.cjs

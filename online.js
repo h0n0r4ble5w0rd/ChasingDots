@@ -137,7 +137,7 @@ function mpHTML(){
   <ul class="roster">${L.map(q=>`<li>${rowFace(q.row)}<button type="button" class="link" data-who="${q.id}">${esc(q.row.name)}${q.me?' (you)':''}</button><span>Overall ${q.row.ovr}${q.id===mine.owner?', founder':''}${q.me||!here?'':`, counts for you as ${fairScore(q.row).toFixed(2)} a shot`}</span>${owner&&!q.me?`<button type="button" class="alt" data-kick="${q.id}" aria-label="Remove ${esc(q.row.name)}">Remove</button>`:''}</li>`).join('')}</ul>
   ${here?'<p class="mpfine">Scores are fair by stage.</p>':''}
   ${owner&&invitesFrom(mine.id).length?`<p class="mpfine">Waiting on: ${invitesFrom(mine.id).map(q=>`${esc(MP.cards.get(q.user_id)?.name||'a shooter')} <button type="button" class="link" data-unvite="${q.user_id}">withdraw</button>`).join(', ')}.</p>`:''}
-  <div class="acts">${owner?`<button class="alt" id="mpopen">${mine.open?'Stop taking new members':'Take new members again'}</button><button class="alt" id="mpclose">Close the club</button>`:''}<button class="alt" id="mpleave">Leave the club</button></div>`}
+  <div class="acts"><button type="button" class="alt" id="mpcard">Team card</button>${owner?`<button class="alt" id="mpopen">${mine.open?'Stop taking new members':'Take new members again'}</button><button class="alt" id="mpclose">Close the club</button>`:''}<button class="alt" id="mpleave">Leave the club</button></div>`}
  const can=Math.floor(rating())>=FOUND_AT,paid=C.money>=FOUND_FEE;
  const found=mine?'':`<h3>Found a club</h3>${can?`<form id="mpform"><label for="mpname">Club name</label><input id="mpname" maxlength="32" autocomplete="off" value="${esc(MP.draft.name)}"><div class="acts"><button type="button" class="alt" id="mpsuggest">Suggest a name</button></div>
   <fieldset aria-label="Club colors">${CLUBCOLS.map((c,i)=>`<button type="button" class="swatch" data-col="${i}" aria-pressed="${i===MP.draft.col}" aria-label="Colors ${i+1}">${crest(c)}</button>`).join('')}</fieldset><div class="acts"><button class="go" type="submit"${paid?'':' disabled'}>Found it for ${cash(FOUND_FEE)}</button></div>${paid?'':`<p class="lock">Founding costs ${cash(FOUND_FEE)}. You have ${cash(C.money)}.</p>`}</form>`
@@ -165,6 +165,9 @@ function mpBind(){
  const mine=mpMine();
  each('[data-unvite]',b=>mpUninvite(mine.id,b.dataset.unvite));each('[data-decline]',b=>mpUninvite(b.dataset.decline,LIVE.uid));
  on('mpshoot',()=>mpAsk(`Shoot for ${esc(clubName(mine))}?`,switchWarn({id:'mp'}),'Shoot for them',()=>{shootFor(mine);mpPaint(true)}));
+ on('mpcard',()=>{const L=roster(mine.id),boss=L.find(q=>q.id===mine.owner)?.row,shot=[...new Set(L.map(q=>CLASSES[q.row.cls]?.short).filter(Boolean))];
+  tlShow({head:L.length>1?'OUR TEAM':'NEW TEAM',sub:'Chasing Dots player club',plate:clubName(mine),month:tlNow(),
+   panel:[['Disciplines:',(shot.length>3?`${shot.slice(0,3).join(', ')} and ${shot.length-3} more`:shot.join(', '))||'Open'],['Shooters:',String(L.length)],['Region:',REGIONS[boss?.reg]?.name||'Worldwide']]},'chasing-dots-team')});
  on('mpleave',()=>mpAsk('Leave the club?',mine.owner!==LIVE.uid?'You give up your place.':roster(mine.id).length>1?'The longest serving member takes over from you.':'You’re the only member, so the club closes.','Leave the club',mpLeave));
  on('mpclose',()=>mpAsk('Close the club?','Everyone loses their place, and the name is free for someone else.','Close it for good',()=>mpClose(mine.id)));
  on('mpopen',()=>mpSetOpen(mine.id,!mine.open));

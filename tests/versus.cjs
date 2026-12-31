@@ -120,7 +120,7 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  const look=async(d,tab)=>{await d.run(async t=>{shut();hub();VS.tab=t;await vsRead();versusDlg()},tab);await d.wait(900)};
  a.net.unset=false;
  await look(a,'cup');
- check(/March’s World Championship/.test(await a.text())&&/Enter the championship/.test(await a.text()),'entry is open',await a.text());
+ check(/Tempest League/.test(await a.text())&&/March’s knock-out/.test(await a.text())&&/Enter Spring Showdown/.test(await a.text()),'entry is open',await a.text());
  await a.page.click('#vscup');await a.wait(1500);
  check(/Withdraw your entry/.test(await a.text())&&/1 shooter entered/.test(await a.text()),'entered',await a.text());
  await look(b,'cup');await b.page.click('#vscup');await b.wait(1500);
@@ -143,12 +143,12 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  // the 8th: the draw, and the tie is waiting
  at('2027-03-08 09:00+00');
  await look(b,'match');
- check(/World Championship tie is ready: final/.test(await inbox(b)),'told about the tie',await inbox(b));
+ check(/Tempest League tie is ready: final/.test(await inbox(b)),'told about the tie',await inbox(b));
  await look(b,'cup');
  check(/Final/.test(await b.text())&&/Shoot your card/.test(await b.text()),'the final is drawn',await b.text());
  await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-cup.png'});
  await b.page.locator('[data-vsgo]').first().click();await b.wait(900);
- check(await b.run(()=>stage.name==='World Championship'&&stage.n===10),'one series');
+ check(await b.run(()=>stage.name==='Tempest League'&&stage.n===10),'one series');
  await b.run(()=>shootCard());await b.wait(2000);
  await look(a,'cup');await a.page.locator('[data-vsgo]').first().click();await a.wait(900);
  await a.run(()=>shootCard(999,2));await a.wait(2000); // a shaky day, shaky enough that the steady card always wins
