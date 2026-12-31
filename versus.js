@@ -32,7 +32,7 @@ function vsCareer(info){
   V=tidy({name:me.name,nm:me.nm,look:me.look,age:25,season:1,tier:K.tier,legend:false,reg:me.reg,sub:me.sub,
    stats:every(STAT,K.stat),skill:{...every(SKILL,K.stat),...every(SOCIAL,50)},
    gear:Object.fromEntries(KIT.map(q=>[q.id,Math.min(K.gear,q.ups.length)])),conf:50,fresh:100,intro:{},tut:{first:1,ref:1},secs:me.secs});
-  V.team=null;V.coach=null;V.staff=[];V.tech=[];V.learned=[];V.sponsors=[]}
+  V.team=null;V.coach=null;V.staff=[];V.coachLv={};V.unpaid=[];V.tech=[];V.learned=[];V.sponsors=[]}
  V.cls=info.class;V.versus=info.format;V.kid=null;V.jr=undefined;V.tut={on:false,first:1,ref:1};
  return V}
 

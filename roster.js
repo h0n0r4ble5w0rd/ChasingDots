@@ -60,7 +60,7 @@ const PASTIMES=new Set(['rest','work','off','pitch','intel','charm','duty','nigh
 const AILCUT={ill:.12,hurt:.17};
 const ailCut=(q=C)=>q?.ail?AILCUT[q.ail.inj?'hurt':'ill']:0;
 const ailOf=o=>o&&o.w>0?{why:String(o.why||'a cold').slice(0,24),w:Math.round(num(o.w,1,12,1)),...(o.inj&&{inj:1})}:null;
-function ailRisk(){const idle=Math.min(8,C.idle|0),worn=C.fresh<30?2:C.fresh<55?1.35:1,care=(1-.15*tu('physio'))*(1-.1*tu('gym'));
+function ailRisk(){const idle=Math.min(8,C.idle|0),worn=C.fresh<30?2:C.fresh<55?1.35:1,care=(1-.15*tu('physio'))*(1-.1*tu('gym'))*coachEase('body',.5,.05);
  return {ill:.012*(1+idle*.45)*worn*care,hurt:.005*(1+idle*.6)*worn*care}}
 function bodyTick(lines){
  const a=C.ail;C.idle=Math.min(12,(C.idle|0)+1);

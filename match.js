@@ -88,7 +88,8 @@ const sofar=(o,t)=>{const k=firedBy(o,t);return {n:o.n,v:r3(sum(o.q.slice(0,k)))
 const paintBoard=html=>{const b=$('board');if(b._html!==html||!b.firstChild){b.innerHTML=html;b._html=html}};
 
 /* ---------- Your class on the line ---------- */
-const sighterCount=n=>canSight()?Math.min(SIGHTMAX,n+(perk('extra')?1:0)+(onTeam()&&C.chem>=75?1:0)+intelSighter()+synFx('sighter')+(onTeam()&&C.scene>=2?1:0)+(tu('lab')>=3?1:0)):0;
+const XSIGHT=3; // at extreme everyone gets three, whatever else adds to them
+const sighterCount=n=>hardLv()===2?XSIGHT:canSight()?Math.min(SIGHTMAX,n+(perk('extra')?1:0)+(onTeam()&&C.chem>=75?1:0)+intelSighter()+synFx('sighter')+(onTeam()&&C.scene>=2?1:0)+(tu('lab')>=3?1:0)):0;
 const rigOn=()=>autoOn()&&hardLv()<2; // nothing sights itself in at extreme. At field target it also dials each new range (engine.js)
 const rangeNow=()=>hardLv()===2&&XRANGE[C.cls]?.d||cls().d||10;
 const sighters=n=>rigOn()?0:sighterCount(n);
@@ -124,7 +125,7 @@ function lineStage(o){
  if(C.cls==='p3'){const fired=run=>run.shots.filter(s=>!s.sighter).length,pos=run=>posAt(Math.min(fired(run),base.n-1),base.n);
   // moving to the next position: a breather, and a couple of sighters if you had any to begin with
   const changeover=run=>{const i=fired(run);if(i>=base.n||posAt(i,base.n)===posAt(i-1,base.n))return '';
-   run.cap=Math.min(100,run.cap+15);run.arms=run.cap;const sg=base.sight?Math.min(2,base.sight):0;run.sight=sg;if(run.clock)run.clock+=15+sg*20;
+   run.cap=Math.min(100,run.cap+15);run.arms=run.cap;const sg=base.sight&&lv<2?Math.min(2,base.sight):0;run.sight=sg;if(run.clock)run.clock+=15+sg*20;
    return `Changing to ${P3NAME[posAt(i,base.n)].toLowerCase()}${sg?`, with ${plural(sg,'sighter')}`:''}`};
   return {...base,...far,changeover,series:base.n/3,sway:run=>p3Sway(pos(run)),stance:run=>STANCE[pos(run)],phase:run=>P3NAME[pos(run)]}}
  return {...base,...far}}
@@ -150,16 +151,17 @@ function enter(ev){
  const sab=rollSabotage();if(sab.kind&&sab.caught){caughtDlg(sab,()=>enter(ev));return}
  M=setup(ev);M.sab=sab;M.goal=matchGoal(ev);M.talk=talkPlan(ev);const n=shotsFor(ev),sg=isBia()?0:sighters(ev.sight??sightBase()),z=isBia()||rigOn()?0:(knocked()+(C.bump&&!perk('zero')?4:0))*knockEase(),r=()=>Math.round((Math.random()*2-1)*z);M.off={x:r(),y:r()};M.sg=sg;
  const what=isBia()?`${ev.bouts} shooting bouts of five targets, prone then standing, with a ski loop before each and one to the finish. Every miss adds ${pen()} seconds, and the fastest total wins.`
-   :`${n} shots for score${C.cls==='p3'?', a third kneeling, then a third prone and a third standing':''}${isField()?`, each at a different range. ${rigOn()?'The rig dials each one, so the wind is yours to call':'Find it on the range card and dial before you fire'}`:isOut()?` at ${rangeNow()} m${cls().d>100?`. Dial ${row(rangeNow())[1]} clicks up before you fire`:''}`:''}. ${rigOn()?`Auto sight-in is on, so there is no sighting stage and every shot counts from the first. ${rigText(autoRig(sighterCount(ev.sight||3)))}`:sg?`You get ${plural(sg,'sighter')}.`:'You get no sighters, so every shot counts from the first. A coach gets you sighters.'}`;
+   :`${n} shots for score${C.cls==='p3'?', a third kneeling, then a third prone and a third standing':''}${isField()?`, each at a different range. ${rigOn()?'The rig dials each one, so the wind is yours to call':'Find it on the range card and dial before you fire'}`:isOut()?` at ${rangeNow()} m${cls().d>100?`. Dial ${row(rangeNow())[1]} clicks up before you fire`:''}`:''}. ${rigOn()?`Auto sight-in is on, so there is no sighting stage and every shot counts from the first. ${rigText(autoRig(sighterCount(ev.sight||3)))}`:sg?hardLv()===2?`You get ${plural(sg,'sighter')}, after you set the rifle for the day.`:`You get ${plural(sg,'sighter')}.`:'You get no sighters, so every shot counts from the first. A coach gets you sighters.'}`;
  const team=onTeam()&&!solo(ev)?ev.kind==='team'?`${esc(C.club)} fields ${M.mates.length+1}: you, ${M.mates.map(m=>esc(m.n)).join(', ')}. ${ev.stage===0?'One day, against the clubs near you.':''} ${TEAMROUNDS[ev.stage].goal}`:`Your result also counts for ${esc(C.club)}, with ${M.mates.map(m=>esc(m.n)).join(', ').replace(/, ([^,]*)$/,' and $1')}.`:'';
  openDlg(`<h2 id="dt">${ev.name}</h2><p class="said">You’re shooting ${cls().name}${VERSION[hardLv()]} at ${esc(rangeFor(ev.land))}. Field Overall ${fieldOvr(ev)}.</p>${hardLv()?`<p>${[HARD,EXTREME][hardLv()-1][C.cls]}</p>`:''}${M.line?`${lineCardHTML()}<p class="linewords">${lineWords(M.line)}</p>`:''}${lineup(ev)}<p>${what}</p>${isBia()?'':`<p class="nums">${SCALES[M.dp][0]} scoring, in ${SCALES[M.dp][1]}. Dead center counts 11.${M.dp?'':' Ties go on inners, like 97-5.'}</p>`}${M.goal?`<p class="aim"><b>Your target:</b> ${M.goal.text}. Worth ${cash(M.goal.pay)}.</p>`:''}${ev.land&&farness(ev.land)?`<p class="cond"><b>${placeOf(ev.land).name}.</b> ${condHTML(ev.land)}${ev.lag?` The journey costs ${ev.lag} freshness.`:''}</p>`:''}${team?`<p>${team}</p>`:''}${ev.kind==='tour'&&nemesisHere()?`<p class="sab">${NAMES[nemesis().i]}, your nemesis, is here.</p>`:''}${Math.round(z)?'<p>Your rifle has taken a knock, so its sights are probably off.</p>':''}${ev.final&&!isBia()?'<p>The top eight go through to a final that starts from zero.</p>':''}${keysHelp({rest:!isBia(),zoom:isOut(),dial:!isBia()&&'Sights'})}${acts([['go',ev.fee?`Pay $${ev.fee} and ${isBia()?'go to the start':'go to the line'}`:isBia()?'Go to the start':'Go to the line'],['no','Back']])}`,'go');$('no').dataset.esc=1;
  if(M.line)drawLineCard(M.line,ev.name);
  on('no',()=>{M=null;hub()});on('go',()=>{C.money-=ev.fee;C.life.fees+=ev.fee;if(ev.lag)C.fresh=clamp(C.fresh-ev.lag,0,100);saveC();charmTalk('before',isBia()?'Go to the start':'Go to the line',()=>isBia()?biaStart():shootLine(),M.talk.before)})}
 function shootLine(){const ev=M.ev,n=shotsFor(ev),sg=M.sg;
+ if(tuneFirst(shootLine))return;
  const time=Math.round((n+sg)*((ev.secs||18)+(isOut()?5:0))*TIMEX[hardLv()]);
  timeField([...M.field,...M.clubs,...M.mates],n,time);
  const st=lineStage({name:ev.name,line:M.line,n,sight:sg,time,board:liveBoard,onLand:liveBoard,tick:liveBoard,quit:()=>{shut();finishEvent(null)},quitText:'Withdraw',done:qualified});
- st.opt=sighted(st,{F:sabFeel(classFeel()),pressure:matchPressure(ev),arms:startArms(),off:M.off});
+ st.opt=sighted(st,{F:sabFeel(matchFeel()),pressure:matchPressure(ev),arms:startArms(),off:M.off});
  if(sabNow()==='sights'){const s=()=>(Math.random()<.5?-1:1)*(3+Math.floor(Math.random()*4));M.off=st.opt.off={x:st.opt.off.x+s(),y:st.opt.off.y+s()}}else M.off=st.opt.off;
  begin(st,st.opt);shut()}
 const me=()=>run.shots.filter(s=>s.landed&&!s.sighter);
@@ -210,7 +212,7 @@ function final(){
 board:()=>fBoard(false),tick,quit:()=>{shut();finishEvent(M.fin.length)},quitText:'Withdraw',done:()=>finishEvent(M.place||1),onLand:s=>{
   const m=M.fin.find(q=>q.me);m.last=s.score;m.v=r3(m.v+s.score);m.x=r3(m.x+exactOf(s));m.ins+=exactOf(s)>=INNER;mine=s.score;run.locked=true;
   if(waiting()){say('Waiting for other shooters',2.5);fBoard(true)}else{settle();fBoard(false)}}});
- M.place=0;st.opt={F:sabFeel(classFeel()),pressure:Math.min(1.1+.05*heat(),.05*heat()+ev.press*1.15),arms,off:M.off,e,w};
+ M.place=0;st.opt={F:sabFeel(matchFeel()),pressure:Math.min(1.1+.05*heat(),.05*heat()+ev.press*1.15),arms,off:M.off,e,w};
  // the rig carries its zero over to the final's first range
  if(st.autosight&&st.table)st.opt.e=clamp(e-was+rowOf(st,st.d)[1],0,80);
  begin(st,st.opt);run.locked=true;shut()}
@@ -301,7 +303,7 @@ function finishEvent(place){
  if(!quit&&learn){
   const shot=cls().pos,worth_=k=>k==='s'?.9+1.4*ev.press:!POS.includes(k)?.7:shot.includes(k)?1:.55;
   for(const k of ORDER)C.stats[k]=clamp(C.stats[k]+worth_(k)*matchRoom(C.stats[k]),1,statCap());
-  if(perk('notes')){const w=weakest(1)[0];C.stats[w]=clamp(C.stats[w]+.8*matchRoom(C.stats[w]),1,statCap())}
+  if(perk('notes')){const w=weakest(1)[0];C.stats[w]=clamp(C.stats[w]+.8*(1+.2*perkLv('notes'))*matchRoom(C.stats[w]),1,statCap())}
   matchSkills(ev.press,isOut(),!!ev.land&&farness(ev.land)>0)
   const H=(isBia()?M.bshots:M.S)?.filter(s=>!s.miss&&s.bpm)||[];
   if(lowRung()&&H.length){const n=H.filter(s=>s.bpm<CALM_BPM).length,share=n/H.length,was_=C.stats.s;

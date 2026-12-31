@@ -40,10 +40,17 @@ const evDays=ev=>ev.kind==='away'?ev.len+2*ev.trip:Math.max(1,ev.day+ev.len+ev.t
 const seasonOver=()=>!C.off&&!pending()&&C.day>SEASON;
 
 /* ---------- Days passing ---------- */
+// kept coaches are paid after the one on hire, the biggest bonus first. They never leave: unpaid ones give half
+function payKept(lines){const was=C.unpaid||[],short=[];
+ for(const q of staffOf().filter(q=>C.staff.includes(q.id)).sort((a,b)=>b.all-a.all)){const fee=coachFee(q);if(C.money>=fee)C.money-=fee;else short.push(q.id)}
+ C.unpaid=short;const names=ids=>andList(ids.map(coachName)),lost=short.filter(id=>!was.includes(id)),back=was.filter(id=>!short.includes(id)&&C.staff.includes(id));
+ if(lost.length)lines.push(`You couldn’t pay ${names(lost)}. They stay on at half strength, without their perks, until you can.`);
+ if(back.length)lines.push(`${names(back)} ${back.length>1?'are':'is'} paid again and back to full strength.`)}
 function weekTick(){ // what settles every seventh day
  const lines=[];
- C.money+=tier().pay+grant()+PSHOP[tu('pshop')];for(const q of staffOf())if(C.staff.includes(q.id))C.money=Math.max(0,C.money-coachFee(q));
+ C.money+=tier().pay+grant()+PSHOP[tu('pshop')];
  const co=coachNow();if(co){if(C.money>=co.pay)C.money-=co.pay;else{C.coach=null;lines.push(`You couldn’t pay ${co.name}, who has left.`)}}
+ payKept(lines);
  if(co&&C.coach){const was=C.bond;C.bond=clamp(C.bond+1,0,12);if(was<12&&C.bond===12)lines.push(`You and ${co.name} are fully bonded. You can keep them for good under People.`)}else C.bond=0;
  if(onTeam()){const t=teamOf();if(C.dd){}else if(t.dues>0&&C.money<duesOf(t)){lines.push(`You couldn’t cover the dues at ${C.club}, so you’re back at your home club.`);joinTeam(clubOf('home'))}else C.money-=duesOf(t);
   if(!C.dd&&C.trained!==C.week-1){const d=chemDrop(),was=C.chem;C.chem=Math.max(Math.min(C.chem,Math.max(10,floorOf())),C.chem-d);
@@ -79,11 +86,11 @@ const TIP={b:'Your breathing is where the points are leaking.',c:'Let’s quiet 
 const workPay=()=>Math.round(WAGE()*(C.off?1.2:.6)/5)*5,REST=15,restGain=()=>C.dd?DD_REST:REST;
 // what a drill is worth after the session limit, and whether that limit is what's holding it back
 const atCap=k=>`${STAT[k]||SKILL[k]} is at your cap of ${capFor(k)}.`;
-const gainText=(g,days,k)=>{const t=traitTrain(k),up=m=>Math.min(roomFor(k),taper(g(m),sessionCap(days,m)*t)).toFixed(1),cap=sessionCap(days)*t;
+const gainText=(g,days,k)=>{const up=m=>Math.min(roomFor(k),taper(g(m),limitFor(k,days,m))).toFixed(1),cap=limitFor(k,days);
  return full(k)?atCap(k):g(1)<.05?'This can’t teach you any more for now.':`Do it well for up to +${up(1)}, or +${up(C.off?.6:.25)} from routine practice.${g(1)>cap*KNEE?` A session this long can add ${+cap.toFixed(1)} at most.`:''}`};
 // "up to +1.2 Breathing, +0.6 Prone and +0.9 Balance": what a task is worth after the session limit
 const pairText=(parts,days)=>{const open=parts.filter(([,k])=>!full(k)),shut=parts.filter(([,k])=>full(k)).map(([,k])=>atCap(k)).join(' ');
- const at=m=>andList(open.map(([name,k,g])=>`+${Math.min(roomFor(k),taper(g(m),sessionCap(days,m)*traitTrain(k))).toFixed(1)} ${name}`));
+ const at=m=>andList(open.map(([name,k,g])=>`+${Math.min(roomFor(k),taper(g(m),limitFor(k,days,m))).toFixed(1)} ${name}`));
  return !open.length?`${shut} This can’t teach you any more until your cap rises.`:`Do it well for up to ${at(1)}, or ${at(C.off?.6:.25)} from routine practice.${shut?' '+shut:''}`};
 function actOf(id){
  if(ORDER.includes(id)){const T=TASKS[id],k=T.skill,two=T.also,x=exercise(taskPlay(id)),pair=[[id,LEAD],[two,ALSO]];

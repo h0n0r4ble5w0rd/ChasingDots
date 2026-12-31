@@ -26,6 +26,19 @@ const TECH=[
  {id:'mirage',name:'Mirage reading',stat:'vis',need:47,text:'Wind speed is read out for you outdoors',fx:F=>{F.read=2}},
  {id:'rooted',name:'Rooted stance',stat:'bal',need:47,text:'12% less sway between breaths, and less again standing',fx:F=>{F.wobble*=.88;F.stance=.9}},
  {id:'local',name:'Local nose',stat:'adp',need:45,text:'Foreign conditions count half',fx:F=>{F.local=.5}}];
+/* Two techniques carried together give a little extra, on top of what each does alone */
+const PAIRS=[
+ ['bone','follow','Stone still','8% less sway while holding',F=>{F.held*=.92}],
+ ['exhale','bone','Natural point','Held breath stays steady 10% longer again',F=>{F.window*=1.1}],
+ ['surprise','follow','Clean break','20% less flinch again',F=>{F.flinch*=.8}],
+ ['surprise','closer','Cold finish','8% less pressure',F=>{F.nerve*=.92}],
+ ['bone','rooted','Planted','8% less sway between breaths',F=>{F.wobble*=.92}],
+ ['wind','mirage','Patient read','Focus lasts 25% longer',F=>{if(F.focus)F.focus={...F.focus,len:F.focus.len*1.25}}],
+ ['box','ice','Level head','Calm returns 20% quicker',F=>{F.calm*=.8}],
+ ['rhythm','iron','Long haul','Arms recover 25% faster',F=>{F.recover*=1.25}],
+ ['reset','rhythm','Unrushed','Sights settle 15% quicker',F=>{F.settle*=.85}],
+ ['mirage','local','Travelled eye','Wind pushes your shot 15% less',F=>{F.wind=(F.wind??1)*.85}]];
+const pairsOn=(q=C)=>{const on=techOn(q).map(t=>t.id);return PAIRS.filter(p=>on.includes(p[0])&&on.includes(p[1]))};
 const statName=k=>STAT[k]||SKILL[k],statNow=(k,q=C)=>effStat(k,q);
 const techOpen=(t,q=C)=>statNow(t.stat,q)>=t.need;
 const techSlots=(q=C)=>{const r=mean(ORDER,k=>q.stats[k]);return 2+(r>=60?1:0)+(r>=80?1:0)+(r>=100?1:0)};
@@ -38,6 +51,7 @@ function skilled(F,q=C){
   wobble:F.wobble*lerp(1.1,.84,bal)*skillOver('bal',q),held:F.held*lerp(1.06,.92,v)*skillOver('vis',q),npa:lerp(1.2,.55,bal),
   read:v>=.7?2:v>=.35?1:0,focus:{n:1+Math.floor(foc/35),len:3+foc/28,sway:lerp(.68,.46,clamp(foc/100,0,1))}};
  for(const x of techOn(q))x.fx(o);
+ for(const p of pairsOn(q))p[4](o);
  return o}
 
 /* ---------- Drills ---------- */
@@ -87,9 +101,15 @@ function matchSkills(press,outdoor,away){const n={trg:.45,foc:.3+.5*press,vis:ou
 /* ---------- What the skills do (under Records), and the techniques you carry (under Shooter) ---------- */
 function skillsNow(){const F=feel();
  return `<h3>What each skill is doing now</h3><ul class="fxlist"><li>Trigger ${Math.round(effStat('trg'))}: the squeeze takes ${((F.squeeze[0]+F.squeeze[1])/2).toFixed(2)} s on average</li><li>Focus ${Math.round(effStat('foc'))}: ${plural(F.focus.n,'use')} a match, ${F.focus.len.toFixed(1)} s each, sway down ${Math.round((1-F.focus.sway)*100)}%</li><li>Vision ${Math.round(effStat('vis'))}: ${['wind is read from the flags alone outdoors. A rough speed comes at 35','a rough wind speed is read out outdoors. The exact one comes at 70','the exact wind speed is read out outdoors'][F.read]}</li><li>Balance ${Math.round(effStat('bal'))}: position wanders ${Math.round(F.npa*100)}% of normal between shots</li><li>Adaptability ${Math.round(effStat('adp'))}: foreign conditions and jet lag are ${Math.round(adaptCut()*100)}% smaller</li><li>Intel ${Math.floor(effStat('intel'))}: opens dials on your Setup bench and sight calls, and helps you catch tampering</li><li>Charm ${Math.floor(effStat('charm'))}: brings sponsors, and keeps squad and rivals on side</li></ul><h3>Where each position counts</h3><ul class="fxlist">${POS.map(k=>`<li>${STAT[k]} ${Math.round(effStat(k))}: ${k==='move'?`a ski or running loop takes you ${raceTime(loopTime(effStat('move')))}, and it steadies the running target`:`steadies you in ${andList(Object.values(CLASSES).filter(c=>c.pos.includes(k)).map(c=>c.name.toLowerCase()))}`}</li>`).join('')}</ul><p>Train these on the main screen.</p>`}
+const techName=id=>TECH.find(t=>t.id===id).name;
+// pairs you have both halves of, in use or not; then the ones waiting on a single technique
+function pairsHTML(){const has=id=>techOpen(TECH.find(t=>t.id===id)),on=pairsOn(),
+  L=PAIRS.filter(p=>has(p[0])&&has(p[1])).sort((a,b)=>on.includes(b)-on.includes(a)),next=PAIRS.filter(p=>has(p[0])!==has(p[1])).slice(0,3);
+ if(!L.length&&!next.length)return '';
+ return `<div data-piece="pairs"><h3>Pairs</h3><p>Carry both halves of a pair for its bonus. ${plural(on.length,'pair')} in use.</p>${L.length?`<div class="syn">${L.map(p=>`<div class="${on.includes(p)?'full':''}"><b>${p[2]}</b><span>${techName(p[0])} and ${techName(p[1])}</span><span>${p[3]}</span><em>${on.includes(p)?'In use':'Not paired'}</em></div>`).join('')}</div>`:''}${next.length?`<ul class="fxlist">${next.map(p=>{const [have,need]=has(p[0])?[p[0],p[1]]:[p[1],p[0]];return `<li class="off">Learn ${techName(need)} to pair it with ${techName(have)}: ${p[2]}</li>`}).join('')}</ul>`:''}</div>`}
 function skillsDlg(){
  const on_=techOn(),slots=techSlots(),far=t=>t.need-statNow(t.stat),next=TECH.filter(t=>!techOpen(t)).sort((a,b)=>far(a)-far(b))[0];
- openDlg(`<h2 id="dt">Techniques</h2><p>${on_.length} of ${slots} in use. More slots open at Overall 60, 80 and 100.</p>${next?`<p class="nextlock">Next: ${next.name.toLowerCase()} at ${statName(next.stat)} ${next.need}. You have ${Math.floor(statNow(next.stat))}.</p>`:''}<div class="cards">${TECH.filter(t=>techOpen(t)).map(t=>{const used=on_.includes(t);return `<article data-piece="te_${t.id}" class="card tech${used?' mine':''}"><div class="who"><h3>${t.name}</h3><span>${statName(t.stat)} ${t.need}</span></div><p class="perk">${t.text}</p><footer><span>${used?'<b>In use</b>':'Learned'}</span><button class="${used?'alt':'go'}" data-te="${t.id}" aria-label="${used?'Drop':'Use'} ${t.name}"${!used&&on_.length>=slots?' disabled':''}>${used?'Drop':'Use'}</button></footer></article>`}).join('')}</div>${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('skills');on('no',hub);
+ openDlg(`<h2 id="dt">Techniques</h2><p>${on_.length} of ${slots} in use. More slots open at Overall 60, 80 and 100.</p>${next?`<p class="nextlock">Next: ${next.name.toLowerCase()} at ${statName(next.stat)} ${next.need}. You have ${Math.floor(statNow(next.stat))}.</p>`:''}<div class="cards">${TECH.filter(t=>techOpen(t)).map(t=>{const used=on_.includes(t);return `<article data-piece="te_${t.id}" class="card tech${used?' mine':''}"><div class="who"><h3>${t.name}</h3><span>${statName(t.stat)} ${t.need}</span></div><p class="perk">${t.text}</p><footer><span>${used?'<b>In use</b>':'Learned'}</span><button class="${used?'alt':'go'}" data-te="${t.id}" aria-label="${used?'Drop':'Use'} ${t.name}"${!used&&on_.length>=slots?' disabled':''}>${used?'Drop':'Use'}</button></footer></article>`}).join('')}</div>${pairsHTML()}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('skills');on('no',hub);
  $('dlg').querySelectorAll('[data-te]').forEach(b=>b.onclick=()=>{audio();const id=b.dataset.te,now=techOn().map(t=>t.id);C.tech=now.includes(id)?now.filter(x=>x!==id):[...now,id];playSound('click');saveC();keepScroll(skillsDlg)})}
 // learned something new: fill an empty slot with it and say so
 function newTechs(){const out=[];for(const t of TECH){if(!techOpen(t)||C.learned.includes(t.id))continue;C.learned.push(t.id);const free=techOn().length<techSlots();if(free)C.tech=[...techOn().map(x=>x.id),t.id];out.push(`You’ve learned ${t.name}. ${t.text}.${free?' It’s in use.':' Swap it in under Shooter, then Techniques.'}`)}

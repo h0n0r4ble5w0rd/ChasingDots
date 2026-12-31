@@ -43,8 +43,8 @@ function offStart(){
 function offTick(){ // what settles every seventh day of a year off
  const o=C.off,notes=[];
  C.money+=Math.round(tier().pay/2);
- for(const q of staffOf())if(C.staff.includes(q.id))C.money=Math.max(0,C.money-coachFee(q));
  const co=coachNow();if(co){if(C.money>=co.pay){C.money-=co.pay;C.bond=clamp(C.bond+1,0,12)}else{C.coach=null;C.bond=0;notes.push(`You couldn’t pay ${co.name}, who has left.`)}}
+ payKept(notes);
  if(o.fee){if(C.money>=o.fee)C.money-=o.fee;else{notes.push(`You couldn’t pay to keep your place, so ${C.club} let you go.`);Object.assign(o,{fee:0,need:0,team:null});Object.assign(C,{team:null,club:'',squad:[],chem:40})}}
  C.fresh=clamp(C.fresh+weekFresh(),0,100);synergyTick();bodyTick(notes);
  return notes}

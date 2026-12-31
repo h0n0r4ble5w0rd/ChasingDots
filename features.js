@@ -66,6 +66,8 @@ function pieces(){
    // its path folds away: open it, so the card can be lit
    at:()=>{document.querySelector(at('cls_'+id))?.closest('details')?.setAttribute('open','');return at('cls_'+id)},say:'About & try it lets you practice before you choose. You can switch as a season starts.'})),
   ...COACHES.filter(q=>q.need).map(q=>({id:'coach_'+q.id,page:'coach',name:q.name,open:()=>mean(ORDER,k=>C.stats[k])>=q.need,what:`${q.role}. ${q.perk}.`,at:at('coach_'+q.id),say:'Hire from this card when you’re ready. The pay is weekly.'})),
+  {id:'coachup',page:'coach',name:'Coach upgrades',open:()=>C.staff.length>0,what:'A coach you’ve kept can be upgraded: a bigger bonus and a higher session limit.',at:at('coachup'),say:'Upgrade raises them a level. The card shows what they give now.'},
+  {id:'pairs',page:'skills',name:'Technique pairs',open:()=>PAIRS.some(p=>[p[0],p[1]].every(id=>techOpen(TECH.find(t=>t.id===id)))),what:'Some techniques do more when you carry them together.',at:at('pairs'),say:'Equip both halves of a pair for its bonus.'},
   {id:'lamp',page:'leagues',name:'Lamplight invitational',open:()=>!!C.inv,what:'You’re invited: stronger shooters and the biggest private purse.',at:at('lamp'),say:'The price on the right joins it.'},
   ...SIG.map(q=>({id:q.id,page:'shop',name:q.name,open:()=>sigOpen(q),what:`Three more pieces for your full ${q.shelf} shelf.`,
    at:`#dlg [data-tab="${SHELVES.indexOf(q.shelf)}"]`,press:'button',say:`Press ${q.shelf}. Its signature set is at the end of the shelf.`})),

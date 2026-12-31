@@ -124,6 +124,36 @@ const TUNE=[
 function applyFx(f,m){const o={...f};for(const k in m){if(k==='sway'){o.wobble*=m[k];o.held*=m[k]}else if(k==='squeeze')o.squeeze=o.squeeze.map(x=>x*m[k]);else o[k]*=m[k]}return o}
 function tuned(f,q=C){const intel=effStat('intel',q);return TUNE.reduce((o,t)=>{const v=q.tune?.[t.id]|0;return v&&intel>=t.need?applyFx(o,t.fx(v,clamp(1-(intel-t.need)/100,.35,1))):o},f)}
 
+/* ---------- Extremes: the rifle is set for the day, before every match ----------
+ The day upsets three of the dials and says how it feels. Answer one and you get its good side for free;
+ miss it and the hold is shakier. Intel has one or two of them written down already */
+const DAYSAY={ // [needs the first option, needs the last]. Each line points at one dial: finger, head, arm, muzzle, eye
+ trig:[['The hall is cold and your finger has to haul at the trigger.','The trigger feels stiff and slow to give.'],['You’re jumpy today and keep flinching as the trigger goes.','Two dry shots went off before your finger meant them to.']],
+ cheek:[['You’re craning your neck down to get behind the sights.','Your cheek has to hunt down for the stock.'],['Your head is loose on the stock and wanders.','Nothing is holding your cheek still today.']],
+ sling:[['Your support arm is going numb under the sling.','Your arm is still sore from the week.'],['The rifle keeps sliding about on your arm.','The sling hangs slack and your arm carries the rifle badly.']],
+ bal:[['The muzzle feels like lead every time you lift it.','The front of the rifle is dragging you down.'],['The muzzle bobs about between breaths.','The front of the rifle feels light and skittish.']],
+ eye:[['The sight picture fades before you’re ready to fire.','Your eye can’t hold the picture as long as you’d like.'],['The rearsight fogs when your eye comes close.','Your eye takes an age to find the rings.']]};
+function dayTune(){
+ const R=seeded(worldSeed(),'tune',C.season,C.day,M.ev.name),L=shuffled(TUNE,R).slice(0,3),known=L.slice(0,intelAdvice()).map(t=>t.id);
+ const call=Object.fromEntries(L.map(t=>[t.id,R()<.5?-1:1]));
+ return {call,known,set:Object.fromEntries(known.map(id=>[id,call[id]])),say:L.map(t=>DAYSAY[t.id][call[t.id]<0?0:1][R()<.5?0:1])}}
+function dayTuned(f,d){const intel=effStat('intel');return TUNE.reduce((o,t)=>{const v=d.set[t.id]|0,want=d.call[t.id];
+  if(want)return v===want?applyFx(o,t.fx(v,0)):applyFx(o,{sway:1.05});
+  return v?applyFx(o,t.fx(v,clamp(1-(intel-t.need)/100,.35,1))):o},f)}
+// your shot as it will be on the line: at extreme, the day's dials in place of the bench's
+function matchFeel(){const d=M?.tuneDay;if(!d)return classFeel();const keep=C.tune;C.tune={};try{return dayTuned(classFeel(),d)}finally{C.tune=keep}}
+// shows the dials and returns true when the match has to wait for them
+function tuneFirst(next){
+ if(hardLv()<2||isBia()||M.tuned)return false;
+ const d=M.tuneDay=M.tuneDay||dayTune();
+ const draw=()=>{openDlg(`<h2 id="dt">Set up for today</h2><p>At extreme you set the rifle before every match, then sight in with ${plural(M.sg??XSIGHT,'sighter')}. See how the day feels and answer it on the dials.</p><ul class="fxlist">${d.say.map(s=>`<li>${s}</li>`).join('')}</ul>
+  ${TUNE.map(t=>{const v=d.set[t.id]|0;return `<fieldset><legend>${t.name}${d.known.includes(t.id)?', from your notes':''}</legend>${t.opts.map((o,i)=>`<button type="button" class="word" data-day="${t.id}" data-v="${i-1}" aria-pressed="${v===i-1}">${o}</button>`).join('')}</fieldset><p class="nums">${v?`${t.about[v<0?0:1]}.`:'Standard setting.'}</p>`}).join('')}${acts([['go','Walk out']])}`,'go');
+  $('dlg').querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{audio();d.set[b.dataset.day]=+b.dataset.v;playSound('click');keepScroll(draw)});
+  on('go',()=>{M.tuned=1;
+   // moving the dials moves the zero, which is what the sighters are for
+   const by=(perk('zero')?2:4)*knockEase(),j=()=>Math.round((Math.random()*2-1)*by);M.off={x:M.off.x+j(),y:M.off.y+j()};next()})};
+ draw();return true}
+
 // one line: the next thing Intel (and then the rig) will open on the bench
 function setupNext(){
  const intel=Math.floor(soc('intel')),L=[...TUNE.map(t=>[t.need,t.name]),[OPTIC_AT,'Optic choice'],...SIGHTREADS.map(([n,name])=>[n,name])].filter(([n])=>n>intel);
@@ -135,10 +165,10 @@ function setupDlg(){
  const intel=Math.floor(soc('intel')),open=autoOpen(),sel=(attr,v,on,label)=>`<button type="button" class="word" ${attr} data-v="${v}" aria-pressed="${on}">${label}</button>`;
  const sights=KIT.find(q=>q.id==='sights'),now=opticNow(),tunes=TUNE.filter(t=>intel>=t.need),reads=SIGHTREADS.filter(([n])=>intel>=n),next=setupNext();
  openDlg(`<h2 id="dt">Setup bench</h2><p>Your Intel is ${intel}. Raise it for more adjustments.</p>${next?`<p class="nextlock">${next}</p>`:''}
- ${open?`<div data-piece="auto"><h3>Auto sight-in</h3><p>Your rig sets and corrects the sights for you, and you skip sighting.</p><fieldset aria-label="Auto sight-in">${sel('data-au','1',C.auto,'On')}${sel('data-au','0',!C.auto,'Off')}</fieldset></div>`:''}
+ ${open?`<div data-piece="auto"><h3>Auto sight-in</h3><p>Your rig sets and corrects the sights for you, and you skip sighting. It stays off at extreme.</p><fieldset aria-label="Auto sight-in">${sel('data-au','1',C.auto,'On')}${sel('data-au','0',!C.auto,'Off')}</fieldset></div>`:''}
  ${modsHTML()}
  ${intel>=OPTIC_AT&&C.gear.sights?`<div data-piece="optic"><h3>Optic on the rifle</h3><p>Looks only. You keep your best optic’s effects.</p><div class="swap">${gearPic('sights',now,C.gear)}</div><fieldset aria-label="Optic">${Array.from({length:C.gear.sights+1},(_,i)=>sel('data-op',i,i===now,levelName(sights,i))).join('')}</fieldset></div>`:''}
- ${tunes.length?`<h3>Fine tuning</h3>${tunes.map(t=>{const v=C.tune[t.id]|0;return `<div data-piece="tu_${t.id}"><fieldset><legend>${t.name}</legend>${t.opts.map((o,i)=>sel(`data-tu="${t.id}"`,i-1,v===i-1,o)).join('')}</fieldset><p class="nums">${v?`${t.about[v<0?0:1]}.`:'Standard setting.'}</p></div>`}).join('')}`:''}
+ ${tunes.length?`<h3>Fine tuning</h3><p>Your usual settings. At extreme you set the rifle afresh before each match.</p>${tunes.map(t=>{const v=C.tune[t.id]|0;return `<div data-piece="tu_${t.id}"><fieldset><legend>${t.name}</legend>${t.opts.map((o,i)=>sel(`data-tu="${t.id}"`,i-1,v===i-1,o)).join('')}</fieldset><p class="nums">${v?`${t.about[v<0?0:1]}.`:'Standard setting.'}</p></div>`}).join('')}`:''}
  ${reads.length?`<div data-piece="read"><h3>Reading your sights</h3><ul class="fxlist">${reads.map(([,,what])=>`<li>${what}</li>`).join('')}<li>Knocks to your rifle are ${Math.round((1-knockEase())*100)}% smaller</li></ul></div>`:''}
  ${acts([['no','Back to the season']])}`,'no',true);
  $('no').dataset.esc=1;secBar('setup');on('no',hub);
@@ -242,10 +272,11 @@ function startDuel(d){
  openDlg(`<h2 id="dt">${esc(CLASSES[d.cls].name)} 1v1</h2>${versus(C.name,d.name)}<p>${d.cls==='p3'?'Six shots, two in each position':'Five shots'}, shot for shot. ${d.stake?`${cash(d.stake)} rides on it.`:'Nothing but pride on it.'}</p>${acts([['go','Walk out'],['no','Concede']])}`,'go');
  on('go',duelLine);on('no',()=>endDuel(null))}
 function duelLine(){
- const ev=M.ev,n=shotsFor(ev),sg=sighters(2);
+ const ev=M.ev,n=shotsFor(ev),sg=M.sg=sighters(2);
+ if(tuneFirst(duelLine))return;
  const time=(n+sg)*(isOut()?30:24);timeField([M.duel.o,M.duel.ally].filter(Boolean),n,time);
  const st=lineStage({name:M.duel.title||`1v1 with ${M.duel.name}`,line:duelFiring(),n,sight:sg,time,board:duelBoard,onLand:duelBoard,tick:duelBoard,quit:()=>{shut();endDuel(null)},quitText:'Concede',done:()=>{M.zeroed=handSighted(me());endDuel(r3(total()),r3(exactTotal()),myIns())}});
- st.opt=sighted(st,{F:classFeel(),pressure:ev.press,arms:startArms(),off:M.off});begin(st,st.opt);shut()}
+ st.opt=sighted(st,{F:matchFeel(),pressure:ev.press,arms:startArms(),off:M.off});begin(st,st.opt);shut()}
 // the one you're shooting against stands beside you. In a team defence, a clubmate on the other side
 function duelFiring(){
  const D=M.duel,r=seeded(worldSeed(),'duel-line',C.season,C.day,D.name),who=[];

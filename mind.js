@@ -70,7 +70,7 @@ function confAfter({avg,place,field,quit,gentle,past}){
   // a low finish only stings if you shot badly too: moving up to a stronger field isn't shooting worse
   if(place)d+=place===1?7:place<=3?5:place<=field/2?2:low?(place>field*.75?-4:-1):0}
  if(d<0&&gentle)d*=.5;
- if(d<0)d*=clamp(was/50,.35,1)*(1-.1*tu('mind')); // there's less to lose the lower you are
+ if(d<0)d*=clamp(was/50,.35,1)*(1-.1*tu('mind'))*coachEase('belief',.5,.05); // there's less to lose the lower you are
  C.conf=clamp(Math.round(was+(50-was)*(was<35?.18:.08)+d),floorOf(),100); // and it drifts back toward the middle, quicker from the bottom
  return C.conf-was}
 const confNote=d=>`Confidence ${C.conf}${d?` (${d>0?'+':'−'}${Math.abs(d)})`:''}, ${confWord(C.conf).toLowerCase()}.`;

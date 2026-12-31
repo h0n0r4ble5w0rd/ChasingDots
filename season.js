@@ -7,7 +7,7 @@ const tire=n=>Math.round(n*gearFx('tired')*(C?.dd?DD_TIRE:1));
 // open if your path's proficiency has reached it, or you have already competed in it
 const classOpen=(id,q=C)=>!CLASSES[id].need||q.stats[PATHS[CLASSES[id].path].stat]>=needFor(id,q)||(q.life?.tally?.[id]?.n|0)>0||(q.wins?.[id]|0)>0;
 const gateText=id=>`${STAT[PATHS[CLASSES[id].path].stat]} ${needFor(id)}`;
-const weekFresh=()=>Math.round((8+gearFx('fresh')+(perk('fresh')?4:0)+(onTeam()&&C.chem>=75?3:0)-(onTeam()&&C.chem<CHEMLOW?3:0)+synFx('fresh')+3*tu('suite')+(C.rested===C.season?4:0))*(C.dd?DD_RECOVER:1)-(ddWorn()?DD_SLOW:0));
+const weekFresh=()=>Math.round((8+gearFx('fresh')+(perk('fresh')?4+perkLv('fresh'):0)+(onTeam()&&C.chem>=75?3:0)-(onTeam()&&C.chem<CHEMLOW?3:0)+synFx('fresh')+3*tu('suite')+(C.rested===C.season?4:0))*(C.dd?DD_RECOVER:1)-(ddWorn()?DD_SLOW:0));
 const weekMoney=()=>tier().pay-coachPay()-(onTeam()&&!C.dd?duesOf(teamOf()):0)+grant()+PSHOP[tu('pshop')]+sponsorPay()-(C.dd?ddRent():0);
 const money=n=>(n<0?'−':'+')+cash(Math.abs(n));
 const signed=v=>(v>0?'+':'')+v;
@@ -255,7 +255,7 @@ function statsDlg(tab=statTab){
  if(tab===0){const form=Object.entries(CLASSES).map(([id,c])=>{const L=C.log.filter(q=>q.cls===id);return L.length?[c.name,L.length,isRace(id)?raceTime(mean(L.slice(-5),q=>q.a))+' a loop':mean(L.slice(-5),q=>q.a).toFixed(2),isRace(id)?raceTime(Math.min(...L.map(q=>q.a))):Math.max(...L.map(q=>q.a)).toFixed(2)]:null}).filter(Boolean);
   body=`<h3>Your form</h3>${form.length?sheet(['Class','Matches','Last five','Best'],form):'<p>Shoot a match and your form shows here.</p>'}<h3>Career</h3>${sheet(['','So far'],recordRows())}`}
  if(tab===1){const row=(name,v,g,k)=>[name,Math.round(v),g?signed(g):'',signed(Math.round(gained(...k)))];
-  body=`<div class="nums"><h3>This season</h3><p>One session adds at most ${+sessionCap(1).toFixed(2)} per day it takes.</p><p>Your cap is <b>${statCap()}</b>. Matches alone reach ${Math.round(statCap()*MATCHTOP)}. Practice does the rest.</p>${C.ail?`<p class="lock">${ailText()}</p>`:''}${[['Core',CORE],['Position',POS]].map(([head,keys])=>sheet([head,'Now','From gear','Gained this season'],keys.map(k=>row(STAT[k],C.stats[k],FX[k]?gearFx(k):0,['stats',k])))).join('')}${sheet(['Skill','Now','From gear','Gained this season'],Object.keys(SKILL).map(k=>row(SKILL[k],C.skill[k],FX[k]?gearFx(k):0,['skill',k])))}</div>`}
+  body=`<div class="nums"><h3>This season</h3><p>One session adds at most ${+sessionCap(1).toFixed(2)} per day it takes.${staffOf().some(q=>coachLv(q))?' Your upgraded coaches raise that.':''}</p><p>Your cap is <b>${statCap()}</b>. Matches alone reach ${Math.round(statCap()*MATCHTOP)}. Practice does the rest.</p>${C.ail?`<p class="lock">${ailText()}</p>`:''}${[['Core',CORE],['Position',POS]].map(([head,keys])=>sheet([head,'Now','From gear','Gained this season'],keys.map(k=>row(STAT[k],C.stats[k],FX[k]?gearFx(k):0,['stats',k])))).join('')}${sheet(['Skill','Now','From gear','Gained this season'],Object.keys(SKILL).map(k=>row(SKILL[k],C.skill[k],FX[k]?gearFx(k):0,['skill',k])))}</div>`}
  if(tab===2)body=skillsNow();
  if(tab===3){const [owned,all]=ownedOf(openKit());
   body=`<p>You own ${owned} of ${all} shop upgrades.</p>${giftsHTML()}`}

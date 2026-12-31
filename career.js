@@ -63,7 +63,11 @@ const COACHES=[
  {id:'benno',name:'Benno Krail',role:'Club head coach',need:42,pay:40,all:1.28,spec:'e',best:1.5,face:[0,2,1,2],perks:['zero'],perk:'Checks your zero: your rifle never arrives knocked off'},
  {id:'sunniva',name:'Sunniva Holt',role:'Sports psychologist',need:48,pay:55,all:1.25,spec:'s',best:1.7,face:[0,3,4,1],perks:['calm'],perk:'Match routine: 22% less nerves'},
  {id:'imre',name:'Imre Vass',role:'Former national coach',need:51,pay:95,all:1.45,spec:'c',best:1.7,face:[2,4,5,0],perks:['call','extra'],perk:'Calls exact clicks from behind you, and wins you one more sighter'},
- {id:'lin',name:'Lin Seo',role:'World circuit coach',need:63,pay:180,all:1.65,spec:'s',best:1.9,face:[1,0,0,1],perks:['zero','calm','call','extra'],perk:'The full team: checks zero, calms nerves, calls clicks, extra sighter'}];
+ {id:'ansa',name:'Ansa Kettil',role:'Team physio',need:55,pay:80,all:1.3,spec:'e',best:1.65,face:[5,1,3,2],perks:['body'],perk:'Looks after you: illness and injury are half as likely'},
+ {id:'teo',name:'Teo Maran',role:'Timing coach',need:58,pay:120,all:1.4,spec:'b',best:1.75,face:[6,0,0,0],perks:['tempo'],perk:'Counts your rhythm: your sights settle 10% sooner'},
+ {id:'lin',name:'Lin Seo',role:'World circuit coach',need:63,pay:180,all:1.65,spec:'s',best:1.9,face:[1,0,0,1],perks:['zero','calm','call','extra'],perk:'The full team: checks zero, calms nerves, calls clicks, extra sighter'},
+ {id:'dagny',name:'Dagny Roe',role:'Range conditions coach',need:66,pay:150,all:1.45,spec:'c',best:1.8,face:[1,6,1,1],perks:['wind'],perk:'Reads the flags with you: wind pushes your shot 20% less'},
+ {id:'bram',name:'Bram Oduya',role:'Performance mentor',need:70,pay:200,all:1.5,spec:'s',best:1.85,face:[3,4,5,2],perks:['belief'],perk:'Keeps your head up: a bad result costs half the confidence'}];
 /* Regions: lv runs from 1, a gentle field, to 5, the toughest. It shifts opponents, prizes and practice */
 const LEVEL=['','Gentle','Fair','Solid','Strong','Toughest'];
 const REGIONS=[
@@ -108,10 +112,11 @@ let C=null;
  There is no limit on a season ---------- */
 const PERDAY=1.5,KNEE=.6,MARKED=['stats','skill'];
 function sessionCap(days,m=1){return PERDAY*days*(C&&C.off?1.5:1)*(.6+.4*m)} // a year off has time for longer days
+const limitFor=(k,days,m=1)=>sessionCap(days,m)*traitTrain(k)*coachRoom(k);
 const taper=(g,cap)=>g<=cap*KNEE?g:cap-cap*(1-KNEE)*Math.exp(-(g-cap*KNEE)/(cap*(1-KNEE)));
 const numbersNow=()=>Object.fromEntries(MARKED.map(g=>[g,{...C[g]}]));
-function limitSession(before,days,m=1){const cap=sessionCap(days,m);
- for(const g of MARKED)for(const k in C[g]){const d=C[g][k]-before[g][k];if(d>0)C[g][k]=before[g][k]+taper(d,cap*traitTrain(k))}} // a trait raises or lowers the limit too
+function limitSession(before,days,m=1){
+ for(const g of MARKED)for(const k in C[g]){const d=C[g][k]-before[g][k];if(d>0)C[g][k]=before[g][k]+taper(d,limitFor(k,days,m))}} // a trait or an upgraded coach moves the limit
 // where every number stood as the season began, for the Stats page
 const freshMark=q=>({season:q.season,off:q.off?1:0,stats:{...q.stats},skill:{...q.skill}});
 function markSeason(){if(!C||C.kid!=null||!C.stats)return;const m=C.mark;if(!m||m.season!==C.season||m.off!==(C.off?1:0))C.mark=freshMark(C)}
@@ -192,8 +197,8 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
 function feel(q=C){const g=q.gear,G=k=>gearFx(k,g),wx=worth(q),raw=k=>clamp((q.stats[k]+G(k))*traitEdge(k,q),0,statCap(q))*wx*(1-ailCut(q)),u=k=>clamp(raw(k)/100,0,1),b=u('b'),c=u('c'),s=u('s'),e=u('e'),gw=G('sway');
  const oc=overLess(raw('c')),oe=raw('e'),sy=k=>synFx(k,q);
  const f=tuned({...F0,breath:lerp(.8,.4,b)*G('breath')*overLess(raw('b')),window:lerp(2.8,7,b)*G('window')*overMore(raw('b'))*(1+sy('window')),cycle:lerp(3.9,4.8,b),wobble:lerp(.5,.17,c)*gw*oc*sy('sway'),held:lerp(.5,.05,Math.pow(c,.72))*gw*oc*sy('sway'),flinch:lerp(.16,.008,Math.pow(c,.8))*G('flinch')*oc,
-  spread:Math.hypot(G('rsp'),G('psp'))*G('spread'),nerve:lerp(1.1,.2,s)*overLess(raw('s'))*G('nerve')*(staffOf(q).some(x=>x.perks.includes('calm'))?.78:1)*(q.team?1-CHEMNERVE*(q.chem-50)/50:1)*sy('nerve'),pulse:.05*G('pulse'),
-  drain:lerp(3,1,e)*G('drain')*overLess(oe)*sy('drain'),recover:lerp(4,7,e)*G('recover')*overMore(oe),calm:2.5*G('calm')*sy('calm'),settle:lerp(1.4,.45,e)*G('settle')*overLess(oe)*sy('settle'),wind:G('wind'),squeeze:[.38*G('squeeze'),.62*G('squeeze')],bolt:1.3},q);return skilled(f,q)}
+  spread:Math.hypot(G('rsp'),G('psp'))*G('spread'),nerve:lerp(1.1,.2,s)*overLess(raw('s'))*G('nerve')*coachEase('calm',.22,.02,q)*(q.team?1-CHEMNERVE*(q.chem-50)/50:1)*sy('nerve'),pulse:.05*G('pulse'),
+  drain:lerp(3,1,e)*G('drain')*overLess(oe)*sy('drain'),recover:lerp(4,7,e)*G('recover')*overMore(oe),calm:2.5*G('calm')*sy('calm'),settle:lerp(1.4,.45,e)*G('settle')*overLess(oe)*sy('settle')*coachEase('tempo',.1,.02,q),wind:G('wind')*coachEase('wind',.2,.02,q),squeeze:[.38*G('squeeze'),.62*G('squeeze')],bolt:1.3},q);return skilled(f,q)}
 const coldFeel=()=>{const f=feel(),u=k=>clamp(effStat(k)/100,0,1),ob=effStat('b'),oc=overLess(effStat('c'));return {...F0,breath:lerp(1.05,.65,u('b'))*overLess(ob),window:lerp(3.4,7.5,u('b'))*overMore(ob),wobble:lerp(.27,.12,u('c'))*oc,held:lerp(.13,.025,u('c'))*oc,nerve:f.nerve,pulse:.03,settle:f.settle*.6}};
 const F_KID={...F0,breath:1,wobble:.34,held:.13,window:3.4,flinch:.04,spread:.05,settle:.6,nerve:.9,pulse:.05};
 
@@ -311,9 +316,21 @@ const inShort=n=>n.toLocaleString('en-US',{notation:'compact',maximumFractionDig
 const homeSub=()=>C.reg==null?null:REGIONS[C.reg].subs[C.sub],coachNow=()=>COACHES.find(q=>q.id===C.coach);
 const staffOf=(q=C)=>COACHES.filter(x=>x.id===q.coach||q.staff?.includes(x.id)); // coaches kept for good, plus the one on hire
 const coachFee=q=>C.staff.includes(q.id)?Math.round(q.pay/2):q.pay,coachPay=()=>staffOf().reduce((a,q)=>a+coachFee(q),0),leadCoach=()=>coachNow()||staffOf().at(-1);
-const coachLift=k=>{const r=staffOf().map(q=>(q.spec===k?q.best:q.all)-1).sort((a,b)=>b-a);return r.length?1+r[0]+.25*r.slice(1).reduce((a,v)=>a+v,0):1};
+/* A coach kept for good can be upgraded: a bigger bonus, a higher session limit, stronger perks.
+   One you can't pay stays on your side at half strength, without their perk */
+const COACHMAX=5,UPCOST=[30,60,120,220,360]; // times their weekly pay
+const coachLv=(q,c=C)=>c.staff?.includes(q.id)?Math.min(COACHMAX,c.coachLv?.[q.id]|0):0,unpaid=(q,c=C)=>!!c.unpaid?.includes(q.id);
+const coachCost=q=>q.pay*UPCOST[coachLv(q)],coachPower=(q,c=C)=>unpaid(q,c)?.5:1;
+const coachGain=(q,k)=>((q.spec===k?q.best:q.all)-1)*(1+.1*coachLv(q))*coachPower(q);
+const coachLift=k=>{const r=staffOf().map(q=>coachGain(q,k)).sort((a,b)=>b-a);return r.length?1+r[0]+.25*r.slice(1).reduce((a,v)=>a+v,0):1};
+// how much further one session can go: the best of your coaches, by level
+const roomPct=(q,k)=>(q.spec===k?.04:.015)*coachLv(q)*coachPower(q);
+const coachRoom=k=>{if(!(k in C.stats)&&!CRAFT.includes(k))return 1;const core=coreOf(SKILLFROM[k]||k);return 1+Math.max(0,...staffOf().map(q=>roomPct(q,core)))};
 const canSight=()=>C.tier>1||!!leadCoach(); // the squad brings its own staff
-const perk=k=>staffOf().some(q=>q.perks.includes(k)),ringNow=()=>Math.min(2,opticNow()),advNow=()=>Math.max(gearFx('advice'),perk('call')?2:0,intelAdvice());
+// the level of the best paid coach who has a perk, or -1 with nobody to give it
+const perkLv=(k,c=C)=>Math.max(-1,...staffOf(c).filter(q=>q.perks.includes(k)&&!unpaid(q,c)).map(q=>coachLv(q,c)));
+const coachEase=(k,base,step,c=C)=>{const l=perkLv(k,c);return l<0?1:1-base-step*l};
+const perk=k=>perkLv(k)>=0,ringNow=()=>Math.min(2,opticNow()),advNow=()=>Math.max(gearFx('advice'),perk('call')?2:0,intelAdvice());
 const knocked=()=>perk('zero')?0:[5,2][C.gear.rifle]||0;
 const weakest=n=>ORDER.slice().sort((a,b)=>C.stats[a]-C.stats[b]||effStat(a)-effStat(b)).slice(0,n); // level ones: what kit leaves lowest
 // what's left to learn: nothing under half a point counts
@@ -365,14 +382,25 @@ const nearCap=(v,c)=>Math.max(.3,1-v/c); // harder near the ceiling, never nothi
 const coreOf=k=>POS.includes(k)?TASKS[k].also:k;
 const gainOf=(k,m)=>8*(.35+.65*m)*nearCap(C.stats[k],statCap()+8)*tier().coach*(C.fresh>=30?1:.55)*lift(coreOf(k))*traitTrain(k);
 const lift=k=>{const h=homeSub();return coachLift(k)*(1+gearFx('train')/100)*(h?1+(h.lv-3)*.05:1)*(1+(C.staff.length?12:coachNow()?C.bond:0)*.01)*(1+CHEMTRAIN*chemX())*(1+synFx('train')/100)*offBoost()*(1+.06*tu('lab')+.08*tu('institute'))*(C.ail?.6:1)};
+// what a coach's perk is worth at their level
+function perkText(q){const l=coachLv(q);if(!l)return q.perk;
+ const now={fresh:`Tea and calm talk: +${4+l} freshness every week`,notes:`Match notes: each match also lifts your weakest proficiency, ${20*l}% more`,calm:`Match routine: ${22+2*l}% less nerves`,
+  body:`Looks after you: illness and injury are ${50+5*l}% less likely`,tempo:`Counts your rhythm: your sights settle ${10+2*l}% sooner`,wind:`Reads the flags with you: wind pushes your shot ${20+2*l}% less`,belief:`Keeps your head up: a bad result costs ${50+5*l}% less confidence`};
+ return q.perks.length===1&&now[q.perks[0]]||q.perk}
+function coachCard(q,i){
+ const kept=C.staff.includes(q.id),mine=q.id===C.coach,no=C.money<q.pay,pc=x=>Math.round(x*100),lv=coachLv(q),short=unpaid(q),other=['b','c','s','e'].find(k=>k!==q.spec);
+ const up=!kept?'':lv>=COACHMAX?'<b>Top level</b>':`<span data-piece="coachup"><button class="${C.money<coachCost(q)?'alt':'go'}" data-up="${q.id}" aria-label="Upgrade ${q.name} to level ${lv+1} for ${cash(coachCost(q))}"${C.money<coachCost(q)?' disabled':''}>Upgrade ${cash(coachCost(q))}</button></span>`;
+ return `<article data-piece="coach_${q.id}" class="card${mine||kept?' mine':''}">${portrait(q.face)}<div class="who"><h3>${q.name}</h3><span>${q.role}</span></div><p class="perk">${perkText(q)}</p><p class="nums">${STAT[q.spec]} +${pc(coachGain(q,q.spec))}%, other drills +${pc(coachGain(q,other))}%</p>
+ ${kept?`<p class="nums"><b>Level ${lv} of ${COACHMAX}</b>${lv?`. One session can add ${pc(roomPct(q,q.spec))}% more ${STAT[q.spec]}, ${+(roomPct(q,other)*100).toFixed(1)}% more elsewhere`:''}</p>`:''}${short?'<p class="nums warn"><b>Unpaid: half strength and no perk until you can pay</b></p>':''}${mine?`<p class="nums"><b>Bond ${C.bond} of 12</b></p>`:''}<footer><span>${cash(coachFee(q))} a week</span>${kept?up:mine?`<span style="display:flex;flex-wrap:wrap;gap:6px">${C.bond>=12?`<button class="go" data-keep aria-label="Keep ${q.name} for good at ${cash(Math.round(q.pay/2))} a week">Keep at ${cash(Math.round(q.pay/2))}</button>`:''}<button class="alt" data-c="-1" aria-label="Let ${q.name} go">Let go</button></span>`:`<button class="${no?'alt':'go'}" data-c="${i}" aria-label="Hire ${q.name} for ${cash(q.pay)} a week"${no?' disabled':''}>Hire</button>`}</footer></article>`}
+function upgradeCoach(id){const q=COACHES.find(x=>x.id===id);if(!q||!C.staff.includes(id)||coachLv(q)>=COACHMAX||C.money<coachCost(q))return;C.money-=coachCost(q);C.coachLv={...C.coachLv,[id]:coachLv(q)+1}}
 function coachDlg(){
- const avg=rating(),pc=x=>Math.round((x-1)*100);
- openDlg(`<h2 id="dt">Coaches</h2><p>Coaches boost your drills${C.tier<2?' and get you sighters':''}, more the longer you stay. Paid weekly. At bond 12 you can keep one for half price.</p><p>You have ${cash(C.money)}. Your proficiencies average ${Math.floor(avg)}.</p>${(q=>q?`<p class="nextlock">Next coach: ${q.name}, at an average of ${q.need}.</p>`:'')(COACHES.find(q=>avg<q.need&&q.id!==C.coach&&!C.staff.includes(q.id)))}<div class="cards">${COACHES.map((q,i)=>{const kept=C.staff.includes(q.id),mine=q.id===C.coach,no=C.money<q.pay;
-  if(avg<q.need&&!mine&&!kept)return'';return `<article data-piece="coach_${q.id}" class="card${mine||kept?' mine':''}">${portrait(q.face)}<div class="who"><h3>${q.name}</h3><span>${q.role}</span></div><p class="perk">${q.perk}</p><p class="nums">${STAT[q.spec]} +${pc(q.best)}%, other drills +${pc(q.all)}%</p>${mine?`<p class="nums"><b>Bond ${C.bond} of 12</b></p>`:''}<footer><span>${cash(coachFee(q))} a week</span>${kept?'<b>Yours for good</b>':mine?`<span style="display:flex;flex-wrap:wrap;gap:6px">${C.bond>=12?`<button class="go" data-keep aria-label="Keep ${q.name} for good at ${cash(Math.round(q.pay/2))} a week">Keep at ${cash(Math.round(q.pay/2))}</button>`:''}<button class="alt" data-c="-1" aria-label="Let ${q.name} go">Let go</button></span>`:`<button class="${no?'alt':'go'}" data-c="${i}" aria-label="Hire ${q.name} for ${cash(q.pay)} a week"${no?' disabled':''}>Hire</button>`}</footer></article>`}).join('')}</div>${synergyHTML()}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('coach');
+ const avg=rating();
+ openDlg(`<h2 id="dt">Coaches</h2><p>Coaches boost your drills${C.tier<2?' and get you sighters':''}, more the longer you stay. Paid weekly. At bond 12 you can keep one for half price, then upgrade them. A kept coach you can’t pay stays on at half strength.</p><p>You have ${cash(C.money)}. Your proficiencies average ${Math.floor(avg)}.</p>${(q=>q?`<p class="nextlock">Next coach: ${q.name}, at an average of ${q.need}.</p>`:'')(COACHES.find(q=>avg<q.need&&q.id!==C.coach&&!C.staff.includes(q.id)))}<div class="cards">${COACHES.map((q,i)=>avg<q.need&&q.id!==C.coach&&!C.staff.includes(q.id)?'':coachCard(q,i)).join('')}</div>${synergyHTML()}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('coach');
  on('no',hub);$('dlg').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{audio();const q=COACHES[b.dataset.c];if(q){if(C.money<q.pay)return;C.money-=q.pay}const had=synergies().map(o=>synKey(o.p));C.coach=q?q.id:null;C.bond=0;playSound('bolt');saveC();
   const fresh=q?synergies().filter(o=>!had.includes(synKey(o.p))):[];
   if(!fresh.length){keepScroll(coachDlg);return}
   playSound('cheer');openDlg(`<h2 id="dt">They work well together</h2><p>${q.name} brings out more in what you already have.</p><div class="syn">${fresh.map(o=>`<div class="full"><b>${o.p[2]}</b><span>${coachName(o.p[0])} and ${coachName(o.p[1])}${o.str<1?', at half strength':''}</span><span>${synText(o.p[3],o.str)}</span></div>`).join('')}</div>${acts([['go','Good']])}`,'go');on('go',coachDlg)});
+ $('dlg').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{audio();upgradeCoach(b.dataset.up);playSound('cheer');saveC();keepScroll(coachDlg)});
  $('dlg').querySelectorAll('[data-keep]').forEach(b=>b.onclick=()=>{audio();C.staff=COACHES.map(q=>q.id).filter(id=>id===C.coach||C.staff.includes(id));C.coach=null;C.bond=0;playSound('cheer');saveC();keepScroll(coachDlg)})}
 let shelf=0,justBought=null,roomSide=0;
 function drawRoom(){

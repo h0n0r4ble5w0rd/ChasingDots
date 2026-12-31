@@ -22,7 +22,10 @@ const SYN=[ // pair, name, what they add at strength one
  ['walt','imre','Old hands',{window:.03,calm:.05}],['walt','lin','Full circle',{fresh:3,nerve:.03}],['odile','benno','Clean sheet',{train:6}],
  ['odile','sunniva','Study group',{train:4,nerve:.03}],['odile','imre','Shot by shot',{sway:.025,settle:.05}],['odile','lin','Notes and numbers',{train:8}],
  ['benno','sunniva','Unshakeable',{nerve:.06}],['benno','imre','Iron routine',{sway:.035,drain:.04}],['benno','lin','Factory prep',{sighter:1,settle:.05}],
- ['sunniva','imre','Ice and fire',{window:.05,sighter:1}],['sunniva','lin','Mind of a champion',{nerve:.08,train:4}],['imre','lin','The world method',{sway:.05,sighter:1}]];
+ ['sunniva','imre','Ice and fire',{window:.05,sighter:1}],['sunniva','lin','Mind of a champion',{nerve:.08,train:4}],['imre','lin','The world method',{sway:.05,sighter:1}],
+ ['walt','ansa','Slow mornings',{fresh:3}],['benno','ansa','Built to last',{drain:.04}],['odile','teo','Metronome',{settle:.04,train:3}],['imre','teo','Clockwork',{window:.03}],
+ ['ansa','teo','Body clock',{drain:.03,settle:.03}],['benno','dagny','Read the day',{sway:.02}],['lin','dagny','Nothing left to chance',{sway:.02,settle:.04}],
+ ['sunniva','bram','Quiet mind',{nerve:.05,calm:.06}],['walt','bram','Why you started',{fresh:2,nerve:.02}],['dagny','bram','Unhurried',{calm:.06,window:.02}]];
 const SYNSAY={fresh:v=>`+${Math.round(v)} freshness a week`,train:v=>`${Math.round(v)}% better drills`,window:v=>`${Math.round(v*100)}% longer steady breath`,sighter:v=>`${v} more sighter`,
  sway:v=>`${Math.round(v*100)}% less sway`,nerve:v=>`${Math.round(v*100)}% less pressure`,drain:v=>`${Math.round(v*100)}% less arm fatigue`,calm:v=>`${Math.round(v*100)}% quicker to calm`,settle:v=>`${Math.round(v*100)}% quicker to settle`};
 const SHRINKS=['sway','nerve','drain','calm','settle'];
@@ -210,7 +213,8 @@ function worldOf(o){
  return {scene:int(o.scene,0,3),move,
   tup:Object.fromEntries(Object.entries(o.tup||{}).filter(([id,v])=>v&&(id==='mp'||validClub(id,o))).slice(0,40).map(([id,v])=>[id,Object.fromEntries(TUP.map(u=>[u.id,int(v[u.id],0,maxOf(u))]))])),
   focus:['b','c','s','e','rest','squad'].includes(o.focus)?o.focus:null,extra:int(o.extra,0,1e6),
-  alumni:COACHES.map(q=>q.id).filter(id=>alumni.includes(id)),together:Object.fromEntries(SYN.map(p=>[synKey(p),int(o.together?.[synKey(p)],0,999)]).filter(q=>q[1])),
+  alumni:COACHES.map(q=>q.id).filter(id=>alumni.includes(id)),coachLv:Object.fromEntries(COACHES.map(q=>[q.id,int(o.coachLv?.[q.id],0,COACHMAX)]).filter(q=>q[1])),unpaid:COACHES.map(q=>q.id).filter(id=>Array.isArray(o.unpaid)&&o.unpaid.includes(id)),
+  together:Object.fromEntries(SYN.map(p=>[synKey(p),int(o.together?.[synKey(p)],0,999)]).filter(q=>q[1])),
   belts:Object.keys(BELTS).map(id=>belts.find(b=>b?.id===id)).filter(Boolean).map(b=>({id:b.id,cls:ids.includes(b.cls)?b.cls:'ar10',def:int(b.def,0,999),since:int(b.since,1,9999),club:String(b.club||'').slice(0,40)})),
   challenge:o.challenge&&BELTS[o.challenge.id]?{id:o.challenge.id,n:String(o.challenge.n).slice(0,40),from:String(o.challenge.from).slice(0,40),left:int(o.challenge.left,1,3)}:null,
   defences:int(o.defences,0,9999),series:int(o.series,0,9999)}}
