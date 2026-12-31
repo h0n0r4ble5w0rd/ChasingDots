@@ -152,7 +152,7 @@ const liveOpen=()=>!$('veil').hidden&&!!$('bdlist');
 function liveRedraw(){if(liveOpen())keepScroll(bdDlg);liveBadge()}
 function livePaint(){liveBadge();if(!liveOpen())return;const n=$('lvnote');if(n)n.innerHTML=liveNote();bdPaint()}
 // how many others are on, shown on the World button, where the leaderboard lives
-function liveBadge(){const e=document.querySelector('#hnav em.on');if(!e)return;const n=LIVE.on?liveCount():0;e.hidden=!n;
+function liveBadge(){const e=document.querySelector('#hbar em.on');if(!e)return;const n=LIVE.on?liveCount():0;e.hidden=!n;
  if(n&&e.textContent!==String(n)){e.textContent=n;e.setAttribute('aria-label',`${plural(n,'player')} online`)}}
 
 setInterval(()=>{

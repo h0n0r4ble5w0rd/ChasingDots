@@ -33,7 +33,7 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
  await page.click('#hnav [data-j=shop]');check(await at('Small upgrades'),'junior kit is opened');await page.click('#dlg #no');check(await at('Your meets'),'and closed');
  await page.click('#tnext');await wait();
  check(await page.evaluate(()=>!document.getElementById('tour')&&C.tut.jr===1&&C.tut.on===1&&!C.tut.hub),'five steps, with the short adult one still to come');
- check(await page.locator('#hnav button.locked').count()===4,'most of the club house is locked');
+ check(!(await page.locator('#hnav [data-g]').count())&&await page.isVisible('#hnav .nextlock'),'the rest of the club house stays out of sight, with one line on when it opens');
  await page.click('#hnav [data-j=look]');await wait();
  check(!(await page.locator('#dlg [data-sec=kit], #dlg [data-sec=setup]').count()),'the adult shop stays shut to juniors');
  await page.evaluate(()=>{shut();hub()});await wait();

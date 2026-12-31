@@ -69,9 +69,12 @@ function stopHTML(k){
  const i=k-1,q=LADDER[i],r=C.road?.[i],seasons=r?C.season-r.from+1:0;
  const status=state==='now'?`You are here${seasons>1?`, ${ordinal(seasons)} season at this stage`:''}`:state==='did'?(r?`Passed. First match here in season ${r.from}`:'Passed')
   :i===now?'Next. '+(q.need?`Needs Overall ${q.need} and a top finish`:'Needs a top finish'):q.need?`Needs Overall ${q.need}`:'Further up the road';
- const early=doorsOf(C).filter(d=>DOORAT[d]===i);
+ // further up the road, only the name and the way there
+ if(state==='far'&&i!==now)return `<h3>${names[k]}</h3><p class="rstate far">${status}</p>`;
+ const opens=Object.keys(LOCKS).filter(id=>isLocked(id)&&opensAt(id)===i).map(id=>LOCKS[id].name);
+ if(state==='far')return `<h3>${names[k]}</h3><p class="rstate far">${status}</p>${opens.length?`<p>Opens there: ${andList(opens)}.</p>`:''}`;
  const record=r&&r.n?`<dl class="rrec"><div><dt>Matches</dt><dd>${r.n}</dd></div><div><dt>Wins</dt><dd>${r.w}</dd></div><div><dt>Podiums</dt><dd>${r.pod}</dd></div><div><dt>Best average</dt><dd>${r.a?r.a.toFixed(2):'–'}</dd></div></dl>`:`<p class="key">${state==='far'?'Nothing shot here yet.':'No matches on record here.'}</p>`;
- return `<h3>${names[k]}</h3><p class="rstate ${state}">${status}</p><p>${q.what}${early.length?` For you, ${early.map(d=>DOORNAME[d]).join(' and ')} ${early.length>1?'open':'opens'} early here.`:''}</p>${record}
+ return `<h3>${names[k]}</h3><p class="rstate ${state}">${status}</p><p>${q.what}</p>${record}
   <p class="rgoal"><b>${i<5?'To move on:':'The last goal:'}</b> ${q.goal}</p>
   <ul class="revents">${Object.values(q.ev).map(e=>`<li><b>${e.name}</b><span>${e.n} shots, ${e.field} shooters${e.final?', with a final':''}. ${cash(e.prize[0])} to the winner.</span></li>`).join('')}</ul>`}
 

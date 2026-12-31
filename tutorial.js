@@ -46,19 +46,20 @@ const CHAPTERS={
   ['The squad',lines([['The coach picks','the strongest fit teammates.'],['Press Pick','on the squad page to keep someone in.']])],
   ['Chemistry',lines([['It slips','when you don’t train with them.'],['Squad sessions and team nights','hold it up and earn club points for upgrades.']])],
   ['The championship',lines([['Local series, regionals, nationals,','then the Continental Club Cup.'],['Finish high enough','to go through.'],['Changing clubs','keeps you in only if the new one is still in it.']])],
-  ['Building the club',lines([['Upgrades','are under People, then Team.'],['Locked ones','list what they need.']])]]},
+  ['Building the club',lines([['Upgrades','are under Team.'],['Deeper ones','show up once you’re close to them.']])]]},
  money:{name:'Money, gear and people',sub:'What to spend on, and who helps',cards:()=>[
   ['Money',lines([['Prizes, sponsors and shifts','bring it in. Entry fees, coaches and kit take it out.'],['Gear','helps in every match and shows on your shooter.'],['You can’t buy it all,','so start with what you feel on the line: rifle, sights, jacket.']])],
   ['People',lines([['Coaches','make drills pay more.'],['A team','shoots with you and builds chemistry.'],['Charm and Intel','win sponsors, calm rivals and help you sight in.'],['Moments before and after matches','build Charm. Some days bring none, some bring six.']])]]},
  map:{name:'Finding your way',sub:'Where everything lives',cards:()=>[
-  ['Where to do things',lines([['Gear:','shop, setup, your room and your look.'],['Shooter:','techniques and your discipline.'],['People:','coaches, team, rivals and sponsors.'],['World:','multiplayer, private leagues, away meets, scenes and titles.']])],
-  ['Where to read things',lines([['Records,','the dark button, holds your stats, standings and the leaderboard.'],['Nothing there','spends days or money, so look as often as you like.'],['Your two wheels','show proficiencies and skills at a glance.']])]]}};
+  ['Where to do things',lines([['Gear:','shop, setup, your room and your look.'],['Shooter:','techniques and your discipline.'],['People:','coaches, rivals and sponsors.'],['Team:','your squad, clubs and club upgrades.'],['World:','scenes, titles, away meets and private leagues.'],['Multiplayer:','matches against other players.']])],
+  ['Only what you’ve earned',lines([['Things show up','once you can use them. The line under the menu says what’s next.'],['When something opens,','you’re offered a quick walk to it. You can skip it.']])],
+  ['Where to read things',lines([['Records,','at the top, holds your stats, standings and the leaderboard.'],['Nothing there','spends days or money, so look as often as you like.'],['Your two wheels','show proficiencies and skills at a glance.']])]]}};
 const CHAPTER_LIST={shoot:{name:'Shooting a shot',sub:'Practice it: aim, breathe, squeeze, and your heart'},...CHAPTERS};
 // with a shooter on the go, there is also their own discipline to practice and the club house to be shown round
 const guideExtras=()=>{if(!C||C.kid!=null||lockedOut()||!C.trait)return {};
  return {mine:{name:`Practice ${cls().name}`,sub:'Try your discipline with nothing at stake'},walk:{name:'Tour the club house',sub:'Press your way round it again'}}};
 function guideDlg(){
- openDlg(`<h2 id="dt">How to play</h2><p>Pick what you want to go over.</p><div class="chapters">${Object.entries({...guideExtras(),...CHAPTER_LIST}).map(([id,c])=>`<button type="button" data-ch="${id}"><b>${c.name}</b><span>${c.sub}</span></button>`).join('')}</div>${acts([['no','Close']])}`,'no');$('no').dataset.esc=1;on('no',shut);
+ openDlg(`<h2 id="dt">How to play</h2><p>Pick what you want to go over.</p><div class="chapters">${Object.entries({...guideExtras(),...CHAPTER_LIST}).filter(([id])=>id!=='team'||!C||!isLocked('teams')).map(([id,c])=>`<button type="button" data-ch="${id}"><b>${c.name}</b><span>${c.sub}</span></button>`).join('')}</div>${acts([['no','Close']])}`,'no');$('no').dataset.esc=1;on('no',shut);
  $('dlg').querySelectorAll('[data-ch]').forEach(x=>x.onclick=()=>{audio();const id=x.dataset.ch;
   if(id==='shoot')shotPractice('Done',guideDlg);else if(id==='mine')discPractice(C.cls,guideDlg);else if(id==='walk')tourAgain();else deck(CHAPTERS[id].cards(),0,guideDlg)})}
 const howToPlay=guideDlg;
@@ -99,11 +100,11 @@ const tourJunior=()=>[
   {press:'[data-a]',start:w=>w.week=jrWeek()}),
  ...(narrow()?[press('#hswitch [data-v="stats"]','See what you’ve built','Press My stats.',
    press('#hswitch [data-v="plan"]','Your two wheels','Proficiencies are how you shoot. Skills are your tools: trigger, focus, vision, balance and adaptability. Press Plan my week to go back.'))]
-  :[press('#hnav .view','Your two wheels','On the right are your proficiencies, how you shoot, and your skills, your tools. For the numbers behind them, press Records.',
+  :[press('#hrec','Your two wheels','On the right are your proficiencies, how you shoot, and your skills, your tools. For the numbers behind them, press Records, at the top.',
    closeIt('Just for reading','Nothing in here spends a week or a credit. Close it to go on.'))]),
  press('#hinbox','Your inbox','Messages after a meet or a match collect here. Press it.',closeIt('Your inbox','A number on the button means something is new. Close it to go on.')),
  press('#hnav [data-j="shop"]','Junior kit','Your allowance arrives every week. Press Junior kit to see what it buys.',closeIt('Small upgrades','What you buy stays with you as an adult. Close this when you’ve looked.')),
- {at:'#hnext',next:'Start playing',title:'Your meets',text:()=>`There are four a season, and you shoot ${cls().name}. Coaches, teams and travel open at 18. To practice any of this again, go to the main menu and press How to play.`}];
+ {at:'#hnext',next:'Start playing',title:'Your meets',text:()=>`There are four a season, and you shoot ${cls().name}. Coaches and leagues open at 18. To practice any of this again, go to the main menu and press How to play.`}];
 // the second runs as the first adult season starts, and covers what is new by then
 const tourAdult=()=>[
  press('#htime .grid','Plan your days','An adult season is 100 days, and training takes several. Press a tile to see what it costs.',
@@ -111,7 +112,7 @@ const tourAdult=()=>[
  press('#htime .seg [data-tt="2"]','More than training','Days also go on your squad and coaches, or on rest and paid work. Press Rest and work.'),
  press('#hpath','Where you’re headed','Press the career map to see the six stages and what moves you up.',closeIt('Six stages','Your next step is written on it. Close it to go on.')),
  press('#hnav [data-g="gear"]','Gear','Press Gear: the shop, your setup, your room and your look.',closeIt('It shows on the line','What you buy helps in matches and changes how you look. Close this when you’ve looked.')),
- press('#hnav .view','Records','Press Records. Nothing in there spends days or money.',closeIt('Just for reading','Your stats, standings and the leaderboard. Close it to go on.')),
+ press('#hrec','Records','Press Records, at the top. Nothing in there spends days or money.',closeIt('Just for reading','Your stats, standings and the leaderboard. Close it to go on.')),
  {at:'#hnext',next:'Start playing',title:'What’s next',text:'Your next date shows here, and on its day you enter from here. To practice any of this again, go to the main menu and press How to play.'}];
 
 let guided=null;
@@ -120,11 +121,13 @@ function tourStart(steps,end){
  const el=document.createElement('div');el.id='tour';el.hidden=true;
  el.innerHTML=`<div id="tspot" aria-hidden="true"></div><i class="tblock"></i><i class="tblock"></i><i class="tblock"></i><i class="tblock"></i><div id="tcard" class="paper" role="dialog" aria-labelledby="thead"></div>`;
  document.body.appendChild(el);
- addEventListener('click',tourClick,true);addEventListener('keydown',tourKey,true);
+ addEventListener('click',tourClick,true);addEventListener('keydown',tourKey,true);addEventListener('scroll',tourMoved,true);addEventListener('resize',tourMoved);
  guided={steps,i:0,half:0,end,painted:false,timer:setInterval(tourTick,120)};tourEnter()}
 function tourDrop(){
  if(!guided)return;clearInterval(guided.timer);guided=null;$('tour')?.remove();document.querySelector('.tnote')?.remove();
- removeEventListener('click',tourClick,true);removeEventListener('keydown',tourKey,true)}
+ removeEventListener('click',tourClick,true);removeEventListener('keydown',tourKey,true);removeEventListener('scroll',tourMoved,true);removeEventListener('resize',tourMoved)}
+// the shade keeps up with a scroll: waiting for the next tick would leave it over the very button it points at
+function tourMoved(){if(guided&&!$('tour').hidden&&guided.painted)tourPlace()}
 function tourEnd(skipped){if(!guided)return;const end=guided.end;tourDrop();end?.(skipped===true)}
 const tourPart=()=>{const s=guided.steps[guided.i];return guided.half?s.then:s};
 function tourTarget(){const at=tourVal(tourPart().at),e=at&&document.querySelector(at);return e&&e.getClientRects().length?e:null}

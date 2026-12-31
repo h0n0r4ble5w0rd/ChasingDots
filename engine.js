@@ -339,7 +339,7 @@ function step(dt){
 }
 
 /* ---------- Dialogs ---------- */
-const openDlg=(html,focus,wide)=>{$('dlg').innerHTML=html.replace(/(\b[A-Z])\.\.(?!\.)/g,'$1.'); // "Mira T.." when a name ends a sentence
+const openDlg=(html,focus,wide)=>{delete $('dlg').dataset.page;$('dlg').innerHTML=html.replace(/(\b[A-Z])\.\.(?!\.)/g,'$1.'); // "Mira T.." when a name ends a sentence
  $('dlg').className=wide?'wide':'';const a=$('dlg').querySelector('.acts');if(a&&a.textContent==='Back to the season')a.classList.add('solo');$('veil').hidden=false;$('veil').scrollTop=0;paused=true;inp.fire=false;setHold(false);const f=$(focus);if(f)f.focus({preventScroll:true})};
 const shut=()=>{$('veil').hidden=true;paused=false;last=0};
 const on=(id,f)=>{const e=$(id);if(e)e.onclick=()=>{audio();f()}};

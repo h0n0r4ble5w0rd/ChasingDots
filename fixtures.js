@@ -32,7 +32,7 @@ const todayFix=()=>C.off?null:C.cal.find(e=>optional(e)&&!(e.d in C.done)&&e.d==
 function fixEv(x){
  if(x.k===OPEN){const t=C.tier,e=tier().ev[3],s=[30,60,140,300][t],i=C.cal.filter(q=>q.k===OPEN&&q.d<x.d).length;
   return {kind:'open',name:OPENNAMES[(i+C.season)%OPENNAMES.length],n:e.n,bouts:2,field:9,fee:[5,10,25,50][t],prize:[s,Math.round(s*.6),Math.round(s*.35)],press:tier().ev[6].press*.8,venue:e.venue,avg:e.avg-.05}}
- const F=FIX[x.k];return F&&{kind:'fix',k:x.k,name:F[0],icon:F[1],days:F[2],fee:0,prize:[],venue:tier().ev[3].venue}}
+ const F=FIX[x.k];return F&&{kind:'fix',k:x.k,name:x.k===39&&isLocked('sponsors')?'Range open day':F[0],icon:F[1],days:F[2],fee:0,prize:[],venue:tier().ev[3].venue}}
 
 const DUTYPAY=()=>Math.round(WAGE()*.4/5)*5,CAMPW=()=>Math.round(CAMP[C.tier]*.4/5)*5,SHOOTOFF=()=>[40,80,180,380][C.tier];
 const boost=(keys,m,share)=>{for(const k of keys)C.stats[k]=clamp(C.stats[k]+gainOf(k,m)*share,1,statCap())};
@@ -53,8 +53,8 @@ function fixPlan(ev){
   ways:[['Step up',end=>fixDrill('s',q=>{const win=q>=.45?Math.round(SHOOTOFF()*q/5)*5:0;C.money+=win;C.life.prize+=win;boost(['s'],q,.5);end(win?`You took home ${cash(win)}.`:'No prize tonight, but your nerve got a workout.')})]]};
  if(k===38)return {text:`Two days under canvas: a bit of every proficiency and your two weakest skills. It costs ${cash(CAMPW())}.`,cost:CAMPW(),
   ways:[['Go along',end=>{boost(ORDER,.8,.15);for(const s of Object.keys(SKILL).sort((a,b)=>C.skill[a]-C.skill[b]).slice(0,2))trainSkill(s,gainSkill(s,.8)*.18);end('A good weekend’s work.')}]]};
- if(k===39)return {text:'Sponsors walk the line to see who they want to back.',
-  ways:[['Meet them',end=>{const n=findDeals(1);gainSoc('charm',1);end(n?'One of them made you an offer.':'Plenty of talk, no offer this time.')}]]};
+ if(k===39){const seen=!isLocked('sponsors');return {text:seen?'Sponsors walk the line to see who they want to back.':'Visitors walk the line and stop to ask about the sport.',
+  ways:[['Meet them',end=>{const n=seen?findDeals(1):0;gainSoc('charm',1);end(n?'One of them made you an offer.':seen?'Plenty of talk, no offer this time.':'Plenty of talk. You’re getting easier to talk to.')}]]}}
  return moreFix(k)}
 // the second set: quicker dates, mostly a day
 function moreFix(k){

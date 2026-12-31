@@ -75,7 +75,7 @@ const squadList=id=>roster(id).filter(q=>!q.me).map(q=>({u:q.id,n:q.row.name,k:f
 const heard=new Set();
 function inviteNews(){
  const c=career();if(!c||scr==='play')return;
- for(const q of invitesForMe()){const k=`inv:${q.club_id}`;if(heard.has(k))continue;heard.add(k);note(`${clubName(clubRow(q.club_id))} has scouted you. See People, then Team, then Player clubs.`);saveC();if(scr==='hub'&&$('veil').hidden)hub()}}
+ for(const q of invitesForMe()){const k=`inv:${q.club_id}`;if(heard.has(k))continue;heard.add(k);note(`${clubName(clubRow(q.club_id))} has scouted you. See Team, then Player clubs.`);saveC();if(scr==='hub'&&$('veil').hidden)hub()}}
 function mpSync(){
  inviteNews();
  const c=career();if(!c||MP.state!=='ok'||!LIVE.uid||LIVE.moving||c.team!=='mp'||scr==='play'||accountHere()&&otherOwner())return;
@@ -118,7 +118,7 @@ const mpLeave=()=>mpDo(async()=>{const {error}=await LIVE.client.from('club_memb
 const mpClose=id=>mpDo(async()=>{const {error}=await LIVE.client.from('clubs').delete().eq('id',id);if(error)return error;leftClub()});
 const mpSetOpen=(id,open)=>mpDo(async()=>(await LIVE.client.from('clubs').update({open}).eq('id',id)).error);
 
-/* ---------- The Player clubs tab, under People then Team ---------- */
+/* ---------- The Player clubs tab, under Team ---------- */
 const suggestName=()=>`${anyOf(townsOf(homeLand()))} ${anyOf(['Dot Club','Marksmen','Rifle Club','Sharpshooters','Long Barrels','Ten Ring','Rifle Union','Shooting Society'])}`;
 const mean10=L=>L.length?Math.round(L.reduce((a,q)=>a+q.row.ovr,0)/L.length):0;
 const clubFacts=L=>{const g=L.reduce((a,q)=>a+q.row.g,0);return `${L.length} of ${CLUBMAX}, average Overall ${mean10(L)}${g?`, ${plural(g,'gold medal')}`:''}`};
@@ -204,7 +204,7 @@ function scoutPaint(r,msg=''){
  const L=roster(mine.id),member=L.some(q=>q.id===r.key),sent=invitesFrom(mine.id).some(q=>q.user_id===r.key),edge=C?edgeOf(r):0,
   rank=1+L.filter(q=>C&&edgeOf(q.row)>edge).length;
  box.innerHTML=`<h3>Scouting report</h3><p>${member?`In ${esc(clubName(mine))}.`:`For their stage they shoot ${edge>.05?'above':edge<-.05?'below':'about'} the usual${Math.abs(edge)>.05?` by ${Math.abs(edge).toFixed(2)} a shot`:''}. That would rank them ${ordinal(rank)} of ${L.length+1} in the team, you included.`}</p>
-  ${msg?`<p class="lock" role="alert">${msg}</p>`:''}${member?'':L.length>=CLUBMAX?'<p>Your club is full.</p>':sent?'<p>Invited. They’ll see it under People, then Team.</p>':`<div class="acts"><button type="button" class="go" id="mpinvite">Invite to ${esc(clubName(mine))}</button></div>`}`;
+  ${msg?`<p class="lock" role="alert">${msg}</p>`:''}${member?'':L.length>=CLUBMAX?'<p>Your club is full.</p>':sent?'<p>Invited. They’ll see it under Team.</p>':`<div class="acts"><button type="button" class="go" id="mpinvite">Invite to ${esc(clubName(mine))}</button></div>`}`;
  on('mpinvite',async()=>{$('mpinvite').disabled=true;await mpInvite(mine.id,r.key);scoutPaint(r,MP.msg)})}
 
 /* ---------- Warnings before an update, for signed in players ---------- */

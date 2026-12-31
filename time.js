@@ -131,7 +131,7 @@ function actOf(id){
   run:()=>{C.money-=CAMP[C.tier];for(const k of ORDER)C.stats[k]=clamp(C.stats[k]+gainOf(k,.33),1,statCap());for(const k of Object.keys(SKILL).sort((a,b)=>C.skill[a]-C.skill[b]).slice(0,2))trainSkill(k,gainSkill(k,.36))}};
  if(id==='pitch'){if(C.off)return null;let got=0;return {id,name:'Seek sponsors',icon:'charm',days:2,tire:6,doName:'Do the rounds',value:()=>`${C.sponsors.length} of ${plural(sponsorSlots(),'slot')} filled`,
   text:'Two days of calls, visits and handshakes. The higher your Charm, the more people you meet and the bigger they are.',
-  lock:()=>isLocked('sponsors')?LOCKS.sponsors.need:C.deals.length>=MAXDEALS?'Answer the offers you already have first.':'',news:()=>got?`You came back with ${plural(got,'sponsorship offer')}.`:'Nobody bit this time.',run:()=>{got=findDeals(1+(soc('charm')>=50?1:0)+(Math.random()<soc('charm')/200?1:0))}}}
+  lock:()=>isLocked('sponsors')?needText('sponsors'):C.deals.length>=MAXDEALS?'Answer the offers you already have first.':'',news:()=>got?`You came back with ${plural(got,'sponsorship offer')}.`:'Nobody bit this time.',run:()=>{got=findDeals(1+(soc('charm')>=50?1:0)+(Math.random()<soc('charm')/200?1:0))}}}
  if(id==='work')return {id,name:'Extra shifts',icon:'work',days:3,tire:12,repeat:true,doName:'Work the shifts',value:()=>`Earns ${cash(workPay())}`,
   text:`Three days of shifts. You earn ${cash(workPay())}.`,run:()=>{C.money+=workPay()}};
  if(id==='rest')return {id,name:'Rest',icon:'rest',days:1,tire:0,repeat:true,doName:'Rest for a day',value:()=>`+${REST} freshness`,

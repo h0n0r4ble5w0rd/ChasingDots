@@ -11,7 +11,7 @@ const versus=(a,b,team)=>`<div class="versus"><div>${team?crest(teamOf().col):my
 function wheel(A,label){ // [name, value, what full is]
  const n=A.length,at=(i,f)=>{const a=-Math.PI/2+i*TAU/n;return [(130+Math.cos(a)*72*f).toFixed(1),(100+Math.sin(a)*72*f).toFixed(1)]},ring=f=>A.map((_,i)=>at(i,f).join(',')).join(' ');
  const f=([,v,full],i)=>clamp(v/full,.03,1);
- return `<svg class="radar" viewBox="0 0 260 200" role="img" aria-label="${label}: ${A.map(([n,v])=>`${n} ${Math.round(v)}`).join(', ')}">
+ return `<svg class="radar" viewBox="-20 0 300 200" role="img" aria-label="${label}: ${A.map(([n,v])=>`${n} ${Math.round(v)}`).join(', ')}">
  ${[1,.75,.5,.25].map((r,i)=>`<polygon points="${ring(r)}" fill="${i%2?'#3a100033':'#3a100059'}" stroke="#ffe2c655"/>`).join('')}${A.map((_,i)=>`<path d="M130 100L${at(i,1).join(' ')}" stroke="#ffe2c640"/>`).join('')}
  <polygon points="${A.map((a,i)=>at(i,f(a,i)).join(',')).join(' ')}" fill="#ffc84566" stroke="#ffd45e" stroke-width="2" stroke-linejoin="round"/>
  ${A.map((a,i)=>`<circle cx="${at(i,f(a,i))[0]}" cy="${at(i,f(a,i))[1]}" r="3.6" fill="#fff4e8" stroke="#14213d" stroke-width="1.5"/>`).join('')}

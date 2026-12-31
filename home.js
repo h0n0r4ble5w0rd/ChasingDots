@@ -4,20 +4,24 @@
 const GROUPS={
  gear:{name:'Gear',icon:'shop',pages:[['kit','Shop',()=>kit()],['setup','Setup',()=>setupDlg()],['room','Your room',()=>roomDlg()],['look','Look',()=>lookDlg()]]},
  shooter:{name:'Shooter',icon:'person',pages:[['skills','Techniques',()=>skillsDlg()],['class','Disciplines',()=>classDlg(false),1]]},
- people:{name:'People',icon:'team',pages:[['coach','Coaches',()=>coachDlg()],['teams','Team',()=>teamsDlg(),1],['rivals','Rivals',()=>rivalsDlg(),1],['sponsors','Sponsors',()=>sponsorDlg(),1]]},
- world:{name:'World',icon:'world',pages:[['versus','Multiplayer',()=>versusDlg()],['leagues','Private leagues',()=>leaguesDlg(),1],['travel','Away meets',()=>travelDlg(),1],['world','Scene and titles',()=>worldDlg(),1]]},
+ people:{name:'People',icon:'people',pages:[['coach','Coaches',()=>coachDlg()],['rivals','Rivals',()=>rivalsDlg(),1],['sponsors','Sponsors',()=>sponsorDlg(),1]]},
+ team:{name:'Team',icon:'team',pages:[['teams','Team',()=>teamsDlg(),1]]},
+ world:{name:'World',icon:'world',pages:[['world','Scene and titles',()=>worldDlg(),1],['travel','Away meets',()=>travelDlg(),1],['leagues','Private leagues',()=>leaguesDlg(),1]]},
+ multi:{name:'Multiplayer',icon:'vs',pages:[['versus','Multiplayer',()=>versusDlg()]]},
+ // only for reading: it sits in the top bar, apart from the six things you do
  records:{name:'Records',icon:'stats',view:1,pages:[['stats','Stats',()=>statsDlg()],['stand','Standings',()=>standDlg(),1],['board','Leaderboard',()=>bdDlg()]]}};
+ICON.people='M8 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M2 20c0-4 2.5-6 6-6s6 2 6 6M17 6a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M16 14c3.500-.5 6 1.500 6 5';
 ICON.person='M12 3a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7';
-const pagesOf=g=>GROUPS[g].pages.filter(p=>!((C.off||C.jr)&&p[3])&&!(C.jr&&(p[0]==='kit'||p[0]==='setup'))); // nothing to do with competing during a year off, and juniors buy from the junior kit only
+const pagesOf=g=>GROUPS[g].pages.filter(p=>!isLocked(p[0])&&!((C.off||C.jr)&&p[3])&&!(C.jr&&(p[0]==='kit'||p[0]==='setup'))); // only what you've earned; nothing to do with competing during a year off; juniors buy from the junior kit
 const lastPage={};
-function openGroup(g){const L=pagesOf(g),p=L.find(q=>q[0]===lastPage[g]&&!isLocked(q[0]))||L.find(q=>!isLocked(q[0]))||L[0];
- if(!p){openDlg(`<h2 id="dt">${GROUPS[g].name}</h2><p>Everything here is about competing, so it waits until your year off is over.</p>${acts([['no','Back']])}`,'no',true);$('no').dataset.esc=1;on('no',hub);return}
- if(g==='world'&&C.challenge&&!C.off)worldDlg(1);else if(g==='people'&&C.offer&&!C.off)teamsDlg(1);else if(g==='people'&&!C.off&&dealsHTML())sponsorDlg();else p[2]()}
-// the row of neighbouring pages at the top of a page
+function openGroup(g){const L=pagesOf(g),p=L.find(q=>q[0]===lastPage[g])||L[0];
+ if(!p)return;
+ if(g==='world'&&C.challenge&&!C.off)worldDlg(1);else if(g==='team'&&C.offer&&!C.off)teamsDlg(1);else if(g==='people'&&!C.off&&dealsHTML())sponsorDlg();else p[2]()}
+// the row of neighboring pages at the top of a page
 function secBar(id){
- const g=Object.keys(GROUPS).find(k=>GROUPS[k].pages.some(p=>p[0]===id)),h=$('dt');if(!g||!h)return;lastPage[g]=id;
+ const g=Object.keys(GROUPS).find(k=>GROUPS[k].pages.some(p=>p[0]===id)),h=$('dt');if(!g||!h)return;lastPage[g]=id;$('dlg').dataset.page=id;
  const L=pagesOf(g);if(L.length<2)return;
- h.insertAdjacentHTML('beforebegin',`${GROUPS[g].view?'<p class="viewonly">Just for reading</p>':''}<nav class="secs" aria-label="${GROUPS[g].name}">${L.map(p=>`<button type="button" data-sec="${p[0]}"${p[0]===id?' aria-current="page"':''}${isLocked(p[0])?' class="locked"':''}>${p[1]}${isLocked(p[0])?`<svg viewBox="0 0 24 24" aria-label="locked"><path d="${ICON.lock}"/></svg>`:''}</button>`).join('')}</nav>`);
+ h.insertAdjacentHTML('beforebegin',`${GROUPS[g].view?'<p class="viewonly">Just for reading</p>':''}<nav class="secs" aria-label="${GROUPS[g].name}">${L.map(p=>`<button type="button" data-sec="${p[0]}"${p[0]===id?' aria-current="page"':''}>${p[1]}</button>`).join('')}</nav>`);
  $('dlg').querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{audio();L.find(p=>p[0]===b.dataset.sec)[2]();$('veil').scrollTop=0})}
 
 /* ---------- Click the gray to leave ---------- */
@@ -119,6 +123,9 @@ function warnsHTML(){
  return L.map(t=>`<p class="warn">${t}</p>`).join('')}
 
 /* ---------- The screen ---------- */
+const menuButton=()=>`<button id="hmenu" aria-label="Main menu">${ic('menu')}<span class="lbl">Menu</span></button>`; // only its icon on a narrow phone
+ICON.menu='M4 7h16M4 12h16M4 17h16';
+const recordsButton=()=>`<button id="hrec" aria-label="Records: your stats, standings and the leaderboard">${ic('stats')}<span class="lbl">Records</span><em class="on" hidden></em></button>`;
 function hub(){
  if(!C.trait){storyScreen(hub);return} // careers from before stories pick theirs once
  if(C.jr){if(!C.jr.cr&&C.jr.w===1&&C.jr.y===1&&!C.jh.n){C.jr.cr=storyOf()?.allow||20;saveC()}jrHub();return}
@@ -128,10 +135,10 @@ function hub(){
  if(C.off&&C.day>SEASON){offEnd(true);return}
  if(!C.learned.length){const L=newTechs();if(L.length){note(L.length>2?`You’ve learned ${L.length} techniques. See them under Shooter, then Techniques.`:L.join(' '),0,'Skills');saveC()}}
  const net=C.off?offIncome(C.off.fee):weekMoney(),hs=homeSub(),score=Math.round(rating()),ev=nextEv();
- $('hbar').innerHTML=`${MARK}${crest(onTeam()?teamOf().col:[TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}${legendTag()}</b><span>Age ${C.age}, ${tier().name.toLowerCase()}</span></div><div><b>${cash(C.money)}</b><span>${net?`${money(net)} a week`:C.off?'No income':'No sponsor'}</span></div>${hs?`<div class="where"><b>${hs.name}</b><span>${C.scene?CIRCUIT[C.scene].name:REGIONS[C.reg].name}</span></div>`:''}${inboxButton()}<button id="hmenu">Menu</button>`;
- const badge=id=>!C.off&&(id==='world'&&C.challenge||id==='people'&&(C.offer||dealsHTML()))?'<em aria-label="Something new">1</em>':'';
- const navBtn=([id,g])=>`<button data-g="${id}"${g.view?' class="view"':pagesOf(id).length?'':' class="locked"'}>${ic(g.icon)}<span>${g.name}${g.view?'<small>Look only</small>':pagesOf(id).length?'':'<small>Next season</small>'}</span>${g.view?'<em class="on" hidden></em>':badge(id)}</button>`;
- $('hnav').innerHTML=`<div class="navdo">${Object.entries(GROUPS).filter(([,g])=>!g.view).map(navBtn).join('')}</div>${Object.entries(GROUPS).filter(([,g])=>g.view).map(navBtn).join('')}`;
+ $('hbar').innerHTML=`${MARK}${crest(onTeam()?teamOf().col:[TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}${legendTag()}</b><span>Age ${C.age}<i class="ext">, ${tier().name.toLowerCase()}</i></span></div><div class="purse"><b>${cash(C.money)}</b><span>${net?`${money(net)} a week`:C.off?'No income':'No sponsor'}</span></div>${hs?`<div class="where"><b>${hs.name}</b><span>${C.scene?CIRCUIT[C.scene].name:REGIONS[C.reg].name}</span></div>`:''}<div class="hbtns">${recordsButton()}${inboxButton()}${menuButton()}</div>`;
+ const badge=id=>!C.off&&(id==='world'&&C.challenge||id==='team'&&C.offer||id==='people'&&dealsHTML())?'<em aria-label="Something new">1</em>':'';
+ const tabs=Object.entries(GROUPS).filter(([id,g])=>!g.view&&pagesOf(id).length),next=C.off?'':nextUnlockText();
+ $('hnav').innerHTML=`<div class="navdo" data-n="${tabs.length}">${tabs.map(([id,g])=>`<button data-g="${id}">${ic(g.icon)}<span>${g.name}</span>${badge(id)}</button>`).join('')}</div>${next?`<p class="nextlock">${next}</p>`:''}`;
  const tt=tourTable(),ct=clubTable();
  $('hday').innerHTML=`<div class="daynum"><h2>Day <b>${Math.min(C.day,SEASON)}</b></h2><p>of ${SEASON}, season ${C.season}${C.off?', year off':''}</p></div>${C.off?'':weekHTML()}<p class="goal">${C.off?'A year off. Titles and standings start again when you come back.':[goalText(),posOf(tt)?`Season tour: ${ordinal(posOf(tt))}.`:'',onTeam()&&posOf(ct)?`Club league: ${ordinal(posOf(ct))}.`:''].filter(Boolean).join(' ')}</p><button type="button" class="pathbtn" id="hpath" aria-label="Career map, stage ${stageOf()+1} of ${LADDER.length}">${LADDER.map((q,i)=>`<i class="${i<stageOf()?'did':i===stageOf()?'now':''}"></i>`).join('')}<b>Stage ${stageOf()+1} of ${LADDER.length}: ${tier().name}<em>Career map</em></b></button>`;
  const tip=nextStep();if(tip)$('hday').insertAdjacentHTML('beforeend',`<div class="nextstep"><p>${tip.text}</p><button type="button" class="alt" id="htip">${tip.go}</button></div>`);
@@ -143,7 +150,7 @@ function hub(){
  ${confBar()}${chemBar()}<div class="wheels"><section><h3>Proficiencies</h3>${radar()}</section><section><h3>Skills</h3>${skillWheel()}</section></div>${traitOf(C)?`<p class="who-you"><b>${traitOf(C).name}.</b> ${traitText(traitOf(C))} ${storyOf()?.name||''}.</p>`:''}<button class="alt" id="hwhat">What these do</button>`;
  $('hswitch').querySelectorAll('button').forEach(b=>b.onclick=()=>{audio();playSound('click');showView(b.dataset.v)});showView(hubView);
  on('hwhat',()=>statsDlg(2));
- on('hmenu',title);on('hcal',calendarDlg);on('hpath',pathDlg);if(tip)on('htip',tip.run);$('hnav').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{audio();openGroup(b.dataset.g)});liveBadge();
+ on('hmenu',title);on('hrec',()=>openGroup('records'));on('hcal',calendarDlg);on('hpath',pathDlg);if(tip)on('htip',tip.run);$('hnav').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{audio();openGroup(b.dataset.g)});liveBadge();
  bindTime();on('hinbox',()=>{audio();playSound('click');inboxDlg()});
  if(evNow()){if(ev.kind==='fix'){$('hnext').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{audio();takeFix(ev,+b.dataset.fx)});on('hskip',()=>skipFix(ev))}
   else{on('henter',()=>enter(ev));on('hrig',()=>rigMatch(ev));on('hauto',()=>autoRound(ev));on('hskip',()=>ev.kind==='open'?skipFix(ev):sitOut(ev))}}

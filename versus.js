@@ -125,8 +125,8 @@ function vsNews(){
  if(!C||C.kid!=null||scr==='play')return;
  const D=VS.data,st=vsStore(),told=new Set(st.told||[]),open=new Set(st.open||[]);let news=false;
  const say=(key,text)=>{if(told.has(key))return;told.add(key);post('Multiplayer',text);news=true};
- vsWaiting().forEach(m=>say(m.id,m.cup?`Your ${m.bracket?'catch-up bracket':'World Championship'} tie is ready: ${vsRound(m.size,m.round).toLowerCase()}. See World, then Multiplayer.`
-  :`Your lobby filled: ${vsName(m).toLowerCase()}.${m.kit?` The draw gave the ${VKITS[m.kit].name.toLowerCase()}.`:''} Shoot your card within two days, under World, then Multiplayer.`));
+ vsWaiting().forEach(m=>say(m.id,m.cup?`Your ${m.bracket?'catch-up bracket':'World Championship'} tie is ready: ${vsRound(m.size,m.round).toLowerCase()}. See Multiplayer.`
+  :`Your lobby filled: ${vsName(m).toLowerCase()}.${m.kit?` The draw gave the ${VKITS[m.kit].name.toLowerCase()}.`:''} Shoot your card within two days, under Multiplayer.`));
  D.matches.filter(m=>m.done&&open.has(m.id)).forEach(m=>{const e=vsMine(m);
   say('r:'+m.id,m.void||!e?`No result for your ${vsName(m).toLowerCase()} match: not enough cards came in.`:`${vsName(m)}: you placed ${ordinal(e.place)} of ${m.entries.length}. Rating ${e.became} (${vsSwing(e)}).`)});
  (D.cup?.late||[]).filter(l=>l.done&&l.winner?.id===D.me.id).forEach(l=>say(`late:${l.month}:${l.bracket}`,`You won a catch-up bracket. It counts for your rating; the world title is decided in the first bracket.`));
@@ -199,7 +199,7 @@ function vsSeriesHTML(D){
  <h3>${month}’s team series</h3>
  <p class="nums">Two rounds a week, 10 shots each. A team’s best three cards count.</p>
  <p>This round ${vsCloses(S.closes).replace(/^C/,'c')}. The draw gave the <b>${VKITS[S.kit].name.toLowerCase()}</b>.</p>
- ${!S.club?'<p>Join or found a player team under Shooter, then Teams, to shoot in the series.</p>'
+ ${!S.club?'<p>Join or found a player team under Team to shoot in the series.</p>'
   :`${mine?.posted?'':`<div class="acts"><button type="button" class="go" data-vsgo="team">${kept||mine?'Finish your team card':'Shoot your team card'}</button></div>`}
   ${S.cards.some(q=>q.posted)?sheet(['Your team this round','Card'],S.cards.filter(q=>q.posted).map((q,i)=>[esc(q.name)+(q.id===me?' (you)':''),`${Number(q.score).toFixed(3)}${i>2?' (not counted)':''}`])):'<p class="nums">Nobody in your team has shot this round yet.</p>'}`}
  <h4>The table</h4>

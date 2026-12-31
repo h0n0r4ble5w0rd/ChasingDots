@@ -125,17 +125,24 @@ const TUNE=[
 function applyFx(f,m){const o={...f};for(const k in m){if(k==='sway'){o.wobble*=m[k];o.held*=m[k]}else if(k==='squeeze')o.squeeze=o.squeeze.map(x=>x*m[k]);else o[k]*=m[k]}return o}
 function tuned(f,q=C){const intel=effStat('intel',q);return TUNE.reduce((o,t)=>{const v=q.tune?.[t.id]|0;return v&&intel>=t.need?applyFx(o,t.fx(v,clamp(1-(intel-t.need)/100,.35,1))):o},f)}
 
+// one line: the next thing Intel (and then the rig) will open on the bench
+function setupNext(){
+ const intel=Math.floor(soc('intel')),L=[...TUNE.map(t=>[t.need,t.name]),[OPTIC_AT,'Optic choice'],...SIGHTREADS.map(([n,name])=>[n,name])].filter(([n])=>n>intel);
+ if(L.length){const at=Math.min(...L.map(q=>q[0]));return `Next: ${andList(L.filter(q=>q[0]===at).map(q=>q[1].toLowerCase()))} at Intel ${at}.`}
+ const left=need=>need.filter(([,have,n])=>have()<n).map(([n,have,x])=>`${n.toLowerCase()} ${have()} of ${x}`).join(', ');
+ if(!autoOpen())return `Next: auto sight-in. Still needed: ${left(AUTOREQ)}.`;
+ const m=MODS.find(m=>!modOpen(m.id));return m?`Next: ${m.name.toLowerCase()}. Still needed: ${left(m.need)}.`:''}
 function setupDlg(){
- const intel=Math.floor(soc('intel')),open=autoOpen(),sel=(attr,v,on,label,off)=>`<button type="button" class="word" ${attr} data-v="${v}" aria-pressed="${on}"${off?' disabled':''}>${label}</button>`;
- const sights=KIT.find(q=>q.id==='sights'),now=opticNow();
- openDlg(`<h2 id="dt">Setup bench</h2><p>Your Intel is ${intel}. Raise it for more adjustments.</p>
- <h3>Auto sight-in${open?'':', locked'}</h3><p>Your rig sets and corrects the sights for you, and you skip sighting.</p>
- <ul class="fxlist">${AUTOREQ.map(([n,have,need])=>`<li class="${have()>=need?'':'off'}">${n}: <b>${Math.min(have(),need)} of ${need}</b></li>`).join('')}</ul>
- ${open?`<fieldset aria-label="Auto sight-in">${sel('data-au','1',C.auto,'On')}${sel('data-au','0',!C.auto,'Off')}</fieldset>`:''}
+ const intel=Math.floor(soc('intel')),open=autoOpen(),sel=(attr,v,on,label)=>`<button type="button" class="word" ${attr} data-v="${v}" aria-pressed="${on}">${label}</button>`;
+ const sights=KIT.find(q=>q.id==='sights'),now=opticNow(),tunes=TUNE.filter(t=>intel>=t.need),reads=SIGHTREADS.filter(([n])=>intel>=n),next=setupNext();
+ openDlg(`<h2 id="dt">Setup bench</h2><p>Your Intel is ${intel}. Raise it for more adjustments.</p>${next?`<p class="nextlock">${next}</p>`:''}
+ ${open?`<div data-piece="auto"><h3>Auto sight-in</h3><p>Your rig sets and corrects the sights for you, and you skip sighting.</p><fieldset aria-label="Auto sight-in">${sel('data-au','1',C.auto,'On')}${sel('data-au','0',!C.auto,'Off')}</fieldset></div>`:''}
  ${modsHTML()}
- <h3>Optic on the rifle</h3>${intel<OPTIC_AT?`<p>Opens at Intel ${OPTIC_AT}.</p>`:!C.gear.sights?'<p>Buy sights in the shop to have a choice.</p>':`<p>Looks only. You keep your best optic’s effects.</p><div class="swap">${gearPic('sights',now,C.gear)}</div><fieldset aria-label="Optic">${Array.from({length:C.gear.sights+1},(_,i)=>sel('data-op',i,i===now,levelName(sights,i))).join('')}</fieldset>`}
- <h3>Fine tuning</h3>${TUNE.map(t=>{const locked=intel<t.need,v=locked?0:C.tune[t.id]|0;return `<fieldset><legend>${t.name}</legend>${t.opts.map((o,i)=>sel(`data-tu="${t.id}"`,i-1,v===i-1,o,locked&&i!==1)).join('')}</fieldset><p class="nums">${locked?`Opens at Intel ${t.need}.`:v?`${t.about[v<0?0:1]}.`:'Standard setting.'}</p>`}).join('')}
- <h3>Reading your sights</h3><ul class="fxlist">${[[40,'After each shot you’re told which way your sights are off'],[55,'One more sighter, once you have sighters at all'],[70,'You’re told the exact clicks']].map(([n,t])=>`<li class="${intel>=n?'':'off'}">${t}${intel>=n?'':` <b>at Intel ${n}</b>`}</li>`).join('')}<li>Knocks to your rifle are ${Math.round((1-knockEase())*100)}% smaller</li></ul>${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('setup');on('no',hub);
+ ${intel>=OPTIC_AT&&C.gear.sights?`<div data-piece="optic"><h3>Optic on the rifle</h3><p>Looks only. You keep your best optic’s effects.</p><div class="swap">${gearPic('sights',now,C.gear)}</div><fieldset aria-label="Optic">${Array.from({length:C.gear.sights+1},(_,i)=>sel('data-op',i,i===now,levelName(sights,i))).join('')}</fieldset></div>`:''}
+ ${tunes.length?`<h3>Fine tuning</h3>${tunes.map(t=>{const v=C.tune[t.id]|0;return `<div data-piece="tu_${t.id}"><fieldset><legend>${t.name}</legend>${t.opts.map((o,i)=>sel(`data-tu="${t.id}"`,i-1,v===i-1,o)).join('')}</fieldset><p class="nums">${v?`${t.about[v<0?0:1]}.`:'Standard setting.'}</p></div>`}).join('')}`:''}
+ ${reads.length?`<div data-piece="read"><h3>Reading your sights</h3><ul class="fxlist">${reads.map(([,,what])=>`<li>${what}</li>`).join('')}<li>Knocks to your rifle are ${Math.round((1-knockEase())*100)}% smaller</li></ul></div>`:''}
+ ${acts([['no','Back to the season']])}`,'no',true);
+ $('no').dataset.esc=1;secBar('setup');on('no',hub);
  const set=f=>b=>b.onclick=()=>{audio();f(b);playSound('click');saveC();keepScroll(setupDlg)};
  bindMods();
  $('dlg').querySelectorAll('[data-au]').forEach(set(b=>C.auto=b.dataset.v==='1'));

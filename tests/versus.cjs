@@ -28,7 +28,7 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  const inbox=d=>d.run(()=>(C.inbox||[]).map(q=>q.t).join(' | '));
  await a.run(()=>versusDlg());await a.wait(1500);
  check(/Your rating/.test(await a.text())&&await a.page.locator('[data-vsq]').count()===4,'the page opens with four queues',await a.text());
- check(await a.page.locator('.tabs, nav').filter({hasText:'Multiplayer'}).count()>0,'it is in the World group');
+ check(await a.run(()=>GROUPS.multi.name==='Multiplayer'&&pagesOf('multi').map(p=>p[0]).join()==='versus'),'it has a tab of its own');
  await a.page.click('[data-vsq="kit:duel"]');await a.wait(1800);
  check(/1 of 2 in/.test(await a.text())&&/Leave the queue/.test(await a.text())&&!/Shoot your card/.test(await a.text()),'waiting for a second shooter',await a.text());
  await a.page.click('[data-vsno]');await a.wait(1800);

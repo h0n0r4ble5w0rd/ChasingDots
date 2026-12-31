@@ -87,13 +87,11 @@ function jrShop(){
  $('dlg').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{audio();const q=KIT.find(x=>x.id===b.dataset.j);if(C.gear[q.id]||C.jr.cr<jrPrice(q))return;C.jr.cr-=jrPrice(q);C.gear[q.id]=1;playSound('bolt');saveC();keepScroll(jrShop)})}
 
 /* ---------- The junior club house ---------- */
-const JRLOCKS=[['coach','Coaches','team'],['team','Team','team'],['sponsors','Sponsors','charm'],['world','World','world']];
-function jrLocked(name){openDlg(`<h2 id="dt">${name}</h2><div class="lockbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON.lock}"/></svg><div><p><b>Locked while you’re a junior.</b> It opens in your adult career, from age 18.</p><p>For now, practice, learn and enjoy your meets.</p></div></div>${acts([['no','Back to the week']])}`,'no',true);$('no').dataset.esc=1;on('no',jrHub)}
 function jrHub(){
  shut();stage=null;run=null;mood='morning';go('hub');
  const j=C.jr,m=jrMeet(),n=jrNextMeet(),score=Math.round(rating()),allow=storyOf()?.allow||20;
- $('hbar').innerHTML=`${MARK}${crest([TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}</b><span>Age ${C.age}, junior</span></div><div><b>${j.cr} credits</b><span>${allow} a week</span></div>${inboxButton()}<button id="hmenu">Menu</button>`;
- $('hnav').innerHTML=`<div class="navdo"><button data-j="shop">${ic('shop')}<span>Junior kit</span></button><button data-j="look">${ic('person')}<span>Look</span></button>${JRLOCKS.map(([id,name,icon])=>`<button class="locked" data-lock="${name}">${ic(icon)}<span>${name}<small>From age 18</small></span></button>`).join('')}</div><button class="view" data-j="records">${ic('stats')}<span>Records<small>Look only</small></span></button>`;
+ $('hbar').innerHTML=`${MARK}${crest([TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}</b><span>Age ${C.age}<i class="ext">, junior</i></span></div><div class="purse"><b>${j.cr} credits</b><span>${allow} a week</span></div><div class="hbtns">${recordsButton()}${inboxButton()}${menuButton()}</div>`;
+ $('hnav').innerHTML=`<div class="navdo" data-n="2"><button data-j="shop">${ic('shop')}<span>Junior kit</span></button><button data-j="look">${ic('person')}<span>Look</span></button></div><p class="nextlock">Next unlock: coaches, private leagues and multiplayer, at age 18.</p>`;
  $('hday').innerHTML=`<div class="daynum"><h2>Week <b>${j.w}</b></h2><p>of ${JR.weeks}, junior season ${j.y} of 2</p></div><ol class="weeks" aria-label="Weeks of the season">${Array.from({length:JR.weeks},(_,i)=>`<li class="${i+1<j.w?'done':i+1===j.w?'now':''}${JR.meets[i+1]?' meet':''}"${JR.meets[i+1]?` title="${JR.meets[i+1]}"`:''}>${i+1}</li>`).join('')}</ol><p class="goal">Practice and learn. Marked weeks are meets.</p>${C.heir?`<p class="goal">Legacy head start at 18: ${giftWords(headStart())}.</p>`:''}`;
  $('halerts').innerHTML=C.news?`<p class="news">${esc(C.news)}</p>`:'';
  $('hswitch').innerHTML=`<button type="button" data-v="plan">Plan my week</button><button type="button" data-v="stats">My stats, ${score}</button>`;
@@ -106,10 +104,9 @@ function jrHub(){
  const s=storyOf(),t=traitOf(C);
  $('hstats').innerHTML=`<div class="rating"><i>${score}</i><div><b>Overall</b><span>Junior${C.jh.m.some(Boolean)?`<em>${C.jh.m.map((v,i)=>v?`<i class="medal m${3-i}"></i>${v}`:'').join(' ')}</em>`:''}</span></div></div>${confBar()}<div class="wheels"><section><h3>Proficiencies</h3>${radar()}</section><section><h3>Skills</h3>${skillWheel()}</section></div>${t?`<p class="who-you"><b>${t.name}.</b> ${traitText(t)}${s?` ${s.name}.`:''}</p>`:''}`;
  $('hswitch').querySelectorAll('button').forEach(b=>b.onclick=()=>{audio();playSound('click');showView(b.dataset.v)});showView(hubView);
- on('hinbox',()=>{audio();playSound('click');inboxDlg()});on('hmenu',title);on('jgo',jrEnter);on('jskip',jrSitOut);on('jrun',jrRoutine);
+ on('hinbox',()=>{audio();playSound('click');inboxDlg()});on('hmenu',title);on('hrec',()=>openGroup('records'));on('jgo',jrEnter);on('jskip',jrSitOut);on('jrun',jrRoutine);
  $('htime').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{audio();jrSession(b.dataset.a)});
- $('hnav').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{audio();const k=b.dataset.j;k==='shop'?jrShop():k==='look'?lookDlg():openGroup('records')});
- $('hnav').querySelectorAll('[data-lock]').forEach(b=>b.onclick=()=>{audio();jrLocked(b.dataset.lock)});
+ $('hnav').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{audio();b.dataset.j==='shop'?jrShop():lookDlg()});
  layout();$('hub').scrollTop=0;
  if(C.tut.on&&!C.tut.jr&&!m)hubTour()}
 const jrFresh=()=>`<div class="freshline${C.fresh<30?' tired':''}"><b>Freshness ${C.fresh}</b><span><u style="width:${C.fresh}%"></u></span><small>${C.fresh<30?'Tired: you’ll learn less. A week off helps.':'A little comes back every week.'}</small></div>`;

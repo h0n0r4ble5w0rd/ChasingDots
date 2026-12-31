@@ -10,7 +10,8 @@ const modOpen=id=>autoOpen()&&MODS.find(m=>m.id===id).need.every(([,have,n])=>ha
 const modOn=id=>autoOn()&&C.mods[id]!==false&&modOpen(id);
 const releaseTol=()=>lerp(.2,.12,skillU('vis')); // share of the card's half width
 function modsHTML(){
- return `<h3>Rig add-ons</h3><p>Each needs auto sight-in open and switched on.</p><div class="mods">${MODS.map(m=>{const open=modOpen(m.id),on_=C.mods[m.id]!==false;return `<div class="${open?'':'off'}"><div><b>${m.name}</b><span>${m.text}</span><span class="req">${[!autoOpen()&&'Auto sight-in',...m.need.map(([n,have,x])=>`${n} ${Math.min(have(),x)} of ${x}`)].filter(Boolean).join(', ')}</span></div>${open?`<button type="button" class="word" data-mod="${m.id}" aria-pressed="${on_}">${on_?'On':'Off'}</button>`:'<em>Locked</em>'}</div>`}).join('')}</div>`}
+ const L=MODS.filter(m=>modOpen(m.id));
+ return L.length?`<h3>Rig add-ons</h3><p>Each works while auto sight-in is on.</p><div class="mods">${L.map(m=>{const on_=C.mods[m.id]!==false;return `<div data-piece="mod_${m.id}"><div><b>${m.name}</b><span>${m.text}</span></div><button type="button" class="word" data-mod="${m.id}" aria-pressed="${on_}">${on_?'On':'Off'}</button></div>`}).join('')}</div>`:''}
 const bindMods=()=>$('dlg').querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>{audio();C.mods[b.dataset.mod]=C.mods[b.dataset.mod]===false;playSound('click');saveC();keepScroll(setupDlg)});
 
 /* ---------- The rig shoots a match ---------- */
@@ -56,7 +57,7 @@ function pilotDlg(){
 /* ---------- Buying in bulk ---------- */
 const reserve=()=>Math.max(200*(C.tier+1),Math.max(0,-weekMoney())*4);
 function buyList(){const gear={...C.gear},list=[];let money=C.money-reserve();
- for(;;){const q=KIT.map(q=>({q,nx:q.ups[gear[q.id]|0]})).filter(o=>o.nx&&o.nx[1]<=money&&!lockOn(o.q,{...C,gear})).sort((a,b)=>a.nx[1]-b.nx[1])[0];if(!q)break;money-=q.nx[1];gear[q.q.id]++;list.push([q.q,q.nx])}
+ for(;;){const q=openKit().map(q=>({q,nx:q.ups[gear[q.id]|0]})).filter(o=>o.nx&&o.nx[1]<=money&&!lockOn(o.q,{...C,gear})).sort((a,b)=>a.nx[1]-b.nx[1])[0];if(!q)break;money-=q.nx[1];gear[q.q.id]++;list.push([q.q,q.nx])}
  return list}
 const bulkHTML=()=>{if(!plannerOpen())return'';const L=buyList();return L.length?`<p class="bulk"><button class="alt" id="bulk">Buy ${plural(L.length,'upgrade')} for ${cash(L.reduce((a,[,n])=>a+n[1],0))}</button><span>Cheapest first, keeping ${cash(reserve())} back.</span></p>`:''};
 function bulkBuy(){for(const [q,nx] of buyList()){C.money-=nx[1];C.gear[q.id]++}playSound('bolt');saveC();keepScroll(kit)}
