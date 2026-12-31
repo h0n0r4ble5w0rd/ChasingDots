@@ -202,4 +202,30 @@ const latest=(cid,who='robin_1')=>JSON.parse(psql(`select data from public.save_
   await d.page.fill('#auser','owner_1');await d.page.fill('#apass',PASS);await d.page.click('#ago');await d.wait(1800);
   check(await d.run(()=>!!C&&CLOUD.on&&scr==='hub'),'signing in on a new device goes straight into the career',await d.text());
   check(!d.errors.length,'no errors on the new device',d.errors.join(' | '))}
+ /* an optional email, and a new password */
+ {const d=await player(browser,{width:390,height:760}),o=await player(browser),mail=()=>[...users.entries()].find(([k])=>k.startsWith('player.keeper_1@'))[1].meta.contact_email;
+  await d.page.click('#tband [data-a=acct]');await d.page.click('#cswap');
+  await d.page.fill('#cuser','keeper_1');await d.page.fill('#cpass',PASS);await d.page.fill('#cpass2',PASS);await d.page.fill('#cmail','not-an-address');await d.page.click('#cgo');await d.wait(400);
+  check(/doesn’t look like an email/.test(await d.text()),'a mistyped email is turned down',await d.text());
+  await d.page.fill('#cmail','keeper@example.com');await d.page.click('#cgo');await d.wait(1200);
+  check(/Signed in as keeper_1/.test(await d.text())&&mail()==='keeper@example.com','the email is kept with the new account',String(mail()));
+  await d.page.click('#cem');await d.wait(500);
+  check(await d.page.inputValue('#email')==='keeper@example.com','and shown to its owner');
+  await d.page.click('#erm');await d.wait(500);
+  check(/Email removed/.test(await d.text())&&mail()===undefined,'it can be taken off',await d.text());
+  await d.page.click('#cem');await d.wait(500);await d.page.fill('#email','new@example.com');await d.page.click('#ego');await d.wait(500);
+  check(/Email saved/.test(await d.text())&&mail()==='new@example.com','and put back',await d.text());
+  await d.page.click('#cpw');const next='another-password-2';
+  await d.page.fill('#pold','wrong-password');await d.page.fill('#pnew',next);await d.page.fill('#pnew2',next);await d.page.click('#pgo');await d.wait(500);
+  check(/isn’t your current password/.test(await d.text()),'the current password has to be right',await d.text());
+  await d.page.fill('#pold',PASS);await d.page.fill('#pnew2',next+'x');await d.page.click('#pgo');await d.wait(400);
+  check(/don’t match/.test(await d.text()),'the new one has to be typed the same twice');
+  await d.page.fill('#pnew',PASS);await d.page.fill('#pnew2',PASS);await d.page.click('#pgo');await d.wait(600);
+  check(/already have/.test(await d.text()),'and has to be new',await d.text());
+  await d.page.fill('#pnew',next);await d.page.fill('#pnew2',next);await d.page.click('#pgo');await d.wait(900);
+  check(/Password changed/.test(await d.text()),'the password changes',await d.text());
+  check(await d.run(()=>CLOUD.on),'and this device stays signed in');
+  await o.sign('keeper_1',PASS);check(/Wrong username or password/.test(await o.text()),'the old password no longer signs in',await o.text());
+  await o.sign('keeper_1',next);check(/Signed in as keeper_1/.test(await o.text()),'the new one does',await o.text());
+  check(!d.errors.length&&!o.errors.length,'no errors on the account screens',d.errors.concat(o.errors).join(' | '))}
  await browser.close();finish('cloud saves')})().catch(e=>{console.log(e);process.exit(1)});

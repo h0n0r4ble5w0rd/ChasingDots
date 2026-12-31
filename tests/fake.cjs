@@ -23,20 +23,20 @@ function table(who,q){
  try{const out=psql(asRole(who)+sql+'\n',vars);return {data:out?JSON.parse(out):null,error:null}}
  catch(e){return {data:null,error:{message:/ERROR:\s+(.*)/.exec(e.stderr)?.[1]||String(e.stderr)}}}}
 const FAKE=`window.supabase={createClient:(u,k,o)=>{const K=o?.auth?.storageKey||'sb-board',get=()=>JSON.parse(localStorage.getItem(K)||'null');
- const sign=async(how,w={})=>{const r=await __auth(how,w.email,w.password);if(r.data?.session)localStorage.setItem(K,JSON.stringify(r.data.session));return r};
+ const sign=async(how,w={})=>{const r=await __auth(how,w.email,w.password,w.options?.data);if(r.data?.session)localStorage.setItem(K,JSON.stringify(r.data.session));return r};
  const who=()=>{const u=get()?.user;return u?{id:u.id,anon:!!u.is_anonymous}:null};
  const from=t=>{const q={table:t,op:'select',filters:[],row:null},b={select:()=>b,order:()=>b,limit:()=>b,eq:(c,v)=>(q.filters.push([c,v]),b),in:(c,v)=>(q.filters.push([c,v]),b),
   upsert:row=>(q.op='upsert',q.row=row,b),insert:row=>(q.op='insert',q.row=row,b),update:row=>(q.op='update',q.row=row,b),delete:()=>(q.op='delete',b),then:(ok,no)=>__db(who(),q).then(ok,no)};return b};
- return {auth:{getSession:async()=>({data:{session:get()}}),getUser:async()=>__user(get()?.user?.id||null),updateUser:async x=>__update(get()?.user?.id||null,x.data),
-   signUp:w=>sign('up',w),signInWithPassword:w=>sign('in',w),signInAnonymously:async()=>{const r=await sign('anon');return {data:{user:r.data.session.user},error:null}},signOut:async()=>{localStorage.removeItem(K);return {error:null}}},
+ return {auth:{getSession:async()=>({data:{session:get()}}),getUser:async()=>__user(get()?.user?.id||null),updateUser:async x=>__update(get()?.user?.id||null,x.data,x.password),
+   signUp:w=>sign('up',w),signInWithPassword:w=>sign('in',w),signInAnonymously:async()=>{const r=await sign('anon');return {data:{user:r.data.session.user},error:null}},signOut:async o=>{if(o?.scope!=='others')localStorage.removeItem(K);return {error:null}}},
   from,channel:()=>{const c={on:()=>c,subscribe:f=>{setTimeout(()=>f('SUBSCRIBED'));return c},track:async()=>{},untrack:async()=>{},presenceState:()=>({})};return c},removeChannel:async()=>{},
   rpc:(fn,args)=>__rpc(who(),fn,args||{})}}}`;
 const byId=id=>[...users.values()].find(u=>u.id===id);
-function auth(how,email,password){
+function auth(how,email,password,meta){
  if(how==='anon'){const id=randomUUID();psql(`insert into auth.users values (:'id', null);\n`,{id});return {data:{session:{user:{id,is_anonymous:true}}},error:null}}
  const had=users.get(email);
  if(how==='up'){if(had)return {data:{},error:{code:'user_already_exists',message:'User already registered'}};
-  const id=randomUUID();users.set(email,{id,password});psql(`insert into auth.users values (:'id', :'email');\n`,{id,email});}
+  const id=randomUUID();users.set(email,{id,password,meta:{...meta}});psql(`insert into auth.users values (:'id', :'email');\n`,{id,email});}
  else if(!had||had.password!==password)return {data:{},error:{code:'invalid_credentials',message:'Invalid login credentials'}};
  return {data:{session:{user:{id:users.get(email).id,email}}},error:null}}
 async function player(browser,opts={}){
@@ -47,7 +47,9 @@ async function player(browser,opts={}){
   await page.exposeFunction('__rpc',(who,fn,args)=>net.down?offline:net.unset?{error:{code:'PGRST202',message:'Could not find the function'}}:rpc(who,fn,args));
   await page.exposeFunction('__db',(who,q)=>net.down?offline:table(who,q));
   await page.exposeFunction('__user',id=>net.down?{data:{},...offline}:{data:{user:byId(id)?{id,user_metadata:byId(id).meta||{}}:null},error:null});
-  await page.exposeFunction('__update',(id,data)=>{if(net.down||!byId(id))return offline;const u=byId(id);u.meta={...u.meta,...data};return {data:{},error:null}});
+  await page.exposeFunction('__update',(id,data,password)=>{if(net.down||!byId(id))return offline;const u=byId(id);
+   if(password){if(password===u.password)return {data:{},error:{code:'same_password',message:'New password should be different from the old password.'}};u.password=password}
+   u.meta={...u.meta,...data};for(const k in u.meta)if(u.meta[k]===null)delete u.meta[k];return {data:{},error:null}});
   await page.route('**/@supabase/supabase-js@2',r=>r.fulfill({contentType:'text/javascript',body:FAKE}));
   await page.route('**/auth/v1/settings',r=>r.fulfill({headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},contentType:'application/json',body:JSON.stringify({external:{email:true},disable_signup:false,mailer_autoconfirm:!net.confirm})}))}});
  const p=d.page;

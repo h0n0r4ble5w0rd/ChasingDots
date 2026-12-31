@@ -296,7 +296,7 @@ body.touch #touch{display:grid}
 #board li{transition:background-color .5s}#board li.hit{background:#ffd45e66;transition:none}
 .linecard{display:block;width:100%;margin-top:12px;border:2px solid var(--edge);border-radius:6px;background:#10192f}#dlg .linewords{font-weight:700;margin-top:6px}
 .clouds{list-style:none;margin:14px 0 0;padding:0}.clouds li{border-top:2px solid var(--edge);padding:10px 0}.clouds li b,.clouds li span{display:block}.clouds li span{font-size:14px;color:var(--mute)}.clouds .acts{margin-top:8px}
-#cform label{display:block;margin:12px 0 4px}#cform input{font-size:16px}#cerr:empty,#cnote:empty{display:none}#cerr{color:var(--bad);font-weight:600}
+#cform label,#pform label,#eform label{display:block;margin:12px 0 4px}#cform input,#pform input,#eform input{font-size:16px}#cerr:empty,#cnote:empty,#perr:empty,#eerr:empty{display:none}#cerr,#perr,#eerr{color:var(--bad);font-weight:600}
 #call:not(:empty){width:fit-content;max-width:100%;margin:0 auto;padding:6px 12px;border-radius:3px;background:var(--lac);color:var(--text);font-weight:700;text-align:center}
 @media(max-width:759px){#call:not(:empty){position:absolute;left:0;right:0;bottom:2px;max-width:calc(100% - 16px)}}
 /* wide screens: the tool buttons spill over from the right, so the call stays narrow enough to clear them */
