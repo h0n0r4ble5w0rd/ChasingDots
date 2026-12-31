@@ -235,13 +235,26 @@ function shootBout(push){const ev=M.ev,B=M.bia,prone=!(B.bout%2);
   quit:()=>{shut();finishEvent(null)},quitText:'Retire from the race',done:r=>{const h=r.plates.filter(q=>q.down).length;if(h===5)M.clean=true;(M.bshots=M.bshots||[]).push(...r.shots);B.mine.push(60-r.clock+(5-h)*pen());M.hits+=h;B.arms=r.arms;B.bout++;biaLoop(`<p><b>${h===5?'Clean. Five from five.':`${h} of 5. That’s ${(5-h)*pen()} seconds of penalty.`}</b></p>`)}};
  st.opt={F:sabFeel(classFeel()),pressure:matchPressure(ev),arms:B.arms,puff:clamp(.55-effStat('move')/300+(push?.22:0)+[0,.18,.28][hardLv()],.12,.85)};begin(st,st.opt);shut()}
 
+/* ---------- Matches shot for you: auto-fire, the rig and the season sim ---------- */
+// how much your match averages move from one match to the next, going by the last ones you shot yourself (a ski race: as a
+// share of the time). Neighbors are compared and the middle gap taken, so getting better, or cards starting to count finer,
+// doesn't read as swing. The limits keep a wild run or a lucky one in bounds, and too few matches get the usual figure
+function ownSwing(){
+ const R=C.life.recent[C.cls]||[],race=isBia(),[lo,usual,hi]=race?[.004,.012,.022]:[.03,.08,.15],
+  d=R.slice(1).map((v,i)=>Math.abs(v-R[i])/(race?R[i]:1)).sort((a,b)=>a-b);
+ return d.length<3?usual:clamp((d[(d.length-1)>>1]+d[d.length>>1])/2/.954,lo,hi)} // the middle gap of a normal spread is .954 of it
+// a card shot for you: the shots differ among themselves, but the string averages what the day called for
+function autoCard(n,target){
+ const raw=Array.from({length:n},()=>oppExact({avg:target})),off=target-mean(raw,v=>v),dp=scoreDp(),
+  xq=raw.map(v=>v===11?11:onCard(clamp(v+off,4,10.999),3)),q=xq.map(v=>onCard(v,dp));
+ return {q,xq,v:r3(sum(q)),x:r3(sum(xq)),ins:insOf(xq)}}
 /* ---------- Auto-fire for private leagues ---------- */
 function seasonAvg(){const mineNow=q=>!q.auto&&q.cls===C.cls;let L=C.log.filter(q=>q.s===C.season&&mineNow(q)),old=false;if(!L.length){L=C.log.filter(mineNow).slice(-4);old=true}return L.length?{v:mean(L,q=>q.a),old}:null}
 const avgText=v=>isBia()?`${raceTime(v)} a loop`:v.toFixed(2);
 function autoRound(ev){const sa=seasonAvg();if(!sa||!ev.lg||C.money<ev.fee)return;const talk=talkPlan(ev);charmTalk('before','Auto-fire',()=>autoShoot(ev,sa,talk),talk.before)}
 function autoShoot(ev,sa,talk){C.money-=ev.fee;C.life.fees+=ev.fee;M=setup(ev);M.auto=sa;M.talk=talk;const n=shotsFor(ev),tired=C.fresh<30;
- if(isBia()){M.mine=r1(sa.v*(ev.bouts+.8)*(1+gauss()*.025+(tired?.02:0)));M.avg=M.mine/(ev.bouts+.8)}
- else{const form=gauss()*.12-(tired?.12:0)-.15*hardLv()-.06*(diffX()-1)+formShift(),card=oppCard(n,()=>clamp(fromCard(sa.v)+form+.05,6,10.6));M.shots=card.q;M.mine=card.v;M.exact=card.x;M.ins=card.ins;M.avg=M.mine/n}
+ if(isBia()){M.mine=r1(sa.v*(ev.bouts+.8)*(1+gauss()*ownSwing()+(tired?.02:0)));M.avg=M.mine/(ev.bouts+.8)}
+ else{const form=gauss()*ownSwing()-(tired?.12:0)-.15*hardLv()-.06*(diffX()-1)+formShift(),card=autoCard(n,clamp(fromCard(sa.v)+form+.05,6,10.6));M.shots=card.q;M.mine=card.v;M.exact=card.x;M.ins=card.ins;M.avg=M.mine/n}
  finishEvent(order([...M.field.map(o=>({v:o.v,x:o.x,ins:o.ins})),{v:M.mine,x:M.exact,ins:M.ins,me:1}]).findIndex(q=>q.me)+1)}
 
 /* ---------- Settling up ---------- */

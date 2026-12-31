@@ -19,18 +19,18 @@ const rigCan=ev=>!!ev&&hardLv()<2&&!ev.lg&&!ev.top&&!(ev.kind==='team'&&ev.stage
 function rigMatch(ev){const sa=seasonAvg();if(!sa||!rigCan(ev)||C.money<ev.fee)return;
  openDlg(`<h2 id="dt">Let the rig shoot it?</h2><p>Shot from your ${sa.old?'recent':'season'} form of ${avgText(sa.v)}. Easier on you, but you learn nothing.</p>${acts([['go',ev.fee?`Enter for ${cash(ev.fee)}`:'Enter'],['no','Back']])}`,'go');$('no').dataset.esc=1;
  on('no',hub);on('go',()=>charmTalk('before','Start the rig',()=>rigShoot(ev,sa)))}
-// how far off your form a match shot for you lands: a shade to add, the spread, and the same for a ski race's clock
-const RIGSHOT={add:.04,sd:.1,time:.995,tsd:.022},SIMSHOT={add:-.08,sd:.14,time:1.012,tsd:.028};
-function rigShoot(ev,sa,how=RIGSHOT){
- C.money-=ev.fee;C.life.fees+=ev.fee;M=setup(ev);M.auto=sa;M.sim=how===SIMSHOT;M.sab={};const n=shotsFor(ev),tired=C.fresh<30;
+function rigShoot(ev,sa,sim=false){
+ C.money-=ev.fee;C.life.fees+=ev.fee;M=setup(ev);M.auto=sa;M.sim=sim;M.sab={};const n=shotsFor(ev),tired=C.fresh<30;
  if(ev.lag)C.fresh=clamp(C.fresh-ev.lag,0,100);
- if(isBia()){M.mine=r1(sa.v*(ev.bouts+.8)*(how.time+gauss()*how.tsd+(tired?.02:0)));M.avg=M.mine/(ev.bouts+.8)}
- else{const form=fromCard(sa.v)+how.add+gauss()*how.sd-(tired?.12:0)-.15*hardLv()-.06*(diffX()-1)-(ev.land?.12*condK(ev.land):0)+formShift(),card=oppCard(n,()=>clamp(form,6,10.65));M.shots=card.q;M.mine=card.v;M.exact=card.x;M.ins=card.ins;M.avg=M.mine/n}
+ const swing=ownSwing();
+ if(isBia()){M.mine=r1(sa.v*(ev.bouts+.8)*(.995+gauss()*swing+(tired?.02:0)));M.avg=M.mine/(ev.bouts+.8)}
+ else{const form=fromCard(sa.v)+.04+gauss()*swing-(tired?.12:0)-.15*hardLv()-.06*(diffX()-1)-(ev.land?.12*condK(ev.land):0)+formShift(),card=autoCard(n,clamp(form,6,10.65));M.shots=card.q;M.mine=card.v;M.exact=card.x;M.ins=card.ins;M.avg=M.mine/n}
  M.table=order([...M.field.map(o=>({n:o.n,v:o.v,x:o.x,ins:o.ins,a:o.a,mate:o.mate})),{n:C.name,v:M.mine,x:M.exact,ins:M.ins,me:1}]);
  let place=M.table.findIndex(q=>q.me)+1;
  if(ev.final&&!isBia()&&place<=8){ // the elimination final, run shot by shot
   let fin=M.table.slice(0,8).map(q=>({name:q.n,me:q.me,avg:q.me?clamp(fromCard(M.avg),6,10.65):clamp(oppAvg(q.a)-.04*ev.press,5,10.75),v:0,x:0,last:0}));const out=[];
-  for(let s=1;fin.length>1;s++){for(const q of fin){const hit=oppExact(q);q.last=onCard(hit,M.dp);q.v=r3(q.v+q.last);q.x=r3(q.x+hit);q.ins=(q.ins||0)+(hit>=INNER)}if(s>=2){fin.sort((a,b)=>a.v-b.v||countback(b,a)||a.last-b.last||Math.random()-.5);out.unshift(fin.shift())}}
+  const hold=clamp(swing/.15,.2,1); // a steady shooter's final-run shots stay closer to their average
+  for(let s=1;fin.length>1;s++){for(const q of fin){const any=oppExact(q),hit=q.me&&any!==11?onCard(clamp(q.avg+(any-q.avg)*hold,4,10.999),3):any;q.last=onCard(hit,M.dp);q.v=r3(q.v+q.last);q.x=r3(q.x+hit);q.ins=(q.ins||0)+(hit>=INNER)}if(s>=2){fin.sort((a,b)=>a.v-b.v||countback(b,a)||a.last-b.last||Math.random()-.5);out.unshift(fin.shift())}}
   M.fin=fin;M.out=out;place=[...fin,...out].findIndex(q=>q.me)+1}
  return finishEvent(ev.kind==='team'?0:place)}
 
@@ -62,7 +62,7 @@ function bindPlan(redraw){
  $('dlg').querySelectorAll('[data-pf]').forEach(set(b=>C.pilot.focus=b.dataset.pf));$('dlg').querySelectorAll('[data-pr]').forEach(set(b=>C.pilot.rest=+b.dataset.pr));$('dlg').querySelectorAll('[data-pi]').forEach(set(b=>C.intensity=+b.dataset.pi))}
 
 /* ---------- Simming a season ---------- */
-// skip to the end on a training plan: the drills and matches run themselves, the matches come out below what the rig would shoot,
+// skip to the end on a training plan: the drills and matches run themselves, the matches are shot as the rig would shoot them,
 // and you keep four fifths of what you win and learn
 const SIMKEEP=.8,SIMDRILL=.75;
 const simOpen=()=>!C.jr&&!C.off&&!C.dd&&!C.brk&&!C.tut.on&&C.day<=SEASON;
@@ -70,7 +70,7 @@ const simOpen=()=>!C.jr&&!C.off&&!C.dd&&!C.brk&&!C.tut.on&&C.day<=SEASON;
 const simForm=ev=>seasonAvg()||{v:simulate(tmAvg(rating()),ev,1).v/(isBia()?ev.bouts+.8:shotsFor(ev))};
 function simMatch(ev){
  if(C.money<ev.fee){note(missedEvent(ev),0,'Week');C.done[ev.day]=0;C.day+=evDays(ev);saveC();return {name:ev.name,missed:1}}
- return rigShoot(ev,simForm(ev),SIMSHOT)}
+ return rigShoot(ev,simForm(ev),true)}
 function simSeason(){
  const season=C.season,from=C.day,was=snap(),stats={...C.stats},skill={...C.skill},won=C.life.prize,waiting=C.challenge,results=[];let wages=0,why='',n=0;
  PILOT={notes:[]};
@@ -96,7 +96,7 @@ function simSeason(){
 function simDlg(){
  if(!simOpen()){hub();return}
  const waiting=[C.challenge&&'a title challenge',C.offer&&'a club’s offer'].filter(Boolean);
- openDlg(`<h2 id="dt">Sim the season</h2><p>Pick a training plan and skip to the end of season ${C.season}. Your matches are shot for you, usually worse than your rig would manage, and set no records. Optional dates are skipped.</p><p><b>You keep ${SIMKEEP*100}% of what you win and learn.</b></p>
+ openDlg(`<h2 id="dt">Sim the season</h2><p>Pick a training plan and skip to the end of season ${C.season}. Your matches are shot from your form, the way the rig does it, and set no records. Optional dates are skipped.</p><p><b>You keep ${SIMKEEP*100}% of what you win and learn.</b></p>
  ${planFields()}
  ${waiting.length?`<p class="lock">You have ${andList(waiting)} waiting. Sim on and ${waiting.length>1?'they':'it'} may lapse.</p>`:''}
  <div class="acts"><button class="go" id="srun">Sim ${C.day>1?'the rest of ':''}season ${C.season}</button><button class="alt" id="no" data-esc="1">Back</button></div>`,'no',true);
