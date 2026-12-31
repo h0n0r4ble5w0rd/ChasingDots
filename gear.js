@@ -2,7 +2,7 @@
 // colors here are for the match view and the shooter.
 const RAMP=[['#9aa3ad','#6f7986'],['#17a6b5','#0d727d'],['#1c74b0','#135079'],['#2f9a66','#1f6e48'],['#cf1f2b','#8f131b'],['#7a4fb0','#543479'],['#e8731c','#a9500c'],['#2b3852','#131b2d']];
 const GOLD=['#f2b824','#a87a06'],INK='#14213d',SNOW='#fbfaf4',WOOD=['#a0673a','#754823'],STEEL=['#c3cbd2','#8896ad'];
-const slotOf=id=>KIT.find(q=>q.id===id);
+const slotOf=id=>ALLKIT.find(q=>q.id===id);
 const paint=(id,lv)=>lv>=slotOf(id).ups.length?GOLD:RAMP[Math.min(lv,RAMP.length-1)];
 
 /* small SVG words: box, dot, filled path, stroked line, group of dashes for "nothing here yet" */
@@ -26,6 +26,10 @@ const BAY=[['home',8,4,.72],['jacket',236,140,.7],['trousers',306,140,.7],['unde
 const DEN=[['media',14,8,.95],['travel',128,14,1],['journal',268,10,.95],['breather',378,10,.95],['monitor',488,10,.95],
  ['teamkit',14,140,1.05],['suit',134,138,1.08],['wax',254,142,1.02],['skis',366,126,1.2],['poles',482,134,1.14],
  ['sleep',6,274,.95],['care',104,274,.95],['meals',202,274,.95],['gym',300,274,.95],['board',398,274,.95],['book',496,274,.95]];
+// the workshop: the position supports along the top, and a signature piece for each shelf once it opens
+const SHOP=[['palm',34,26,1.08],['roll',176,26,1.08],['stance',318,26,1.08],['mover',460,26,1.08]];
+const SIGAT=[[18,152],[134,152],[250,152],[366,152],[482,152],[76,276],[192,276],[308,276],[424,276]];
+const onBench=id=>SHOP.some(s=>s[0]===id)||id.startsWith('sig_');
 const spotName=(q,lv)=>`${q.name}: ${levelName(q,lv)}`;
 function spot(id,inner,hit,gear,just){const q=slotOf(id);
  return `<g class="spot${just===id?' just':''}" data-s="${id}" tabindex="0" role="button" aria-label="${spotName(q,gear[id]|0)}. Open in the shop"><title>${spotName(q,gear[id]|0)}</title><rect x="${hit[0]}" y="${hit[1]}" width="${hit[2]}" height="${hit[3]}" rx="6" fill="transparent" class="hit"/>${inner}</g>`}
@@ -49,6 +53,10 @@ function bayScene(look,gear,just){
  ${bx(216,10,376,126,'#c9d8de',6)}${bx(216,10,376,126,'url(#sheen)',6)}${ln('M250 118v14M540 112v20',WOOD[1],7)}${rifle}
  ${rosettes()}${shelfLine(230,212,364)}${shelfLine(230,298,364)}${placed(BAY,gear,just)}${bx(232,366,200,8,WOOD[0],2)}${ln('M242 374v22M422 374v22',WOOD[1],7)}
  ${mat}${figure(look,gear).replace('<svg ','<svg x="0" y="80" width="228" height="312" style="pointer-events:none" ')}</svg>`}
+function workScene(gear,just,look=C.look){
+ const sets=SIG.map((q,i)=>[q,i]).filter(([q])=>sigOpen(q,{gear})).map(([q,i])=>[q.id,...SIGAT[i],1]);
+ return `<svg class="scene" viewBox="0 0 600 400" aria-label="Your workshop">${bx(0,0,600,400,WALLS[look.wall][0])}${bx(0,0,600,366,'url(#wall)')}${boards(372,...FLOORS[look.floor])}
+ ${lamp(160,20)}${lamp(444,20)}${shelfLine(14,132,572)}${shelfLine(8,256,584)}${placed(SHOP,gear,just)}${placed(sets,gear,just)}</svg>`}
 function denScene(gear,just,look=C.look){
  return `<svg class="scene" viewBox="0 0 600 400" aria-label="Your room">${bx(0,0,600,400,WALLS[look.wall][1])}${bx(0,0,600,366,'url(#wall)')}${boards(372,...FLOORS[look.floor])}
  ${bx(120,6,116,116,'#fbfaf4',5)}${picture(126,12,104,104)}${ln('M178 12v104M126 64h104','#fbfaf4',3.5)}${lamp(248,132)}${lamp(474,132)}

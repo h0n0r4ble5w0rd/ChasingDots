@@ -47,7 +47,7 @@ function lockedDlg(id){
  $('no').dataset.esc=1;on('no',hub)}
 
 /* ---------- The pieces inside a page ---------- */
-const PAGEAT={setup:['gear','setup','your Setup bench'],skills:['shooter','skills','Techniques'],class:['shooter','class','Disciplines'],coach:['people','coach','Coaches'],leagues:['world','leagues','Private leagues']};
+const PAGEAT={shop:['gear','kit','the Shop'],upgrades:['team','teams','Team upgrades'],setup:['gear','setup','your Setup bench'],skills:['shooter','skills','Techniques'],class:['shooter','class','Disciplines'],coach:['people','coach','Coaches'],leagues:['world','leagues','Private leagues']};
 const intelNow=()=>Math.floor(soc('intel'));
 const SIGHTREADS=[[40,'Sight calls','After each shot you’re told which way your sights are off.'],[55,'An extra sighter','One more sighter, once you have sighters at all.'],[70,'Exact clicks','You’re told the exact clicks to dial.']];
 function pieces(){
@@ -64,7 +64,12 @@ function pieces(){
    // its path folds away: open it, so the card can be lit
    at:()=>{document.querySelector(at('cls_'+id))?.closest('details')?.setAttribute('open','');return at('cls_'+id)},say:'About & try it lets you practice before you choose. You can switch as a season starts.'})),
   ...COACHES.filter(q=>q.need).map(q=>({id:'coach_'+q.id,page:'coach',name:q.name,open:()=>mean(ORDER,k=>C.stats[k])>=q.need,what:`${q.role}. ${q.perk}.`,at:at('coach_'+q.id),say:'Hire from this card when you’re ready. The pay is weekly.'})),
-  {id:'lamp',page:'leagues',name:'Lamplight invitational',open:()=>!!C.inv,what:'You’re invited: stronger shooters and the biggest private purse.',at:at('lamp'),say:'The price on the right joins it.'}]}
+  {id:'lamp',page:'leagues',name:'Lamplight invitational',open:()=>!!C.inv,what:'You’re invited: stronger shooters and the biggest private purse.',at:at('lamp'),say:'The price on the right joins it.'},
+  ...SIG.map(q=>({id:q.id,page:'shop',name:q.name,open:()=>sigOpen(q),what:`Three more pieces for your full ${q.shelf} shelf.`,
+   at:`#dlg [data-tab="${SHELVES.indexOf(q.shelf)}"]`,press:'button',say:`Press ${q.shelf}. Its signature set is at the end of the shelf.`})),
+  {id:'prestige',page:'shop',name:'Prestige',open:()=>prestigeReady(),what:`Every shelf is full. Prestige trades your upgrades for +${PRESTIGEADD} to every proficiency and skill, and they cost more to buy back.`,at:'#dlg .prestige',say:'The button asks before it does anything.'},
+  ...TUP.filter(u=>u.final).map(u=>({id:'fin_'+u.br,page:'upgrades',name:u.name,open:()=>onTeam()&&C.team!=='mp'&&inSight(u),what:`${BRANCH[u.br]} is fully built. One last upgrade for it is on offer.`,
+   at:'#dlg [data-tab="2"]',press:'button',say:`Press Upgrades. ${u.name} is under ${BRANCH[u.br]}.`}))]}
 
 // presses the way there, then points at each new thing. Every step can be skipped
 function walkTo(g,page,steps,title){
@@ -118,7 +123,7 @@ function extrasOf(o){
  const abroad=o.legend===undefined&&(o.tier|0)>=2;
  for(const k in LOCKS)if((old?o.kid==null&&LOCKS[k].open(o):o.intro[k])||k==='travel'&&abroad)intro[k]=1;
  // and which of the pieces inside a page have had their walk
- if(!old)for(const [k,v] of Object.entries(o.intro).slice(0,90))if(v&&/^\w{1,24}$/.test(k))intro[k]=1;
+ if(!old)for(const [k,v] of Object.entries(o.intro).slice(0,200))if(v&&/^\w{1,24}$/.test(k))intro[k]=1;
  const t=o.tut&&typeof o.tut==='object'?o.tut:{};
  // first: has trained at least once. ref: has been welcomed back to the current layout, or started on it
  const first=t.first===undefined?o.season>1||o.day>1:t.first,ref=t.ref===undefined?!!t.on||o.kid!=null:t.ref;

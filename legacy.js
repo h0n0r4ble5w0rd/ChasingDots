@@ -42,7 +42,7 @@ function legacyRead(r){let q=null;try{q=tidy(JSON.parse(r.raw))}catch(e){console
    A Legend is judged on the four core proficiencies it was built with, so its Overall reads as it did before 2.0 */
 function completion(q){
  const ids=['ar10','r50','r300','p3','bia','rt','ft'], // the seven disciplines there were before 2.0
-  T=q.teamTitles,owned=KIT.reduce((a,k)=>a+q.gear[k.id],0),all=KIT.reduce((a,k)=>a+k.ups.length,0);
+  T=q.teamTitles,was=KIT.filter(k=>!k.v2),owned=was.reduce((a,k)=>a+q.gear[k.id],0),all=was.reduce((a,k)=>a+k.ups.length,0); // the shop as that career knew it
  const parts=[['Career stages',stageOf(q)/(LADDER.length-1)],['Proficiencies',Math.min(1,mean(CORE,k=>q.stats[k])/100)],['Equipment',owned/all],
   ['Discipline mastery',mastery(q)/(ids.length*MASTERY.length)],['World titles',ids.filter(id=>q.crowns[id]).length/ids.length],['Team championships',[T.postal,T.regional,T.national,T.continental].filter(Boolean).length/4]];
  return {all:Math.round(100*parts.reduce((a,p)=>a+p[1],0)/parts.length),parts:parts.map(([n,v])=>[n,Math.round(100*clamp(v,0,1))])}}

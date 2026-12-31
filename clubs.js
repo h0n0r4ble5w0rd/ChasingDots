@@ -6,10 +6,10 @@ const CLUBTYPE=[
  {kind:['Marksmen','Sport Shooters'],rank:1,mates:[0,-6],dues:0,rate:1.5,train:1,tier:1,need:0,note:'Close-knit. Chemistry builds half again as fast'},
  {kind:['Academy','Shooting School'],rank:1,mates:[-2,-3],dues:15,rate:1,train:1.35,tier:1,need:0,note:'Coached squad nights teach 35% more'},
  {kind:['University','College'],rank:2,mates:[5,1],dues:25,rate:1.1,train:1.25,tier:1,need:35,note:'Young and keen, with good training'},
- {kind:['Performance','Shooting Center'],rank:3,mates:[12,6],dues:45,rate:.7,train:1.15,tier:2,need:55,note:'Strong shooters, slow to warm to newcomers'},
- {kind:['Works factory team','Arms factory team'],rank:4,mates:[17,11],dues:-60,rate:.6,train:1.2,tier:2,need:75,note:'A factory team that pays you to shoot'},
- {kind:['National Center','Olympic Center'],rank:5,mates:[22,16],dues:90,rate:.7,train:1.5,tier:3,need:110,note:'The best coaching anywhere, at a price'},
- {kind:['Pro Rifle','Racing Rifle Team'],rank:6,mates:[26,20],dues:-150,rate:.5,train:1.25,tier:3,need:150,note:'Professionals, with top pay for those who keep up'}];
+ {kind:['Performance','Shooting Center'],rank:3,mates:[12,6],dues:45,rate:.7,train:1.15,tier:2,need:47,note:'Strong shooters, slow to warm to newcomers'},
+ {kind:['Works factory team','Arms factory team'],rank:4,mates:[17,11],dues:-60,rate:.6,train:1.2,tier:2,need:64,note:'A factory team that pays you to shoot'},
+ {kind:['National Center','Olympic Center'],rank:5,mates:[22,16],dues:90,rate:.7,train:1.5,tier:3,need:95,note:'The best coaching anywhere, at a price'},
+ {kind:['Pro Rifle','Racing Rifle Team'],rank:6,mates:[26,20],dues:-150,rate:.5,train:1.25,tier:3,need:135,note:'Professionals, with top pay for those who keep up'}];
 const CLUBCOLS=[['#1c74b0','#14213d'],['#cf1f2b','#a3172a'],['#2f7550','#225a3d'],['#7a4fb0','#543479'],['#2b3852','#4b5876'],['#e8a21c','#6b4a9c'],['#17a6b5','#0d727d'],['#d9536a','#2b3852']];
 const ALLLANDS=()=>Object.keys(LANDS);
 const hashText=s=>[...s].reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,7);

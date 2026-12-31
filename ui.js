@@ -17,7 +17,7 @@ function wheel(A,label){ // [name, value, what full is, a class for its name]
  ${A.map((a,i)=>`<circle cx="${at(i,f(a,i))[0]}" cy="${at(i,f(a,i))[1]}" r="3.6" fill="#fff4e8" stroke="#14213d" stroke-width="1.5"/>`).join('')}
  ${A.map(([n,v,,k],i)=>{const [x,y]=at(i,1.22),c=Math.cos(-Math.PI/2+i*TAU/A.length),s=Math.abs(c)<.2?'middle':c>0?'start':'end';return `<text${k?` class="${k}"`:''} x="${x}" y="${y}" text-anchor="${s}" dominant-baseline="middle"><tspan>${n}</tspan> <tspan font-weight="900">${Math.round(v)}</tspan></text>`}).join('')}</svg>`}
 function radar(){
- const scale=Math.max(100,...ORDER.map(k=>effStat(k)));
+ const scale=Math.max(BASECAP,...ORDER.map(k=>effStat(k)));
  return wheel(pairs().map(k=>[k==='s'?'Stress':STAT[k],effStat(k),scale,POS.includes(k)?'pos':'']),'Proficiencies')}
 function skillWheel(){
  const K=['adp','trg','foc','vis','bal','intel','charm'],scale=Math.max(100,...K.map(k=>effStat(k))); // the long name goes on top, where there's room

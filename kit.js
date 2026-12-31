@@ -528,4 +528,119 @@ const RIFLEPARTS=['rifle','trigger','stock','sights','barrel','butt','sling'];
 // what part of the drawing each shop picture shows
 const RIFLEVIEW={rifle:[4,16,396,104],trigger:[142,60,80,48],stock:[50,8,122,104],butt:[-10,32,66,88],sights:[124,0,268,66],barrel:[238,30,160,66],sling:[50,72,226,58]};
 
+/* ---------- Position gear: a support for each of the four ---------- */
+const foreEnd=(y,f)=>P(`M6 ${y}h88v12q-2 6-10 6H16q-10 0-10-10z`,f)+S(`M14 ${y+6}h68`,HI,1.6);
+const rail=(y,f=M.gun)=>B(6,y,88,8,f,2);
+ART.palm=[
+ // a bare fore-end
+ rail(50)+foreEnd(58,M.beech)+ghost('M38 80h24v14H38z'),
+ // a hand stop on a plain rail
+ rail(44)+foreEnd(52,M.beech)+S('M16 72h68',M.steel,4)+P('M38 72h14v14q0 8-7 8t-7-8z',M.black)+O(45,78,2.6,M.silver,1),
+ // rail and adjustable stop
+ rail(40)+B(6,48,88,10,M.blue,2)+B(8,60,84,9,M.silver,2)+range(9,i=>B(12+i*9,62,4,5,M.gun,1,1))+P('M52 69h16l4 18q-4 9-12 9t-12-9z',M.black)+O(60,80,6,M.brass)+range(3,i=>S(`M${57+i*3} 76v8`,M.walnut,1)),
+ // anatomic wood, shaped to a hand
+ rail(36)+P('M10 43h80v10q-6 4-16 6l-4 22q-14 16-34 6-12-8-10-22l-16-10z',M.walnut)+N('M56 62q10 2 14-1l-4 22q-10 12-22 9 14-8 12-30z')+S('M34 66q10 6 22 2M33 74q10 6 22 1M36 82q8 4 16 0',M.leather,1.6)+S('M18 48h62',HI,2),
+ // machined, with gold adjusters
+ B(4,34,92,7,M.black,2)+P('M8 41h84l-6 22H14z',M.silver)+range(5,i=>O(22+i*14,52,4,M.screen,1))+B(12,63,76,8,M.gun,2)+P('M30 71h16l3 16q-3 8-11 8t-11-8z',M.black)+P('M58 71h14v18q-7 6-14 0z',M.red)+O(38,82,4,M.gold)+O(65,80,4,M.gold)+tag(84,82)];
+ART.roll=(()=>{const tube=(x,y,w,h,f,end)=>B(x,y,w,h,f,h/2)+E(x+4,y+h/2,h/4,h/2,end);return [
+ // a towel, rolled up
+ tube(12,68,76,24,M.white,M.cream)+S('M18 74q5 6 0 12',M.grey,1.4)+S('M24 70q26 9 58 0',M.grey,1.4),
+ // stitched canvas
+ tube(16,64,68,30,M.canvas,M.dcanvas)+S('M36 66v26M64 66v26',M.dcanvas,1.6,'3 3')+N('M22 86h58q-2 6-10 8H30z'),
+ // a match roll, strapped
+ tube(12,60,76,34,M.blue,M.navy)+B(42,58,16,38,M.leather,2)+B(44,70,12,10,M.silver,1)+S('M26 66h12M62 66h16',HI,2.4),
+ // air filled, with a bulb to trim it
+ tube(8,62,68,32,M.black,M.gun)+range(3,i=>S(`M${28+i*14} 64v28`,M.dgrey,1.6))+B(74,72,10,8,M.brass,1)+S('M84 76q12 0 10-16-2-10-8-14',IK,3)+E(83,40,9,11,M.red),
+ // champion's cork, on a carry strap
+ S('M20 60q30-32 60 0',M.leather,4)+tube(10,58,80,36,'#c9a06a',M.leather)+range(14,i=>O(28+(i*17)%52,64+(i*11)%24,1.6,'#9c7443',0))+B(42,58,18,36,M.red,0,1.2)+tag(51,76)]})();
+const shoe=(x,y,f)=>P(`M${x} ${y}h14v24l8 9q2 8-8 8-12 0-14-10z`,f);
+ART.stance=[
+ // socks on lino
+ B(8,82,84,12,M.cream,2)+S('M36 82v12M64 82v12',M.grey,1)+shoe(22,42,M.white)+shoe(56,40,M.grey)+S('M22 48h14M56 46h14',M.red,2.4),
+ // a mat with your feet marked
+ P('M6 92l12-36h64l12 36z',M.dgrey)+N('M10 86h80l4 6H6z')+P('M32 62q8-2 8 8t-4 16q-8 2-10-6t6-18z',M.lime,1)+P('M66 62q-8-2-8 8t4 16q8 2 10-6t-6-18z',M.lime,1)+S('M50 58v30',M.paper,1.6,'3 3'),
+ // a balance beam with a level
+ B(8,56,84,12,M.beech,3)+S('M14 62h72',M.walnut,1)+P('M18 68l-8 26h9l6-26z',M.gun)+P('M82 68l8 26h-9l-6-26z',M.gun)+B(36,42,28,12,M.lime,3)+O(50,48,4,M.paper,1)+S('M46 42v12M54 42v12',IK,1),
+ // pressure plates and their screen
+ B(6,74,40,18,M.black,4)+B(54,74,40,18,M.black,4)+E(26,83,12,6,M.red,1)+E(26,83,6,3,M.orange,0)+E(74,83,12,6,M.red,1)+E(74,83,6,3,M.orange,0)+S('M26 74q0-14 22-14M74 74q0-14-22-14M50 60v-8',IK,2)+B(24,16,52,36,M.gun,3)+B(28,20,44,28,M.screen,1,1)+E(40,34,6,10,M.green,0)+E(60,34,6,10,M.green,0)+O(42,32,2,M.lime,0)+O(58,36,2,M.lime,0),
+ // a capture frame over a force deck
+ S('M14 94V18h72v76',IK,6)+S('M14 94V18h72v76',M.silver,3)+B(8,11,14,11,M.black,2)+B(78,11,14,11,M.black,2)+B(43,9,14,11,M.black,2)+O(15,16,2.6,M.red,1)+O(85,16,2.6,M.red,1)+O(50,14,2.6,M.red,1)+S('M45 62l-4 24M55 62l4 24',IK,5)+person(50,36,M.navy)+O(50,52,2.6,M.lime,0)+O(42,76,2.6,M.lime,0)+O(58,76,2.6,M.lime,0)+B(24,86,52,8,M.black,2)+tag(76,72)];
+const paperCard=(x,y,r)=>B(x-r-3,y-r-3,r*2+6,r*2+6,M.paper,1)+O(x,y,r,M.screen,1)+O(x,y,r*.3,M.orange,0);
+ART.mover=[
+ // a tin swinging on a string
+ S('M20 10h60',IK,3)+S('M50 10l12 50',M.grey,1.6)+P('M52 58l20-6 6 24-20 6z',M.steel)+N('M67 54l5-2 6 24-6 2z')+S('M56 68l18-5',M.red,3)+S('M32 90q16 8 34 0',IK,1.2,'3 4'),
+ // a clockwork trolley on rails
+ S('M4 90h92',IK,3)+B(30,66,40,15,M.green,3)+wheel(39,83,7)+wheel(61,83,7)+paperCard(50,45,11)+S('M50 60v6',IK,3)+S('M30 72H20',IK,3)+O(17,72,5,M.brass)+S('M17 68v8',IK,2),
+ // a motor lane with a running card
+ B(4,72,92,8,M.gun,2)+S('M10 80v14M90 80v14',IK,4)+B(6,56,20,16,M.red,3)+O(16,64,3.4,M.paper,1)+paperCard(49,48,11)+S('M68 50h20l-7-6M88 50l-7 6',IK,3)+S('M26 66q12 0 14-6',IK,2),
+ // a curved track and a speed console
+ S('M6 86q44-24 88 0',IK,9)+S('M6 86q44-24 88 0',M.steel,4)+paperCard(72,40,9)+S('M72 52v16',IK,3)+B(8,34,38,36,M.black,4)+O(27,49,10,M.paper)+S('M27 49l7-6',M.red,2)+range(3,i=>O(17+i*10,64,2.5,M.lime,0)),
+ // an indoor range with its own screen
+ B(4,14,92,70,M.black,4)+B(10,20,80,46,M.screen,2,1)+S('M14 44h72',M.dgrey,1,'4 4')+O(34,42,12,M.paper,1)+O(34,42,7,M.orange,0)+O(34,42,2.4,IK,0)+S('M52 42h26l-7-6M78 42l-7 6',M.lime,2.6)+B(10,70,80,8,M.gold,2)+S('M16 84v10M84 84v10',IK,4)+tag(82,28)];
+/* ---------- Signature sets: the last three pieces on each shelf ---------- */
+const sealed=c=>P('M14 46h72v48H14z',M.black)+B(14,58,72,10,c,0,1.2)+B(42,62,16,13,M.brass,2,1.2)+S('M46 62v-4a4 4 0 0 1 8 0v4',IK,1.8)+O(50,68,2,IK,0);
+ART.sig_rifle=[sealed(M.red),
+ // a tuned bloop tube on a stand
+ B(4,54,70,16,M.black,7)+S('M10 57h52',HI,2)+range(6,i=>S(`M${16+i*8} 58v11`,M.dgrey,1.4))+B(68,50,26,24,M.gun,12)+O(81,62,7,M.screen,1)+O(81,62,2,M.gold,0)+B(18,70,8,24,M.walnut,1)+B(54,70,8,24,M.walnut,1),
+ // damper weights along a barrel
+ B(4,58,92,9,M.steel,2)+range(3,i=>B(18+i*25,46,15,33,M.gun,4)+B(22+i*25,50,7,25,M.brass,1,1))+S('M8 88q6-10 12 0t12 0 12 0 12 0 12 0 12 0 12 0',M.red,2),
+ // an engraved receiver, cased
+ P('M8 40l6-22h72l6 22z',M.walnut)+Tx(50,33,'1 OF 1',9,M.gold)+B(6,40,88,54,M.walnut,4)+B(12,46,76,42,M.red,3,1)+P('M18 56h58l8 9v12H18z',M.silver)+S('M24 66q6-9 10 0t10 0 10 0 10 0',M.gold,1.8)+S('M28 73q4 4 8 0t8 0 8 0 8 0',M.gun,1)];
+ART.sig_ammo=[sealed(M.orange),
+ // lots kept cold
+ B(28,26,44,68,M.sky,12)+B(36,13,28,15,M.gun,4)+B(28,50,44,24,M.paper,0,1)+S('M50 53v18M43 57l14 10M57 57l-14 10',M.blue,2)+S('M35 34v12',HI,3)+S('M18 40q-6 6 0 12M82 40q6 6 0 12',M.sky,2.4),
+ // weighed one by one
+ B(12,70,76,24,M.paper,5)+B(20,76,38,13,M.screen,2,1)+Tx(39,86,'0.5340',9,M.lime)+O(73,82,6,M.red)+S('M50 70V56',IK,5)+E(50,54,30,6,M.silver)+pelletAt(41,47)+pelletAt(52,45)+pelletAt(61,48)+S('M16 54V30q0-8 8-8h52q8 0 8 8v24',M.sky,2),
+ // your own die, in a press
+ B(10,82,80,12,M.gun,3)+B(20,22,11,60,M.black,2)+B(69,22,11,60,M.black,2)+B(16,13,68,13,M.red,3)+B(44,26,12,22,M.silver,1)+P('M40 48h20l-6 11h-8z',M.brass)+B(38,70,24,12,M.gold,1)+range(3,i=>pelletAt(43+i*7,65))+S('M80 18q16 6 12 26',IK,3)+O(92,47,5,M.black)];
+ART.sig_clothing=[sealed('#e8a913'),
+ // a cooling vest, plumbed
+ P('M30 12l10 4q10 10 20 0l10-4 14 18-10 8v56H26V38l-10-8z',M.sky)+S('M34 44q16 8 32 0M34 58q16 8 32 0M34 72q16 8 32 0',M.blue,3.4)+S('M50 28v64',M.paper,2)+B(43,82,14,9,M.black,2),
+ // a support harness
+ P('M28 8h44l5 14H23z',M.black)+S('M34 22L66 76M66 22L34 76',IK,11)+S('M34 22L66 76M66 22L34 76',M.red,6)+B(20,74,60,18,M.black,4)+B(42,42,16,13,M.silver,2)+B(43,76,14,13,M.gold,2)+S('M26 80h10M64 80h10',M.paper,2),
+ // cut from a scan of you
+ P('M38 10h24l14 12-6 30-8-2 2-20-4 16 6 48H56l-6-36-6 36H32l8-48-4-16 2 20-8 2-6-30z',M.navy)+S('M38 28h24M37 40h26M38 52h24M38 64h24M40 76h8M52 76h9M44 12v80M56 12v80',M.lime,.8)+S('M10 22v72M90 22v72',M.silver,2.4)+O(10,20,4,M.red)+O(90,20,4,M.red)+S('M14 22l18 8M86 22l-18 8',M.lime,1,'3 3')];
+ART.sig_protection=[sealed(M.green),
+ // a polarised wraparound shield
+ P('M8 38q42-18 84 0v20q-4 20-24 18-14-2-18-14-4 12-18 14-20 2-24-18z',M.orange)+N('M58 36q20 2 34 8v14q-4 20-24 18z')+S('M16 43q34-12 68 0',HI,2.8)+S('M8 40l-4 22M92 40l4 22',IK,4)+B(43,29,14,11,M.black,2),
+ // a lens that changes with the light
+ O(52,58,31,M.sky)+P('M52 27a31 31 0 0 1 0 62z',M.navy,0)+S('M52 27a31 31 0 1 0 .1 0',IK,3)+O(22,24,9,M.gold)+S('M22 9v5M8 24h5M12 14l4 4M32 14l-4 4',M.gold,2.4)+P('M70 22q4-10 14-4 10-2 10 8H68q-5-4 2-4z',M.grey)+S('M36 46q8-10 18-10',HI,3),
+ // a silent studio headset
+ S('M22 56q0-44 28-44t28 44',IK,13)+S('M22 56q0-44 28-44t28 44',M.black,8)+S('M32 24q18-12 36 0',M.gold,2)+B(7,48,25,42,M.black,11)+B(68,48,25,42,M.black,11)+E(19,69,6,13,M.gold)+E(81,69,6,13,M.gold)+S('M84 86q-8 12-24 8',IK,3)+E(56,93,7,4,M.dgrey)];
+ART.sig_resting=[sealed('#1c74b0'),
+ // a cold plunge
+ P('M10 52h80l-8 42H18z',M.walnut)+S('M13 66h74M16 82h68',M.gun,3.4)+E(50,52,40,10,M.sky)+range(5,i=>B(22+i*12,45+(i%2)*5,10,9,M.white,1,1))+S('M30 30q-5-8 2-14M50 27q-5-8 2-14M70 30q-5-8 2-14',M.sky,2.6),
+ // a red light room
+ B(22,6,56,66,M.black,5)+range(5,r=>range(4,c=>O(31+c*13,16+r*11.5,4,M.red,1)))+N('M22 72h56l14 20H8z','#ff5a4a40')+B(10,78,80,8,M.beech,3)+S('M18 86v8M82 86v8',IK,4),
+ // a recovery pod
+ P('M8 74q0-22 42-22t42 22v10q0 10-10 10H18q-10 0-10-10z',M.white)+P('M14 52q4-38 48-40 26 2 30 26l-10 4q-4-18-22-18-28 2-34 32z',M.sky)+E(50,70,29,8,M.blue)+O(81,82,3.4,M.lime,0)+B(16,79,22,8,M.gun,2,1)+S('M20 83h6l3-3 4 5 3-2',M.lime,1.2)];
+ART.sig_practice=[sealed('#14213d'),
+ // a laser trainer
+ B(70,16,26,42,M.paper,3)+O(83,37,10,M.screen,1)+S('M40 61L80 38',M.red,1.8,'4 3')+O(81,37,2.6,M.red,0)+B(6,54,36,15,M.gun,5)+S('M12 58h18',HI,2)+P('M20 69h12l-4 20h-9z',M.black)+S('M73 58v36M93 58v36',IK,3),
+ // sensors, a screen and the rifle they watch
+ S('M8 24h84',IK,7)+O(24,24,6,M.orange)+O(52,24,6,M.orange)+O(80,24,6,M.orange)+S('M24 30l8 18M52 30v14M80 30l-8 18',M.orange,1.2,'2 2')+B(22,44,56,42,M.black,3)+B(26,48,48,34,M.screen,1,1)+S('M30 74l8-16 8 10 8-18 8 14 8-6',M.lime,2.2)+P('M18 86h64l8 8H10z',M.silver),
+ // your own centre
+ P('M6 42l44-32 44 32z',M.red)+B(10,42,80,52,M.paper,2)+Tx(50,39,'10 / 50',10,M.paper)+range(3,i=>B(16+i*25,50,18,30,M.screen,1,1)+O(25+i*25,64,6,M.paper,1)+O(25+i*25,64,2.2,M.orange,0))+B(10,84,80,10,M.gun,1)];
+ART.sig_mind=[sealed('#7b4f9e'),
+ // a float tank
+ P('M6 62q6-34 44-36t44 36v22q0 10-10 10H16q-10 0-10-10z',M.navy)+E(50,66,36,12,M.sky)+P('M14 60q8-26 36-28 28 2 36 28-18-10-36-10t-36 10z',M.blue)+O(31,66,5,M.skin,1)+S('M40 68q8-3 14 0t14 0',M.paper,1.6)+S('M18 40q-6-6-2-14M84 40q6-6 2-14',M.sky,2),
+ // a headset that reads you back
+ O(40,44,24,M.skin)+S('M16 42q0-28 24-28t24 28',IK,8)+S('M16 42q0-28 24-28t24 28',M.silver,4.4)+O(20,28,5,M.red)+O(40,15,5,M.red)+O(60,28,5,M.red)+P('M24 68h32l6 26H18z',M.navy)+B(58,60,38,26,M.screen,3)+S('M62 74h6l3-8 5 15 4-10 3 3h8',M.lime,1.8),
+ // people whose job is you
+ person(22,26,M.red)+person(78,26,M.green)+person(50,16,M.navy)+B(36,50,28,36,M.paper,2)+S('M42 60h16M42 68h16M42 76h10',IK,1.8)+B(44,46,12,7,M.brass,1)+B(8,86,84,8,M.walnut,2)];
+ART.sig_skiing=[sealed('#3aa6b9'),
+ // a roller track with a slope on it
+ P('M4 94L96 56v38z',M.gun)+S('M4 92L96 54',M.orange,4)+P('M36 66l36-14 3 6-36 14z',M.black)+wheel(39,74,5)+wheel(72,60,5)+P('M50 56l14-6 5 9-14 5z',M.red)+P('M6 42l15-26 10 15 7-9 14 20z',M.sky)+P('M16 25l5-9 5 8z',M.paper),
+ // a boot moulded to you
+ P('M28 12h26v42l24 10q8 6 4 18H28z',M.black)+B(28,28,26,9,M.red,0,1.2)+S('M33 44l15 6M33 55l15 6',M.silver,2.4)+B(20,82,68,8,M.silver,2)+S('M54 90v5',IK,7)+P('M66 26q18 0 18 16t-12 10l-8-8z',M.white)+S('M71 34q7 2 7 10',M.grey,1.6),
+ // snow whenever you want it
+ P('M12 38l36 9-5 23-35-4z',M.orange)+E(10,52,6,14,M.black)+S('M28 68l-9 26M36 70l11 24',IK,4)+O(47,59,10,M.gun)+range(12,i=>O(60+(i*13)%34,26+(i*17)%48,2+(i%3),M.white,1))+P('M50 88q22-14 46 0v6H50z',M.white)];
+ART.sig_team=[sealed('#8c5a2b'),
+ // the club's own minibus
+ P('M6 34q0-8 8-8h58q8 0 12 8l10 20v26H6z',M.blue)+range(3,i=>B(13+i*20,33,16,17,M.sky,2,1))+P('M73 33h7l8 17H73z',M.sky,1)+B(6,57,88,7,M.red,0,1)+B(6,64,88,4,M.gold,0,1)+wheel(24,82,11)+wheel(74,82,11)+O(94,70,3,M.gold,1),
+ // a cabinet that keeps filling
+ B(6,10,88,84,M.walnut,4)+B(12,16,76,72,'#cfe6f2',2,1)+S('M12 41h76M12 65h76',M.walnut,3)+range(3,i=>P(`M${20+i*24} 21h14q0 11-7 11t-7-11z`,M.gold)+B(25+i*24,32,4,8,M.gold,0,1))+range(3,i=>P(`M${20+i*24} 46h14q0 11-7 11t-7-11z`,[M.silver,M.gold,M.silver][i])+B(25+i*24,57,4,7,M.gun,0,1))+range(3,i=>S(`M${24+i*24} 68l3 6 3-6`,M.red,2.4)+O(27+i*24,79,7,[M.gold,M.silver,M.brass][i]))+S('M16 20l16 16',HI,3),
+ // a wing for the juniors
+ B(8,38,84,56,M.cream,2)+P('M4 40l46-22 46 22z',M.navy)+S('M50 18V4',IK,2)+P('M50 5h22l-5 6 5 6H50z',M.red)+range(4,i=>B(15+i*19,46,12,14,M.screen,1,1))+B(42,68,16,26,M.walnut,2)+person(23,66,M.red)+person(77,66,M.green)];
+
 return {ART,rifleArt,RIFLEPARTS,RIFLEVIEW}})();

@@ -5,7 +5,9 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
 const everything=()=>{Object.assign(C,{tier:3,step:0,money:500000,inv:1,offer:null,challenge:null,deals:[],story:'chose',trait:'lungs'});
  for(const g of [C.stats,C.skill])for(const k in g)g[k]=200;C.skill.intel=100;C.skill.charm=100;
  for(const q of KIT)C.gear[q.id]=q.ups.length;C.wins={ar10:40};C.medals=[20,5,5];C.belts=[{id:'world',cls:'ar10',def:0,since:1,club:''}];
- C.tut={on:0,hub:1,range:1,ref:1,six:1,first:1};C.secs=36000;C.picked=C.season;if(!onTeam())joinTeam(clubOf('home'));C.news=[];C.brk=false;saveC()};
+ C.tut={on:0,hub:1,range:1,ref:1,six:1,first:1};C.secs=36000;C.picked=C.season;if(!onTeam())joinTeam(clubOf('home'));C.news=[];C.brk=false;
+ // every team branch built out, so each one's last upgrade is on offer
+ C.tup={[C.team]:Object.fromEntries(TUP.filter(u=>!u.final).map(u=>[u.id,maxOf(u)]))};saveC()};
 async function walk(page){
  const seen=[];
  for(let i=0;i<30;i++){

@@ -13,18 +13,18 @@ const skillU=(k,q=C)=>clamp(lineStat(k,q)/100,0,1),skillOver=(k,q=C)=>overLess(l
 /* Techniques: a stat high enough teaches one, and you can only carry so many at once */
 const TECH=[
  {id:'box',name:'Box breathing',stat:'b',need:45,text:'Pressure climbs 15% less',fx:F=>{F.nerve*=.85}},
- {id:'exhale',name:'Long exhale',stat:'b',need:75,text:'Held breath stays steady 20% longer',fx:F=>{F.window*=1.2}},
+ {id:'exhale',name:'Long exhale',stat:'b',need:64,text:'Held breath stays steady 20% longer',fx:F=>{F.window*=1.2}},
  {id:'bone',name:'Bone support',stat:'c',need:45,text:'10% less sway while holding',fx:F=>{F.held*=.9}},
  {id:'surprise',name:'Surprise break',stat:'trg',need:40,text:'35% less flinch as the shot goes',fx:F=>{F.flinch*=.65}},
- {id:'follow',name:'Follow through',stat:'trg',need:70,text:'Your position stays where you left it between shots',fx:F=>{F.npa*=.3}},
+ {id:'follow',name:'Follow through',stat:'trg',need:60,text:'Your position stays where you left it between shots',fx:F=>{F.npa*=.3}},
  {id:'rhythm',name:'Shooting rhythm',stat:'e',need:50,text:'Reload and settle 30% quicker',fx:F=>{F.bolt*=.7;F.settle*=.7}},
- {id:'iron',name:'Iron arms',stat:'e',need:75,text:'Arms tire 30% slower',fx:F=>{F.drain*=.7}},
- {id:'ice',name:'Ice',stat:'s',need:60,text:'A bad shot rattles you half as much',fx:F=>{F.jolt=.5}},
- {id:'closer',name:'Closer',stat:'s',need:85,text:'20% less pressure on your last three shots and in finals',fx:F=>{F.closer=.8}},
+ {id:'iron',name:'Iron arms',stat:'e',need:64,text:'Arms tire 30% slower',fx:F=>{F.drain*=.7}},
+ {id:'ice',name:'Ice',stat:'s',need:51,text:'A bad shot rattles you half as much',fx:F=>{F.jolt=.5}},
+ {id:'closer',name:'Closer',stat:'s',need:72,text:'20% less pressure on your last three shots and in finals',fx:F=>{F.closer=.8}},
  {id:'reset',name:'Abort and reset',stat:'foc',need:45,text:'Letting a breath go costs you nothing',fx:F=>{F.nodebt=1}},
- {id:'wind',name:'Second wind',stat:'foc',need:70,text:'One more Focus in every match',fx:F=>{if(F.focus)F.focus={...F.focus,n:F.focus.n+1}}},
- {id:'mirage',name:'Mirage reading',stat:'vis',need:55,text:'Wind speed is read out for you outdoors',fx:F=>{F.read=2}},
- {id:'rooted',name:'Rooted stance',stat:'bal',need:55,text:'12% less sway between breaths, and less again standing',fx:F=>{F.wobble*=.88;F.stance=.9}},
+ {id:'wind',name:'Second wind',stat:'foc',need:60,text:'One more Focus in every match',fx:F=>{if(F.focus)F.focus={...F.focus,n:F.focus.n+1}}},
+ {id:'mirage',name:'Mirage reading',stat:'vis',need:47,text:'Wind speed is read out for you outdoors',fx:F=>{F.read=2}},
+ {id:'rooted',name:'Rooted stance',stat:'bal',need:47,text:'12% less sway between breaths, and less again standing',fx:F=>{F.wobble*=.88;F.stance=.9}},
  {id:'local',name:'Local nose',stat:'adp',need:45,text:'Foreign conditions count half',fx:F=>{F.local=.5}}];
 const statName=k=>STAT[k]||SKILL[k],statNow=(k,q=C)=>effStat(k,q);
 const techOpen=(t,q=C)=>statNow(t.stat,q)>=t.need;
@@ -97,5 +97,5 @@ function newTechs(){const out=[];for(const t of TECH){if(!techOpen(t)||C.learned
 function skillsOf(o){const st=o.stats||{},seed=skillSeed(Object.fromEntries(['b','c','s','e'].map(k=>[k,num(st[k],1,MAXSTAT,20)]))),ids=L=>[...new Set((Array.isArray(L)?L:[]).filter(id=>TECH.some(t=>t.id===id)))];
  // careers already under way start with a little of both Intel and Charm
  const seen=o.kid==null?Math.round(num(o.season,1,99,1))-1:0,start={intel:Math.min(45,20+3*seen),charm:Math.min(45,25+3*seen)};
- return {skill:Object.fromEntries(Object.keys(SKILL).map(k=>[k,SOCIAL[k]?num(o.skill?.[k],0,100,start[k]):num(o.skill?.[k],1,MAXSTAT,seed[k])])),tech:ids(o.tech).slice(0,6),learned:ids(o.learned)}}
+ return {skill:Object.fromEntries(Object.keys(SKILL).map(k=>[k,SOCIAL[k]?num(o.skill?.[k],0,100+PRESTIGEMAX*PRESTIGEADD,start[k]):num(o.skill?.[k],1,MAXSTAT,seed[k])])),tech:ids(o.tech).slice(0,6),learned:ids(o.learned)}}
 ICON.trg=ICON.trigger;ICON.foc=ICON.c;ICON.vis='M2 12q10-12 20 0q-10 12-20 0M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6';ICON.bal='M12 4v13M5 8h14M5 8l-3 6h6zM19 8l-3 6h6zM7 20h10';ICON.adp=ICON.world;

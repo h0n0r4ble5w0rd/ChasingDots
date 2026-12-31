@@ -4,7 +4,7 @@ const FX={ // kind x: a multiplier where less is better. up: more is better. add
  sway:['x','sway'],flinch:['x','flinch at the break'],spread:['x','shot spread'],nerve:['x','pressure'],pulse:['x','pulse in the sights'],
  drain:['x','arm fatigue'],calm:['x','time to calm down at rest'],settle:['x','time to settle'],wind:['x','wind drift'],squeeze:['x','squeeze time'],
  breath:['x','breath movement'],tired:['x','freshness spent'],window:['up','longer steady breath'],recover:['up','faster arm recovery'],
- b:['add','Breathing'],c:['add','Control'],s:['add','Stress management'],e:['add','Efficiency'],move:['add','Movement'],fresh:['add','freshness a week'],
+ b:['add','Breathing'],prone:['add','Prone'],kneel:['add','Kneeling'],stand:['add','Standing'],c:['add','Control'],s:['add','Stress management'],e:['add','Efficiency'],move:['add','Movement'],fresh:['add','freshness a week'],
  intel:['add','Intel'],charm:['add','Charm'],train:['pct','training gains'],chem:['pct','chemistry gains'],prize:['pct','prize money'],rsp:['set'],psp:['set'],advice:['set']};
 
 /* slot: id, shelf, name, what you start with, [upgrade, price], effects by level (level 0 first) */
@@ -64,7 +64,12 @@ const KIT=[
  slot('suit','Skiing','Ski suit','Sweatpants',[['Ski suit',90],['Race suit',400],['Custom speed suit',1400]],{move:[0,1,3,4],drain:[1,.98,.96,.94]}),
  slot('teamkit','Team','Team kit','Odd shirts',[['Matching shirts',60],['Team warm-ups',300],['Team room fit-out',1200]],{chem:[0,10,20,35]}),
  slot('travel','Team','Travel','The bus',[['Shared van',150],['Travel case and van',700],['Hotel budget',2800]],{tired:[1,.95,.9,.85],chem:[0,5,10,15]}),
- slot('media','Team','Media','Nobody knows you',[['Patch jacket',80],['Personal web page',350],['Agent',3000]],{prize:[0,8,16,30]})];
+ slot('media','Team','Media','Nobody knows you',[['Patch jacket',80],['Personal web page',350],['Agent',3000]],{prize:[0,8,16,30]}),
+ // a support for each of the four positions. `v2` keeps them out of what a first-game career is measured against
+ {...slot('palm','Rifle','Hand stop and fore-end','Bare fore-end',[['Hand stop',60],['Rail and adjustable stop',320],['Anatomic fore-end',1500]],{prone:[0,2,4,7],drain:[1,.99,.98,.97]}),v2:true},
+ {...slot('roll','Clothing','Kneeling roll','A rolled towel',[['Canvas kneeling roll',40],['Strapped match roll',210],['Air kneeling roll',900]],{kneel:[0,2,4,7],calm:[1,.99,.97,.95]}),v2:true},
+ {...slot('stance','Practice','Stance trainer','Socks on lino',[['Marked stance mat',45],['Balance beam',290],['Pressure plates',2100]],{stand:[0,2,4,7],sway:[1,.99,.98,.97]}),v2:true},
+ {...slot('mover','Practice','Moving target rig','A tin on a string',[['Clockwork trolley',70],['Motor running lane',380],['Curved track rig',2400]],{move:[0,2,4,7],settle:[1,.99,.98,.96]}),v2:true}];
 /* ---------- Harder to finish: dearer levels, tier locks, and a last level that money alone can't buy ---------- */
 const nice=v=>{const m=Math.pow(10,Math.max(0,Math.floor(Math.log10(v))-1));return Math.round(v/m)*m};
 const tierFor=price=>price>=12000?3:price>=3000?2:price>=600?1:0;
@@ -94,7 +99,8 @@ const MASTER={
  finder:['Motion-capture rig',16000,'shot',1],home:['Own 50 m range',36000,'tour',3],gym:['High-performance centre',18000,'bia',3],board:['Motion lab',13000,'gold',18],book:['Data science team',17000,'gold',30],
  breather:['Freediving coach',9600,'ar10',10],monitor:['Lab physiologist',12000,'champ',1],journal:['Champion’s mindset coach',14000,'regional',1],
  skis:['World cup race fleet',18000,'bia',5],poles:['Gold race poles',5400,'bia',1],wax:['Wax truck',14000,'bia',3],suit:['Wind-tunnel suit',11000,'bia',8],
- teamkit:['Club house of your own',24000,'national',1],travel:['Private team coach',27000,'club',2],media:['Global sponsor deal',36000,'champ',1]};
+ teamkit:['Club house of your own',24000,'national',1],travel:['Private team coach',27000,'club',2],media:['Global sponsor deal',36000,'champ',1],
+ palm:['Gold-set fore-end',8400,'gold',10],roll:['Champion’s cork roll',6600,'p3',3],stance:['Balance capture frame',13000,'ar10',12],mover:['Moving-target hall',18000,'bia',3]};
 const grow=(key,L)=>{const a=L[L.length-2],b=L[L.length-1],kind=FX[key][0];
  if(a===b)return b;
  if(key==='rsp'||key==='psp')return +(b*.7).toFixed(5);
@@ -109,8 +115,28 @@ for(const q of KIT){
 // kit that also builds know-how or a following
 const SOCFX={intel:{book:[0,2,5,8,12],finder:[0,3,6,9,14],journal:[0,1,2,4,6]},charm:{media:[0,4,8,12,18],teamkit:[0,2,3,5,8]}};
 for(const k in SOCFX)for(const id in SOCFX[k])KIT.find(q=>q.id===id).fx[k]=SOCFX[k][id];
+/* ---------- Signature sets: a shelf's last three pieces, sold once everything else on it is at its best ---------- */
+const SIGPRICE=[12000,24000,45000];
+const sig=(shelf,name,ups,fx)=>({id:'sig_'+shelf.toLowerCase(),shelf,name,base:'Sealed case',ups:ups.map((n,i)=>[n,SIGPRICE[i]]),fx,sig:true});
+const SIG=[
+ sig('Rifle','Signature rifle',['Tuned bloop tube','Barrel damper set','One-of-one action'],{sway:[1,.98,.96,.93],flinch:[1,.98,.96,.93]}),
+ sig('Ammo','Signature ammunition',['Cold-stored lots','Hand-weighed pellets','Your own pellet die'],{spread:[1,.97,.94,.9],wind:[1,.98,.96,.93]}),
+ sig('Clothing','Signature clothing',['Cooling vest','Support harness','Cut-from-scan suit'],{drain:[1,.97,.94,.9],sway:[1,.99,.98,.96]}),
+ sig('Protection','Signature eyes and ears',['Polarised shield','Adaptive lens','Silent studio headset'],{nerve:[1,.97,.94,.9],pulse:[1,.97,.94,.9]}),
+ sig('Resting','Signature recovery',['Cold plunge','Red light room','Recovery pod'],{fresh:[0,2,4,7],tired:[1,.97,.94,.9]}),
+ sig('Practice','Signature range',['Laser trainer','Sensor lab','Your own centre'],{train:[0,3,6,10],settle:[1,.98,.96,.93]}),
+ sig('Mind','Signature mind',['Float tank','Feedback headset','Your own support staff'],{calm:[1,.97,.94,.9],intel:[0,2,4,7]}),
+ sig('Skiing','Signature skiing',['Roller slope','Moulded boots','Snow machine'],{move:[0,2,4,7],tired:[1,.99,.98,.96]}),
+ sig('Team','Signature club',['Club minibus','Trophy cabinet','Junior wing'],{chem:[0,8,16,30],charm:[0,2,4,7]})];
+const ALLKIT=[...KIT,...SIG];
+const shelfDone=(s,c=C)=>KIT.every(q=>q.shelf!==s||(c.gear[q.id]|0)>=q.ups.length);
+const sigOpen=(q,c=C)=>(c.gear[q.id]|0)>0||shelfDone(q.shelf,c);
+// each prestige puts a quarter on top of the price before it: 1.25, then 1.56, 1.95 and so on
+const priceUp=(c=C)=>PRESTIGECOST**(c?.prestige|0);
+const priceOf=(v,c=C)=>{const m=priceUp(c)*(1-.03*tu('kitdeal',c));return m===1?v:Math.round(v*m/5)*5};
 // what stands between you and the next level: null if only money does
-function lockOn(q,c=C){const i=c.gear[q.id],nx=q.ups[i];if(!nx)return null;
+function lockOn(q,c=C){const i=c.gear[q.id]|0,nx=q.ups[i];if(!nx)return null;
+ if(q.sig)return sigOpen(q,c)?null:'Needs everything else on this shelf at its best';
  if(i===q.ups.length-1){const [have,one,many]=TROPHY[q.master.trophy],n=have(c),need=q.master.need;return n>=need?null:`Needs ${need>1?`${need} ${many}`:`a ${one}`}${need>1?`. You have ${n}`:''}`}
  const t=tierFor(nx[1]);return c.tier<t?`Sold to ${['independents','club shooters','national squad shooters','world circuit shooters'][t]} and up`:null}
 const trophyText=q=>{const [,one,many]=TROPHY[q.master.trophy],n=q.master.need;return n>1?`${n} ${many}`:`a ${one}`};
@@ -145,7 +171,7 @@ const GIFTS={ // one per milestone, in the order above
 function earned(){let q;try{q=C}catch{return []}if(!q?.gear)return [];const out=[];
  for(const shelf of SHELVES){const items=KIT.filter(k=>k.shelf===shelf);GIFTS[shelf].forEach(([name,fx],i)=>{if(MILES[i][2](items,q))out.push({id:shelf,i,name,fx,key:`${shelf}-${MILES[i][0]}`})})}return out}
 function gearFx(key,gear=C.gear){const kind=FX[key][0],times=kind==='x'||kind==='up';let v=times?1:0;
- for(const q of KIT){const L=q.fx[key];if(!L)continue;const x=L[gear[q.id]|0];if(times)v*=x;else if(key==='advice')v=Math.max(v,x);else v+=x}
+ for(const q of ALLKIT){const L=q.fx[key];if(!L)continue;const x=L[gear[q.id]|0];if(times)v*=x;else if(key==='advice')v=Math.max(v,x);else v+=x}
  for(const r of earned()){const x=r.fx[key];if(x!=null){if(times)v*=x;else v+=x}}return v}
 
 /* ---------- Disciplines: four paths of three. Each path starts with a format anyone can shoot,
@@ -161,50 +187,53 @@ const CLASSES={
  ar10:{name:'10 m air rifle',short:'10 m',path:'indoor',kind:'air',icon:'sights',pos:['stand'],shift:0,
   about:'Indoors, standing, on the 10 m card. The purest test of a hold.',
   intro:['A string of shots at 10 m, standing, in a heated hall with no wind.','There is nothing to blame: every point lost is breathing, hold or trigger.']},
- p3:{name:'10 m three positions',short:'3P',path:'indoor',kind:'pos',icon:'board',need:50,pos:['prone','kneel','stand'],shift:-.45,
+ p3:{name:'10 m three positions',short:'3P',path:'indoor',kind:'pos',icon:'board',need:45,pos:['prone','kneel','stand'],shift:-.45,
   about:'A third kneeling, then prone, then standing. Prone is the steadiest and standing decides it.',
   intro:['Three equal parts at 10 m: kneeling, prone and standing, with a breather and two sighters between them.','Bank your points prone, then hold on when you stand.']},
- rapid:{name:'10 m rapid fire',short:'Rapid',path:'indoor',kind:'clock',icon:'s',need:70,pos:['stand'],shift:-.45,per:[9,7.5,6],
+ rapid:{name:'10 m rapid fire',short:'Rapid',path:'indoor',kind:'clock',icon:'s',need:60,pos:['stand'],shift:-.45,per:[9,7.5,6],
   about:'The 10 m card with a clock on every record shot. Run it out and the shot scores nothing.',
   intro:['Standing at 10 m, with a few seconds for each record shot. Sighters aren’t timed.','Start the squeeze as you settle. Waiting for the perfect picture costs you the shot.']},
  pr50:{name:'50 m prone',short:'Prone',path:'outdoor',kind:'out',icon:'mat',stance:0,pos:['prone'],shift:-.25,d:50,rs:.0125,wind:[1,2.5,.3],
   about:'Outdoors, lying down, with a scope. The hold is steady, so the wind is the contest.',
   intro:['Prone at 50 m with a scope. Read the range card and dial before you fire.','Your hold is at its steadiest, which leaves the flags to watch. Wait for the wind you zeroed in.']},
- r50:{name:'50 m rifle',short:'50 m',path:'outdoor',kind:'out',icon:'barrel',need:55,pos:['stand'],shift:-.55,d:50,rs:.0125,wind:[1,2.5,.3],
+ r50:{name:'50 m rifle',short:'50 m',path:'outdoor',kind:'out',icon:'barrel',need:47,pos:['stand'],shift:-.55,d:50,rs:.0125,wind:[1,2.5,.3],
   about:'Standing at 50 m. The same wind as prone, with a far livelier hold.',
   intro:['Standing at 50 m with a scope, out in the weather.','Dial for the distance, then time the shot for a calm moment in both the wind and your hold.']},
- r300:{name:'300 m rifle',short:'300 m',path:'outdoor',kind:'out',icon:'peak',need:75,pos:['stand'],shift:-.95,d:300,rs:.08,wind:[2,4.5,.6],
+ r300:{name:'300 m rifle',short:'300 m',path:'outdoor',kind:'out',icon:'peak',need:64,pos:['stand'],shift:-.95,d:300,rs:.08,wind:[2,4.5,.6],
   about:'Long range. Dial 13 clicks up, read the flags and hold.',
   intro:['300 m with a full-bore rifle. The bullet drops a long way and the wind moves it further.','Check the range card for elevation, then hold off for each gust.']},
  ft:{name:'Field target',short:'Field',path:'field',kind:'field',icon:'field',pos:['kneel'],shift:-.6,d:40,rs:.01,wind:[.8,2,.3],
   about:'Outdoors, with a new range for every shot. Read it off the card, dial the clicks and watch the wind.',
   intro:['An air rifle outdoors. Every shot is at a different distance.','Read the distance, dial the clicks from the card, then deal with the wind.']},
- hft:{name:'Hunter field target',short:'Hunter',path:'field',kind:'field',icon:'bal',need:55,pos:['kneel'],shift:-.75,stance:1,per:[24,20,16],ranges:[25,30,35,40,45],d:35,rs:.01,wind:[.8,2,.3],
+ hft:{name:'Hunter field target',short:'Hunter',path:'field',kind:'field',icon:'bal',need:47,pos:['kneel'],shift:-.75,stance:1,per:[24,20,16],ranges:[25,30,35,40,45],d:35,rs:.01,wind:[.8,2,.3],
   about:'Field target from the knee, with a clock running on every target.',
   intro:['Kneeling in the woods, a new distance each time, and a clock on each target.','Dial quickly. A slow, perfect correction that runs out of time scores nothing.']},
- lr:{name:'600 m long range',short:'600 m',path:'field',kind:'out',icon:'world',need:75,pos:['prone'],shift:-1.15,d:600,rs:.22,wind:[1.2,2.8,.35],stance:0,
+ lr:{name:'600 m long range',short:'600 m',path:'field',kind:'out',icon:'world',need:64,pos:['prone'],shift:-1.15,d:600,rs:.22,wind:[1.2,2.8,.35],stance:0,
   about:'Prone at 600 m. A small push of wind is a long way off center.',
   intro:['Prone at 600 m. The elevation is large and the flags matter more than anything.','Use the sighters to learn the day, and don’t chase one bad shot with the dials.']},
  rt:{name:'10 m running target',short:'Running',path:'action',kind:'run',icon:'run',pos:['stand','move'],shift:-.5,
   about:'The target runs across the lane and back. Follow it, breathe, and squeeze without stopping.',
   intro:['A card that runs back and forth across a 10 m lane.','Swing with it and squeeze while you move. Stopping to aim leaves the target gone.']},
- sb:{name:'Summer biathlon',short:'Summer bia',path:'action',kind:'bia',foot:true,icon:'run',need:55,pos:['prone','stand','move'],shift:0,
+ sb:{name:'Summer biathlon',short:'Summer bia',path:'action',kind:'bia',foot:true,icon:'run',need:47,pos:['prone','stand','move'],shift:0,
   about:'Running loops against the clock, with five targets prone and five standing. Misses cost 25 seconds.',
   intro:['Run a loop, shoot five targets, and run again. Fastest total wins.','Push the loop and you arrive with your heart racing. Every miss adds time.']},
- bia:{name:'Biathlon',short:'Biathlon',path:'action',kind:'bia',icon:'ski',need:75,pos:['prone','stand','move'],shift:0,
+ bia:{name:'Biathlon',short:'Biathlon',path:'action',kind:'bia',icon:'ski',need:64,pos:['prone','stand','move'],shift:0,
   about:'Ski loops against the clock, with five targets prone and five standing. Misses cost 25 seconds.',
   intro:['Ski a loop, shoot five targets, and ski again, out in the snow.','Pacing is everything: the speed you arrive with is the heart rate you shoot with.']}};
 const isRace=id=>CLASSES[id]?.kind==='bia';
 const needFor=(id,q=C)=>{const c=CLASSES[id];return c.need?c.need-(q.home===c.path?HOMEOFF:0):0};
 
 /* ---------- Mastery and hardened versions ---------- */
+// The ceiling on a proficiency or skill before mastery and the rest, and what each prestige adds to it
+const BASECAP=85,PRESTIGEMAX=10,PRESTIGEADD=3,PRESTIGECOST=1.25;
+const socCap=(q=C)=>100+PRESTIGEADD*(q?.prestige|0); // Intel and Charm don't count toward Overall, so they keep their 100
 const MASTERY=[3,8,15,25,40]; // match wins in one discipline for each level
 // more disciplines give more ways to reach the ceiling, not a higher one: it counts seven of them
 const CAPCLASSES=7;
-const MAXSTAT=100+10*CAPCLASSES*MASTERY.length+2*2*CAPCLASSES*5+4*3+50; // wins, best-match and form stars, years off, experience
+const MAXSTAT=BASECAP+10*CAPCLASSES*MASTERY.length+2*2*CAPCLASSES*5+4*3+50+PRESTIGEMAX*PRESTIGEADD; // wins, best-match and form stars, years off, experience
 const rankOf=(id,q=C)=>MASTERY.filter(n=>q.wins[id]>=n).length;
 const mastery=(q=C)=>Object.keys(CLASSES).reduce((a,id)=>a+rankOf(id,q),0);
-const statCap=(q=C)=>100+10*Math.min(mastery(q),CAPCLASSES*MASTERY.length)+2*Math.min(scoreRanks(q),CAPCLASSES*10)+4*Math.min(3,q.offDone||0)+experience(q); // a full year off lifts the ceiling
+const statCap=(q=C)=>BASECAP+PRESTIGEADD*(q.prestige|0)+10*Math.min(mastery(q),CAPCLASSES*MASTERY.length)+2*Math.min(scoreRanks(q),CAPCLASSES*10)+4*Math.min(3,q.offDone||0)+experience(q); // a full year off lifts the ceiling
 // and so does every season you've been at it, so training still counts for something late on
 const experience=q=>2*clamp((q.season|0)-1,0,25);
 const heat=(q=C)=>Math.min(CAPCLASSES,Object.values(q.crowns||{}).filter(Boolean).length); // hardened versions unlocked
@@ -225,7 +254,7 @@ const diffX=(q=C)=>{if(q.versus)return 1;const e=ecoOf(q);return +Math.max(1,pay
 const worth=(q=C)=>+clamp(1/(1+.22*(diffX(q)-1)),.6,1).toFixed(3); // the share of your stats that counts on the line
 const edge=(q=C)=>Math.min(2.2,1+.35*(diffX(q)-1));             // how much timing matters
 const lineStat=(k,q=C)=>effStat(k,q)*worth(q);
-const STAKE=[10,20,60,150],round5=v=>Math.round(v/5)*5,pays=v=>round5(v*payX()*(1+.08*tu('desk')));
+const STAKE=[10,20,60,150],round5=v=>Math.round(v/5)*5,pays=v=>round5(v*payX()*(1+.08*tu('desk')+.1*tu('foundation')));
 const buyIn=v=>{const f=payX()>1?Math.max(5,round5(v*payX()+STAKE[C.tier]*(payX()-1))):v,t=tu('travel');return f&&t?round5(f*(1-TRAVELCUT[t])):f};
 // what a stat above 100 is worth: less of a bad thing, or more of a good one
 const overLess=(v,k=.6)=>1/(1+Math.max(0,v-100)/100*k),overMore=(v,k=.35)=>1+Math.max(0,v-100)/100*k;

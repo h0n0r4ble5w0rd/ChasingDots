@@ -111,7 +111,7 @@ function nextStep(){
  if(C.fresh<40)return {text:`You’re ${C.fresh<30?'worn out':'getting tired'}. A rest day brings back ${REST} freshness.`,go:'Rest a day',run:()=>sessionDlg('rest')};
  if(C.conf<30&&free>=2)return {text:`Your confidence is at ${C.conf}. A quiet session on the basics wins some back.`,go:'Back to basics',run:()=>sessionDlg('basics')};
  if(onTeam()&&C.chem<CHEMLOW&&free>=daysOf(actOf('squad'),0))return {text:`Chemistry at ${C.club} is down to ${C.chem}. Train with them before it costs you.`,go:'Squad session',run:()=>sessionDlg('squad')};
- const spare=KIT.find(q=>['rifle','jacket','sights'].includes(q.id)&&!C.gear[q.id]&&!lockOn(q)&&C.money>=q.ups[0][1]);
+ const spare=KIT.find(q=>['rifle','jacket','sights'].includes(q.id)&&!C.gear[q.id]&&!lockOn(q)&&C.money>=priceOf(q.ups[0][1]));
  if(spare&&C.tut.first)return {text:`You can afford better kit: your first ${spare.name.toLowerCase()} upgrade.`,go:'Open the shop',run:()=>kit()};
  const id=nextDrill(),a=id&&actOf(id);
  if(!id)return {text:`Everything you can drill is at your cap of ${statCap()}. Match wins, strong scores and more seasons raise it.`,go:'See your numbers',run:()=>statsDlg(1)};
@@ -137,7 +137,7 @@ function hub(){
  if(seasonOver()){seasonEnd();return}
  if(C.off&&C.day>SEASON){offEnd(true);return}
  if(!C.learned.length){const L=newTechs();if(L.length){note(L.length>2?`You’ve learned ${L.length} techniques. See them under Shooter, then Techniques.`:L.join(' '),0,'Skills');saveC()}}
- const net=C.off?offIncome(C.off.fee):weekMoney(),hs=homeSub(),score=Math.round(rating()),ev=nextEv();
+ const net=C.off?offIncome(C.off.fee):weekMoney(),hs=homeSub(),score=Math.floor(rating()),ev=nextEv();
  $('hbar').innerHTML=`${MARK}${crest(onTeam()?teamOf().col:[TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}${legendTag()}</b><span>Age ${C.age}<i class="ext">, ${tier().name.toLowerCase()}</i></span></div><div class="purse"><b>${cash(C.money)}</b><span>${net?`${money(net)} a week`:C.off?'No income':'No sponsor'}</span></div>${hs?`<div class="where"><b>${hs.name}</b><span>${C.scene?CIRCUIT[C.scene].name:REGIONS[C.reg].name}</span></div>`:''}<div class="hbtns">${recordsButton()}${inboxButton()}${menuButton()}</div>`;
  const badge=id=>!C.off&&(id==='world'&&C.challenge||id==='team'&&C.offer||id==='people'&&dealsHTML())?'<em aria-label="Something new">1</em>':'';
  const tabs=Object.entries(GROUPS).filter(([id,g])=>!g.view&&pagesOf(id).length),next=C.off?'':nextUnlockText();
@@ -149,8 +149,8 @@ function hub(){
  $('hswitch').innerHTML=`<button type="button" data-v="plan">Plan my days</button><button type="button" data-v="stats">My stats, ${score}</button>`;
  $('hnext').innerHTML=C.off?offCardHTML():ev?eventHTML(ev):`<div class="event soon"><p class="when">Next up</p><h2>Season ${C.season+1}</h2><p>No competitions left this season. It ends after day ${SEASON}.</p></div>`;
  $('htime').innerHTML=timeHTML();
- $('hstats').innerHTML=`<div class="rating"><i${score>99?' class="three"':''}>${score}</i><div><b>Overall</b>${mastery()?`<span>Mastery ${mastery()}, stats up to ${statCap()}</span>`:''}<span>${onTeam()?esc(C.club):'Independent'}, ${cls().short}${C.medals.some(Boolean)?`<em>${C.medals.map((n,i)=>n?`<i class="medal m${3-i}"></i>${n}`:'').join(' ')}</em>`:''}</span></div></div>
- ${confBar()}${chemBar()}<div class="wheels"><section><h3>Proficiencies</h3>${radar()}</section><section><h3>Skills</h3>${skillWheel()}</section></div>${traitOf(C)?`<p class="who-you"><b>${traitOf(C).name}.</b> ${traitText(traitOf(C))} ${storyOf()?.name||''}.</p>`:''}<button class="alt" id="hwhat">What these do</button>`;
+ $('hstats').innerHTML=`<div class="rating">${ovrHTML()}<div><b>Overall</b>${mastery()?`<span>Mastery ${mastery()}, stats up to ${statCap()}</span>`:''}<span>${onTeam()?esc(C.club):'Independent'}, ${cls().short}${C.medals.some(Boolean)?`<em>${C.medals.map((n,i)=>n?`<i class="medal m${3-i}"></i>${n}`:'').join(' ')}</em>`:''}</span></div></div>
+ ${moodBar()}<div class="wheels"><section><h3>Proficiencies</h3>${radar()}</section><section><h3>Skills</h3>${skillWheel()}</section></div>${traitOf(C)?`<p class="who-you"><b>${traitOf(C).name}.</b> ${traitText(traitOf(C))} ${storyOf()?.name||''}.</p>`:''}<button class="alt" id="hwhat">What these do</button>`;
  $('hswitch').querySelectorAll('button').forEach(b=>b.onclick=()=>{audio();playSound('click');showView(b.dataset.v)});showView(hubView);
  on('hwhat',()=>statsDlg(2));
  on('hmenu',title);on('hrec',()=>openGroup('records'));on('hcal',calendarDlg);on('hpath',pathDlg);if(tip)on('htip',tip.run);$('hnav').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{audio();openGroup(b.dataset.g)});liveBadge();

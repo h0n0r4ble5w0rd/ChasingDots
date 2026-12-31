@@ -46,7 +46,7 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  check(/^[123]$/.test(drawn)&&new RegExp(['Club kit','National kit','World kit'][drawn-1]).test(await b.text()),'the drawn kit is on the card',drawn);
  await b.page.click('[data-vsgo]');await b.wait(900);
  const line=await b.run(()=>({scr,versus:C.versus,cls:C.cls,auto:autoOn(),n:stage.n,sg:stage.sight,stat:C.stats.b,team:C.team,diff:diffX(),week:VS.data.week,kit:M.vs.kit}));
- check(line.scr==='play'&&line.versus==='kit'&&line.cls===line.week&&line.n===10&&line.sg===5&&!line.auto&&line.stat===[45,70,95][line.kit-1]&&!line.team&&line.diff===1,'on the line with the kit, not the career',JSON.stringify(line));
+ check(line.scr==='play'&&line.versus==='kit'&&line.cls===line.week&&line.n===10&&line.sg===5&&!line.auto&&line.stat===[45,60,80][line.kit-1]&&!line.team&&line.diff===1,'on the line with the kit, not the career',JSON.stringify(line));
  await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-line.png'});
  const wind=await b.run(()=>run.wind&&[run.wind.base,run.wind.vary,run.wind.a,run.wind.b]);
  await b.run(()=>shootCard(3));

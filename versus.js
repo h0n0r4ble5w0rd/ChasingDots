@@ -11,8 +11,8 @@ const VQUEUES=[['kit','duel','Kit, 1 against 1','A kit is drawn when the lobby f
  ['pro','group','Professional, group','Your own careers, four shooters.']];
 // the three kits: the same numbers and the same gear for everyone who shoots one
 const VKITS={1:{name:'Club kit',stat:45,gear:1,tier:1,text:'Modest numbers and a first set of gear. The hold moves a lot.'},
- 2:{name:'National kit',stat:70,gear:2,tier:2,text:'A trained shooter with good gear.'},
- 3:{name:'World kit',stat:95,gear:4,tier:3,text:'Near the top, with top gear. Small mistakes decide it.'}};
+ 2:{name:'National kit',stat:60,gear:2,tier:2,text:'A trained shooter with good gear.'},
+ 3:{name:'World kit',stat:80,gear:4,tier:3,text:'Near the top, with top gear. Small mistakes decide it.'}};
 
 function vsStore(set){
  let s={};try{s=JSON.parse(localStorage.getItem(VSKEY))||{}}catch{}

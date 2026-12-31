@@ -32,7 +32,7 @@ const profName=k=>STAT[k]||SKILL[k];
 const traitText=t=>`${profName(t.up)} starts higher, counts for ${Math.round((TRAIT_EDGE-1)*100)}% more and trains ${Math.round((TRAIT_UP-1)*100)}% faster. ${profName(t.down)} trains ${Math.round((1-TRAIT_DOWN)*100)}% slower.`;
 function takeTrait(id){
  const t=TRAITS.find(q=>q.id===id);if(!t||C.trait)return;C.trait=id;
- if(SOCIAL[t.up]){C.skill[t.up]=clamp(C.skill[t.up]+TRAIT_START+2,0,100);return}
+ if(SOCIAL[t.up]){C.skill[t.up]=clamp(C.skill[t.up]+TRAIT_START+2,0,socCap());return}
  // a core trait brings its position up with it, so the shooter starts level
  for(const k of [t.up,TASKS[t.up].also])C.stats[k]=clamp(C.stats[k]+TRAIT_START,1,statCap())}
 
@@ -71,10 +71,19 @@ function confAfter({avg,place,field,quit,gentle,past}){
   if(place)d+=place===1?7:place<=3?5:place<=field/2?2:low?(place>field*.75?-4:-1):0}
  if(d<0&&gentle)d*=.5;
  if(d<0)d*=clamp(was/50,.35,1)*(1-.1*tu('mind')); // there's less to lose the lower you are
- C.conf=clamp(Math.round(was+(50-was)*(was<35?.18:.08)+d),0,100); // and it drifts back toward the middle, quicker from the bottom
+ C.conf=clamp(Math.round(was+(50-was)*(was<35?.18:.08)+d),floorOf(),100); // and it drifts back toward the middle, quicker from the bottom
  return C.conf-was}
 const confNote=d=>`Confidence ${C.conf}${d?` (${d>0?'+':'−'}${Math.abs(d)})`:''}, ${confWord(C.conf).toLowerCase()}.`;
-const confBar=()=>`<div class="fresh conf"><b>Confidence</b><i>${confOf()}</i><span><u style="width:${confOf()}%"></u></span><small>${confWord(confOf())}. ${confOf()<BASICS_TOP?'Good results lift it, and so does Back to basics.':'Results better than your usual lift it.'}</small></div>`;
+// Overall to one decimal, rounded down so it never reads as a threshold you haven't reached
+const ovrHTML=()=>{const v=Math.floor(rating()*10+1e-6)/10,[a,b]=v.toFixed(1).split('.');return `<i class="${+a>99?'three':''}"><span>${a}<small>.${b}</small></span></i>`};
+// Confidence and team chemistry share one bar. Each grows out from the middle: confidence to the left, the team to the right
+function moodBar(){
+ const c=confOf(),team=onTeam(),h=team?C.chem:0;
+ const note=[`${confWord(c)}.`,c<BASICS_TOP&&'Good results lift confidence, and so does Back to basics.',team&&`Your team is ${chemX()>=0?'lifting':'dragging on'} your nerves and training.`].filter(Boolean).join(' ');
+ return `<div class="mood" role="group" aria-label="Confidence ${c} of 100${team?`, team chemistry ${h} of 100`:''}">
+  <div class="mh"><b>Confidence <i>${c}</i></b>${team?`<b>Chemistry <i>${h}</i></b>`:isLocked('teams')?'':'<b class="off">No team</b>'}</div>
+  <div class="mt" aria-hidden="true"><span class="l"><u style="width:${c}%"${c<25?' class="lowbar"':''}></u></span><span class="r"><u style="width:${h}%"${team&&h<CHEMLOW?' class="lowbar"':''}></u></span></div>
+  <small>${note}</small></div>`}
 
 /* ---------- Shooting form: confidence, freshness, and how developed Focus and Balance are ---------- */
 const shootingForm=()=>clamp(.45*confFelt()+.25*C.fresh+.3*clamp((effStat('foc')+effStat('bal'))/2,0,100),0,100);

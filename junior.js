@@ -90,7 +90,7 @@ function jrShop(){
 /* ---------- The junior club house ---------- */
 function jrHub(){
  shut();stage=null;run=null;mood='morning';go('hub');
- const j=C.jr,m=jrMeet(),n=jrNextMeet(),score=Math.round(rating()),allow=storyOf()?.allow||20;
+ const j=C.jr,m=jrMeet(),n=jrNextMeet(),score=Math.floor(rating()),allow=storyOf()?.allow||20;
  $('hbar').innerHTML=`${MARK}${crest([TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}</b><span>Age ${C.age}<i class="ext">, junior</i></span></div><div class="purse"><b>${j.cr} credits</b><span>${allow} a week</span></div><div class="hbtns">${recordsButton()}${inboxButton()}${menuButton()}</div>`;
  $('hnav').innerHTML=`<div class="navdo" data-n="2"><button data-j="shop">${ic('shop')}<span>Junior kit</span></button><button data-j="look">${ic('person')}<span>Look</span></button></div><p class="nextlock">Next unlock: coaches, private leagues and multiplayer, at age 18.</p>`;
  $('hday').innerHTML=`<div class="daynum"><h2>Week <b>${j.w}</b></h2><p>of ${JR.weeks}, junior season ${j.y} of 2</p></div><ol class="weeks" aria-label="Weeks of the season">${Array.from({length:JR.weeks},(_,i)=>`<li class="${i+1<j.w?'done':i+1===j.w?'now':''}${JR.meets[i+1]?' meet':''}"${JR.meets[i+1]?` title="${JR.meets[i+1]}"`:''}>${i+1}</li>`).join('')}</ol><p class="goal">Practice and learn. Marked weeks are meets.</p>${C.heir?`<p class="goal">Legacy head start at 18: ${giftWords(headStart())}.</p>`:''}`;
@@ -103,7 +103,7 @@ function jrHub(){
  const tile=a=>`<button data-a="${a.id}"${ORDER.includes(a.id)?` data-k="${a.id}"`:''}>${a.id===tip?'<small class="tag">Suggested</small>':''}${ic(a.icon)}<b>${a.name}</b><span>${a.value}</span><i class="do">${a.group==='Drill'?'Train':'Go'}</i></button>`;
  $('htime').innerHTML=m?`<h2>Meet week</h2><p>Shoot the meet, or sit it out, to move on.</p>${jrFresh()}`:`<div class="freehead"><h2>This week</h2><p>Pick one thing.</p></div>${jrFresh()}<div class="quick"><button class="alt" id="jrun">Practice on routine up to the next meet</button></div><div class="grid">${jrActs().map(tile).join('')}</div>`;
  const s=storyOf(),t=traitOf(C);
- $('hstats').innerHTML=`<div class="rating"><i>${score}</i><div><b>Overall</b><span>Junior${C.jh.m.some(Boolean)?`<em>${C.jh.m.map((v,i)=>v?`<i class="medal m${3-i}"></i>${v}`:'').join(' ')}</em>`:''}</span></div></div>${confBar()}<div class="wheels"><section><h3>Proficiencies</h3>${radar()}</section><section><h3>Skills</h3>${skillWheel()}</section></div>${t?`<p class="who-you"><b>${t.name}.</b> ${traitText(t)}${s?` ${s.name}.`:''}</p>`:''}`;
+ $('hstats').innerHTML=`<div class="rating">${ovrHTML()}<div><b>Overall</b><span>Junior${C.jh.m.some(Boolean)?`<em>${C.jh.m.map((v,i)=>v?`<i class="medal m${3-i}"></i>${v}`:'').join(' ')}</em>`:''}</span></div></div>${moodBar()}<div class="wheels"><section><h3>Proficiencies</h3>${radar()}</section><section><h3>Skills</h3>${skillWheel()}</section></div>${t?`<p class="who-you"><b>${t.name}.</b> ${traitText(t)}${s?` ${s.name}.`:''}</p>`:''}`;
  $('hswitch').querySelectorAll('button').forEach(b=>b.onclick=()=>{audio();playSound('click');showView(b.dataset.v)});showView(hubView);
  on('hinbox',()=>{audio();playSound('click');inboxDlg()});on('hmenu',title);on('hrec',()=>openGroup('records'));on('jgo',jrEnter);on('jskip',jrSitOut);on('jrun',jrRoutine);
  $('htime').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{audio();jrSession(b.dataset.a)});

@@ -14,7 +14,7 @@ const mateOf=m=>({n:String(m?.n||'Teammate').slice(0,28),k:num(m?.k,20,100,50),.
 const specialtyOf=n=>{const ids=Object.keys(CLASSES);return ids[Math.floor(seeded(worldSeed(),'spec',n)()*ids.length)]};
 
 // every teammate tops out somewhere of their own, so years of practice don't leave a squad all the same
-const mateTop=n=>86+Math.floor(seeded(worldSeed(),'top',n)()*14),growMate=(m,by)=>{m.k=Math.max(m.k,Math.min(mateTop(m.n),m.k+by))};
+const mateTop=n=>86+Math.floor(seeded(worldSeed(),'top',n)()*14)+tu('trials'),growMate=(m,by)=>{m.k=Math.max(m.k,Math.min(mateTop(m.n),m.k+by))};
 // over the winter the squad improves, and anyone past their own ceiling slips back towards it
 const winterMates=()=>(C.squad||[]).forEach(m=>{if(!m.u&&m.k>mateTop(m.n))m.k=Math.max(mateTop(m.n),m.k-4);else growMate(m,3)});
 // the places behind the first two, filled from the club's younger shooters
@@ -73,7 +73,7 @@ const ailText=()=>`You have ${C.ail.why}: numbers down ${Math.round(ailCut()*100
 // every season ends with a fixed drop, before the break can win any of it back
 const WEAR=[1,2,3,4,5,6],WEARFLOOR=20;
 function wearDown(stage){
- const n=WEAR[clamp(stage|0,0,5)],cut=(o,by)=>{for(const k in o)o[k]=Math.max(Math.min(o[k],WEARFLOOR),o[k]-by)};
+ const n=+(WEAR[clamp(stage|0,0,5)]*(1-.1*tu('altitude'))).toFixed(1),cut=(o,by)=>{for(const k in o)o[k]=Math.max(Math.min(o[k],WEARFLOOR),o[k]-by)};
  cut(C.stats,n);cut(C.skill,n);C.ail=null;C.idle=0;return n}
 const wearText=n=>`<p><b>Time takes its toll.</b> Every proficiency and skill slips ${n}. Practice wins it back.</p>`;
 // match experience teaches fully up to half your cap, and nothing past this share of it
@@ -139,5 +139,5 @@ const cupClubs=()=>shuffled(ALLLANDS().filter(l=>l!==homeLand()),seeded(worldSee
 
 // what a team result pays you. w is how much the day matters
 function teamPrize(place,w){if(!(place>=1&&place<=3))return 0;
- return Math.round([40,70,130,240][C.tier]*w*[1,.6,.35][place-1]*(1+.5*chemX())*(1+gearFx('prize')/100)*(1+.25*C.scene)*(1+.08*tu('desk'))*payX()/5)*5}
+ return Math.round([40,70,130,240][C.tier]*w*[1,.6,.35][place-1]*(1+.5*chemX())*(1+gearFx('prize')/100)*(1+.25*C.scene)*(1+.08*tu('desk')+.1*tu('foundation'))*payX()/5)*5}
 const TEAMWEIGHT=ev=>ev.kind==='team'?[1,3,4,5][ev.stage]:ev.kind==='league'?.5:ev.kind==='open'?.6:1;

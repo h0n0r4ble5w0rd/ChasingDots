@@ -2,7 +2,7 @@
 const onTeam=()=>!!C&&!!C.team, chemX=()=>onTeam()?(C.chem-50)/50:0;
 const CHEMLOW=35,CHEMNERVE=.3,CHEMTRAIN=.25; // below the first, a squad is working against itself
 const mateLift=c=>.25+(c-50)/100; // what chemistry is worth to each teammate, in points a shot
-const effStat=(k,q=C)=>clamp(((k in q.stats?q.stats[k]:q.skill[k])+(FX[k]?gearFx(k,q.gear):0))*traitEdge(k,q),0,SOCIAL[k]?100:statCap(q))*(SOCIAL[k]?1:1-ailCut(q));
+const effStat=(k,q=C)=>clamp(((k in q.stats?q.stats[k]:q.skill[k])+(FX[k]?gearFx(k,q.gear):0))*traitEdge(k,q),0,SOCIAL[k]?socCap(q):statCap(q))*(SOCIAL[k]?1:1-ailCut(q));
 const tire=n=>Math.round(n*gearFx('tired'));
 // open if your path's proficiency has reached it, or you have already competed in it
 const classOpen=(id,q=C)=>!CLASSES[id].need||q.stats[PATHS[CLASSES[id].path].stat]>=needFor(id,q)||(q.life?.tally?.[id]?.n|0)>0||(q.wins?.[id]|0)>0;
@@ -178,7 +178,7 @@ function missedEvent(ev){
  if(ev.kind==='tour'){order(M.field.map(o=>({n:o.n,v:o.v,x:o.x,ins:o.ins}))).slice(0,8).forEach((q,j)=>{const k=NAMES.indexOf(q.n);C.tour[k]=(C.tour[k]||0)+PTS[j]});text=`The ${ev.name} went ahead without you.`}
  if(onTeam()){const L=order([...M.clubs.map(c=>({n:c.n,v:c.v,x:c.x,ins:c.ins})),{n:C.club,v:r3(sum(M.mates.map(m=>m.v))+worst(mean(M.mates,m=>m.v))),x:r3(sum(M.mates.map(m=>m.x||0))+worst(mean(M.mates,m=>m.x||0))),ins:sum(M.mates.map(m=>m.ins||0))+Math.floor(.9*mean(M.mates,m=>m.ins||0)),me:1}]),tp=L.findIndex(q=>q.me)+1;
   if(ev.stage!==3)L.slice(0,8).forEach((q,j)=>C.cpts[q.n]=(C.cpts[q.n]||0)+Math.round(PTS[j]*(ev.kind==='team'?2:ev.kind==='league'?.5:1)));
-  C.chem=clamp(C.chem-(ev.kind==='team'?ev.stage?9:4:2),0,100);
+  C.chem=clamp(C.chem-(ev.kind==='team'?ev.stage?9:4:2),floorOf(),100);
   if(ev.kind==='team'){C.done[ev.day]=0;const q=teamStage(ev,L,false);
    text=`${C.club} shot the ${ev.name} with a reserve in your place and came ${ordinal(tp)}. ${q.after}`}}
  M=null;return text}

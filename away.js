@@ -30,7 +30,7 @@ const FARE=[60,110,500,1300],HOP=[.3,1,2.2];
 const STEP={prize:.15,fare:.25,field:.05},stepUp=(k,lv)=>STEP[k]*(lv-1);
 // every field has an Overall: the usual one for your stage, higher at a stronger venue or up the circuit. 5% more
 // Overall is .05 more on every shot, or a race time 1% quicker
-const FIELDOVR=[30,50,70,100,125,160],RACEGAIN=.2;
+const FIELDOVR=[30,50,68,88,110,145],RACEGAIN=.2;
 const fieldOvr=ev=>Math.round(FIELDOVR[stageOf()]*(1+(ev.edge||0)+sceneEdge()));
 const travelFee=p=>round5(buyIn(round5(FARE[C.tier]*HOP[farness(p.id)*2]))*(1+stepUp('fare',p.lv)));
 const jetLag=p=>Math.round(farness(p.id)*26*(1-adaptCut()));

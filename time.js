@@ -46,7 +46,7 @@ function weekTick(){ // what settles every seventh day
  const co=coachNow();if(co){if(C.money>=co.pay)C.money-=co.pay;else{C.coach=null;lines.push(`You couldn’t pay ${co.name}, who has left.`)}}
  if(co&&C.coach){const was=C.bond;C.bond=clamp(C.bond+1,0,12);if(was<12&&C.bond===12)lines.push(`You and ${co.name} are fully bonded. You can keep them for good under People.`)}else C.bond=0;
  if(onTeam()){const t=teamOf();if(t.dues>0&&C.money<duesOf(t)){lines.push(`You couldn’t cover the dues at ${C.club}, so you’re back at your home club.`);joinTeam(clubOf('home'))}else C.money-=duesOf(t);
-  if(C.trained!==C.week-1){const d=chemDrop(),was=C.chem;C.chem=Math.max(Math.min(C.chem,10),C.chem-d);
+  if(C.trained!==C.week-1){const d=chemDrop(),was=C.chem;C.chem=Math.max(Math.min(C.chem,Math.max(10,floorOf())),C.chem-d);
    if(was>=CHEMLOW&&C.chem<CHEMLOW)lines.push(`Chemistry at ${C.club} has slipped to ${C.chem}. Time with the squad would help.`)}}
  sponsorTick(lines);
  if(C.offer&&--C.offer.left<=0)C.offer=null;

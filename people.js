@@ -1,6 +1,6 @@
 // People and know-how: Intel, Charm, the setup bench, auto sight-in, rivals, 1v1s and sabotage
 const soc=k=>effStat(k);
-const gainSoc=(k,n)=>{const v=C.skill[k],g=n*(1-v/110)*offBoost()*traitTrain(k);C.skill[k]=clamp(v+g,0,100);return g};
+const gainSoc=(k,n)=>{const v=C.skill[k],g=n*(1-v/(socCap()+10))*offBoost()*traitTrain(k);C.skill[k]=clamp(v+g,0,socCap());return g};
 const charmX=()=>clamp(1+(soc('charm')-40)/150,.75,1.4); // team chemistry rises faster and falls slower
 const weekKey=()=>C.season*100+C.week;
 
@@ -111,7 +111,7 @@ const knockEase=()=>1-Math.min(.6,soc('intel')/150);
 const opticNow=(q=C)=>q.optic!=null&&effStat('intel',q)>=OPTIC_AT?Math.min(q.optic,q.gear.sights):q.gear.sights;
 const shown=()=>({...C.gear,sights:opticNow()}); // what you look through. Effects always use the best you own
 
-const AUTOREQ=[['Shop upgrades owned',()=>ownedOf(KIT)[0],90],['Sights level',()=>C.gear.sights,4],['Proficiency average',()=>Math.floor(rating()),75],['Intel',()=>Math.floor(soc('intel')),70]];
+const AUTOREQ=[['Shop upgrades owned',()=>ownedOf(KIT)[0],90],['Sights level',()=>C.gear.sights,4],['Proficiency average',()=>Math.floor(rating()),64],['Intel',()=>Math.floor(soc('intel')),70]];
 const autoOpen=()=>AUTOREQ.every(([,have,need])=>have()>=need),autoOn=()=>C.auto&&!C.versus&&autoOpen(); // nothing in multiplayer is ever automated
 
 /* ---------- Fine tuning: each dial is a trade, and more Intel shrinks the price ---------- */
@@ -265,7 +265,7 @@ function endDuel(mine,exact,ins){
  if(M.duel.belt){endDefence(mine==null?null:r3(mine+(M.duel.ally?(isBia()?M.duel.ally.q[0]+M.duel.ally.q[1]:M.duel.ally.v):0)),exact!=null?r3(exact+(M.duel.ally?.x||0)):null,ins!=null?ins+(M.duel.ally?.ins||0):null);return}
  const pre=snap(),D=M.duel,bia=isBia(),theirs=bia?D.theirs:D.o.v,whole=wholeCard(),back=!bia&&exact!=null?Math.sign((whole?ins-D.o.ins:0)||exact-D.o.x):0,res=mine==null?-1:mine===theirs?back:(bia?mine<theirs:mine>theirs)?1:-1;
  const dp=scoreDp(),show=(v,t)=>v==null?'conceded':bia?raceTime(v):v.toFixed(dp)+(whole&&t!=null?`-${t}`:''),shot=CLASSES[D.cls].name;
- C.cls=D.was.cls;C.hard=D.was.hard;C.extreme=D.was.extreme;C.dueled=weekKey();if(res)C.conf=clamp(confOf()+(res>0?4:-3),0,100);C.money=Math.max(0,C.money+res*D.stake);C.fresh=clamp(C.fresh-tire(8),0,100);
+ C.cls=D.was.cls;C.hard=D.was.hard;C.extreme=D.was.extreme;C.dueled=weekKey();if(res)C.conf=clamp(confOf()+(res>0?4:-3),floorOf(),100);C.money=Math.max(0,C.money+res*D.stake);C.fresh=clamp(C.fresh-tire(8),0,100);
  if(res>0){C.duels.w++;C.life.prize+=D.stake}else if(res<0){C.duels.l++;C.life.fees+=D.stake}
  if(mine!=null){gainSoc('charm',res>0?2:.8);gainSoc('intel',.8)}
  const zeroed=M.zeroed&&mine!=null;if(zeroed)gainSoc('intel',1.2);

@@ -26,23 +26,23 @@ const LADDER=[
   9:{name:'Regional championship',n:10,field:20,avg:9.72,fee:40,prize:[380,220,130],press:.62,venue:'club',final:1},
   12:{name:'National qualifier',n:10,field:24,avg:9.82,fee:50,prize:[520,320,200],press:.72,venue:'arena',final:1,up:3}},
   goal:'Top 3 at the national qualifier earns a squad place.'},
- {name:'National squad',mood:'evening',pay:120,coach:1.4,place:'squad place',need:85,what:'Squad coaching, free entries and finals in the big arenas.',ev:{
-  3:{name:'Winter grand prix',n:12,field:24,avg:9.92,fee:0,prize:[600,360,220],press:.6,venue:'arena',final:1},
-  6:{name:'Nations match',n:12,field:24,avg:10.0,fee:0,prize:[800,480,300],press:.7,venue:'arena',final:1},
-  9:{name:'Continental open',n:12,field:28,avg:10.06,fee:0,prize:[1100,650,400],press:.75,venue:'arena',final:1},
-  12:{name:'National championship',n:12,field:28,avg:10.12,fee:0,prize:[1500,900,550],press:.82,venue:'arena',final:1,up:3}},
+ {name:'National squad',mood:'evening',pay:120,coach:1.4,place:'squad place',need:72,what:'Squad coaching, free entries and finals in the big arenas.',ev:{
+  3:{name:'Winter grand prix',n:12,field:24,avg:9.84,fee:0,prize:[600,360,220],press:.6,venue:'arena',final:1},
+  6:{name:'Nations match',n:12,field:24,avg:9.92,fee:0,prize:[800,480,300],press:.7,venue:'arena',final:1},
+  9:{name:'Continental open',n:12,field:28,avg:9.98,fee:0,prize:[1100,650,400],press:.75,venue:'arena',final:1},
+  12:{name:'National championship',n:12,field:28,avg:10.04,fee:0,prize:[1500,900,550],press:.82,venue:'arena',final:1,up:3}},
   goal:'Top 3 at the national championship earns a place on the continental circuit.'},
- {name:'Continental circuit',mood:'evening',pay:180,coach:1.5,place:'continental place',need:108,what:'Meets abroad, stronger fields and the last step before the world.',ev:{
-  3:{name:'Continental cup, spring',n:16,field:28,avg:10.1,fee:0,prize:[1400,850,500],press:.72,venue:'arena',final:1},
-  6:{name:'Continental cup, summer',n:16,field:30,avg:10.14,fee:0,prize:[1600,1000,600],press:.76,venue:'arena',final:1},
-  9:{name:'Continental grand final',n:16,field:30,avg:10.18,fee:0,prize:[1900,1150,700],press:.8,venue:'world',final:1},
-  12:{name:'Continental championship',n:16,field:32,avg:10.22,fee:0,prize:[2800,1700,950],press:.86,venue:'world',final:1,up:3}},
+ {name:'Continental circuit',mood:'evening',pay:180,coach:1.5,place:'continental place',need:93,what:'Meets abroad, stronger fields and the last step before the world.',ev:{
+  3:{name:'Continental cup, spring',n:16,field:28,avg:10.02,fee:0,prize:[1400,850,500],press:.72,venue:'arena',final:1},
+  6:{name:'Continental cup, summer',n:16,field:30,avg:10.06,fee:0,prize:[1600,1000,600],press:.76,venue:'arena',final:1},
+  9:{name:'Continental grand final',n:16,field:30,avg:10.1,fee:0,prize:[1900,1150,700],press:.8,venue:'world',final:1},
+  12:{name:'Continental championship',n:16,field:32,avg:10.14,fee:0,prize:[2800,1700,950],press:.86,venue:'world',final:1,up:3}},
   goal:'Top 3 at the continental championship puts you on the world circuit.'},
- {name:'World circuit',mood:'glow',pay:260,coach:1.6,place:'place on the world circuit',need:132,what:'The world circuit and the world championship.',ev:{
-  3:{name:'World circuit, first leg',n:20,field:32,avg:10.2,fee:0,prize:[2000,1200,700],press:.8,venue:'world',final:1},
-  6:{name:'World circuit, second leg',n:20,field:32,avg:10.23,fee:0,prize:[2000,1200,700],press:.82,venue:'world',final:1},
-  9:{name:'World circuit, last leg',n:20,field:32,avg:10.26,fee:0,prize:[2400,1400,800],press:.86,venue:'world',final:1},
-  12:{name:'World championship',n:20,field:36,avg:10.32,fee:0,prize:[5000,3000,1800],press:1,venue:'world',final:1,top:1}},
+ {name:'World circuit',mood:'glow',pay:260,coach:1.6,place:'place on the world circuit',need:117,what:'The world circuit and the world championship.',ev:{
+  3:{name:'World circuit, first leg',n:20,field:32,avg:10.14,fee:0,prize:[2000,1200,700],press:.8,venue:'world',final:1},
+  6:{name:'World circuit, second leg',n:20,field:32,avg:10.17,fee:0,prize:[2000,1200,700],press:.82,venue:'world',final:1},
+  9:{name:'World circuit, last leg',n:20,field:32,avg:10.2,fee:0,prize:[2400,1400,800],press:.86,venue:'world',final:1},
+  12:{name:'World championship',n:20,field:36,avg:10.26,fee:0,prize:[5000,3000,1800],press:1,venue:'world',final:1,top:1}},
   goal:'Win the world championship.'}];
 /* Moving up: top 3 at the season's qualifier, or a whole season of good results on the tour. Keep missing and the
    selectors settle for a little less. Either way the move waits until your Overall is ready for the stage */
@@ -62,8 +62,8 @@ const COACHES=[
  {id:'odile',name:'Odile Marsh',role:'School team coach',need:30,pay:20,all:1.18,spec:'c',best:1.4,face:[3,0,3,1],perks:['notes'],perk:'Match notes: each match also lifts your weakest proficiency'},
  {id:'benno',name:'Benno Krail',role:'Club head coach',need:42,pay:40,all:1.28,spec:'e',best:1.5,face:[0,2,1,2],perks:['zero'],perk:'Checks your zero: your rifle never arrives knocked off'},
  {id:'sunniva',name:'Sunniva Holt',role:'Sports psychologist',need:48,pay:55,all:1.25,spec:'s',best:1.7,face:[0,3,4,1],perks:['calm'],perk:'Match routine: 22% less nerves'},
- {id:'imre',name:'Imre Vass',role:'Former national coach',need:60,pay:95,all:1.45,spec:'c',best:1.7,face:[2,4,5,0],perks:['call','extra'],perk:'Calls exact clicks from behind you, and wins you one more sighter'},
- {id:'lin',name:'Lin Seo',role:'World circuit coach',need:74,pay:180,all:1.65,spec:'s',best:1.9,face:[1,0,0,1],perks:['zero','calm','call','extra'],perk:'The full team: checks zero, calms nerves, calls clicks, extra sighter'}];
+ {id:'imre',name:'Imre Vass',role:'Former national coach',need:51,pay:95,all:1.45,spec:'c',best:1.7,face:[2,4,5,0],perks:['call','extra'],perk:'Calls exact clicks from behind you, and wins you one more sighter'},
+ {id:'lin',name:'Lin Seo',role:'World circuit coach',need:63,pay:180,all:1.65,spec:'s',best:1.9,face:[1,0,0,1],perks:['zero','calm','call','extra'],perk:'The full team: checks zero, calms nerves, calls clicks, extra sighter'}];
 /* Regions: lv runs from 1, a gentle field, to 5, the toughest. It shifts opponents, prizes and practice */
 const LEVEL=['','Gentle','Fair','Solid','Strong','Toughest'];
 const REGIONS=[
@@ -165,7 +165,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
  const out={v:1,legend:o.legend!==false,heir:o.heir?1:0,heard:(Array.isArray(o.heard)?o.heard:[]).slice(-30).map(x=>String(x).slice(0,8)),nm,cid:cidOf(o,nm),...mindOf(o),...juniorOf(o),...roadOf(o),...extrasOf(o),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),name:o.name.slice(0,18),look:lookOf(k),
   kid:o.kid==null?null:int(o.kid,0,4),marks:(Array.isArray(o.marks)?o.marks:[]).slice(0,4).map(x=>num(x,0,1)),
   age:int(o.age,16,99),season:int(o.season,1,99),week:weekOf(time.day),day:time.day,cal:time.cal,done:time.done,intensity:int(o.intensity??1,0,2),leagues,reg:o.reg==null?null:int(o.reg,0,4),sub:int(o.sub,0,3),coach:COACHES.some(q=>q.id===o.coach)&&!(Array.isArray(o.staff)&&o.staff.includes(o.coach))?o.coach:null,staff:COACHES.map(q=>q.id).filter(id=>Array.isArray(o.staff)&&o.staff.includes(id)),life:lifeOf(o),inv:!!o.inv,titles:int(o.titles,0,999),tier:int(o.tier,0,3),step:o.step&&(o.tier|0)%2===0?1:0,money:int(o.money,0,1e12),fresh:int(o.fresh,0,100),
-  stats:Object.fromEntries(Object.keys(STAT).map(i=>[i,num(s[i],1,MAXSTAT,20)])),gear:Object.fromEntries(KIT.map(q=>[q.id,int(g[q.id],0,q.ups.length)])),
+  stats:Object.fromEntries(Object.keys(STAT).map(i=>[i,num(s[i],1,MAXSTAT,20)])),gear:Object.fromEntries(ALLKIT.map(q=>[q.id,int(g[q.id],0,q.ups.length)])),prestige:int(o.prestige,0,PRESTIGEMAX),
   cb:Object.fromEntries(STAGES.map(q=>[q.id,int(o.cb?.[q.id],0,3)])),
   cg:1,mp:mpOf(o),paid:String(o.paid||'').slice(0,20),team:validClub(o.team,o)?o.team:null,bond:int(o.bond,0,12),chem:int(o.chem,0,100,40),
   cls:o.cls in CLASSES?o.cls:'ar10',wins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,o.wins?int(o.wins[id],0,9999):(Array.isArray(o.log)?o.log:[]).filter(q=>q&&q.p===1&&!q.auto&&(q.cls||'ar10')===id).length])),
@@ -317,7 +317,7 @@ const perk=k=>staffOf().some(q=>q.perks.includes(k)),ringNow=()=>Math.min(2,opti
 const knocked=()=>perk('zero')?0:[5,2][C.gear.rifle]||0;
 const weakest=n=>ORDER.slice().sort((a,b)=>C.stats[a]-C.stats[b]||effStat(a)-effStat(b)).slice(0,n); // level ones: what kit leaves lowest
 // what's left to learn: nothing under half a point counts
-const capFor=k=>SOCIAL[k]?100:statCap(),roomFor=k=>Math.max(0,capFor(k)-(k in C.stats?C.stats[k]:C.skill[k]));
+const capFor=k=>SOCIAL[k]?socCap():statCap(),roomFor=k=>Math.max(0,capFor(k)-(k in C.stats?C.stats[k]:C.skill[k]));
 const full=k=>roomFor(k)<.5,taskFull=id=>full(id)&&full(TASKS[id].also)&&full(TASKS[id].skill);
 // the drill worth suggesting: the weakest proficiency with room, else the task whose skill has some
 const nextDrill=()=>weakest(ORDER.length).find(k=>!full(k))||ORDER.filter(k=>!full(TASKS[k].skill)).sort((a,b)=>C.skill[TASKS[a].skill]-C.skill[TASKS[b].skill])[0]||null;
@@ -363,7 +363,7 @@ const nearCap=(v,c)=>Math.max(.3,1-v/c); // harder near the ceiling, never nothi
 // a coach who specializes in a core proficiency helps the position beside it too
 const coreOf=k=>POS.includes(k)?TASKS[k].also:k;
 const gainOf=(k,m)=>8*(.35+.65*m)*nearCap(C.stats[k],statCap()+8)*tier().coach*(C.fresh>=30?1:.55)*lift(coreOf(k))*traitTrain(k);
-const lift=k=>{const h=homeSub();return coachLift(k)*(1+gearFx('train')/100)*(h?1+(h.lv-3)*.05:1)*(1+(C.staff.length?12:coachNow()?C.bond:0)*.01)*(1+CHEMTRAIN*chemX())*(1+synFx('train')/100)*offBoost()*(1+.06*tu('lab'))*(C.ail?.6:1)};
+const lift=k=>{const h=homeSub();return coachLift(k)*(1+gearFx('train')/100)*(h?1+(h.lv-3)*.05:1)*(1+(C.staff.length?12:coachNow()?C.bond:0)*.01)*(1+CHEMTRAIN*chemX())*(1+synFx('train')/100)*offBoost()*(1+.06*tu('lab')+.08*tu('institute'))*(C.ail?.6:1)};
 function coachDlg(){
  const avg=rating(),pc=x=>Math.round((x-1)*100);
  openDlg(`<h2 id="dt">Coaches</h2><p>Coaches boost your drills${C.tier<2?' and get you sighters':''}, more the longer you stay. Paid weekly. At bond 12 you can keep one for half price.</p><p>You have ${cash(C.money)}. Your proficiencies average ${Math.floor(avg)}.</p>${(q=>q?`<p class="nextlock">Next coach: ${q.name}, at an average of ${q.need}.</p>`:'')(COACHES.find(q=>avg<q.need&&q.id!==C.coach&&!C.staff.includes(q.id)))}<div class="cards">${COACHES.map((q,i)=>{const kept=C.staff.includes(q.id),mine=q.id===C.coach,no=C.money<q.pay;
@@ -376,30 +376,44 @@ function coachDlg(){
 let shelf=0,justBought=null,roomSide=0;
 function drawRoom(){
  $('hroom').dataset.show=roomSide;
- $('hroom').innerHTML=`<div class="roomtabs">${['Range bay','Your room'].map((t,i)=>`<button data-side="${i}" aria-pressed="${i===roomSide}">${t}</button>`).join('')}</div>${bayScene(C.look,shown(),justBought)}${denScene(C.gear,justBought)}`;
+ $('hroom').innerHTML=`<div class="roomtabs">${['Range bay','Your room','Workshop'].map((t,i)=>`<button data-side="${i}" aria-pressed="${i===roomSide}">${t}</button>`).join('')}</div>${bayScene(C.look,shown(),justBought)}${denScene(C.gear,justBought)}${workScene(C.gear,justBought)}`;
  justBought=null;
  $('hroom').querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{roomSide=+b.dataset.side;$('hroom').dataset.show=roomSide;$('hroom').querySelectorAll('[data-side]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
  $('hroom').querySelectorAll('[data-s]').forEach(el=>{const go=()=>{audio();openSlot(el.dataset.s)};el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}})}
 function openSlot(id){shelf=SHELVES.indexOf(slotOf(id).shelf);kit();const card=$('dlg').querySelector(`[data-card="${id}"]`);if(card){card.classList.add('look');card.scrollIntoView({block:'center'})}}
 const ownedOf=L=>[L.reduce((a,q)=>a+C.gear[q.id],0),L.reduce((a,q)=>a+q.ups.length,0)];
 function shopCard(q){
- const lv=C.gear[q.id],max=q.ups.length,nx=q.ups[lv],now=itemFx(q,lv),lock=lockOn(q),can=nx&&!lock&&C.money>=nx[1],see=nx&&!lock;
- return `<article class="card item${nx?'':' mine'}" data-card="${q.id}"><div class="who"><h3>${q.name}</h3><span>${levelName(q,lv)}</span></div>
+ const lv=C.gear[q.id]|0,max=q.ups.length,nx=q.ups[lv],now=itemFx(q,lv),lock=lockOn(q),price=nx?priceOf(nx[1]):0,can=nx&&!lock&&C.money>=price,see=nx&&!lock;
+ return `<article class="card item${nx?'':' mine'}${q.sig?' sig':''}" data-card="${q.id}"><div class="who"><h3>${q.name}</h3><span>${levelName(q,lv)}</span></div>
  <div class="swap">${gearPic(q.id,lv,C.gear)}${see?`<i aria-hidden="true">›</i>${gearPic(q.id,lv+1,C.gear)}`:''}</div>
  <div class="pips" aria-label="Level ${lv} of ${max}">${Array.from({length:max},(_,j)=>`<u class="${j<lv?'on':''}${j===max-1?' top':''}"></u>`).join('')}</div><p class="nums">${now?`Now: ${now}`:'Now: no effect'}</p>
- ${see?`<p class="perk"><b>${nx[0]}</b> ${itemFx(q,lv+1).replace(/^./,c=>c.toUpperCase())}</p><footer><span>${cash(nx[1])}</span>${freeable(q)?`<button class="go" data-v="${q.id}" aria-label="Use a free upgrade on ${nx[0]}">Free</button>`:''}<button class="${can?'go':'alt'}" data-b="${q.id}" aria-label="Buy ${nx[0]} for ${cash(nx[1])}"${can?'':' disabled'}>Buy</button></footer>`:nx?`<p class="lock">${lock.replace(/^Sold to/,'Next level: sold to').replace(/^Needs/,'Next level needs')}.</p>`:'<p class="perk">Best there is.</p>'}</article>`}
+ ${see?`<p class="perk"><b>${nx[0]}</b> ${itemFx(q,lv+1).replace(/^./,c=>c.toUpperCase())}</p><footer><span>${cash(price)}</span>${freeable(q)?`<button class="go" data-v="${q.id}" aria-label="Use a free upgrade on ${nx[0]}">Free</button>`:''}<button class="${can?'go':'alt'}" data-b="${q.id}" aria-label="Buy ${nx[0]} for ${cash(price)}"${can?'':' disabled'}>Buy</button></footer>`:nx?`<p class="lock">${lock.replace(/^Sold to/,'Next level: sold to').replace(/^Needs/,'Next level needs')}.</p>`:'<p class="perk">Best there is.</p>'}</article>`}
 // a free upgrade covers anything personal you could buy today, short of the trophy level
-const freeable=q=>C.vouchers>0&&q.shelf!=='Team'&&C.gear[q.id]<q.ups.length-1&&!lockOn(q);
+const freeable=q=>C.vouchers>0&&!q.sig&&q.shelf!=='Team'&&C.gear[q.id]<q.ups.length-1&&!lockOn(q);
 // Skiing and Team stay out of sight until you could use them, unless you already own something there
 const shelfOpen=s=>(s!=='Skiing'&&s!=='Team')||KIT.some(q=>q.shelf===s&&C.gear[q.id]>0)||(s==='Team'?featureOpen('teams'):classOpen('bia')||classOpen('sb'));
 const openKit=()=>KIT.filter(q=>shelfOpen(q.shelf));
 function kit(){
  if(!shelfOpen(SHELVES[shelf]))shelf=0;
- const [have,all]=ownedOf(openKit()),list=KIT.filter(q=>q.shelf===SHELVES[shelf]);
- openDlg(`<h2 id="dt">Shop</h2><p class="purse">You have <b>${cash(C.money)}</b></p>${C.vouchers?`<p class="free"><b>${plural(C.vouchers,'free upgrade')}</b> to spend on your own equipment. Trophy items and club buildings don’t count.</p>`:''}<div class="progress"><span>${have} of ${all} upgrades owned</span><div><u style="width:${100*have/all}%"></u></div></div>${bulkHTML()}${tabsHTML(SHELVES.map(s=>{if(!shelfOpen(s))return'';const [a,b]=ownedOf(KIT.filter(q=>q.shelf===s));return `${s} <small>${a}/${b}</small>`}),shelf)}<div class="cards">${list.map(shopCard).join('')}</div>${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('kit');
- on('no',hub);on('bulk',bulkBuy);bindTabs(i=>{shelf=i;kit()});
- $('dlg').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const q=KIT.find(x=>x.id===b.dataset.v);if(!q||!freeable(q))return;C.vouchers--;C.gear[q.id]++;justBought=q.id;roomSide=BAY.some(s=>s===q.id)?0:roomSide;playSound('cheer');saveC();keepScroll(kit)});
- $('dlg').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const q=KIT.find(x=>x.id===b.dataset.b),nx=q.ups[C.gear[q.id]];if(!nx||lockOn(q)||C.money<nx[1])return;C.money-=nx[1];C.gear[q.id]++;justBought=q.id;roomSide=BAY.some(s=>s[0]===q.id)||RIFLEPARTS.includes(q.id)||q.id==='mat'?0:1;playSound('bolt');saveC();keepScroll(kit)})}
+ const [have,all]=ownedOf(openKit()),list=KIT.filter(q=>q.shelf===SHELVES[shelf]),set=SIG.find(q=>q.shelf===SHELVES[shelf]);
+ openDlg(`<h2 id="dt">Shop</h2><p class="purse">You have <b>${cash(C.money)}</b></p>${C.vouchers?`<p class="free"><b>${plural(C.vouchers,'free upgrade')}</b> to spend on your own equipment. Trophy items and club buildings don’t count.</p>`:''}<div class="progress"><span>${have} of ${all} upgrades owned</span><div><u style="width:${100*have/all}%"></u></div></div>${prestigeHTML()}${bulkHTML()}${tabsHTML(SHELVES.map(s=>{if(!shelfOpen(s))return'';const [a,b]=ownedOf(KIT.filter(q=>q.shelf===s));return `${s} <small>${a}/${b}</small>`}),shelf)}<div class="cards">${list.map(shopCard).join('')}${sigOpen(set)?shopCard(set):''}</div>${sigOpen(set)?'':'<p class="sighint">Max everything on this shelf to open its signature set.</p>'}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('kit');
+ on('no',hub);on('bulk',bulkBuy);on('prestige',prestigeAsk);bindTabs(i=>{shelf=i;kit()});
+ $('dlg').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const q=slotOf(b.dataset.v);if(!q||!freeable(q))return;C.vouchers--;C.gear[q.id]++;justBought=q.id;roomSide=sideOf(q.id);playSound('cheer');saveC();keepScroll(kit)});
+ $('dlg').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const q=slotOf(b.dataset.b),nx=q.ups[C.gear[q.id]|0];if(!nx||lockOn(q)||C.money<priceOf(nx[1]))return;C.money-=priceOf(nx[1]);C.gear[q.id]=(C.gear[q.id]|0)+1;justBought=q.id;roomSide=sideOf(q.id);playSound('bolt');saveC();keepScroll(kit)})}
+// which of the three rooms a piece stands in
+const sideOf=id=>onBench(id)?2:BAY.some(s=>s[0]===id)||RIFLEPARTS.includes(id)||id==='mat'?0:1;
+/* ---------- Prestige: everything you sell back for a higher ceiling ---------- */
+const prestigeReady=()=>(C.prestige|0)<PRESTIGEMAX&&openKit().every(q=>(C.gear[q.id]|0)>=q.ups.length);
+function prestigeHTML(){const n=C.prestige|0,ready=prestigeReady();if(!n&&!ready)return'';
+ return `<div class="prestige"><div><b>${n?`Prestige ${n}`:'Prestige'}</b><span>${n?`+${PRESTIGEADD*n} to your ceiling. Upgrades cost ×${priceUp().toFixed(2)}.`:'Every shelf is full. Start them over for a higher ceiling.'}</span></div>${ready?`<button type="button" class="go" id="prestige">Prestige</button>`:''}</div>`}
+function prestigeAsk(){if(!prestigeReady())return;const n=(C.prestige|0)+1;
+ openDlg(`<h2 id="dt">Prestige ${n}?</h2><ul class="plain"><li>All eight proficiencies and all seven skills go up by ${PRESTIGEADD}, and so does your ceiling.</li><li>Every shop upgrade, signature set and team upgrade you own goes back to nothing, until you buy it again.</li><li>From then on they cost ${(PRESTIGECOST**n).toFixed(2)} times the first price.</li><li>Your money, trophies, coaches and team stay.</li></ul>${acts([['go','Prestige'],['no','Not now','alt']])}`,'no',true);
+ on('no',kit);on('go',()=>{prestige();playSound('cheer');saveC();kit()})}
+function prestige(){if(!prestigeReady())return;
+ C.prestige=(C.prestige|0)+1;
+ for(const k in C.stats)C.stats[k]=Math.min(statCap(),C.stats[k]+PRESTIGEADD);
+ for(const k in C.skill)C.skill[k]=Math.min(SOCIAL[k]?socCap():statCap(),C.skill[k]+PRESTIGEADD);
+ for(const q of ALLKIT)C.gear[q.id]=0;C.tup={};C.optic=null;justBought=null;fillSquad()}
 
 const OFFER=['','The county has taken you into its development group. Companies and rivals know your name now.','Your home club has a locker with your name on it, and other teams will take you too. They pay $40 a week and their coach will run your training.','The national squad called. $120 a week, squad coaching, and no entry fees at standard difficulty.','You’re on the continental circuit. $180 a week, and ranges abroad are open to you.','You’re on the world circuit. $260 a week, and the best ranges there are.'];
 function seasonEnd(){
@@ -413,7 +427,6 @@ function seasonEnd(){
 }
 
 /* ---------- Squad sessions ---------- */
-const chemBar=()=>!onTeam()?'':`<div class="fresh chem"><b>Team chemistry</b><i>${C.chem}</i><span><u style="width:${C.chem}%"></u></span><small>${chemX()>=0?'Lifting':'Dragging on'} your nerves, training and teammates</small></div>`;
 function newUnlocks(){const out=[],chk=(f,c,m)=>{if(c&&!C.seen[f]){C.seen[f]=true;out.push(m)}};
  for(const [id,c] of Object.entries(CLASSES))if(c.need)chk('u_'+id,classOpen(id),`${c.name} is open on the ${PATHS[c.path].name.toLowerCase()} path. You can pick it when next season starts, and read about it under Shooter, then Disciplines.`);
  for(const i of [1,2,3])chk('sc'+i,circuitOpen(i),`The ${CIRCUIT[i].name.toLowerCase()} is open to you: harder matches, better team perks and stronger club upgrades. Look under World.`);

@@ -27,7 +27,7 @@ const order=L=>L.sort((a,b)=>(isBia()?a.v-b.v:b.v-a.v||countback(a,b))||(a.me?-1
 // who is good is settled by the world seed. Some are on the rise over the seasons and some are fading
 const skill=i=>{const r=seeded(worldSeed(),'sk',i),v=(r()-.5)*.44,arc=r();return v+(arc<.18?.014:arc>.84?-.012:0)*Math.min(12,(C.season||1)-1)};
 const clubEdge=n=>(seeded(worldSeed(),'club',n)()-.5)*.4;
-const tmAvg=k=>clamp(7.7+k/100*2.6+mateLift(C.chem)+.04*tu('trange')+.03*tu('bench'),7,10.6);
+const tmAvg=k=>clamp(7.7+k/100*2.6+mateLift(C.chem)+.04*tu('trange')+.03*tu('bench')+.05*tu('dynasty'),7,10.6);
 const shotsFor=ev=>isBia()?ev.bouts*5:C.cls==='p3'?Math.max(6,Math.round(ev.n/3)*3):ev.n;
 /* ---------- A match grows with you, the way real ones do ---------- */
 // by stage: how many sighters you're offered, and how many shots a final fires before anyone goes home.
@@ -269,7 +269,7 @@ function finishEvent(place){
   // a good team day pulls people together, and leaning on them wears it thin
   const each=mean(M.mates,m=>m.v),letDown=!quit&&(isBia()?own>each*1.07:own<each*.95);
   let d=(tp===1?6:tp<=3?3:1)*(ev.kind==='team'?2:1)*teamOf().rate*(1+gearFx('chem')/100)*charmX()*chemUp();if(letDown)d=-3/charmX();if(quit)d=-6/charmX(); // walking off on your club costs you
-  C.chem=clamp(C.chem+Math.round(d),0,100);
+  C.chem=clamp(C.chem+Math.round(d),floorOf(),100);
   if(!quit){clubPoints(tp<=3?2:1);for(const q of C.squad)if(!q.stand&&M.mates.some(m=>m.n===q.n))growMate(q,.4)} // shooting for the team is how people improve
   let after='';
   if(ev.kind==='team'){C.done[ev.day]=tp;const q=teamStage(ev,L,quit);after=q.after;
