@@ -175,7 +175,7 @@ function gearFx(key,gear=C.gear){const kind=FX[key][0],times=kind==='x'||kind===
  for(const r of earned()){const x=r.fx[key];if(x!=null){if(times)v*=x;else v+=x}}return v}
 
 /* ---------- Disciplines: four paths of three. Each path starts with a format anyone can shoot,
-   and the next two open as that path's proficiency grows ---------- */
+   and the next two open one at a time, as you win in the one before and that path's proficiency grows ---------- */
 const PATHS={
  indoor:{name:'Indoor',stat:'b',text:'Still air and a still body. It grows with your breathing.'},
  outdoor:{name:'Outdoor',stat:'c',text:'Wind and distance. It grows with your control.'},
@@ -222,6 +222,8 @@ const CLASSES={
   intro:['Ski a loop, shoot five targets, and ski again, out in the snow.','Pacing is everything: the speed you arrive with is the heart rate you shoot with.']}};
 const isRace=id=>CLASSES[id]?.kind==='bia';
 const needFor=(id,q=C)=>{const c=CLASSES[id];return c.need?c.need-(q.home===c.path?HOMEOFF:0):0};
+// a path is a straight line, in the order above: each discipline follows the one before it
+const prevOf=id=>{const L=Object.keys(CLASSES).filter(k=>CLASSES[k].path===CLASSES[id].path);return L[L.indexOf(id)-1]||null};
 
 /* ---------- Mastery and hardened versions ---------- */
 // The ceiling on a proficiency or skill before mastery and the rest, and what each prestige adds to it

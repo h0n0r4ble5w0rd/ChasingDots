@@ -24,7 +24,7 @@ const CHAPTERS={
   ['Your story and trait',lines([['Your story','sets your allowance and how sure of yourself you start.'],['Your trait','makes one proficiency or skill train faster and count for more.'],['It also','makes another one train slower.']])]]},
  disc:{name:'Disciplines',sub:'Four paths, three steps each',cards:()=>[
   ['Where you start',lines([['Indoor, outdoor, field or action.','You pick one before the junior years.'],['At 18','the first step of all four paths is open.'],['You shoot one','in every competition, and may change as a season starts.']])],
-  ['Moving along a path',lines([...Object.entries(PATHS).map(([p,P])=>[`${P.name}:`,`${Object.values(CLASSES).filter(c=>c.path===p).map(c=>c.name).join(', then ')}. Grows with ${STAT[P.stat].toLowerCase()}.`]),['Your starting path',`opens its later steps ${HOMEOFF} points sooner.`]])]]},
+  ['Moving along a path',lines([...Object.entries(PATHS).map(([p,P])=>[`${P.name}:`,`${Object.values(CLASSES).filter(c=>c.path===p).map(c=>c.name).join(', then ')}. Grows with ${STAT[P.stat].toLowerCase()}.`]),['One step at a time.',`Win ${STEPWINS} matches in a discipline and grow the path’s proficiency to open the one after it.`],['Your starting path',`opens its later steps ${HOMEOFF} points sooner.`]])]]},
  nerve:{name:'Confidence and form',sub:'Why some days are better than others',cards:()=>[
   ['Confidence',lines([['Shoot better than your usual','and it rises. Shoot worse and it drops.'],['Duels and walking out','move it too.'],['It drifts back','toward the middle over time.']])],
   ['When it’s low',lines([['Back to basics,','under Rest and work, wins some of it back.']])],

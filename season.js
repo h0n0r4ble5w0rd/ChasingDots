@@ -4,9 +4,14 @@ const CHEMLOW=35,CHEMNERVE=.3,CHEMTRAIN=.25; // below the first, a squad is work
 const mateLift=c=>.25+(c-50)/100; // what chemistry is worth to each teammate, in points a shot
 const effStat=(k,q=C)=>clamp(((k in q.stats?q.stats[k]:q.skill[k])+(FX[k]?gearFx(k,q.gear):0))*traitEdge(k,q),0,SOCIAL[k]?socCap(q):statCap(q))*(SOCIAL[k]?1:1-ailCut(q));
 const tire=n=>Math.round(n*gearFx('tired')*(C?.dd?DD_TIRE:1));
-// open if your path's proficiency has reached it, or you have already competed in it
-const classOpen=(id,q=C)=>!CLASSES[id].need||q.stats[PATHS[CLASSES[id].path].stat]>=needFor(id,q)||(q.life?.tally?.[id]?.n|0)>0||(q.wins?.[id]|0)>0;
-const gateText=id=>`${STAT[PATHS[CLASSES[id].path].stat]} ${needFor(id)}`;
+/* A discipline opens when the one before it on its path is open and has been won STEPWINS times (its first mastery),
+   and the path's proficiency has reached it. One you have already competed in stays open */
+const STEPWINS=MASTERY[0],winsAt=(id,q=C)=>q.wins?.[id]|0;
+const classOpen=(id,q=C)=>{const c=CLASSES[id],p=prevOf(id);
+ return !c.need||(q.life?.tally?.[id]?.n|0)>0||winsAt(id,q)>0||classOpen(p,q)&&winsAt(p,q)>=STEPWINS&&q.stats[PATHS[c.path].stat]>=needFor(id,q)};
+const gateText=id=>`${plural(STEPWINS,'win')} in ${CLASSES[prevOf(id)].name} and ${STAT[PATHS[CLASSES[id].path].stat]} ${needFor(id)}`;
+// how far along that you are
+const gateNow=id=>{const stat=PATHS[CLASSES[id].path].stat;return `${plural(Math.min(STEPWINS,winsAt(prevOf(id))),'win')} and ${STAT[stat]} ${Math.floor(C.stats[stat])}`};
 const weekFresh=()=>Math.round((8+gearFx('fresh')+(perk('fresh')?4+perkLv('fresh'):0)+(onTeam()&&C.chem>=75?3:0)-(onTeam()&&C.chem<CHEMLOW?3:0)+synFx('fresh')+3*tu('suite')+(C.rested===C.season?4:0))*(C.dd?DD_RECOVER:1)-(ddWorn()?DD_SLOW:0));
 const weekMoney=()=>tier().pay-coachPay()-(onTeam()&&!C.dd?duesOf(teamOf()):0)+grant()+PSHOP[tu('pshop')]+sponsorPay()-(C.dd?ddRent():0);
 const money=n=>(n<0?'−':'+')+cash(Math.abs(n));
@@ -229,16 +234,16 @@ function introDlg(id,label,go,back){
  const c=CLASSES[id],P=PATHS[c.path],steps=Object.keys(CLASSES).filter(k=>CLASSES[k].path===c.path),at=steps.indexOf(id);
  C.seen['i_'+id]=true;saveC();
  openDlg(`<h2 id="dt">${c.name}</h2><p class="said">${P.name} path, step ${at+1} of ${steps.length}</p>${c.intro.map(t=>`<p>${t}</p>`).join('')}
- <ul class="fxlist"><li>Shot ${posText(c)}</li><li>${c.need?`Opens at ${gateText(id)}`:'Open from the start'}</li></ul>
+ <ul class="fxlist"><li>Shot ${posText(c)}</li><li>${c.need?`Opens with ${gateText(id)}`:'Open from the start'}</li></ul>
  <div class="acts"><button class="go" id="go">${label}</button><button class="alt" id="try">Try it first</button>${back?'<button class="alt" id="no" data-esc="1">Back</button>':''}</div>`,'go');
  on('go',go);on('try',()=>discPractice(id,()=>introDlg(id,label,go,back)));if(back)on('no',back)}
 function classDlg(pick){ // the discipline is chosen once, as a season starts
  const card=id=>{const c=CLASSES[id],mine=!pick&&id===C.cls,open=classOpen(id),crown=C.crowns[id],stat=PATHS[c.path].stat;
-  return `<article data-piece="cls_${id}" class="card${mine?' mine':''}${open?'':' locked'}">${ic(c.icon)}<div class="who"><h3>${c.name}</h3><span>${c.pos.map(k=>`${STAT[k]} ${Math.round(effStat(k))}`).join(', ')}</span></div><p class="perk">${c.about}</p>${open?trackHTML(id):''}${crown?`<p class="nums"><b>Hardened:</b> ${HARD[id]}</p><p class="nums">${exOpen(id)?`<b>Extreme:</b> ${EXTREME[id]}`:`After ${EXWINS} hardened match wins it turns extreme (${C.hwins[id]} so far).`}</p>${exOpen(id)&&!isRace(id)?`<p class="nums">${xBack(id)?'Finished: your full sighting and auto sight-in are back.':`Three sighters and a set-up until you have every mastery here (${rankOf(id)} of ${MASTERY.length}) and a title won at extreme (${C.xtitles[id]?'done':'not yet'}).`}</p>`:''}`:''}<footer><span>${mine?`This season${VERSION[hardLv()]}`:!open?`Opens at ${gateText(id)} (you have ${Math.floor(C.stats[stat])})`:pick?VERSION[exOpen(id)?2:C.crowns[id]?1:0].replace(', ','Shot ')||'':'From next season'}</span><button type="button" class="link" data-about="${id}">About</button>${pick&&open?`<button class="go" data-c="${id}" style="margin-left:auto" aria-label="Shoot ${c.name} this season">Choose</button>`:''}</footer></article>`};
+  return `<article data-piece="cls_${id}" class="card${mine?' mine':''}${open?'':' locked'}">${ic(c.icon)}<div class="who"><h3>${c.name}</h3><span>${c.pos.map(k=>`${STAT[k]} ${Math.round(effStat(k))}`).join(', ')}</span></div><p class="perk">${c.about}</p>${open?trackHTML(id):''}${crown?`<p class="nums"><b>Hardened:</b> ${HARD[id]}</p><p class="nums">${exOpen(id)?`<b>Extreme:</b> ${EXTREME[id]}`:`After ${EXWINS} hardened match wins it turns extreme (${C.hwins[id]} so far).`}</p>${exOpen(id)&&!isRace(id)?`<p class="nums">${xBack(id)?'Finished: your full sighting and auto sight-in are back.':`Three sighters and a set-up until you have every mastery here (${rankOf(id)} of ${MASTERY.length}) and a title won at extreme (${C.xtitles[id]?'done':'not yet'}).`}</p>`:''}`:''}<footer><span>${mine?`This season${VERSION[hardLv()]}`:!open?`Opens with ${gateText(id)} (you have ${gateNow(id)})`:pick?VERSION[exOpen(id)?2:C.crowns[id]?1:0].replace(', ','Shot ')||'':'From next season'}</span><button type="button" class="link" data-about="${id}">About</button>${pick&&open?`<button class="go" data-c="${id}" style="margin-left:auto" aria-label="Shoot ${c.name} this season">Choose</button>`:''}</footer></article>`};
  // each path folds away, so the page is as long as the one you're reading
  const paths=Object.entries(PATHS).map(([p,P])=>{const ids=Object.keys(CLASSES).filter(id=>CLASSES[id].path===p),shown=CLASSES[C.cls].path===p||C.home===p;
-  const open=ids.filter(id=>classOpen(id)),next=ids.filter(id=>!classOpen(id)).sort((a,b)=>needFor(a)-needFor(b))[0];
-  return `<details class="path"${shown?' open':''}><summary><b>${P.name} path${C.home===p?', your home ground':''}</b><span>${next?`Next at ${gateText(next)}`:'All open'}</span></summary><p class="nums">${P.text}${C.home===p?` Its next steps open ${HOMEOFF} points sooner.`:''}</p><div class="cards">${open.map(card).join('')}</div>${next?`<p class="nextlock">Next: ${CLASSES[next].name} at ${gateText(next)}. You have ${Math.floor(C.stats[P.stat])}.</p>`:''}</details>`}).join('');
+  const open=ids.filter(id=>classOpen(id)),next=ids.find(id=>!classOpen(id));
+  return `<details class="path"${shown?' open':''}><summary><b>${P.name} path${C.home===p?', your home ground':''}</b><span>${next?`Next: ${CLASSES[next].name}`:'All open'}</span></summary><p class="nums">${P.text}${C.home===p?` Its next steps open ${HOMEOFF} points sooner.`:''}</p><div class="cards">${open.map(card).join('')}</div>${next?`<p class="nextlock">Next: ${CLASSES[next].name}, with ${gateText(next)}. You have ${gateNow(next)}.</p>`:''}</details>`}).join('');
  openDlg(`<h2 id="dt">${pick?'Pick a discipline':'Disciplines'}</h2><p>${pick?`Yours for all of season ${C.season}.`:'Yours until the season ends.'}</p><p>Stat cap ${statCap()}. ${heat()?`${plural(heat(),'hardened version')} unlocked, so everything is tougher.`:'A world title makes a discipline harder for good.'}</p>${paths}<div class="acts"><button class="alt" id="no">${pick?'Main menu':'Back to the season'}</button></div>`,'no',true);if(!pick)$('no').dataset.esc=1;
  if(!pick)secBar('class');on('no',pick?title:hub);
  const take=id=>{C.cls=id;C.picked=C.season;playSound('bolt');saveC();hub()};
