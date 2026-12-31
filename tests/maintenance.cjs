@@ -3,7 +3,7 @@ const {fixtures,chromium,device,check,finish}=require('./lib.cjs');
 const HOUR=36e5;
 (async()=>{
  const browser=await chromium.launch({args:['--no-sandbox']}),[,save]=fixtures().find(([n])=>n==='late-game');
- let release=Date.now()+5*HOUR,version='2027-01-01.1',live=null;
+ let release=Date.now()+5*HOUR,version='2099-01-01.1',live=null; // later than any version the game will have
  const {page,errors}=await device(browser,{save,width:390,height:760,setup:async p=>{
   await p.route('**/maintenance.json*',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({release:new Date(release).toISOString(),version})}));
   await p.route('**/version.json*',r=>live?r.fulfill({contentType:'application/json',body:JSON.stringify({v:live})}):r.continue())}});
@@ -23,7 +23,7 @@ const HOUR=36e5;
  live=version;await page.evaluate(()=>window.stillHere=1);
  await at(-60e3);await page.waitForFunction(()=>!window.stillHere,null,{timeout:8000}).catch(()=>{});await page.waitForTimeout(600);
  check(!await page.evaluate(()=>window.stillHere)&&!await has('maint'),'then the page reloads itself into it');
- version='2027-02-01.1';await at(.5*HOUR);check(await has('maint'),'(closed again for the next check)');
+ version='2099-02-01.1';await at(.5*HOUR);check(await has('maint'),'(closed again for the next check)');
  await page.evaluate(()=>window.stillHere=1);
  await at(-3*HOUR);check(!await has('maint'),'a release that never arrives doesn’t lock anyone out');
  check(await page.evaluate(()=>window.stillHere===1&&![...document.body.children].some(c=>c.inert)),'and everything works again, with no reload');
