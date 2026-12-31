@@ -252,7 +252,7 @@ function tallyMatch(){const T=C.life.tally[C.cls],H=isBia()?M.bshots||[]:(M.S||[
 // a top-three finish rains dots, in the colors of the medal
 const burst=place=>`<div class="burst" aria-hidden="true">${Array.from({length:40},(_,i)=>`<i style="left:${(i*61+7)%100}%;--s:${7+i%3*3}px;--d:${(i%10)*.11}s;background:${[['#ffd45e','#fff4e8','#ffb01f'],['#e9eef2','#fff4e8','#b9c3cc'],['#e4ab79','#fff4e8','#b87842']][place-1][i%3]}"></i>`).join('')}</div>`;
 function finishEvent(place){
- let heartHtml='';const was=snap(),ev=M.ev,quit=M.mine==null,auto=!!M.auto,zeroed=!!M.zeroed&&!quit,before={...C.stats};let prize=0,tprize=0,tp=0,teamHtml='',lgNote='',order0=null;
+ let heartHtml='';const was=snap(),ev=M.ev,quit=M.mine==null,auto=!!M.auto,sim=!!M.sim,learn=!auto||sim,zeroed=!!M.zeroed&&!quit,before={...C.stats};let prize=0,tprize=0,tp=0,teamHtml='',lgNote='',order0=null;
  if(ev.kind!=='team'){
   place=place||ev.field;prize=Math.round((ev.prize[place-1]||0)*(1+gearFx('prize')/100));
   if(ev.kind==='tour'){ // points for the season tour go to the first eight
@@ -285,7 +285,7 @@ function finishEvent(place){
  const peakWas=peakRank(C.cls),formWas=formRank(C.cls),capWas=statCap();
  if(!quit){C.life.matches++;if(!auto){const b=C.life.best[C.cls];C.life.best[C.cls]=b?(isBia()?Math.min:Math.max)(b,M.avg):M.avg;recordScore(C.cls,M.avg);tallyMatch()}}
  const gain={},rankWas=rankOf(C.cls),heatWas=heat();
- if(!quit&&!auto){
+ if(!quit&&learn){
   const shot=cls().pos,worth_=k=>k==='s'?.9+1.4*ev.press:!POS.includes(k)?.7:shot.includes(k)?1:.55;
   for(const k of ORDER)C.stats[k]=clamp(C.stats[k]+worth_(k)*matchRoom(C.stats[k]),1,statCap());
   if(perk('notes')){const w=weakest(1)[0];C.stats[w]=clamp(C.stats[w]+.8*matchRoom(C.stats[w]),1,statCap())}
@@ -296,7 +296,7 @@ function finishEvent(place){
    heartHtml=`<p><b>Heart:</b> you broke ${n} of ${H.length} shots under ${CALM_BPM} beats a minute.${C.stats.s-was_>=.05?` Staying calm trained your stress management, +${(C.stats.s-was_).toFixed(1)}.`:' Lower your rifle and let it slow before the next one.'}</p>`}}
  for(const k of ORDER)gain[k]=C.stats[k]-before[k];
  if(zeroed)gainSoc('intel',1.2);
- if(!quit&&!auto){gainSoc('intel',.6);gainSoc('charm',.4+((ev.kind==='team'?tp:place)<=3?.9:0))}
+ if(!quit&&learn){gainSoc('intel',.6);gainSoc('charm',.4+((ev.kind==='team'?tp:place)<=3?.9:0))}
  let sabHtml='';if(sabNow()){const who=soc('intel')>=50;sabHtml=`<p class="sab"><b>Sabotage.</b> ${SAB[sabNow()].t} ${who?`You’re fairly sure it was ${NAMES[M.sab.by]}.`:'You can’t tell who did it.'}</p>`;gainSoc('intel',1);M.sab.kind=null}
  C.fresh=clamp(C.fresh-tire(auto?10:isBia()?28:22),0,100);
  if(!quit&&!auto&&ev.kind!=='team'&&place===1)C.wins[C.cls]++;
@@ -310,7 +310,7 @@ function finishEvent(place){
  const risen=(rankOf(C.cls)>rankWas?`<p><b>${cls().name} mastery ${rankOf(C.cls)}. Your stats can now reach ${statCap()}, and your opponents have got better.</b></p>`:'')+(heat()>heatWas?`<p><b>${cls().name} is hardened from your next match on, and every discipline is now tougher.</b> ${HARD[C.cls]}</p>`:'')+opened;
  const had=C.inbox?.[0]; // whatever is posted from here on is new mail
  if(!quit&&place>0&&place<=3&&ev.kind!=='open')scoutNotice(place);
- const patrons=!quit&&!auto&&place>0&&place<=3&&ev.kind!=='open'?sponsorResult(place):'';
+ const patrons=!quit&&learn&&place>0&&place<=3&&ev.kind!=='open'?sponsorResult(place):'';
  const passHtml=ev.kind==='away'&&!quit?stampPassport(ev,place):'';
  if(ev.kind!=='away')C.done[ev.day]=place||tp;C.day+=evDays(ev);C.bump=0;C.hype=0;C.prep=0;sweepFix();saveC();
  const riv=ev.kind==='tour'&&!quit?afterRivals(rivalsHere(),order0,place):'';
@@ -321,6 +321,7 @@ function finishEvent(place){
  for(const t of risen.match(/<p>.*?<\/p>/g)||[])post('Mastery',t);
  const fresh=had?C.inbox.indexOf(had):(C.inbox||[]).length;saveC();
  const other=changes(was,{train:1});saveC();
+ if(sim){const out={name:ev.name,place:ev.kind==='team'?tp:place,of:ev.kind==='team'?`${ev.field} clubs`:ev.field,prize:prize+tprize};M=null;return out}
  const big=ev.kind==='team'?ordinal(tp):ordinal(place),of=ev.kind==='team'?`${ev.field} clubs`:ev.field;
  const inFinal=!quit&&M.fin&&[...M.fin,...M.out].find(q=>q.me);
  const line=quit?'withdrew':inFinal&&!isBia()&&!auto?`${fmt(M.mine,M.ins)} to qualify, ${fmt(inFinal.v,inFinal.ins)} in the\u00a0final`:isBia()?`${raceTime(M.mine)}${auto?', auto-raced':`, ${M.hits} of ${ev.bouts*5} targets`}`:auto?`${fmt(M.mine,M.ins)}, auto-fired`:`${fmt(M.mine,M.ins)} (${M.avg.toFixed(Math.max(2,M.dp))} a shot)`;

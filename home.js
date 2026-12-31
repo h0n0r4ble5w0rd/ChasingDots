@@ -77,12 +77,13 @@ function freshHTML(){
  return `<div class="freshline${tired?' tired':''}"><b>Freshness ${f}</b><span><u style="width:${f}%"></u></span><small>${tired?'Too tired: training pays about half and your arms give out sooner. Rest first.':f<55?`Getting tired. Under 30, training pays about half. A rest day brings back ${REST}.`:'Rested, so training pays in full. Training and shifts wear this down.'}</small></div>`}
 function timeHTML(){
  const free=freeDays(),e=mustEv(),opt=nextFix()?evAt(nextFix()):null;
- if(!free)return `<h2>No free days</h2><p>${e?'Training opens again once the competition is over.':'The season is done.'}</p>${freshHTML()}`;
+ const sim=simOpen()?'<button class="alt" id="hsim">Sim the season</button>':'';
+ if(!free)return `<h2>No free days</h2><p>${e?'Training opens again once the competition is over.':'The season is done.'}</p>${freshHTML()}${sim?`<div class="quick">${sim}</div>`:''}`;
  const tabs=TIMETABS(),acts_=tabs[timeTab][1],range=a=>{const lo=daysOf(a,0),hi=daysOf(a,2);return lo===hi?plural(lo,'day'):`${lo} to ${hi} days`};
  const first=!C.off&&!C.tut.first;
  return `<div class="freehead"><h2>Plan your days</h2><p><b>${free} free ${free===1?'day':'days'}</b> ${C.off?'before you’re back competing':e?`before ${e.trip?'you leave for':'the'} ${e.name}`:'until the season ends'}${opt&&!C.off&&opt.day-C.day<free?`. ${opt.name} in ${plural(opt.day-C.day,'day')}, if you want it`:''}.</p></div>
  ${freshHTML()}
- <div class="quick"><button class="alt" id="hrest">Rest a day</button><button class="alt" id="hskipfree">${e?opt&&!C.off&&opt.day-C.day<free?`Rest until day ${opt.day}`:'Rest until then':C.off?'Rest out the year':'Rest out the season'}</button>${plannerOpen()?'<button class="alt" id="hpilot">Planner</button>':''}</div>
+ <div class="quick"><button class="alt" id="hrest">Rest a day</button><button class="alt" id="hskipfree">${e?opt&&!C.off&&opt.day-C.day<free?`Rest until day ${opt.day}`:'Rest until then':C.off?'Rest out the year':'Rest out the season'}</button>${plannerOpen()?'<button class="alt" id="hpilot">Planner</button>':''}${sim}</div>
  ${first?'<p class="starthere">Start here: Breathing, below.</p>':''}
  <div class="seg" role="tablist" aria-label="Ways to spend days">${tabs.map(([n],i)=>`<button role="tab" data-tt="${i}" aria-selected="${i===timeTab}">${n}</button>`).join('')}</div>
  ${timeTab?`<div class="grid">${acts_.map(tile).join('')}</div>`:`<div class="grid pairs"><p class="colhead">Core</p><p class="colhead">Position</p>${acts_.filter(a=>ORDER.includes(a.id)).map(tile).join('')}</div>
@@ -92,7 +93,7 @@ function bindTime(){
  $('htime').querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{audio();timeTab=+b.dataset.tt;playSound('click');$('htime').innerHTML=timeHTML();bindTime();$('htime').querySelector(`[data-tt="${timeTab}"]`).focus({preventScroll:true})});
  $('htime').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{audio();sessionDlg(b.dataset.a)});
  $('htime').querySelectorAll('[data-fo]').forEach(b=>b.onclick=()=>{audio();C.focus=C.focus===b.dataset.fo?null:b.dataset.fo;saveC();$('htime').querySelectorAll('[data-fo]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.fo===C.focus))});
- on('hrest',()=>sessionDlg('rest'));on('hskipfree',restUp);on('hpilot',pilotDlg)}
+ on('hrest',()=>sessionDlg('rest'));on('hskipfree',restUp);on('hpilot',pilotDlg);on('hsim',simDlg)}
 
 /* ---------- Your room: everything you own, on show ---------- */
 function roomDlg(){
