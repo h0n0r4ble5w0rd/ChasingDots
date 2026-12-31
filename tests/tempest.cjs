@@ -14,6 +14,8 @@ const L=require('./lib.cjs');
  await page.evaluate(()=>{shut();C.tut={...C.tut,on:0,hub:1,range:1,ref:1,first:1,six:1};C.brk=false;C.picked=C.season;for(const p of pieces())C.intro[p.id]=1;saveC();hub();BD.tab="all";bdDlg()});
  await page.click('#tlboard');await page.waitForSelector('#tlview img');
  L.check(await page.evaluate(()=>document.getElementById('veil').inert===true),'nothing behind the card takes a tap');
+ const [dl]=await Promise.all([page.waitForEvent('download',{timeout:8000}).catch(()=>null),page.click('#tlsave')]);
+ L.check(dl?.suggestedFilename()==='chasing-dots-leaderboard.png','the card saves as a picture',dl?.suggestedFilename());
  await page.keyboard.press('Escape');await page.waitForTimeout(150);
  L.check(await page.evaluate(()=>!document.getElementById('tlview')&&!document.getElementById('veil').inert&&!document.getElementById('veil').hidden),'closing the card leaves the page as it was');
  // back to orange, from Make it yours
