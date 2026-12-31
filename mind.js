@@ -16,7 +16,7 @@ const LATER=[
  {id:'t3',name:'A name on the world circuit',text:'A reporter asks what set you apart, all the way back. You find you know the answer.'}];
 const storyOf=(q=C)=>STORIES.find(s=>s.id===q?.story)||LATER.find(s=>s.id===q?.story)||null;
 
-/* ---------- Six traits, one for each proficiency. Each lifts one and holds another back ---------- */
+/* ---------- Six traits, one each for the four core proficiencies, Intel and Charm. Each lifts one and holds another back ---------- */
 const TRAITS=[
  {id:'lungs',name:'Deep lungs',up:'b',down:'charm',text:'Your breath goes out slowly and stays out. You’d rather be breathing than chatting.'},
  {id:'hands',name:'Steady hands',up:'c',down:'e',text:'You could thread a needle on a bus. Holding that still wears you out.'},
@@ -28,11 +28,13 @@ const TRAIT_UP=1.25,TRAIT_DOWN=.75,TRAIT_EDGE=1.08,TRAIT_START=6;
 const traitOf=q=>TRAITS.find(t=>t.id===q?.trait)||null;
 const traitTrain=(k,q=C)=>{const t=traitOf(q);return !t?1:t.up===k?TRAIT_UP:t.down===k?TRAIT_DOWN:1}; // how fast it trains
 const traitEdge=(k,q=C)=>traitOf(q)?.up===k?TRAIT_EDGE:1; // how much it counts for once you have it
-const profName=k=>STAT[k]||SOC[k];
+const profName=k=>STAT[k]||SKILL[k];
 const traitText=t=>`${profName(t.up)} starts higher, counts for ${Math.round((TRAIT_EDGE-1)*100)}% more and trains ${Math.round((TRAIT_UP-1)*100)}% faster. ${profName(t.down)} trains ${Math.round((1-TRAIT_DOWN)*100)}% slower.`;
 function takeTrait(id){
  const t=TRAITS.find(q=>q.id===id);if(!t||C.trait)return;C.trait=id;
- if(t.up in SOC)C.soc[t.up]=clamp(C.soc[t.up]+TRAIT_START+2,0,100);else C.stats[t.up]=clamp(C.stats[t.up]+TRAIT_START,1,statCap())}
+ if(SOCIAL[t.up]){C.skill[t.up]=clamp(C.skill[t.up]+TRAIT_START+2,0,100);return}
+ // a core trait brings its position up with it, so the shooter starts level
+ for(const k of [t.up,TASKS[t.up].also])C.stats[k]=clamp(C.stats[k]+TRAIT_START,1,statCap())}
 
 /* ---------- The screen that tells the story and asks for the trait ---------- */
 function storyScreen(done){

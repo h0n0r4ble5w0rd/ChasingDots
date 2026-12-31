@@ -1,7 +1,11 @@
 // The career: childhood tryout, 100-day season, kit, matches, finals. Cold bore lives here as a mini game.
 /* ---------- What a shooter is made of ---------- */
-const STAT={b:'Breathing',c:'Control',s:'Stress management',e:'Efficiency'};
-const STATNOTE={b:'longer steady breath',c:'smaller sway, cleaner trigger',s:'slower heart in big moments',e:'settles faster, tires slower'};
+// eight proficiencies: four core ones, and one for each position, with movement for the skis and the running target
+const STAT={b:'Breathing',c:'Control',s:'Stress management',e:'Efficiency',prone:'Prone',kneel:'Kneeling',stand:'Standing',move:'Movement'};
+// two of the seven skills are about people: they stop at 100 and nothing on the line knocks them back
+const SOCIAL={intel:1,charm:1};
+const STATNOTE={b:'longer steady breath',c:'smaller sway, cleaner trigger',s:'slower heart in big moments',e:'settles faster, tires slower',
+ prone:'steadier lying down',kneel:'steadier kneeling or sitting',stand:'steadier on your feet',move:'faster loops, smoother swing'};
 // Six stages. The save keeps the money level (tier 0 to 3) and a step within it, so older careers keep their place
 const LADDER=[
  {name:'Independent',mood:'morning',pay:10,coach:1,place:'place',need:0,what:'Tour matches, training days, the shop and your own kit.',ev:{
@@ -102,14 +106,14 @@ let C=null;
  gains well under that count in full, bigger ones shrink as they close on it. A drill played poorly, or left
  to routine, has a lower limit, so playing it well still pays when everything else is maxed.
  There is no limit on a season ---------- */
-const PERDAY=1.5,KNEE=.6,MARKED=['stats','skill','adv','soc'];
+const PERDAY=1.5,KNEE=.6,MARKED=['stats','skill'];
 function sessionCap(days,m=1){return PERDAY*days*(C&&C.off?1.5:1)*(.6+.4*m)} // a year off has time for longer days
 const taper=(g,cap)=>g<=cap*KNEE?g:cap-cap*(1-KNEE)*Math.exp(-(g-cap*KNEE)/(cap*(1-KNEE)));
 const numbersNow=()=>Object.fromEntries(MARKED.map(g=>[g,{...C[g]}]));
 function limitSession(before,days,m=1){const cap=sessionCap(days,m);
  for(const g of MARKED)for(const k in C[g]){const d=C[g][k]-before[g][k];if(d>0)C[g][k]=before[g][k]+taper(d,cap*traitTrain(k))}} // a trait raises or lowers the limit too
 // where every number stood as the season began, for the Stats page
-const freshMark=q=>({season:q.season,off:q.off?1:0,stats:{...q.stats},skill:{...q.skill},adv:{...q.adv},soc:{...q.soc}});
+const freshMark=q=>({season:q.season,off:q.off?1:0,stats:{...q.stats},skill:{...q.skill}});
 function markSeason(){if(!C||C.kid!=null||!C.stats)return;const m=C.mark;if(!m||m.season!==C.season||m.off!==(C.off?1:0))C.mark=freshMark(C)}
 function gained(g,k){markSeason();return C.mark&&C.kid==null?Math.max(0,C[g][k]-(C.mark[g][k]??C[g][k])):0}
 function markOf(o,out){const m=o.mark;if(!m||m.season!==out.season||m.off!==(out.off?1:0))return freshMark(out);
@@ -139,9 +143,23 @@ function timeOf(o,leagues,nm){
  else{const plan=(Array.isArray(o.plan)?o.plan:[]).slice(0,30).map(x=>int(x,-3,23)),list=plan.filter(Boolean);
   if(list.filter(k=>TOURDAY[k]).join()==='3,6,9,12'&&fits(list)){const t=calFromWeeks(plan,int(o.week,1,plan.length),done,season,seed);return {...t,cal:withFixtures(t.cal,t.day,t.done,season,seed),leagues}}}
  return {cal:baseCal(season,seed),done:{},day:1,leagues:[]}}
+/* A save from before the eight-point wheel. Each position starts level with the core four, so Overall doesn't move,
+   or higher where Hold, Position or Skiing had been trained past that. Intel and Charm become skills */
+const OLDPOS={kneel:'position',stand:'hold',move:'ski'};
+function positionsFrom(stats,adv){
+ if(!stats||stats.prone!=null)return stats;
+ const core=mean(CORE,k=>num(stats[k],1,MAXSTAT,20));
+ return {...stats,...Object.fromEntries(POS.map(k=>[k,Math.max(core,num(adv?.[OLDPOS[k]],0,MAXSTAT,0))]))}}
+const skillsFrom=(skill,soc)=>soc?{...soc,...skill}:skill;
+function eightPoint(o){
+ const both=q=>q&&{...q,stats:positionsFrom(q.stats,q.adv),skill:skillsFrom(q.skill,q.soc)};
+ const out=both(o);
+ if(out.mark)out.mark=both(out.mark);
+ if(out.off?.start)out.off={...out.off,start:both(out.off.start)};
+ return out}
 function tidy(o){ // a save may come from a pasted code, so rebuild it field by field
  if(!o||typeof o!=='object'||typeof o.name!=='string')return null;
- const nm=namesOf(o);o=migrateClubs(o,OLDNAMES);const people=peopleOf(o);const k=o.look||{},s=o.stats||{},g=o.gear||{},int=(v,a,b)=>Math.round(num(v,a,b));
+ const nm=namesOf(o);o=eightPoint(migrateClubs(o,OLDNAMES));const people=peopleOf(o);const k=o.look||{},s=o.stats||{},g=o.gear||{},int=(v,a,b)=>Math.round(num(v,a,b));
  let leagues=(Array.isArray(o.leagues)?o.leagues:[]).slice(0,3).map(q=>{const seven=(L,a,b,f)=>Array.from({length:7},(_,i)=>f(L?.[i],a,b));return {id:String(q?.id),who:seven(q?.who,0,NAMES.length-1,int),av:seven(q?.av,6,10.6,num),pts:seven(q?.pts,0,99,int),me:int(q?.me,0,99)}});
  const time=timeOf(o,leagues,nm);leagues=time.leagues;
  const out={v:1,legend:o.legend!==false,heir:o.heir?1:0,heard:(Array.isArray(o.heard)?o.heard:[]).slice(-30).map(x=>String(x).slice(0,8)),nm,cid:cidOf(o,nm),...mindOf(o),...juniorOf(o),...roadOf(o),...extrasOf(o),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),name:o.name.slice(0,18),look:lookOf(k),
@@ -154,7 +172,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
   disc:{d50:int(o.disc?.d50,0,3),d300:int(o.disc?.d300,0,3),p3:int(o.disc?.p3,0,3)}, // medals from the old side events, kept in the save
   crowns:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,o.crowns?!!o.crowns[id]:(Array.isArray(o.log)?o.log:[]).some(q=>q&&q.e==='World championship'&&q.p===1&&(q.cls||'ar10')===id)])),hard:!!(o.hard&&o.crowns?.[o.cls]),extreme:!!(o.extreme&&o.hard&&o.crowns?.[o.cls]&&(o.hwins?.[o.cls]|0)>=EXWINS),
   hwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.hwins?.[id],0,9999)])),xwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.xwins?.[id],0,9999)])),picked:o.picked==null?(o.week>1||o.day>1?int(o.season,1,99):0):int(o.picked,0,99),
-  adv:{hold:num(o.adv?.hold,0,MAXSTAT,0),position:num(o.adv?.position,0,MAXSTAT,0),ski:num(o.adv?.ski,0,MAXSTAT,0)},seen:Object.fromEntries(['mfocus','mrelease','mmatch','plan','auto','sc1','sc2','sc3','dp1','dp2','dp3',...Object.keys(CLASSES).flatMap(id=>['u_'+id,'i_'+id,'l_'+id])].map(k=>[k,!!o.seen?.[k]])),home:o.home in PATHS?o.home:null,
+  seen:Object.fromEntries(['mfocus','mrelease','mmatch','plan','auto','sc1','sc2','sc3','dp1','dp2','dp3',...Object.keys(CLASSES).flatMap(id=>['u_'+id,'i_'+id,'l_'+id])].map(k=>[k,!!o.seen?.[k]])),home:o.home in PATHS?o.home:null,
   teamQ:int(o.teamQ??o.teamRound,0,4),teamOut:!!o.teamOut,teamTitles:{postal:int(o.teamTitles?.postal,0,999),regional:int(o.teamTitles?.regional,0,999),national:int(o.teamTitles?.national,0,999),continental:int(o.teamTitles?.continental,0,999)},
   tour:Object.fromEntries(Object.entries(o.tour||{}).filter(([k])=>k==='me'||NAMES[k]).map(([k,v])=>[k,int(v,0,999)])),
   cpts:Object.fromEntries(Object.entries(o.cpts||{}).slice(0,24).map(([k,v])=>[String(k).slice(0,40),int(v,0,999)])),
@@ -203,8 +221,24 @@ const DRILL={
   proText:'Five falling targets, seven pellets, 28 seconds. Spare pellets and spare time both count.',
   mark:r=>{const n=r.plates.length,d=r.plates.filter(q=>q.down).length,all=d===n;return .55*d/n+(all?.2*Math.min(1,(stage.n-r.shots.length)/(stage.n-n))+.25*clamp(r.clock/18,0,1):0)},
   say:['A lot of BBs for not many cans.','Most of them down, without much waste.','Quick, tidy, and you still had BBs in your pocket.']}};
-const ORDER=['b','c','s','e'],grade=m=>m<.45?0:m<.78?1:2;
-const bars=(st,gain)=>`<div class="stats">${ORDER.map(k=>`<div data-k="${k}"><b>${ic(k)}${STAT[k]}</b><i>${Math.round(st[k])}${gain?.[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${clamp(st[k],0,100)}%"></u></span><small>${STATNOTE[k]}</small></div>`).join('')}</div>`;
+// one for each position. stance is the row of STANCE it's shot in
+DRILL.prone={stance:0,pro:{...A10,name:'Prone string',n:5},
+ proText:'Five shots from the mat. The hold is at its steadiest here, so only a clean, unhurried string scores well.',
+ mark:r=>clamp((mean(r.shots,exactOf)-9)/1.6,0,1)};
+DRILL.kneel={stance:1,pro:{...A10,air:0,name:'Kneeling discs',tins:'disc',n:8,time:34,at:[[-4.4,1.6],[-2.2,-1.4],[0,1.2],[2.2,-1.6],[4.4,1.4]],span:[6,4.2]},
+ proText:'From the knee, knock down discs set high and low, swinging your aim between them.',
+ mark:r=>{const n=r.plates.length,d=r.plates.filter(q=>q.down).length;return .7*d/n+.3*clamp(r.clock/16,0,1)}};
+DRILL.stand={stance:2,nofire:true,pro:{...A10,air:0,name:'Standing hold',track:'dot',time:20,drift:.6,reach:.9,n:1},
+ proText:'No shots. Stand and keep the ring pinned to the dot for 20 seconds, longer and tighter than the control drill.',
+ mark:r=>clamp(r.on/.88,0,1)};
+DRILL.move={puff:.75,pro:{...A10,air:0,field:7,name:'Range under load',tins:'disc',unit:'round',n:8,time:40,at:[[-4.4,0],[-2.2,0],[0,0],[2.2,0],[4.4,0]],span:[6,4]},
+ proText:'Hard intervals, then straight onto the mat with your heart still going. Put all five targets down.',
+ mark:r=>{const d=r.plates.filter(q=>q.down).length;return .7*d/r.plates.length+.3*clamp(r.clock/20,0,1)}};
+const CORE=['b','c','s','e'],POS=['prone','kneel','stand','move'],ORDER=[...CORE,...POS],grade=m=>m<.45?0:m<.78?1:2;
+const statIcon=k=>POS.includes(k)?'p_'+k:k; // the gear already has an icon called stand
+// core ones first, then the positions. A card from an older version only knows the core four
+const bars=(st,gain)=>[['Core',CORE],['Position',POS]].map(([head,keys])=>{const L=keys.filter(k=>st[k]!=null);
+ return L.length?`<p class="stathead">${head}</p><div class="stats pairs">${L.map(k=>`<div data-k="${k}"><b>${ic(statIcon(k))}${STAT[k]}</b><i>${Math.round(st[k])}${gain?.[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${clamp(st[k],0,100)}%"></u></span><small>${STATNOTE[k]}</small></div>`).join('')}</div>`:''}).join('');
 
 /* ---------- Title ---------- */
 function title(){
@@ -258,14 +292,14 @@ function regionDlg(r,done,back){
 /* ---------- Age ten: four exercises in the back yard ---------- */
 const START=m=>8+32*m;
 function kidHub(){
- shut();stage=null;run=null;mood='morning';go('make');const i=C.kid,k=ORDER[i],prev=ORDER[i-1],fin=i>=4;
- const list=`<ol class="marks">${ORDER.map((q,j)=>`<li class="${j<i?'did':j===i?'now':''}"><b>${STAT[q]}</b><span>${j<i?Math.round(START(C.marks[j])):j===i?'Now':''}</span></li>`).join('')}</ol>`;
+ shut();stage=null;run=null;mood='morning';go('make');const i=C.kid,k=CORE[i],prev=CORE[i-1],fin=i>=4;
+ const list=`<ol class="marks">${CORE.map((q,j)=>`<li class="${j<i?'did':j===i?'now':''}"><b>${STAT[q]}</b><span>${j<i?Math.round(START(C.marks[j])):j===i?'Now':''}</span></li>`).join('')}</ol>`;
  const said=prev?`<p class="said">“${DRILL[prev].say[grade(C.marks[i-1])]}”</p>`:'';
  if(!fin)$('make').innerHTML=`<div class="figbox">${figure(C.look,{},true)}</div><div class="paper big"><h2>${i?STAT[k]:'Age ten'}</h2>${i?said:`<p>Your aunt lines up cans on the back fence and hands you an airsoft rifle. Today shows what you’re good at.</p>`}${i?'':`<h3>First, ${STAT[k].toLowerCase()}</h3>`}<p>${DRILL[k].kidText}</p>${list}${keysHelp({nofire:k==='c'})}<div class="acts"><button class="go" id="kgo">Pick up the airsoft rifle</button><button class="alt" id="kback">Menu</button></div></div>`;
- else{const st=Object.fromEntries(ORDER.map((q,j)=>[q,START(C.marks[j])])),top=ORDER.slice().sort((a,b)=>st[b]-st[a]);
+ else{const st=Object.fromEntries(CORE.map((q,j)=>[q,START(C.marks[j])])),top=CORE.slice().sort((a,b)=>st[b]-st[a]);
   $('make').innerHTML=`<div class="figbox">${figure(C.look,{})}</div><div class="paper big">${said}<h2>Six years later</h2><p>You’re 16, with a borrowed rifle and two junior seasons ahead.</p><p>Strongest: ${STAT[top[0]].toLowerCase()}. Needs work: ${STAT[top[3]].toLowerCase()}.</p>${bars(st)}<div class="acts"><button class="go" id="kgo">Start your junior years</button><button class="alt" id="kredo">Do the back yard again</button></div></div>`}
  on('kback',title);on('kredo',()=>{C.kid=0;C.marks=[];saveC();kidHub()});
- on('kgo',()=>{if(fin){ORDER.forEach((q,j)=>C.stats[q]=START(C.marks[j]));Object.assign(C,{skill:skillSeed(C.stats),kid:null,mark:null,age:16,season:1,week:1,day:1,cal:baseCal(),done:{},tier:0,step:0,money:120,fresh:100,jr:jrFirst(),story:null,trait:null,news:'Your aunt: “Juniors first. Learn it properly while nobody’s counting.”'});saveC();storyScreen(()=>{C.jr.cr=storyOf().allow||20;saveC();jrHub()});return}
+ on('kgo',()=>{if(fin){CORE.forEach((q,j)=>{C.stats[q]=C.stats[TASKS[q].also]=START(C.marks[j])});Object.assign(C,{skill:skillSeed(C.stats),kid:null,mark:null,age:16,season:1,week:1,day:1,cal:baseCal(),done:{},tier:0,step:0,money:120,fresh:100,jr:jrFirst(),story:null,trait:null,news:'Your aunt: “Juniors first. Learn it properly while nobody’s counting.”'});saveC();storyScreen(()=>{C.jr.cr=storyOf().allow||20;saveC();jrHub()});return}
   const st={...DRILL[k].kid,coach:!!C.tut?.on,quit:kidHub,quitText:'Back to your aunt',done:r=>{C.marks[i]=clamp(DRILL[k].mark(r,true),0,1);C.kid=i+1;saveC();kidHub()}};st.opt={F:F_KID,pressure:DRILL[k].press||0};begin(st,st.opt);if(k==='s')say('Your cousins: “Five cans! Go!”',2.4)});
  layout();$('make').scrollTop=0;
  if(C.tut.on&&!C.tut.range)rangeTour();
@@ -281,12 +315,12 @@ const coachLift=k=>{const r=staffOf().map(q=>(q.spec===k?q.best:q.all)-1).sort((
 const canSight=()=>C.tier>1||!!leadCoach(); // the squad brings its own staff
 const perk=k=>staffOf().some(q=>q.perks.includes(k)),ringNow=()=>Math.min(2,opticNow()),advNow=()=>Math.max(gearFx('advice'),perk('call')?2:0,intelAdvice());
 const knocked=()=>perk('zero')?0:[5,2][C.gear.rifle]||0;
-const weakest=n=>ORDER.slice().sort((a,b)=>C.stats[a]-C.stats[b]).slice(0,n);
+const weakest=n=>ORDER.slice().sort((a,b)=>C.stats[a]-C.stats[b]||effStat(a)-effStat(b)).slice(0,n); // level ones: what kit leaves lowest
 // what's left to learn: nothing under half a point counts
-const capFor=k=>k in SOC?100:statCap(),roomFor=k=>Math.max(0,capFor(k)-(k in C.stats?C.stats[k]:k in C.skill?C.skill[k]:k in C.adv?C.adv[k]:C.soc[k]));
-const full=k=>roomFor(k)<.5,taskFull=id=>full(id)&&full(TASKS[id].skill);
+const capFor=k=>SOCIAL[k]?100:statCap(),roomFor=k=>Math.max(0,capFor(k)-(k in C.stats?C.stats[k]:C.skill[k]));
+const full=k=>roomFor(k)<.5,taskFull=id=>full(id)&&full(TASKS[id].also)&&full(TASKS[id].skill);
 // the drill worth suggesting: the weakest proficiency with room, else the task whose skill has some
-const nextDrill=()=>weakest(4).find(k=>!full(k))||ORDER.filter(k=>!full(TASKS[k].skill)).sort((a,b)=>C.skill[TASKS[a].skill]-C.skill[TASKS[b].skill])[0]||null;
+const nextDrill=()=>weakest(ORDER.length).find(k=>!full(k))||ORDER.filter(k=>!full(TASKS[k].skill)).sort((a,b)=>C.skill[TASKS[a].skill]-C.skill[TASKS[b].skill])[0]||null;
 const REACH=[1,.8,.4,0],shift=s=>s?(s.lv-3)*.12*REACH[C.tier]:0; // how much the local field matters at each tier
 function evOf(p){ // home first, then around your region, then the other four regions
  const e=tier().ev[p];if(!e||C.reg==null)return e;
@@ -326,10 +360,12 @@ function privateHTML(){
  return `<p>Points every round. A skipped round scores nothing.${canSight()?'':' No sighters without a coach.'}${payX()>1?` ${cash(buyIn(0))} a round.`:''}</p><p>You have ${cash(C.money)}.${C.titles?` You have won ${plural(C.titles,'private league')}.`:''}</p>${C.inv?'':'<p class="nextlock">Finish top 3 in a private league to be invited to a bigger one.</p>'}<div class="kit">${LEAGUES.map((d,i)=>{if(d.inv&&!C.inv)return'';const g=C.leagues.find(q=>q.id===d.id),fee=buyIn(share(d.fee)),full=!g&&!leagueDays(d.rounds),no=full||C.money<fee;
   return `<div${d.inv?' data-piece="lamp"':''}><div><b>${d.name}</b><span>${d.rounds} rounds of ${leagueShots(d)} shots</span></div><div><b>${d.rule}</b><span>${full?'Not enough of the season left to fit it in':`Winner takes ${cash(pays(share(d.purse[0])))}, each round pays ${cash(pays(share(d.round)))}`}</span></div>${g?`<b>${begun(g)?ordinal(placeIn(g)):'Joined'}</b>`:`<button class="${no?'alt':'go'}" data-l="${i}" aria-label="Join the ${d.name} for ${cash(fee)}"${no?' disabled':''}>${cash(fee)}</button>`}</div>`}).join('')}</div>${C.leagues.filter(begun).map(tableOf).join('')}`}
 const nearCap=(v,c)=>Math.max(.3,1-v/c); // harder near the ceiling, never nothing
-const gainOf=(k,m)=>8*(.35+.65*m)*nearCap(C.stats[k],statCap()+8)*tier().coach*(C.fresh>=30?1:.55)*lift(k)*traitTrain(k);
+// a coach who specializes in a core proficiency helps the position beside it too
+const coreOf=k=>POS.includes(k)?TASKS[k].also:k;
+const gainOf=(k,m)=>8*(.35+.65*m)*nearCap(C.stats[k],statCap()+8)*tier().coach*(C.fresh>=30?1:.55)*lift(coreOf(k))*traitTrain(k);
 const lift=k=>{const h=homeSub();return coachLift(k)*(1+gearFx('train')/100)*(h?1+(h.lv-3)*.05:1)*(1+(C.staff.length?12:coachNow()?C.bond:0)*.01)*(1+CHEMTRAIN*chemX())*(1+synFx('train')/100)*offBoost()*(1+.06*tu('lab'))*(C.ail?.6:1)};
 function coachDlg(){
- const avg=mean(ORDER,k=>C.stats[k]),pc=x=>Math.round((x-1)*100);
+ const avg=rating(),pc=x=>Math.round((x-1)*100);
  openDlg(`<h2 id="dt">Coaches</h2><p>Coaches boost your drills${C.tier<2?' and get you sighters':''}, more the longer you stay. Paid weekly. At bond 12 you can keep one for half price.</p><p>You have ${cash(C.money)}. Your proficiencies average ${Math.floor(avg)}.</p>${(q=>q?`<p class="nextlock">Next coach: ${q.name}, at an average of ${q.need}.</p>`:'')(COACHES.find(q=>avg<q.need&&q.id!==C.coach&&!C.staff.includes(q.id)))}<div class="cards">${COACHES.map((q,i)=>{const kept=C.staff.includes(q.id),mine=q.id===C.coach,no=C.money<q.pay;
   if(avg<q.need&&!mine&&!kept)return'';return `<article data-piece="coach_${q.id}" class="card${mine||kept?' mine':''}">${portrait(q.face)}<div class="who"><h3>${q.name}</h3><span>${q.role}</span></div><p class="perk">${q.perk}</p><p class="nums">${STAT[q.spec]} +${pc(q.best)}%, other drills +${pc(q.all)}%</p>${mine?`<p class="nums"><b>Bond ${C.bond} of 12</b></p>`:''}<footer><span>${cash(coachFee(q))} a week</span>${kept?'<b>Yours for good</b>':mine?`<span style="display:flex;flex-wrap:wrap;gap:6px">${C.bond>=12?`<button class="go" data-keep aria-label="Keep ${q.name} for good at ${cash(Math.round(q.pay/2))} a week">Keep at ${cash(Math.round(q.pay/2))}</button>`:''}<button class="alt" data-c="-1" aria-label="Let ${q.name} go">Let go</button></span>`:`<button class="${no?'alt':'go'}" data-c="${i}" aria-label="Hire ${q.name} for ${cash(q.pay)} a week"${no?' disabled':''}>Hire</button>`}</footer></article>`}).join('')}</div>${synergyHTML()}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('coach');
  on('no',hub);$('dlg').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{audio();const q=COACHES[b.dataset.c];if(q){if(C.money<q.pay)return;C.money-=q.pay}const had=synergies().map(o=>synKey(o.p));C.coach=q?q.id:null;C.bond=0;playSound('bolt');saveC();
@@ -355,7 +391,7 @@ function shopCard(q){
 // a free upgrade covers anything personal you could buy today, short of the trophy level
 const freeable=q=>C.vouchers>0&&q.shelf!=='Team'&&C.gear[q.id]<q.ups.length-1&&!lockOn(q);
 // Skiing and Team stay out of sight until you could use them, unless you already own something there
-const shelfOpen=s=>(s!=='Skiing'&&s!=='Team')||KIT.some(q=>q.shelf===s&&C.gear[q.id]>0)||(s==='Team'?featureOpen('teams'):C.adv.ski>0||unlocked('ski'));
+const shelfOpen=s=>(s!=='Skiing'&&s!=='Team')||KIT.some(q=>q.shelf===s&&C.gear[q.id]>0)||(s==='Team'?featureOpen('teams'):classOpen('bia')||classOpen('sb'));
 const openKit=()=>KIT.filter(q=>shelfOpen(q.shelf));
 function kit(){
  if(!shelfOpen(SHELVES[shelf]))shelf=0;
@@ -376,24 +412,7 @@ function seasonEnd(){
  openDlg(`<h2 id="dt">Season ${C.season-1} is over</h2>${wrap}${wearText(worn)}${L.length?`<ul class="log">${L.map(q=>`<li><b>${esc(q.e)}</b><span>${q.p?ordinal(q.p):`Club ${ordinal(q.tp)}`}, ${isRace(q.cls)?raceTime(q.a)+' a loop':q.a.toFixed(2)+' a shot'}</span></li>`).join('')}</ul>`:'<p>You didn’t shoot a match this season.</p>'}${moved?`<p><b>${moved}</b></p>`:''}<p>${up?OFFER[stageOf()]:last===5?C.champ?`World champion, ${plural(C.champ,'time')} over. They’ll all be coming for you next year.`:'The title is still out there.':earned?`Your ${LADDER[last+1].place} is earned and waiting. The selectors want an Overall of ${LADDER[last+1].need} first.`:`You stay ${last?'at the same level':'independent'} for now. ${goalText()}`}</p>${up?`<div class="gift"><b>New at this stage</b><p>${tier().what}</p>${(L=>L.length?`<p>Unlocked early for you: ${andList(L)}.</p>`:'')(doorsOf(C).filter(id=>DOORAT[id]===stageOf()&&DOORAT[id]<LOCKS[id].at).map(id=>LOCKS[id].name))}</div>`:''}${acts([['go','Plan the break']])}`,'go',true);on('go',hub);
 }
 
-/* ---------- Advanced proficiencies and squad sessions ---------- */
-const ADV={hold:'Hold',position:'Position',ski:'Skiing'},ADVNOTE={hold:'steadier at long range',position:'balanced across stances',ski:'faster loops in biathlon'};
-const unlocked=k=>Object.keys(CLASSES).some(id=>(CLASSES[id].adv||'hold')===k&&classOpen(id));
-const COMBO={
- hold:{name:'Hold work',sub:'Breathing + Control → Hold',gate:'hold',trains:['b','c'],
-  text:'Keep the ring pinned to the dot for 20 seconds, longer and tighter than the control drill. This is the steady hold long range lives on.',
-  drill:()=>({...A10,air:0,name:'Hold work',track:'dot',time:20,drift:.6,reach:.9,n:1}),mark:r=>clamp(r.on/.88,0,1)},
- position:{name:'Position work',sub:'Control + Efficiency → Position',gate:'position',trains:['c','e'],
-  text:'Knock down discs set high and low, swinging your aim between them. This builds the balance three-position needs.',
-  drill:()=>({...A10,air:0,name:'Position work',tins:'disc',n:8,time:34,at:[[-4.4,1.6],[-2.2,-1.4],[0,1.2],[2.2,-1.6],[4.4,1.4]],span:[6,4.2]}),
-  mark:r=>{const n=r.plates.length,d=r.plates.filter(q=>q.down).length;return .7*d/n+.3*clamp(r.clock/16,0,1)}},
- ski:{name:'Ski intervals',sub:'Efficiency → Skiing',gate:'ski',trains:['e'],
-  text:'Hard intervals, then straight onto the mat with your heart still going. Put all five targets down.',puff:.75,
-  drill:()=>({...A10,air:0,field:7,name:'Range under load',tins:'disc',unit:'round',n:8,time:40,at:BIA_AT,span:[6,4]}),
-  mark:r=>{const d=r.plates.filter(q=>q.down).length;return .7*d/r.plates.length+.3*clamp(r.clock/20,0,1)}}};
-const gainAdv=(k,m)=>7*(.4+.6*m)*nearCap(C.adv[k],statCap()+5)*tier().coach*(C.fresh>=30?1:.6)*lift(COMBO[k].trains[0]);
-const advBars=gain=>{const ks=Object.keys(ADV).filter(k=>C.adv[k]>0||unlocked(k));if(!ks.length)return'';
- return `<div class="stats adv">${ks.map(k=>`<div><b>${ADV[k]}</b><i>${Math.round(effStat(k))}${gain&&gain[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${Math.min(100,effStat(k))}%"></u></span><small>${ADVNOTE[k]}</small></div>`).join('')}</div>`};
+/* ---------- Squad sessions ---------- */
 const chemBar=()=>!onTeam()?'':`<div class="fresh chem"><b>Team chemistry</b><i>${C.chem}</i><span><u style="width:${C.chem}%"></u></span><small>${chemX()>=0?'Lifting':'Dragging on'} your nerves, training and teammates</small></div>`;
 function newUnlocks(){const out=[],chk=(f,c,m)=>{if(c&&!C.seen[f]){C.seen[f]=true;out.push(m)}};
  for(const [id,c] of Object.entries(CLASSES))if(c.need)chk('u_'+id,classOpen(id),`${c.name} is open on the ${PATHS[c.path].name.toLowerCase()} path. You can pick it when next season starts, and read about it under Shooter, then Disciplines.`);
@@ -402,7 +421,7 @@ function newUnlocks(){const out=[],chk=(f,c,m)=>{if(c&&!C.seen[f]){C.seen[f]=tru
  chk('auto',autoOpen(),'Auto sight-in is open. Your rig can now set and correct your sights in matches. Switch it on or off under Setup.');
  for(const m of MODS)chk('m'+m.id,modOpen(m.id),`Rig add-on open: ${m.name}. ${m.text}`);
  chk('plan',plannerOpen(),'The planner is open. Set a routine and it will fill your free days.');
- out.push(...newTechs());skiFloor();
+ out.push(...newTechs());
  return out}
 /* ---------- Cold bore, the mini game ---------- */
 let cbCareer=false,freeD=300,freeW='light';

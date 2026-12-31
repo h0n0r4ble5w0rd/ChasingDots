@@ -15,7 +15,7 @@ const lines=L=>`<ul class="tips">${L.map(([b,t])=>`<li><b>${b}</b> ${t}</li>`).j
 const CHAPTERS={
  junior:{name:'Junior years',sub:'Ages 16 and 17',cards:()=>[
   ['Two short seasons',lines([['14 weeks each,','and one thing to do each week.'],['Four meets','a season. Nothing rides on them but confidence and pocket money.'],['An allowance','of credits comes every week. It buys junior kit.'],['Coaches, teams, sponsors and travel','open at 18. Spare credits turn into starting money.']])],
-  ['Your story and trait',lines([['Your story','sets your allowance and how sure of yourself you start.'],['Your trait','makes one proficiency train faster and count for more.'],['It also','makes another one train slower.']])]]},
+  ['Your story and trait',lines([['Your story','sets your allowance and how sure of yourself you start.'],['Your trait','makes one proficiency or skill train faster and count for more.'],['It also','makes another one train slower.']])]]},
  disc:{name:'Disciplines',sub:'Four paths, three steps each',cards:()=>[
   ['Where you start',lines([['Indoor, outdoor, field or action.','You pick one before the junior years.'],['At 18','the first step of all four paths is open.'],['You shoot one','in every competition, and may change as a season starts.']])],
   ['Moving along a path',lines([...Object.entries(PATHS).map(([p,P])=>[`${P.name}:`,`${Object.values(CLASSES).filter(c=>c.path===p).map(c=>c.name).join(', then ')}. Grows with ${STAT[P.stat].toLowerCase()}.`]),['Your starting path',`opens its later steps ${HOMEOFF} points sooner.`]])]]},
@@ -25,7 +25,8 @@ const CHAPTERS={
   ['Shooting form',lines([['Every shot','it can click, and the sight goes calm, or slip.'],['It grows','with confidence, freshness, Focus and Balance.']])]]},
  days:{name:'Days and training',sub:'What to do between matches',cards:()=>[
   ['A season is 100 days',lines([['Matches','fall on fixed days. Everything before them is yours to plan.'],['Each activity','takes days. Pick its tile under Plan your days to see how many.'],['Optional dates','can be skipped.'],['After day 100','you choose how to spend the break.']])],
-  ['Training is how you improve',lines([['Seven tasks','each raise a proficiency and a skill together.'],['Press a tile,','choose how hard, then play the drill or take routine practice.'],['Playing it well','teaches up to twice as much.']])],
+  ['Eight proficiencies',lines([['Four core:','breathing, control, stress management and efficiency.'],['Four positions:','prone, kneeling, standing and movement. Each counts in the matches shot that way.'],['Seven skills','sit beside them, Intel and Charm among them.']])],
+  ['Training is how you improve',lines([['Core drills','raise a core proficiency, the position beside it and a skill.'],['Position drills','lead with the position instead.'],['Press a tile,','choose how hard, then play the drill or take routine practice.'],['Playing it well','teaches up to twice as much.']])],
   ['Use it or lose it',lines([['Numbers slip','a little between seasons.'],['Skipping practice or running yourself down','can leave you ill or hurt.']])],
   ['Three kinds of days',lines([['Training','raises both wheels.'],['With others','is your squad, coaches and clubhouse.'],['Rest and work','restores freshness and pays for kit.']])]]},
  rest:{name:'Freshness and rest',sub:'The thing most first seasons miss',cards:()=>[
@@ -94,13 +95,13 @@ const closeIt=(title,text,extra)=>({free:1,title,text,until:atHub,...extra});
 const press=(at,title,text,then,extra)=>({at,press:true,title,text,then,...extra});
 // the first one runs in the first junior week, so the basics are known before they matter
 const tourJunior=()=>[
- press('#htime .grid','Spend your first week','A junior week holds one thing. Each practice builds a proficiency and a skill, and costs some of your freshness, the bar above. Press the Suggested tile, or any other.',
+ press('#htime .grid','Spend your first week','A junior week holds one thing. Each practice builds a core proficiency, the position beside it and a skill, and costs some of your freshness, the bar above. Press the Suggested tile, or any other.',
   closeIt('Do the week','Play the drill yourself, or take routine practice. Playing it well teaches up to twice as much.',
    {when:()=>!!$('dlg').querySelector('.take'),until:w=>atHub()&&jrWeek()!==w.week,back:w=>atHub()&&jrWeek()===w.week}),
   {press:'[data-a]',start:w=>w.week=jrWeek()}),
  ...(narrow()?[press('#hswitch [data-v="stats"]','See what you’ve built','Press My stats.',
-   press('#hswitch [data-v="plan"]','Your two wheels','Proficiencies are how you shoot. Skills are your tools: trigger, focus, vision, balance and adaptability. Press Plan my week to go back.'))]
-  :[press('#hrec','Your two wheels','On the right are your proficiencies, how you shoot, and your skills, your tools. For the numbers behind them, press Records, at the top.',
+   press('#hswitch [data-v="plan"]','Your two wheels','Eight proficiencies, four core and four for positions, are how you shoot. Seven skills are your tools. Press Plan my week to go back.'))]
+  :[press('#hrec','Your two wheels','On the right are your eight proficiencies, four core and four for positions, and your seven skills. For the numbers behind them, press Records, at the top.',
    closeIt('Just for reading','Nothing in here spends a week or a credit. Close it to go on.'))]),
  press('#hinbox','Your inbox','Messages after a meet or a match collect here. Press it.',closeIt('Your inbox','A number on the button means something is new. Close it to go on.')),
  press('#hnav [data-j="shop"]','Junior kit','Your allowance arrives every week. Press Junior kit to see what it buys.',closeIt('Small upgrades','What you buy stays with you as an adult. Close this when you’ve looked.')),

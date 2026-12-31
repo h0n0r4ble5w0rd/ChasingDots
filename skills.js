@@ -1,8 +1,9 @@
 // Skills beyond the four proficiencies, the techniques they unlock, and the Focus you can call on in a match
-const SKILL={trg:'Trigger',foc:'Focus',vis:'Vision',bal:'Balance',adp:'Adaptability'};
-const SKILLNOTE={trg:'a quicker, cleaner break',foc:'calm you can call for on the line',vis:'reads wind, sharper hold',bal:'quiet between breaths',adp:'shrugs off travel and foreign ranges'};
+const SKILL={trg:'Trigger',foc:'Focus',vis:'Vision',bal:'Balance',adp:'Adaptability',intel:'Intel',charm:'Charm'};
+const SKILLNOTE={trg:'a quicker, cleaner break',foc:'calm you can call for on the line',vis:'reads wind, sharper hold',bal:'quiet between breaths',adp:'shrugs off travel and foreign ranges',intel:'reads your sights, fine-tunes the kit',charm:'sponsors, squad and rivals'};
 const SKILLFROM={trg:'c',foc:'s',vis:'e',bal:'e',adp:'s'}; // which proficiency's coaching helps
-const skillSeed=st=>({trg:clamp(st.c*.6,10,100),foc:clamp(st.s*.6,10,100),vis:clamp((st.c+st.e)*.28,10,100),bal:clamp(st.e*.6,10,100),adp:12});
+const CRAFT=Object.keys(SKILLFROM); // the five that are about the shooting itself. Intel and Charm are about people
+const skillSeed=st=>({trg:clamp(st.c*.6,10,100),foc:clamp(st.s*.6,10,100),vis:clamp((st.c+st.e)*.28,10,100),bal:clamp(st.e*.6,10,100),adp:12,intel:20,charm:25});
 for(const k in SKILL)FX[k]=['add',SKILL[k]];
 // kit that sharpens a skill, up to this much at its last level
 for(const [id,k,max] of [['trigger','trg',14],['journal','foc',10],['monitor','foc',8],['visor','vis',8],['glasses','vis',10],['board','bal',12],['boots','bal',6],['travel','adp',14],['meals','adp',6]]){
@@ -55,33 +56,37 @@ const HONE={
   drill:()=>({...A10,air:0,field:7,name:'Odd conditions',tins:'disc',n:7,time:32,at:[[-4.4,1],[-2.2,-1],[0,1],[2.2,-1],[4.4,1]],span:[6,4]}),
   mark:r=>{const d=r.plates.filter(q=>q.down).length;return .75*d/r.plates.length+.25*clamp(r.clock/14,0,1)}}};
 /* ---------- Training tasks ----------
-   Each one raises a proficiency and a skill together, and most take turns between two exercises */
+   Each raises a proficiency, the one partnered with it and a skill, and most take turns between two exercises.
+   A core drill leads with the core proficiency and a position drill with the position */
 const TASKS={
- b:{skill:'bal',plays:['b','bal']},
- c:{skill:'trg',plays:['c','trg']},
- s:{skill:'foc',plays:['s','foc']},
- e:{skill:'vis',plays:['e','vis']},
+ b:{also:'prone',skill:'bal',plays:['b','bal']},
+ c:{also:'stand',skill:'trg',plays:['c','trg']},
+ s:{also:'kneel',skill:'foc',plays:['s','foc']},
+ e:{also:'move',skill:'vis',plays:['e','vis']},
+ prone:{also:'b',skill:'vis',plays:['prone','vis']},
+ kneel:{also:'s',skill:'bal',plays:['kneel','bal']},
+ stand:{also:'c',skill:'trg',plays:['stand','trg']},
+ move:{also:'e',skill:'adp',plays:['move','adp']},
  intel:{skill:'adp',plays:['flow','adp']},
- charm:{skill:'adp',plays:['flow']},
- disc:{skill:null,plays:['disc']}};
-const DISCSKILL={hold:'vis',position:'bal',ski:'adp'};
-const PAIRED=.7; // each half of a pair gets this much of what a session for it alone would teach
+ charm:{skill:'adp',plays:['flow']}};
+const LEAD=.9,ALSO=.5; // what the two proficiencies in a drill are worth, against a drill for either alone
+const PAIRED=.7; // and the skill beside them
 const taskPlay=id=>{const L=TASKS[id].plays;return L[(C.reps?.[id]|0)%L.length]};
 const taskDone=id=>{C.reps={...C.reps,[id]:(C.reps?.[id]|0)+1}};
 // the exercise behind a task today: a proficiency drill, or the skill drill it takes turns with
 function exercise(v){
  const venue=()=>C.tier?'club':'hall';
- if(v in DRILL){const d=DRILL[v];return {name:d.pro.name,text:d.proText,nofire:v==='c',play:()=>({st:{...d.pro,venue:venue()},opt:{F:feel(),pressure:d.press||0}}),mark:r=>d.mark(r,false)}}
+ if(v in DRILL){const d=DRILL[v],at=d.stance,pos=at!=null&&{stance:()=>STANCE[at],sway:()=>p3Sway(at)};
+  return {name:d.pro.name,text:d.proText,nofire:!!d.nofire||v==='c',play:()=>({st:{...d.pro,...pos,venue:venue()},opt:{F:feel(),pressure:d.press||0,puff:d.puff||0}}),mark:r=>d.mark(r,false)}}
  const d=HONE[v];return {name:d.name,text:d.text,nofire:v==='foc'||v==='bal',play:()=>({st:{...d.drill(),venue:venue()},opt:{F:feel(),pressure:d.pressure||0,puff:d.puff||0}}),mark:d.mark}}
 const gainSkill=(k,m)=>7.5*(.4+.6*m)*nearCap(C.skill[k],statCap()+5)*tier().coach*(C.fresh>=30?1:.6)*lift(SKILLFROM[k]);
-const trainSkill=(k,g)=>{C.skill[k]=clamp(C.skill[k]+g,1,statCap());return g};
-const skillBars=gain=>`<div class="stats skills">${Object.keys(SKILL).map(k=>`<div data-k="${k}"><b>${SKILL[k]}</b><i>${Math.round(effStat(k))}${gain?.[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${Math.min(100,effStat(k))}%"></u></span><small>${SKILLNOTE[k]}</small></div>`).join('')}</div>`;
+const trainSkill=(k,g)=>{C.skill[k]=clamp(C.skill[k]+g,1,capFor(k));return g};
 // matches teach a little of everything
 function matchSkills(press,outdoor,away){const n={trg:.45,foc:.3+.5*press,vis:outdoor?.6:.3,bal:.35,adp:away?2:.1};for(const k in n)trainSkill(k,n[k]*matchRoom(C.skill[k]))}
 
 /* ---------- What the skills do (under Records), and the techniques you carry (under Shooter) ---------- */
 function skillsNow(){const F=feel();
- return `<h3>What each skill is doing now</h3><ul class="fxlist"><li>Trigger ${Math.round(effStat('trg'))}: the squeeze takes ${((F.squeeze[0]+F.squeeze[1])/2).toFixed(2)} s on average</li><li>Focus ${Math.round(effStat('foc'))}: ${plural(F.focus.n,'use')} a match, ${F.focus.len.toFixed(1)} s each, sway down ${Math.round((1-F.focus.sway)*100)}%</li><li>Vision ${Math.round(effStat('vis'))}: ${['wind is read from the flags alone outdoors. A rough speed comes at 35','a rough wind speed is read out outdoors. The exact one comes at 70','the exact wind speed is read out outdoors'][F.read]}</li><li>Balance ${Math.round(effStat('bal'))}: position wanders ${Math.round(F.npa*100)}% of normal between shots</li><li>Adaptability ${Math.round(effStat('adp'))}: foreign conditions and jet lag are ${Math.round(adaptCut()*100)}% smaller</li></ul>${skillBars()}${advBars()}<p>Train these on the main screen.</p>`}
+ return `<h3>What each skill is doing now</h3><ul class="fxlist"><li>Trigger ${Math.round(effStat('trg'))}: the squeeze takes ${((F.squeeze[0]+F.squeeze[1])/2).toFixed(2)} s on average</li><li>Focus ${Math.round(effStat('foc'))}: ${plural(F.focus.n,'use')} a match, ${F.focus.len.toFixed(1)} s each, sway down ${Math.round((1-F.focus.sway)*100)}%</li><li>Vision ${Math.round(effStat('vis'))}: ${['wind is read from the flags alone outdoors. A rough speed comes at 35','a rough wind speed is read out outdoors. The exact one comes at 70','the exact wind speed is read out outdoors'][F.read]}</li><li>Balance ${Math.round(effStat('bal'))}: position wanders ${Math.round(F.npa*100)}% of normal between shots</li><li>Adaptability ${Math.round(effStat('adp'))}: foreign conditions and jet lag are ${Math.round(adaptCut()*100)}% smaller</li><li>Intel ${Math.floor(effStat('intel'))}: opens dials on your Setup bench and sight calls, and helps you catch tampering</li><li>Charm ${Math.floor(effStat('charm'))}: brings sponsors, and keeps squad and rivals on side</li></ul><h3>Where each position counts</h3><ul class="fxlist">${POS.map(k=>`<li>${STAT[k]} ${Math.round(effStat(k))}: ${k==='move'?`a ski or running loop takes you ${raceTime(loopTime(effStat('move')))}, and it steadies the running target`:`steadies you in ${andList(Object.values(CLASSES).filter(c=>c.pos.includes(k)).map(c=>c.name.toLowerCase()))}`}</li>`).join('')}</ul><p>Train these on the main screen.</p>`}
 function skillsDlg(){
  const on_=techOn(),slots=techSlots(),far=t=>t.need-statNow(t.stat),next=TECH.filter(t=>!techOpen(t)).sort((a,b)=>far(a)-far(b))[0];
  openDlg(`<h2 id="dt">Techniques</h2><p>${on_.length} of ${slots} in use. More slots open at Overall 60, 80 and 100.</p>${next?`<p class="nextlock">Next: ${next.name.toLowerCase()} at ${statName(next.stat)} ${next.need}. You have ${Math.floor(statNow(next.stat))}.</p>`:''}<div class="cards">${TECH.filter(t=>techOpen(t)).map(t=>{const used=on_.includes(t);return `<article data-piece="te_${t.id}" class="card tech${used?' mine':''}"><div class="who"><h3>${t.name}</h3><span>${statName(t.stat)} ${t.need}</span></div><p class="perk">${t.text}</p><footer><span>${used?'<b>In use</b>':'Learned'}</span><button class="${used?'alt':'go'}" data-te="${t.id}" aria-label="${used?'Drop':'Use'} ${t.name}"${!used&&on_.length>=slots?' disabled':''}>${used?'Drop':'Use'}</button></footer></article>`}).join('')}</div>${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('skills');on('no',hub);
@@ -90,5 +95,7 @@ function skillsDlg(){
 function newTechs(){const out=[];for(const t of TECH){if(!techOpen(t)||C.learned.includes(t.id))continue;C.learned.push(t.id);const free=techOn().length<techSlots();if(free)C.tech=[...techOn().map(x=>x.id),t.id];out.push(`You’ve learned ${t.name}. ${t.text}.${free?' It’s in use.':' Swap it in under Shooter, then Techniques.'}`)}
  return out}
 function skillsOf(o){const st=o.stats||{},seed=skillSeed(Object.fromEntries(['b','c','s','e'].map(k=>[k,num(st[k],1,MAXSTAT,20)]))),ids=L=>[...new Set((Array.isArray(L)?L:[]).filter(id=>TECH.some(t=>t.id===id)))];
- return {skill:Object.fromEntries(Object.keys(SKILL).map(k=>[k,num(o.skill?.[k],1,MAXSTAT,seed[k])])),tech:ids(o.tech).slice(0,6),learned:ids(o.learned)}}
+ // careers already under way start with a little of both Intel and Charm
+ const seen=o.kid==null?Math.round(num(o.season,1,99,1))-1:0,start={intel:Math.min(45,20+3*seen),charm:Math.min(45,25+3*seen)};
+ return {skill:Object.fromEntries(Object.keys(SKILL).map(k=>[k,SOCIAL[k]?num(o.skill?.[k],0,100,start[k]):num(o.skill?.[k],1,MAXSTAT,seed[k])])),tech:ids(o.tech).slice(0,6),learned:ids(o.learned)}}
 ICON.trg=ICON.trigger;ICON.foc=ICON.c;ICON.vis='M2 12q10-12 20 0q-10 12-20 0M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6';ICON.bal='M12 4v13M5 8h14M5 8l-3 6h6zM19 8l-3 6h6zM7 20h10';ICON.adp=ICON.world;

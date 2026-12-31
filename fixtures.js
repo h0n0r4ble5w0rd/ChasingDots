@@ -52,7 +52,7 @@ function fixPlan(ev){
  if(k===37)return {text:`Head to head on steel after dark, with a crowd. A good night wins up to ${cash(SHOOTOFF())}. Entry is ${cash(Math.round(SHOOTOFF()/8))}.`,cost:Math.round(SHOOTOFF()/8),
   ways:[['Step up',end=>fixDrill('s',q=>{const win=q>=.45?Math.round(SHOOTOFF()*q/5)*5:0;C.money+=win;C.life.prize+=win;boost(['s'],q,.5);end(win?`You took home ${cash(win)}.`:'No prize tonight, but your nerve got a workout.')})]]};
  if(k===38)return {text:`Two days under canvas: a bit of every proficiency and your two weakest skills. It costs ${cash(CAMPW())}.`,cost:CAMPW(),
-  ways:[['Go along',end=>{boost(ORDER,.8,.15);for(const s of Object.keys(SKILL).sort((a,b)=>C.skill[a]-C.skill[b]).slice(0,2))trainSkill(s,gainSkill(s,.8)*.18);end('A good weekend’s work.')}]]};
+  ways:[['Go along',end=>{boost(ORDER,.8,.15);for(const s of CRAFT.slice().sort((a,b)=>C.skill[a]-C.skill[b]).slice(0,2))trainSkill(s,gainSkill(s,.8)*.18);end('A good weekend’s work.')}]]};
  if(k===39){const seen=!isLocked('sponsors');return {text:seen?'Sponsors walk the line to see who they want to back.':'Visitors walk the line and stop to ask about the sport.',
   ways:[['Meet them',end=>{const n=seen?findDeals(1):0;gainSoc('charm',1);end(n?'One of them made you an offer.':seen?'Plenty of talk, no offer this time.':'Plenty of talk. You’re getting easier to talk to.')}]]}}
  return moreFix(k)}
@@ -76,7 +76,7 @@ function moreFix(k){
  if(k===49)return {text:'Old jackets, odd spanners and boxes of sights. You always have something to sell.',
   ways:[go('Run a table',end=>{C.money+=W;gainSoc('charm',1);end(`You cleared out the cupboard for ${cash(W)}.`)}),go('Browse for ideas',end=>{gainSoc('intel',2);end('You picked up more from the talk than the tables.')})]};
  if(k===50)return {text:'Wheels on tarmac, up the same hill until it stops being funny.',
-  ways:[go('Skate the hill',end=>{C.adv.ski=clamp(C.adv.ski+3*(1-C.adv.ski/(statCap()+10)),0,statCap());boost(['e'],.7,.5);end('Your legs will remember that.')})]};
+  ways:[go('Skate the hill',end=>{C.stats.move=clamp(C.stats.move+3*(1-C.stats.move/(statCap()+10)),0,statCap());boost(['e'],.7,.5);end('Your legs will remember that.')})]};
  if(k===51)return {text:`A physio works on your shoulders and lower back for ${cash(cost(.3))}.`,cost:cost(.3),
   ways:[go('Get on the table',end=>{C.fresh=clamp(C.fresh+28,0,100);boost(['e'],.4,.4);end('You feel a size taller.')})]};
  if(k===52)return {text:'A local channel wants two days of you looking thoughtful beside a target.',

@@ -1,6 +1,7 @@
 // Playing with other people: profiles, clubs run by players, and warnings before the game is updated.
 // It reads and writes through the same project as the leaderboard, see live.js and setup.sql.
-const FOUND_AT=200,CLUBMAX=12;
+// joining a player-run club takes CLUB_AT, running one takes FOUND_AT and the founding fee
+const CLUB_AT=150,FOUND_AT=200,FOUND_FEE=50000,CLUBMAX=12;
 const MP={state:'idle',clubs:[],members:[],cards:new Map(),at:0,busy:null,msg:'',draft:{name:'',col:0}};
 
 /* ---------- Reading the clubs ---------- */
@@ -75,7 +76,7 @@ const squadList=id=>roster(id).filter(q=>!q.me).map(q=>({u:q.id,n:q.row.name,k:f
 const heard=new Set();
 function inviteNews(){
  const c=career();if(!c||scr==='play')return;
- for(const q of invitesForMe()){const k=`inv:${q.club_id}`;if(heard.has(k))continue;heard.add(k);note(`${clubName(clubRow(q.club_id))} has scouted you. See Team, then Player clubs.`);saveC();if(scr==='hub'&&$('veil').hidden)hub()}}
+ for(const q of invitesForMe()){const k=`inv:${q.club_id}`;if(heard.has(k))continue;heard.add(k);note(`${clubName(clubRow(q.club_id))} has scouted you. ${featureOpen('mpclubs')?'See Team, then Player clubs.':`Player clubs open to you at Overall ${CLUB_AT}.`}`);saveC();if(scr==='hub'&&$('veil').hidden)hub()}}
 function mpSync(){
  inviteNews();
  const c=career();if(!c||MP.state!=='ok'||!LIVE.uid||LIVE.moving||c.team!=='mp'||scr==='play'||accountHere()&&otherOwner())return;
@@ -109,10 +110,11 @@ async function mpDo(f){ // one change at a time, then read it back
  MP.msg='';mpPaint(true);
  try{const e=await f();if(e)MP.msg=whyNot(e)}catch{MP.msg=whyNot()}
  await MP.busy;await mpRead();mpPaint(true)}
-const mpJoin=id=>mpDo(async()=>{if(!await saveCard())return {};const {error}=await LIVE.client.from('club_members').insert({club_id:id});if(error)return error;
+const clubReady=()=>Math.floor(rating())>=CLUB_AT;
+const mpJoin=id=>mpDo(async()=>{if(!clubReady())return;if(!await saveCard())return {};const {error}=await LIVE.client.from('club_members').insert({club_id:id});if(error)return error;
  await mpRead();const c=clubRow(id);if(c&&C.tier>0)shootFor(c)});
-const mpFound=(name,color)=>mpDo(async()=>{if(!await saveCard())return {};const {error}=await LIVE.client.from('clubs').insert({name,color,open:true});if(error)return error;
- MP.draft.name='';await mpRead();const c=mpMine();if(c&&C.tier>0)shootFor(c)});
+const mpFound=(name,color)=>mpDo(async()=>{if(Math.floor(rating())<FOUND_AT||C.money<FOUND_FEE)return;if(!await saveCard())return {};const {error}=await LIVE.client.from('clubs').insert({name,color,open:true});if(error)return error;
+ C.money-=FOUND_FEE;saveC();MP.draft.name='';const purse=$('dlg').querySelector('.purse b');if(purse)purse.textContent=cash(C.money);await mpRead();const c=mpMine();if(c&&C.tier>0)shootFor(c)});
 const mpRemove=user=>mpDo(async()=>(await LIVE.client.from('club_members').delete().eq('user_id',user)).error);
 const mpLeave=()=>mpDo(async()=>{const {error}=await LIVE.client.from('club_members').delete().eq('user_id',LIVE.uid);if(error)return error;leftClub()});
 const mpClose=id=>mpDo(async()=>{const {error}=await LIVE.client.from('clubs').delete().eq('id',id);if(error)return error;leftClub()});
@@ -136,15 +138,15 @@ function mpHTML(){
   ${here?'<p class="mpfine">Scores are fair by stage.</p>':''}
   ${owner&&invitesFrom(mine.id).length?`<p class="mpfine">Waiting on: ${invitesFrom(mine.id).map(q=>`${esc(MP.cards.get(q.user_id)?.name||'a shooter')} <button type="button" class="link" data-unvite="${q.user_id}">withdraw</button>`).join(', ')}.</p>`:''}
   <div class="acts">${owner?`<button class="alt" id="mpopen">${mine.open?'Stop taking new members':'Take new members again'}</button><button class="alt" id="mpclose">Close the club</button>`:''}<button class="alt" id="mpleave">Leave the club</button></div>`}
- const can=Math.floor(rating())>=FOUND_AT;
+ const can=Math.floor(rating())>=FOUND_AT,paid=C.money>=FOUND_FEE;
  const found=mine?'':`<h3>Found a club</h3>${can?`<form id="mpform"><label for="mpname">Club name</label><input id="mpname" maxlength="32" autocomplete="off" value="${esc(MP.draft.name)}"><div class="acts"><button type="button" class="alt" id="mpsuggest">Suggest a name</button></div>
-  <fieldset aria-label="Club colors">${CLUBCOLS.map((c,i)=>`<button type="button" class="swatch" data-col="${i}" aria-pressed="${i===MP.draft.col}" aria-label="Colors ${i+1}">${crest(c)}</button>`).join('')}</fieldset><div class="acts"><button class="go" type="submit">Found the club</button></div></form>`
-  :`<p class="lock">Founding a club takes an Overall of ${FOUND_AT}. Yours is ${Math.floor(rating())}.</p>`}`;
- const asked=invitesForMe().filter(q=>q.club_id!==mine?.id).map(q=>{const c=clubRow(q.club_id),why=mine?'Leave yours first':young?'Opens as a club shooter':'';
+  <fieldset aria-label="Club colors">${CLUBCOLS.map((c,i)=>`<button type="button" class="swatch" data-col="${i}" aria-pressed="${i===MP.draft.col}" aria-label="Colors ${i+1}">${crest(c)}</button>`).join('')}</fieldset><div class="acts"><button class="go" type="submit"${paid?'':' disabled'}>Found it for ${cash(FOUND_FEE)}</button></div>${paid?'':`<p class="lock">Founding costs ${cash(FOUND_FEE)}. You have ${cash(C.money)}.</p>`}</form>`
+  :`<p class="lock">Founding a club takes an Overall of ${FOUND_AT} and ${cash(FOUND_FEE)}. Yours is ${Math.floor(rating())}.</p>`}`;
+ const asked=invitesForMe().filter(q=>q.club_id!==mine?.id).map(q=>{const c=clubRow(q.club_id),why=mine?'Leave yours first':young?'Opens as a club shooter':!clubReady()?`Needs Overall ${CLUB_AT}`:'';
   return `<article class="card">${crest(CLUBCOLS[c.color]||CLUBCOLS[0])}<div class="who"><h3>${esc(clubName(c))}</h3><span>${clubFacts(roster(c.id))}</span></div><footer><span>${why||'They scouted you'}</span><button class="${why?'alt':'go'}" data-mj="${c.id}"${why?' disabled':''}>Join</button><button type="button" class="alt" data-decline="${c.id}">Decline</button></footer></article>`}).join('');
  if(asked)top=`<h3>Invites</h3><div class="cards">${asked}</div>`+top;
  const others=MP.clubs.filter(c=>c.id!==mine?.id).map(c=>({c,L:roster(c.id)})).sort((a,b)=>b.L.length-a.L.length||mean10(b.L)-mean10(a.L));
- const list=others.map(({c,L})=>{const full=L.length>=CLUBMAX,invited=invitesForMe().some(q=>q.club_id===c.id),why=mine?'Leave yours first':young?'Opens as a club shooter':!c.open&&!invited?'Not taking members':full?'Full':'';
+ const list=others.map(({c,L})=>{const full=L.length>=CLUBMAX,invited=invitesForMe().some(q=>q.club_id===c.id),why=mine?'Leave yours first':young?'Opens as a club shooter':!clubReady()?`Needs Overall ${CLUB_AT}`:!c.open&&!invited?'Not taking members':full?'Full':'';
   return `<article class="card">${crest(CLUBCOLS[c.color]||CLUBCOLS[0])}<div class="who"><h3>${esc(clubName(c))}</h3><span>${clubFacts(L)}</span></div><p class="nums">${L.slice(0,4).map(q=>`<button type="button" class="link" data-who="${q.id}">${esc(q.row.name)}</button>`).join(', ')}${L.length>4?` and ${L.length-4} more`:''}</p><footer><span>${why||'Open'}</span><button class="${why?'alt':'go'}" data-mj="${c.id}"${why?' disabled':''} aria-label="Join ${esc(clubName(c))}">Join</button></footer></article>`}).join('');
  return `${MP.msg?`<p class="lock" role="alert">${MP.msg}</p>`:''}${top}${found}<h3>${mine?'Other clubs':'Clubs you can join'}</h3>${list?`<div class="cards">${list}</div>`:'<p>No other clubs yet.</p>'}`}
 function mpPaint(force){
@@ -201,10 +203,11 @@ function profileDlg(r,back,you){
 function scoutPaint(r,msg=''){
  const box=$('scout'),mine=MP.state==='ok'&&mpMine();if(!box||$('veil').hidden||!mine||mine.owner!==LIVE.uid||MP.noPerks||box.dataset.for&&box.dataset.for!==r.key)return;
  box.dataset.for=r.key;
+ const short=!(r.ovr>=CLUB_AT);
  const L=roster(mine.id),member=L.some(q=>q.id===r.key),sent=invitesFrom(mine.id).some(q=>q.user_id===r.key),edge=C?edgeOf(r):0,
   rank=1+L.filter(q=>C&&edgeOf(q.row)>edge).length;
  box.innerHTML=`<h3>Scouting report</h3><p>${member?`In ${esc(clubName(mine))}.`:`For their stage they shoot ${edge>.05?'above':edge<-.05?'below':'about'} the usual${Math.abs(edge)>.05?` by ${Math.abs(edge).toFixed(2)} a shot`:''}. That would rank them ${ordinal(rank)} of ${L.length+1} in the team, you included.`}</p>
-  ${msg?`<p class="lock" role="alert">${msg}</p>`:''}${member?'':L.length>=CLUBMAX?'<p>Your club is full.</p>':sent?'<p>Invited. They’ll see it under Team.</p>':`<div class="acts"><button type="button" class="go" id="mpinvite">Invite to ${esc(clubName(mine))}</button></div>`}`;
+  ${msg?`<p class="lock" role="alert">${msg}</p>`:''}${member?'':short?`<p>They can be invited once they reach Overall ${CLUB_AT}.</p>`:L.length>=CLUBMAX?'<p>Your club is full.</p>':sent?'<p>Invited. They’ll see it under Team.</p>':`<div class="acts"><button type="button" class="go" id="mpinvite">Invite to ${esc(clubName(mine))}</button></div>`}`;
  on('mpinvite',async()=>{$('mpinvite').disabled=true;await mpInvite(mine.id,r.key);scoutPaint(r,MP.msg)})}
 
 /* ---------- Warnings before an update, for signed in players ---------- */

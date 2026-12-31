@@ -3,7 +3,7 @@
 const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
 // a career with everything open: maxed numbers, full kit, a team, a title, an invitation
 const everything=()=>{Object.assign(C,{tier:3,step:0,money:500000,inv:1,offer:null,challenge:null,deals:[],story:'chose',trait:'lungs'});
- for(const g of [C.stats,C.adv,C.skill])for(const k in g)g[k]=200;C.soc.intel=100;C.soc.charm=100;
+ for(const g of [C.stats,C.skill])for(const k in g)g[k]=200;C.skill.intel=100;C.skill.charm=100;
  for(const q of KIT)C.gear[q.id]=q.ups.length;C.wins={ar10:40};C.medals=[20,5,5];C.belts=[{id:'world',cls:'ar10',def:0,since:1,club:''}];
  C.tut={on:0,hub:1,range:1,ref:1,six:1,first:1};C.secs=36000;C.picked=C.season;if(!onTeam())joinTeam(clubOf('home'));C.news=[];C.brk=false;saveC()};
 async function walk(page){
@@ -55,7 +55,7 @@ async function walk(page){
  {const [,save]=fixtures().find(([n])=>n==='late-game'),{context,page,errors}=await device(browser,{save,setup:signedIn});
   await page.click('#tband [data-a=cont]');await page.waitForTimeout(400);
   await page.evaluate(()=>{Object.assign(C,{tier:0,step:0,team:null,club:'',squad:[],story:'chose',trait:'lungs',medals:[0,0,0],belts:[],wins:{},inv:0,offer:null,challenge:null,deals:[],sponsors:[],coach:null,staff:[],money:40,news:[],brk:false});
-   for(const g of [C.stats,C.skill])for(const k in g)g[k]=20;for(const k in C.adv)C.adv[k]=0;C.soc.intel=10;C.soc.charm=10;C.life={...C.life,tally:{},best:{}};for(const q of KIT)C.gear[q.id]=0;C.cls='ar10';C.home='indoor';
+   for(const g of [C.stats,C.skill])for(const k in g)g[k]=20;C.skill.intel=10;C.skill.charm=10;C.life={...C.life,tally:{},best:{}};for(const q of KIT)C.gear[q.id]=0;C.cls='ar10';C.home='indoor';
    C.intro={_p:1};C.tut={on:0,hub:1,range:1,ref:1,six:1,first:1};C.picked=C.season;saveC();hub()});
   const tabs=await page.$$eval('#hnav [data-g]',L=>L.map(b=>b.dataset.g));
   check(tabs.join()==='gear,shooter,people,world,multi','a new shooter has no Team tab',tabs.join());

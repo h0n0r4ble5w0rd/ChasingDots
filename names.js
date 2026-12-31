@@ -136,7 +136,7 @@ function rangeName(land,slot){
 /* ---------- How hard the field pushes back ---------- */
 // your standard on the ten meter scale: what you have been scoring, backed by what you are built to score
 function playerLevel(){
- const stats=mean(ORDER,k=>effStat(k)),skills=mean(Object.keys(SKILL),k=>effStat(k)),kit=KIT.reduce((a,q)=>a+(C.gear[q.id]|0),0)/KIT.reduce((a,q)=>a+q.ups.length,0),p=stats*.55+skills*.2+kit*25;
+ const stats=mean(ORDER,k=>effStat(k)),skills=mean(CRAFT,k=>effStat(k)),kit=KIT.reduce((a,q)=>a+(C.gear[q.id]|0),0)/KIT.reduce((a,q)=>a+q.ups.length,0),p=stats*.55+skills*.2+kit*25;
  const built=8.7+1.75*clamp(p/100,0,1)+.2*clamp((p-100)/100,0,1)+(modOn('release')?.1:0);
  const R=isBia()?[]:C.life.recent[C.cls]||[];
  return R.length>=3?.75*(mean(R,v=>v)-cls().shift)+.25*built:built-.15}

@@ -1,6 +1,6 @@
 // What stays out of sight until you've earned it, the walk to each thing when it opens,
 // and the time-played counter. Loaded before career.js, which needs extrasOf while it reads the save.
-const ovrOf=q=>ORDER.reduce((a,k)=>a+(q.stats?.[k]||0),0)/ORDER.length;
+const ovrOf=q=>ORDER.reduce((a,k)=>a+(q.stats?.[k]||0),0)/ORDER.length; // Overall
 // careers begun before 2.0 are Legends, and are retired to the Legacy page. The ones that follow them are Legacies
 const legendTag=(q=C)=>q?.legend?' <em class="legend" title="A career from before 2.0">Legend</em>':q?.heir?' <em class="legend" title="Follows a retired Legend career">Legacy</em>':'';
 // the six stages, as [tier, step]. tier is the money level the save has always kept
@@ -25,8 +25,8 @@ const LOCKS={
   intro:'You can move house, step up to tougher scenes and defend your titles.',show:{at:'#dlg .cards',say:'This is where you compete. A tougher scene is harder and pays more.'},go:()=>worldDlg(0)},
  travel:{lock:1,at:4,name:'Away meets',open:q=>stageOf(q)>=4||door('travel',q)||!!q.intro?.travel,
   intro:'You can shoot abroad. A trip is a real outlay, so pick ones you can place in.',show:{at:'#dlg .cards',say:'Each card shows the cost, the days away and what it pays.'},go:()=>travelDlg()},
- mpclubs:{name:'Player clubs',open:q=>ovrOf(q)>=200,
-  intro:'At Overall 200 you can found a club that other players join.',show:{at:'#dlg [data-tab="3"]',press:'button',say:'Press Player clubs.'},go:()=>teamsDlg(3)},
+ mpclubs:{name:'Player clubs',open:q=>ovrOf(q)>=CLUB_AT||!!q.mp,
+  intro:`Clubs run by other players will take you now. At Overall ${FOUND_AT} you can found your own, for $${FOUND_FEE.toLocaleString('en-US')}.`,show:{at:'#dlg [data-tab="3"]',press:'button',say:'Press Player clubs.'},go:()=>teamsDlg(3)},
  titles:{name:'Title defenses',open:q=>!!q.belts?.length,
   intro:'You hold a title. Shooters anywhere can challenge you for it, so defend it before the challenge runs out.',show:{at:'#dlg [data-tab="1"]',press:'button',say:'Press Titles. Challenges wait here.'},go:()=>worldDlg(1)}};
 const featureOpen=(id,q=C)=>!!q&&LOCKS[id].open(q);

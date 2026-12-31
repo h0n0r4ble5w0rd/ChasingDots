@@ -68,8 +68,9 @@ function eventHTML(ev){
 function sitOut(ev){const text=missedEvent(ev);C.done[ev.day]=0;passDays(Math.max(1,ev.day+ev.len-C.day),text)}
 
 /* ---------- Filling the free days ---------- */
-const TIMETABS=()=>[['Training',[...ORDER,'intel','charm','disc']],['With others',[onTeam()&&'squad',onTeam()&&!C.off&&'duty',onTeam()&&'night',!C.off&&partner()&&'partner','lesson',!C.off&&!isLocked('sponsors')&&'pitch']],['Rest and work',['rest',confOf()<BASICS_TOP&&'basics','work',C.off?'camp':'cold',!C.off&&'off']]].map(([n,L])=>[n,L.filter(Boolean).map(actOf).filter(Boolean)]);
-const VERB={rest:'Rest',basics:'Go',duty:'Go',night:'Go',work:'Work',cold:'Play',charm:'Go',intel:'Study',disc:'Train',pitch:'Go',camp:'Go',off:'Look'};
+const pairs=()=>CORE.flatMap(k=>[k,TASKS[k].also]); // each core drill beside the position it helps
+const TIMETABS=()=>[['Training',[...pairs(),'intel','charm']],['With others',[onTeam()&&'squad',onTeam()&&!C.off&&'duty',onTeam()&&'night',!C.off&&partner()&&'partner','lesson',!C.off&&!isLocked('sponsors')&&'pitch']],['Rest and work',['rest',confOf()<BASICS_TOP&&'basics','work',C.off?'camp':'cold',!C.off&&'off']]].map(([n,L])=>[n,L.filter(Boolean).map(actOf).filter(Boolean)]);
+const VERB={rest:'Rest',basics:'Go',duty:'Go',night:'Go',work:'Work',cold:'Play',charm:'Go',intel:'Study',pitch:'Go',camp:'Go',off:'Look'};
 let timeTab=0;
 function freshHTML(){
  const f=C.fresh,tired=f<30;
@@ -84,7 +85,9 @@ function timeHTML(){
  <div class="quick"><button class="alt" id="hrest">Rest a day</button><button class="alt" id="hskipfree">${e?opt&&!C.off&&opt.day-C.day<free?`Rest until day ${opt.day}`:'Rest until then':C.off?'Rest out the year':'Rest out the season'}</button>${plannerOpen()?'<button class="alt" id="hpilot">Planner</button>':''}</div>
  ${first?'<p class="starthere">Start here: Breathing, below.</p>':''}
  <div class="seg" role="tablist" aria-label="Ways to spend days">${tabs.map(([n],i)=>`<button role="tab" data-tt="${i}" aria-selected="${i===timeTab}">${n}</button>`).join('')}</div>
- <div class="grid">${acts_.map(a=>{const need=daysOf(a,0)>free;return `<button data-a="${a.id}"${ORDER.includes(a.id)?` data-k="${a.id}"`:''}${need?' disabled':''}>${ic(a.icon)}<b>${a.name}</b><span>${a.value()}</span><em>${a.id==='off'?'A whole season':need?`Needs ${plural(daysOf(a,0),'day')}`:range(a)}</em>${need?'':`<i class="do">${VERB[a.id]||'Train'}</i>`}</button>`}).join('')}</div>${timeTab===1&&!C.off?focusHTML():''}`}
+ ${timeTab?`<div class="grid">${acts_.map(tile).join('')}</div>`:`<div class="grid pairs"><p class="colhead">Core</p><p class="colhead">Position</p>${acts_.filter(a=>ORDER.includes(a.id)).map(tile).join('')}</div>
+ <p class="colhead">Off the range</p><div class="grid">${acts_.filter(a=>!ORDER.includes(a.id)).map(tile).join('')}</div>`}${timeTab===1&&!C.off?focusHTML():''}`;
+ function tile(a){const need=daysOf(a,0)>free;return `<button data-a="${a.id}"${ORDER.includes(a.id)?` data-k="${a.id}"`:''}${need?' disabled':''}>${ic(a.icon)}<b>${a.name}</b><span>${a.value()}</span><em>${a.id==='off'?'A whole season':need?`Needs ${plural(daysOf(a,0),'day')}`:range(a)}</em>${need?'':`<i class="do">${VERB[a.id]||'Train'}</i>`}</button>`}}
 function bindTime(){
  $('htime').querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{audio();timeTab=+b.dataset.tt;playSound('click');$('htime').innerHTML=timeHTML();bindTime();$('htime').querySelector(`[data-tt="${timeTab}"]`).focus({preventScroll:true})});
  $('htime').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{audio();sessionDlg(b.dataset.a)});
@@ -129,7 +132,7 @@ const recordsButton=()=>`<button id="hrec" aria-label="Records: your stats, stan
 function hub(){
  if(!C.trait){storyScreen(hub);return} // careers from before stories pick theirs once
  if(C.jr){if(!C.jr.cr&&C.jr.w===1&&C.jr.y===1&&!C.jh.n){C.jr.cr=storyOf()?.allow||20;saveC()}jrHub();return}
- shut();stage=null;run=null;mood=tier().mood;go('hub');ensureClub();skiFloor();sweepFix();
+ shut();stage=null;run=null;mood=tier().mood;go('hub');ensureClub();sweepFix();
  if(C.week<weekOf(C.day)){catchUp(arrive);return} // left in the middle of a day passing
  if(seasonOver()){seasonEnd();return}
  if(C.off&&C.day>SEASON){offEnd(true);return}

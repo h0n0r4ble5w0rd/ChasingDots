@@ -2,12 +2,11 @@
 const BREAKDAYS=365-SEASON;
 // a gain that gets harder to come by the better you already are
 const grown=(v,base,cap)=>clamp(v+base*Math.max(.3,1-v/(cap+8)),0,cap);
-const breakSkills=()=>Object.keys(SKILL),breakAdv=()=>Object.keys(ADV).filter(unlocked);
+const breakSkills=()=>CRAFT;
 function trainAll(base){
  for(const k of ORDER)C.stats[k]=grown(C.stats[k],base*traitTrain(k),statCap());
  for(const k of breakSkills())C.skill[k]=grown(C.skill[k],base,statCap());
- for(const k of breakAdv())C.adv[k]=grown(C.adv[k],base,statCap());
- for(const k in SOC)C.soc[k]=grown(C.soc[k],base/3*traitTrain(k),100)}
+ for(const k in SOCIAL)C.skill[k]=grown(C.skill[k],base/3*traitTrain(k),100)}
 function rust(stats,skills=0){
  for(const k of ORDER)C.stats[k]=Math.max(1,C.stats[k]-stats);
  if(skills)for(const k of breakSkills())C.skill[k]=Math.max(1,C.skill[k]-skills)}
@@ -26,19 +25,19 @@ const BREAKS=[
  {id:'kit',name:'Rebuild your kit',icon:'shop',gain:()=>'2 free upgrades to your own equipment, to pick in the Shop',note:()=>'1 off every proficiency and skill while you tinker',
   run:()=>{rust(1,1);C.vouchers+=2;return 'Two free upgrades are waiting under Gear, then Shop.'}},
  {id:'junior',name:'Coach the juniors',icon:'intel',gain:()=>`Intel, Charm and Adaptability, a touch on the rest, and ${cash(coachWage())}`,note:()=>'No serious practice of your own',
-  run:()=>{C.soc.intel=grown(C.soc.intel,9*HALF,100);C.soc.charm=grown(C.soc.charm,7*HALF,100);C.skill.adp=grown(C.skill.adp,8*HALF,statCap());C.skill.vis=grown(C.skill.vis,3*HALF,statCap());for(const k of ORDER)C.stats[k]=grown(C.stats[k],HALF,statCap());C.money+=coachWage()}},
+  run:()=>{C.skill.intel=grown(C.skill.intel,9*HALF,100);C.skill.charm=grown(C.skill.charm,7*HALF,100);C.skill.adp=grown(C.skill.adp,8*HALF,statCap());C.skill.vis=grown(C.skill.vis,3*HALF,statCap());for(const k of ORDER)C.stats[k]=grown(C.stats[k],HALF,statCap());C.money+=coachWage()}},
  {id:'job',name:'Full-time job',icon:'work',gain:()=>`${cash(jobPay())} in the bank`,note:()=>'Your proficiencies slip a little, and you start 9 freshness down',
   run:()=>{rust(HALF);C.money+=jobPay();tiredOut(9)}},
- {id:'altitude',name:'Altitude camp',icon:'peak',gain:()=>`Big gains in Breathing${unlocked('ski')?', Efficiency and Skiing':' and Efficiency'}`,cost:()=>campCost(),note:()=>`${cash(campCost())}, and you start 15 freshness down`,
-  run:()=>{C.stats.b=grown(C.stats.b,10*HALF,statCap());C.stats.e=grown(C.stats.e,10*HALF,statCap());if(unlocked('ski'))C.adv.ski=grown(C.adv.ski,10*HALF,statCap());tiredOut(15)}},
+ {id:'altitude',name:'Altitude camp',icon:'peak',gain:()=>'Big gains in Breathing, Efficiency and Movement',cost:()=>campCost(),note:()=>`${cash(campCost())}, and you start 15 freshness down`,
+  run:()=>{C.stats.b=grown(C.stats.b,10*HALF,statCap());C.stats.e=grown(C.stats.e,10*HALF,statCap());C.stats.move=grown(C.stats.move,10*HALF,statCap());tiredOut(15)}},
  {id:'tour',name:'Sponsor tour',icon:'charm',when:()=>!isLocked('sponsors'),gain:()=>`Charm, ${cash(showPay())} in appearance fees and two sponsorship offers`,note:()=>'Your proficiencies slip a little',
-  run:()=>{const fee=showPay();rust(HALF);C.soc.charm=grown(C.soc.charm,11*HALF,100);C.money+=fee;const n=findDeals(2);return n?`${plural(n,'sponsorship offer')} waiting under People, then Sponsors.`:''}},
+  run:()=>{const fee=showPay();rust(HALF);C.skill.charm=grown(C.skill.charm,11*HALF,100);C.money+=fee;const n=findDeals(2);return n?`${plural(n,'sponsorship offer')} waiting under People, then Sponsors.`:''}},
  {id:'club',name:'Camp with your club',icon:'team',when:onTeam,gain:()=>'Team chemistry up 15, stronger teammates, steadier nerves',cost:()=>clubCost(),note:()=>`${cash(clubCost())} toward the camp`,
   run:()=>{C.chem=clamp(C.chem+15,0,100);C.squad.forEach(q=>growMate(q,4*HALF));C.stats.s=grown(C.stats.s,6*HALF,statCap());trainAll(1.5*HALF)}},
  {id:'home',name:'Time at home',icon:'rest',gain:()=>'4 extra freshness every seven days all next season, and calmer nerves',note:()=>'Nothing gets trained',
   run:()=>{C.rested=C.season;C.stats.s=grown(C.stats.s,3*HALF,statCap())}},
  {id:'holiday',name:'Holiday away',icon:'world',gain:n=>`A week or two at ${holidayPlace(n).name}: a passport stamp, Adaptability, Charm and calmer nerves`,cost:()=>tripCost(),note:()=>`${cash(tripCost())} for the trip`,
-  run:n=>{const p=holidayPlace(n);C.stats.s=grown(C.stats.s,4*HALF,statCap());C.soc.charm=grown(C.soc.charm,5*HALF,100);C.skill.adp=grown(C.skill.adp,6*HALF,statCap());
+  run:n=>{const p=holidayPlace(n);C.stats.s=grown(C.stats.s,4*HALF,statCap());C.skill.charm=grown(C.skill.charm,5*HALF,100);C.skill.adp=grown(C.skill.adp,6*HALF,statCap());
    return {land:p.id,html:stampPassport({place:p.id},99)}}}];
 
 /* ---------- Planning it ---------- */

@@ -15,11 +15,12 @@ const jrPrice=q=>q.ups[0][1];
 /* ---------- One thing a week ---------- */
 const jrGain=(k,m)=>2.6*(.45+.55*m)*Math.max(0,1-C.stats[k]/85)*traitTrain(k)*(C.fresh<30?.6:1);
 const jrSkillGain=(k,m)=>2.4*(.45+.55*m)*Math.max(0,1-C.skill[k]/85)*(C.fresh<30?.6:1);
-// the same pairs as an adult's tasks: a proficiency and a skill each week, with the exercise changing week about
+// the four core drills of an adult's eight: each teaches the position beside it too, and a skill
+const jrPick=()=>{const sum=k=>C.stats[k]+C.stats[TASKS[k].also];return CORE.slice().sort((a,b)=>sum(a)-sum(b))[0]};
 function jrActs(){
- return [...ORDER.map(k=>{const sk=TASKS[k].skill,x=exercise(taskPlay(k));return {id:k,name:STAT[k],icon:k,group:'Drill',tire:14,value:`${Math.round(C.stats[k])}, ${SKILL[sk]} ${Math.round(C.skill[sk])}`,text:`Builds ${STAT[k]} and ${SKILL[sk]}. This time: ${x.name.toLowerCase()}. ${x.text}`,keys:{nofire:x.nofire},
+ return [...CORE.map(k=>{const sk=TASKS[k].skill,two=TASKS[k].also,x=exercise(taskPlay(k));return {id:k,name:STAT[k],icon:k,group:'Drill',tire:14,value:`${Math.round(C.stats[k])}, ${STAT[two]} ${Math.round(C.stats[two])}`,text:`Builds ${STAT[k]}, ${STAT[two]} and ${SKILL[sk]}. This time: ${x.name.toLowerCase()}. ${x.text}`,keys:{nofire:x.nofire},
    play:()=>{const p=x.play();p.st.venue='hall';p.opt.pressure=0;return p},mark:x.mark,
-   run:m=>{const g=jrGain(k,m),h=jrSkillGain(sk,m)*.8;C.stats[k]=clamp(C.stats[k]+g,1,statCap());trainSkill(sk,h);taskDone(k);return `${STAT[k]} +${g.toFixed(1)}, ${SKILL[sk]} +${h.toFixed(1)}`}}}),
+   run:m=>{const got=[k,two].map(q=>{const g=jrGain(q,m);C.stats[q]=clamp(C.stats[q]+g,1,statCap());return `${STAT[q]} +${g.toFixed(1)}`}),h=jrSkillGain(sk,m)*.8;trainSkill(sk,h);taskDone(k);return `${got.join(', ')}, ${SKILL[sk]} +${h.toFixed(1)}`}}}),
   {id:'intel',name:'Read up',icon:'intel',group:'Other',tire:4,value:`Intel ${Math.floor(soc('intel'))}`,text:'Old rulebooks, shooting magazines and other people’s diaries.',run:()=>{const g=jrSkillGain('adp',.5)*.5;trainSkill('adp',g);return `Intel +${gainSoc('intel',2.6).toFixed(1)}, Adaptability +${g.toFixed(1)}`}},
   {id:'charm',name:'Help at the club',icon:'charm',group:'Other',tire:6,value:`Charm ${Math.floor(soc('charm'))}`,text:'Hang targets, sweep up and get to know people.',run:()=>{const g=jrSkillGain('adp',.5)*.5;trainSkill('adp',g);return `Charm +${gainSoc('charm',2.6).toFixed(1)}, Adaptability +${g.toFixed(1)}`}},
   {id:'rest',name:'A week off',icon:'rest',group:'Other',tire:-35,value:'+35 freshness',text:'School, friends and sleep. Your arms will thank you.',run:()=>{C.conf=clamp(C.conf+Math.sign(50-C.conf)*Math.min(4,Math.abs(50-C.conf)),0,100);return 'Rested'}}]}
@@ -49,7 +50,7 @@ function jrSession(id){
  on('go',()=>{if(!a.play){finish();return}const {st,opt}=a.play();Object.assign(st,{quit:jrHub,quitText:'Back to the week',done:r=>{const m=clamp(a.mark(r),0,1);shut();finish(m)}});st.opt=opt;begin(st,opt);shut()})}
 // let the weeks run up to the next meet: your weakest first, and a week off when tired
 function jrRoutine(){
- const L=[];while(C.jr&&!jrMeet()&&L.length<JR.weeks){const all=jrActs(),a=C.fresh<45?all.find(q=>q.id==='rest'):all.find(q=>q.id===(nextDrill()||weakest(1)[0]));L.push(jrSpend(a,.25));
+ const L=[];while(C.jr&&!jrMeet()&&L.length<JR.weeks){const all=jrActs(),a=all.find(q=>q.id===(C.fresh<45?'rest':jrPick()));L.push(jrSpend(a,.25));
   if(C.jr.w>=JR.weeks)break;C.jr.w++;C.jr.cr+=storyOf()?.allow||20;C.fresh=clamp(C.fresh+8,0,100)}
  C.news=L.length?`${plural(L.length,'week')} of routine: ${L.join(', ')}.`:'';saveC();jrHub()}
 
@@ -98,7 +99,7 @@ function jrHub(){
  $('hnext').innerHTML=m?`<div class="event hall"><p class="when">This week: junior meet</p><h2>${m}</h2><p>At ${esc(rangeFor())}. ${JR.shots} shots, three sighters, no fee. Podium pays ${JR.prize.join(', ')} credits${j.w===JR.weeks?', doubled':''}.</p><div class="eacts"><button class="go" id="jgo">Shoot the meet</button><button class="alt" id="jskip">Sit it out</button></div></div>`
   :`<div class="event soon"><p class="when">Next meet, in ${plural(n.w-j.w,'week')}</p><h2>${n.name}</h2><p>Week ${n.w}. You have until then to practice.</p></div>`;
  // one gentle pointer for someone who doesn't know what to pick: rest if worn out, else the weakest proficiency
- const tip=C.fresh<45?'rest':nextDrill();
+ const tip=C.fresh<45?'rest':jrPick();
  const tile=a=>`<button data-a="${a.id}"${ORDER.includes(a.id)?` data-k="${a.id}"`:''}>${a.id===tip?'<small class="tag">Suggested</small>':''}${ic(a.icon)}<b>${a.name}</b><span>${a.value}</span><i class="do">${a.group==='Drill'?'Train':'Go'}</i></button>`;
  $('htime').innerHTML=m?`<h2>Meet week</h2><p>Shoot the meet, or sit it out, to move on.</p>${jrFresh()}`:`<div class="freehead"><h2>This week</h2><p>Pick one thing.</p></div>${jrFresh()}<div class="quick"><button class="alt" id="jrun">Practice on routine up to the next meet</button></div><div class="grid">${jrActs().map(tile).join('')}</div>`;
  const s=storyOf(),t=traitOf(C);

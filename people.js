@@ -1,17 +1,16 @@
 // People and know-how: Intel, Charm, the setup bench, auto sight-in, rivals, 1v1s and sabotage
-const SOC={intel:'Intel',charm:'Charm'},SOCNOTE={intel:'reads your sights, fine-tunes the kit',charm:'sponsors, squad and rivals'};
 const soc=k=>effStat(k);
-const gainSoc=(k,n)=>{const v=C.soc[k],g=n*(1-v/110)*offBoost()*traitTrain(k);C.soc[k]=clamp(v+g,0,100);return g};
+const gainSoc=(k,n)=>{const v=C.skill[k],g=n*(1-v/110)*offBoost()*traitTrain(k);C.skill[k]=clamp(v+g,0,100);return g};
 const charmX=()=>clamp(1+(soc('charm')-40)/150,.75,1.4); // team chemistry rises faster and falls slower
 const weekKey=()=>C.season*100+C.week;
-const socBars=gain=>`<div class="stats soc">${Object.keys(SOC).map(k=>`<div data-k="${k}"><b>${ic(k)}${SOC[k]}</b><i>${Math.floor(soc(k))}${gain?.[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${soc(k)}%"></u></span><small>${SOCNOTE[k]}</small></div>`).join('')}</div>`;
+
 
 /* ---------- What just changed, up and down ---------- */
-const snap=()=>({stats:{...C.stats},skill:{...C.skill},adv:{...C.adv},soc:{...C.soc},fresh:C.fresh,conf:C.conf,chem:C.chem,money:C.money,feel:Object.fromEntries(allRivals().map(r=>[r.i,r.f])),mates:Object.fromEntries((C.squad||[]).map(m=>[m.n,m.k]))});
+const snap=()=>({stats:{...C.stats},skill:{...C.skill},fresh:C.fresh,conf:C.conf,chem:C.chem,money:C.money,feel:Object.fromEntries(allRivals().map(r=>[r.i,r.f])),mates:Object.fromEntries((C.squad||[]).map(m=>[m.n,m.k]))});
 function changes(was,skip={}){
  const L=[],add=(name,d,money)=>{if(Math.abs(d)>=.05)L.push([name,d,money])};
- if(!skip.train){for(const k of ORDER)add(STAT[k],C.stats[k]-was.stats[k]);for(const k in SKILL)add(SKILL[k],C.skill[k]-was.skill[k]);for(const k in ADV)add(ADV[k],C.adv[k]-was.adv[k])}
- if(!skip.soc)for(const k in SOC)add(SOC[k],C.soc[k]-was.soc[k]);
+ if(!skip.train){for(const k of ORDER)add(STAT[k],C.stats[k]-was.stats[k]);for(const k of CRAFT)add(SKILL[k],C.skill[k]-was.skill[k])}
+ if(!skip.soc)for(const k in SOCIAL)add(SKILL[k],C.skill[k]-was.skill[k]);
  add('Freshness',C.fresh-was.fresh);add('Confidence',C.conf-was.conf);if(onTeam())add('Team chemistry',C.chem-was.chem);add('Money',C.money-was.money,1);
  for(const r of allRivals())if(r.i in was.feel)add(`${NAMES[r.i]}’s regard for you`,r.f-was.feel[r.i]);
  for(const m of C.squad||[])if(m.n in was.mates)add(`${m.n}’s level`,m.k-was.mates[m.n]);
@@ -235,7 +234,7 @@ function rivalCalls(then){ // now and then a rival decides you're worth their ti
  on('go',()=>startDuel({name:n,r,cls:id,stake,back:()=>{if(freeDays()){C.day++;saveC()}then()}}));on('alt1',()=>{const was=snap();feelUp(r,soc('charm')>=55?-2:-10);C.dueled=weekKey();reportDlg('You declined','',was,then)});return true}
 function startDuel(d){
  if(C.money<d.stake)return;
- const was={cls:C.cls,hard:C.hard,extreme:C.extreme};C.cls=d.cls;C.hard=C.extreme=false;skiFloor(); // nothing is saved until the class is put back
+ const was={cls:C.cls,hard:C.hard,extreme:C.extreme};C.cls=d.cls;C.hard=C.extreme=false; // nothing is saved until the class is put back
  const ev={kind:'duel',name:`1v1 with ${esc(d.name)}`,n:5,bouts:1,avg:tier().ev[6].avg+shift(homeSub())+sceneEdge(),press:.45+.08*C.tier,venue:venueFor()};
  M={ev,field:[],mates:[],clubs:[],hits:0,off:{x:0,y:0}};
  M.duel={...d,was,o:simulate(d.mate?tmAvg(mateK(d.mate)):ev.avg+skill(d.r.i)+.1+.025*d.r.lv,ev,d.mate?1:0)};
@@ -256,7 +255,7 @@ function duelFiring(){
 function duelBoard(){const k=me().length,D=M.duel,them=sofar(D.o,run.t),A=D.ally&&sofar(D.ally,run.t),L=order([{...them,n:D.name},{n:D.side||C.name,v:r3(total()+(A?A.v:0)),x:r3(exactTotal()+(A?A.x||0:0)),ins:myIns()+(A?A.ins||0:0),k,me:1}]);
  paintBoard(k||them.k?`<ol>${around(L)}</ol>`:`<p>${D.belt?'Title defence':'1v1'} against ${esc(D.name)}. Scores fill in as you both fire.</p>`)}
 function duelBia(){
- const D=M.duel,base=loopTime(effStat('ski'))*(C.fresh<50?1.05:1);D.theirs=r1(D.o.q[0]+D.o.q[1]);
+ const D=M.duel,base=loopTime(effStat('move'))*(C.fresh<50?1.05:1);D.theirs=r1(D.o.q[0]+D.o.q[1]);
  openDlg(`<h2 id="dt">${esc(D.title||`1v1 with ${D.name}`)}</h2>${versus(D.side||C.name,D.name,!!D.ally)}<p>One ski loop, then five targets prone. Every miss adds ${pen()} seconds. About ${raceTime(base)} for the loop.</p>${acts([['go','Ski in and shoot'],['no','Concede']])}`,'go');
  on('no',()=>endDuel(null));on('go',()=>{const t=base*(1+gauss()*.008);
   const st={...A10,venue:CLASSES[D.cls]?.foot?'meadow':'snow',pal:CLASSES[D.cls]?.foot?'noon':'winter',air:0,field:7,name:D.title||`1v1 with ${D.name}`,tins:'disc',unit:'round',n:5,time:60,at:BIA_AT,span:[6,4],ring:ringNow(),career:1,sway:()=>.45,quit:()=>{shut();endDuel(null)},quitText:'Concede',
@@ -268,7 +267,7 @@ function endDuel(mine,exact,ins){
  const dp=scoreDp(),show=(v,t)=>v==null?'conceded':bia?raceTime(v):v.toFixed(dp)+(whole&&t!=null?`-${t}`:''),shot=CLASSES[D.cls].name;
  C.cls=D.was.cls;C.hard=D.was.hard;C.extreme=D.was.extreme;C.dueled=weekKey();if(res)C.conf=clamp(confOf()+(res>0?4:-3),0,100);C.money=Math.max(0,C.money+res*D.stake);C.fresh=clamp(C.fresh-tire(8),0,100);
  if(res>0){C.duels.w++;C.life.prize+=D.stake}else if(res<0){C.duels.l++;C.life.fees+=D.stake}
- const before={...C.soc};if(mine!=null){gainSoc('charm',res>0?2:.8);gainSoc('intel',.8)}
+ if(mine!=null){gainSoc('charm',res>0?2:.8);gainSoc('intel',.8)}
  const zeroed=M.zeroed&&mine!=null;if(zeroed)gainSoc('intel',1.2);
  let after='';
  if(D.mate){const was=C.chem;bond(soc('charm')>=50?3:res>0?-2:1);after=`Team chemistry ${was===C.chem?'stays at':C.chem>was?'rose to':'fell to'} ${C.chem}.`}
@@ -276,7 +275,7 @@ function endDuel(mine,exact,ins){
   if(res>0){r.w++;feelUp(r,warm?9:-11);after=warm?`${D.name} shook your hand and meant it.`:`${D.name} didn’t take that well.`}
   else if(res<0){r.l++;feelUp(r,4);after=`${D.name} enjoyed that.`}else{feelUp(r,4);after='A tie. You both want another go.'}}
  saveC();M=null;
- openDlg(`<h2 id="dt">${res>0?'You won the 1v1':res<0?'You lost the 1v1':'Dead heat'}</h2><div class="res"><div><div class="big">${show(mine,ins)}</div><div>you, in ${shot}</div></div><div><div class="big">${show(theirs,D.o.ins)}</div><div>${esc(D.name)}</div></div></div>${D.stake&&res?`<p>${res>0?'You collect':'You pay'} ${cash(D.stake)}.</p>`:''}<p>${after}</p>${zeroed?'<p>You sighted in by hand and got it right, which added to your Intel.</p>':''}${changesHTML(changes(pre,{soc:1}))}${socBars({intel:C.soc.intel-before.intel,charm:C.soc.charm-before.charm})}${acts([['go','Done']])}`,'go');
+ openDlg(`<h2 id="dt">${res>0?'You won the 1v1':res<0?'You lost the 1v1':'Dead heat'}</h2><div class="res"><div><div class="big">${show(mine,ins)}</div><div>you, in ${shot}</div></div><div><div class="big">${show(theirs,D.o.ins)}</div><div>${esc(D.name)}</div></div></div>${D.stake&&res?`<p>${res>0?'You collect':'You pay'} ${cash(D.stake)}.</p>`:''}<p>${after}</p>${zeroed?'<p>You sighted in by hand and got it right, which added to your Intel.</p>':''}${changesHTML(changes(pre))}${acts([['go','Done']])}`,'go');
  on('go',D.back)}
 
 /* ---------- Days spent on Intel or Charm. Each calls done with how it went, 0 to 1 ---------- */
@@ -319,10 +318,9 @@ EVENTS.push(
  {id:'manual',w:4,make(){return ['A paper on sight geometry','It turns up in the club library and it is very long.',[['Read all of it',()=>{gainSoc('intel',3.5);tired(6);return 'You understand your sights better.'}],['Put it back',()=>'']]]}});
 
 /* ---------- Saves ---------- */
-function peopleOf(o){ // careers already underway start with a little of both
- const int=(v,a,b,d=a)=>Math.round(num(v,a,b,d)),seen=o.kid==null?int(o.season,1,99)-1:0,s=o.soc||{},w=o.sabWeek;
- return {soc:{intel:num(s.intel,0,100,Math.min(45,20+3*seen)),charm:num(s.charm,0,100,Math.min(45,25+3*seen))},
-  tune:Object.fromEntries(TUNE.map(t=>[t.id,int(o.tune?.[t.id],-1,1,0)])),optic:o.optic==null?null:int(o.optic,0,9),auto:o.auto!==false,
+function peopleOf(o){
+ const int=(v,a,b,d=a)=>Math.round(num(v,a,b,d)),w=o.sabWeek;
+ return {tune:Object.fromEntries(TUNE.map(t=>[t.id,int(o.tune?.[t.id],-1,1,0)])),optic:o.optic==null?null:int(o.optic,0,9),auto:o.auto!==false,
   rivals:Object.fromEntries(Object.keys(CLASSES).filter(id=>Array.isArray(o.rivals?.[id])).map(id=>[id,o.rivals[id].slice(0,3).map(r=>({i:int(r?.i,0,NAMES.length-1),kind:['even','sport','schemer'].includes(r?.kind)?r.kind:'even',f:num(r?.f,-100,100,0),heat:int(r?.heat,0,100),lv:int(r?.lv,0,8),sw:int(r?.sw,0,999),sl:int(r?.sl,0,999),form:(Array.isArray(r?.form)?r.form:[]).slice(-5).map(v=>v?1:0),w:int(r?.w,0,9999),l:int(r?.l,0,9999),up:int(r?.up,0,9999),down:int(r?.down,0,9999),asked:int(r?.asked,0,1e6)}))])),
   duels:{w:int(o.duels?.w,0,9999),l:int(o.duels?.l,0,9999)},dueled:int(o.dueled,0,1e6),
   sabWeek:w?{k:int(w.k,0,1e6),kind:Object.hasOwn(SAB,w.kind)?w.kind:null,by:int(w.by,0,NAMES.length-1),caught:w.caught?1:0,out:int(w.out,-1,NAMES.length-1,-1)}:null}}

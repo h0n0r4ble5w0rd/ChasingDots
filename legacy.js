@@ -14,7 +14,7 @@ function headStart(){
  if(giftAt?.key===key)return giftAt.best;
  let best=headStartFor(0,0,0),top=-1;
  for(const r of L){const q=legacyRead(r);if(!q)continue;
-  const g=headStartFor(q.secs||0,Math.floor(mean(ORDER,k=>q.stats[k])),completion(q).all),score=g.money*10+g.stats;
+  const g=headStartFor(q.secs||0,Math.floor(mean(CORE,k=>q.stats[k])),completion(q).all),score=g.money*10+g.stats;
   if(score>top){best=g;top=score}}
  giftAt={key,best};return best}
 const giftWords=g=>`+${g.stats} to every proficiency and ${cash(g.money)}`;
@@ -38,11 +38,12 @@ function legacyKeep(q,raw,extra={}){
 // a kept save read back as a career. Reading one sets the opponents' names to its own, so the current ones go back after
 function legacyRead(r){let q=null;try{q=tidy(JSON.parse(r.raw))}catch(e){console.warn('Legacy:',e.message)}if(C)namesOf(C);return q}
 
-/* ---------- What a career amounted to ---------- */
+/* ---------- What a career amounted to ----------
+   A Legend is judged on the four core proficiencies it was built with, so its Overall reads as it did before 2.0 */
 function completion(q){
  const ids=['ar10','r50','r300','p3','bia','rt','ft'], // the seven disciplines there were before 2.0
   T=q.teamTitles,owned=KIT.reduce((a,k)=>a+q.gear[k.id],0),all=KIT.reduce((a,k)=>a+k.ups.length,0);
- const parts=[['Career stages',stageOf(q)/(LADDER.length-1)],['Proficiencies',Math.min(1,mean(ORDER,k=>q.stats[k])/100)],['Equipment',owned/all],
+ const parts=[['Career stages',stageOf(q)/(LADDER.length-1)],['Proficiencies',Math.min(1,mean(CORE,k=>q.stats[k])/100)],['Equipment',owned/all],
   ['Discipline mastery',mastery(q)/(ids.length*MASTERY.length)],['World titles',ids.filter(id=>q.crowns[id]).length/ids.length],['Team championships',[T.postal,T.regional,T.national,T.continental].filter(Boolean).length/4]];
  return {all:Math.round(100*parts.reduce((a,p)=>a+p[1],0)/parts.length),parts:parts.map(([n,v])=>[n,Math.round(100*clamp(v,0,1))])}}
 const winsIn=q=>Object.values(q.wins).reduce((a,n)=>a+n,0);
@@ -72,7 +73,7 @@ async function legacyRank(q){
  const h=await hallRead();if(!h)return null;
  const others=h.rows.filter(r=>r.key!==LIVE.uid);
  const medal=(g,s,b)=>g*1e6+s*1e3+b,avg=q.life.tally.ar10.n>=RANKED?q.life.tally.ar10.a/q.life.tally.ar10.n:0;
- const rows=[['Overall',r=>r.ovr,Math.floor(mean(ORDER,k=>q.stats[k]))],['Medals',r=>medal(r.g,r.s,r.b),medal(...q.medals)],['Match wins',r=>winsOf(r),winsIn(q)],['World titles',r=>r.worlds,q.champ]];
+ const rows=[['Overall',r=>r.ovr,Math.floor(mean(CORE,k=>q.stats[k]))],['Medals',r=>medal(r.g,r.s,r.b),medal(...q.medals)],['Match wins',r=>winsOf(r),winsIn(q)],['World titles',r=>r.worlds,q.champ]];
  if(avg)rows.push(['10 m average',r=>discOf(r,'ar10')?.n>=RANKED?discOf(r,'ar10').avg:0,Math.round(avg*100)/100]);
  return {kept:h.kept,of:others.length+1,rows:rows.map(([n,f,mine])=>[n,1+others.filter(r=>f(r)>mine).length])}}
 const rankTable=k=>k?`${sheet(['Among Legend careers','Place'],k.rows.map(([n,p])=>[n,`${ordinal(p)} of ${k.of}`]))}${k.kept?'':'<p class="mpfine">Final when 2.0 is released.</p>'}`

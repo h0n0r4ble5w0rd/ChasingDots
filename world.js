@@ -166,7 +166,7 @@ function titlesHTML(){
  return `<p>Others will come for your titles. ${C.defences?`${plural(C.defences,'defence')} won.`:''}</p>${challengeHTML()}${L.length?`<div class="cards">${L.map(b=>`<article class="card belt">${trophy()}<div class="who"><h3>${BELTS[b.id].name}</h3><span>${BELTS[b.id].team?esc(b.club):CLASSES[b.cls].name}</span></div><p class="nums">Held since season ${b.since}. Defended ${plural(b.def,'time')}.</p></article>`).join('')}</div>`:'<p>No titles yet. Win a tour, league or championship.</p>'}`}
 function startDefence(){
  const b=beltOf(C.challenge);if(!b){C.challenge=null;saveC();hub();return}
- const team=BELTS[b.id].team,was={cls:C.cls,hard:C.hard,extreme:C.extreme};C.cls=!team&&classOpen(b.cls)?b.cls:C.cls;C.hard=C.extreme=false;skiFloor(); // nothing is saved until the class is put back
+ const team=BELTS[b.id].team,was={cls:C.cls,hard:C.hard,extreme:C.extreme};C.cls=!team&&classOpen(b.cls)?b.cls:C.cls;C.hard=C.extreme=false; // nothing is saved until the class is put back
  const ev={kind:'defence',name:'Title defence',n:Math.max(10,tier().ev[3].n),bouts:1,avg:tier().ev[9].avg+.04*Math.min(b.def,5),press:Math.min(1,.7+.04*b.def),venue:C.tier>1?'world':'arena'};
  const merge=together,one=()=>simulate(ev.avg+gauss()*.1,ev);
  M={ev,field:[],mates:[],clubs:[],hits:0,off:{x:0,y:0}};

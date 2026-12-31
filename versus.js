@@ -30,7 +30,7 @@ function vsCareer(info){
  if(info.format==='pro'){V=JSON.parse(JSON.stringify(me));Object.assign(V,{fresh:100,bump:0,hype:0,prep:0,hard:false,extreme:false,crowns:{},hwins:{},sabWeek:undefined})}
  else{const K=VKITS[info.kit],every=(o,v)=>Object.fromEntries(Object.keys(o).map(k=>[k,v]));
   V=tidy({name:me.name,nm:me.nm,look:me.look,age:25,season:1,tier:K.tier,legend:false,reg:me.reg,sub:me.sub,
-   stats:every(STAT,K.stat),adv:{hold:K.stat,position:K.stat,ski:0},skill:every(SKILL,K.stat),soc:every(SOC,50),
+   stats:every(STAT,K.stat),skill:{...every(SKILL,K.stat),...every(SOCIAL,50)},
    gear:Object.fromEntries(KIT.map(q=>[q.id,Math.min(K.gear,q.ups.length)])),conf:50,fresh:100,intro:{},tut:{first:1,ref:1},secs:me.secs});
   V.team=null;V.coach=null;V.staff=[];V.tech=[];V.learned=[];V.sponsors=[]}
  V.cls=info.class;V.versus=info.format;V.kid=null;V.jr=undefined;V.tut={on:false,first:1,ref:1};

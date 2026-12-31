@@ -7,20 +7,20 @@ const trophy=()=>`<svg class="trophy" viewBox="0 0 48 56" aria-hidden="true"><pa
 const shooterFace=i=>portrait([i%5,(i*3)%5,(i*7)%6,i%4]);
 const versus=(a,b,team)=>`<div class="versus"><div>${team?crest(teamOf().col):myFace()}<b>${esc(a)}</b></div><em>v</em><div>${team?crest(['#2b3852','#8896ad']):shooterFace(Math.max(0,NAMES.indexOf(b)))}<b>${esc(b)}</b></div></div>`;
 
-/* ---------- The wheels: the six that make a shooter, and the skills beside them ---------- */
-function wheel(A,label){ // [name, value, what full is]
+/* ---------- The wheels: eight proficiencies, core and position by turns, and the seven skills beside them ---------- */
+function wheel(A,label){ // [name, value, what full is, a class for its name]
  const n=A.length,at=(i,f)=>{const a=-Math.PI/2+i*TAU/n;return [(130+Math.cos(a)*72*f).toFixed(1),(100+Math.sin(a)*72*f).toFixed(1)]},ring=f=>A.map((_,i)=>at(i,f).join(',')).join(' ');
  const f=([,v,full],i)=>clamp(v/full,.03,1);
- return `<svg class="radar" viewBox="-20 0 300 200" role="img" aria-label="${label}: ${A.map(([n,v])=>`${n} ${Math.round(v)}`).join(', ')}">
+ return `<svg class="radar" viewBox="-44 0 348 200" role="img" aria-label="${label}: ${A.map(([n,v])=>`${n} ${Math.round(v)}`).join(', ')}">
  ${[1,.75,.5,.25].map((r,i)=>`<polygon points="${ring(r)}" fill="${i%2?'#3a100033':'#3a100059'}" stroke="#ffe2c655"/>`).join('')}${A.map((_,i)=>`<path d="M130 100L${at(i,1).join(' ')}" stroke="#ffe2c640"/>`).join('')}
  <polygon points="${A.map((a,i)=>at(i,f(a,i)).join(',')).join(' ')}" fill="#ffc84566" stroke="#ffd45e" stroke-width="2" stroke-linejoin="round"/>
  ${A.map((a,i)=>`<circle cx="${at(i,f(a,i))[0]}" cy="${at(i,f(a,i))[1]}" r="3.6" fill="#fff4e8" stroke="#14213d" stroke-width="1.5"/>`).join('')}
- ${A.map(([n,v],i)=>{const [x,y]=at(i,1.24),c=Math.cos(-Math.PI/2+i*TAU/A.length),s=Math.abs(c)<.2?'middle':c>0?'start':'end';return `<text x="${x}" y="${y}" text-anchor="${s}" dominant-baseline="middle"><tspan>${n}</tspan> <tspan font-weight="900">${Math.round(v)}</tspan></text>`}).join('')}</svg>`}
+ ${A.map(([n,v,,k],i)=>{const [x,y]=at(i,1.22),c=Math.cos(-Math.PI/2+i*TAU/A.length),s=Math.abs(c)<.2?'middle':c>0?'start':'end';return `<text${k?` class="${k}"`:''} x="${x}" y="${y}" text-anchor="${s}" dominant-baseline="middle"><tspan>${n}</tspan> <tspan font-weight="900">${Math.round(v)}</tspan></text>`}).join('')}</svg>`}
 function radar(){
  const scale=Math.max(100,...ORDER.map(k=>effStat(k)));
- return wheel([...ORDER.map((k,i)=>[['Breathing','Control','Stress','Efficiency'][i],effStat(k),scale]),['Intel',soc('intel'),100],['Charm',soc('charm'),100]],'Proficiencies')}
+ return wheel(pairs().map(k=>[k==='s'?'Stress':STAT[k],effStat(k),scale,POS.includes(k)?'pos':'']),'Proficiencies')}
 function skillWheel(){
- const K=['adp','trg','foc','vis','bal'],scale=Math.max(100,...K.map(k=>effStat(k))); // the long name goes on top, where there's room
+ const K=['adp','trg','foc','vis','bal','intel','charm'],scale=Math.max(100,...K.map(k=>effStat(k))); // the long name goes on top, where there's room
  return wheel(K.map(k=>[SKILL[k],effStat(k),scale]),'Skills')}
 
 /* ---------- On the line: every shot for score is a dot ---------- */

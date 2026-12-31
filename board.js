@@ -14,7 +14,7 @@ function playerClean(x){const n=(v,a,b)=>{const q=+v;return Number.isFinite(q)?M
   reg:x?.reg==null?null:i(x.reg,0,4),sub:i(x?.sub,0,3),cls:x?.cls in CLASSES?x.cls:null,club:String(x?.club||'').slice(0,40),
   look:x?.look&&typeof x.look==='object'?Object.fromEntries(['skin','hair','top','cut','beard'].map(k=>[k,i(x.look[k],0,20)])):null,
   eq:typeof x?.eq==='string'&&/^[0-9a-z]{26}$/.test(x.eq)?x.eq:null,
-  st:Array.isArray(x?.st)?[0,1,2,3].map(j=>i(x.st[j],0,999)):null,mx:x?.mx==null?null:i(x.mx,0,35),sp:x?.sp==null?null:i(x.sp,0,10),
+  st:Array.isArray(x?.st)?x.st.slice(0,8).map(v=>i(v,0,999)):null,mx:x?.mx==null?null:i(x.mx,0,35),sp:x?.sp==null?null:i(x.sp,0,10),
   // a discipline each: matches, average, best, last ten, wins, stars, what's been beaten, swing. Scores are in hundredths
   d:x?.d&&typeof x.d==='object'?Object.fromEntries(Object.keys(CLASSES).filter(k=>Array.isArray(x.d[k])).map(k=>[k,[99999,SCOREMAX(k),SCOREMAX(k),SCOREMAX(k),9999,15,7,9999].map((top,j)=>i(x.d[k][j],0,top))])):null,
   hb:Array.isArray(x?.hb)?[1e7,100,100,100].map((top,j)=>i(x.hb[j],0,top)):null,dx:x?.dx==null?null:i(x.dx,100,2000),pt:x?.pt==null?null:i(x.pt,0,1e7),
@@ -25,12 +25,15 @@ function myRecord(c){return Object.fromEntries(Object.keys(CLASSES).flatMap(id=>
   return [[id,[T.n,h(T.n?T.a/T.n:0),h(c.life.best[id]||0),h(form),wins,rankOf(id,c)+peakRank(id,c)+formRank(id,c),(c.crowns[id]?1:0)|(c.hwins[id]?2:0)|(c.xwins[id]?4:0),h(sd)]]]}))}
 function myHabits(c){const all=Object.entries(c.life.tally),sum=(L,k)=>L.reduce((a,[,t])=>a+t[k],0),rifle=all.filter(([id])=>!isRace(id)),
   pc=(a,b)=>b?Math.round(a/b*100):0;return [sum(all,'s'),pc(sum(rifle,'x'),sum(rifle,'s')),pc(sum(all,'k'),sum(all,'s')),pc(sum(all,'h'),sum(all,'s'))]}
+// the board takes a card under 1000 bytes (setup.sql), so a very long career leaves off the disciplines it shot least
+const cardSize=v=>{const t=JSON.stringify(v);return new TextEncoder().encode(t).length+(t.match(/[,:]/g)?.length||0)}; // as the database writes it
+function fitCard(r){while(r.d&&cardSize(r)>990){const [id]=Object.keys(r.d).sort((a,b)=>r.d[a][0]-r.d[b][0]);if(!id)break;delete r.d[id]}return r}
 function myRow(){const c=career();if(!c)return null;
- return playerClean({name:c.name,tier:c.tier,sg:stageOf(c),lg:c.legend?1:0,age:c.age,season:c.season,ovr:Math.floor(rating()),avg:c.life.best.ar10||0,g:c.medals[0],s:c.medals[1],b:c.medals[2],
+ return fitCard(playerClean({name:c.name,tier:c.tier,sg:stageOf(c),lg:c.legend?1:0,age:c.age,season:c.season,ovr:Math.floor(rating()),avg:c.life.best.ar10||0,g:c.medals[0],s:c.medals[1],b:c.medals[2],
   worlds:c.champ,titles:c.belts.length,cold:Object.values(best).reduce((a,q)=>a+(q?.m|0),0),
   reg:c.reg,sub:c.sub,cls:c.cls,club:onTeam()?c.club:'',look:c.look,eq:equipCode(c),st:ORDER.map(k=>c.stats[k]),mx:mastery(),sp:c.sponsors.length,
   d:myRecord(c),hb:myHabits(c),dx:Math.round(diffX()*100),pt:Math.floor((c.secs||0)/60),
-  jr:c.jr?c.jr.y:0,tr:c.trait,jh:c.jh.n?[c.jh.n,Math.round(c.jh.best*100),...c.jh.m,c.jh.champ]:null})}
+  jr:c.jr?c.jr.y:0,tr:c.trait,jh:c.jh.n?[c.jh.n,Math.round(c.jh.best*100),...c.jh.m,c.jh.champ]:null}))}
 
 /* ---------- Looks: the gear on your back, your kit colors and the rest of your face, a character each ---------- */
 const EQGEAR=['jacket','trousers','boots','glove','sling','glasses','cap','visor','ears','rifle','trigger','stock','sights','barrel','butt'],EQLOOK=['extra','eyes','hand','height','emblem'];
@@ -93,7 +96,7 @@ const BDHOW=`<details class="bdhow"><summary>How the leaderboard works</summary>
  <ul class="tips"><li><b>Who’s on it.</b> Every player with an account.</li>
  <li><b>What’s shared.</b> Your shooter’s name, look and kit, age, level, proficiencies, trait, scores in each discipline, medals, titles, junior record and time played. Never your password.</li>
  <li><b>When it updates.</b> Your changes are sent within seconds, whenever you’re not shooting. An open board refreshes once a minute.</li>
- <li><b>Overall</b> is the average of your four shooting proficiencies. <b>Average</b> and <b>last ten</b> need ${RANKED} matches to take a place. Matches the rig shoots for you don’t count toward scores.</li>
+ <li><b>Overall</b> is the average of your eight proficiencies. <b>Average</b> and <b>last ten</b> need ${RANKED} matches to take a place. Matches the rig shoots for you don’t count toward scores.</li>
  <li><b>Fair play.</b> The database turns away numbers the game can’t produce, but each score comes from that player’s own game, so treat it as a friendly board.</li></ul></details>`;
 const bdWhere=r=>r.you?(r.live?'On the online leaderboard':'Only you can see this until you make an account'):r.live?liveStatus(r.act):liveSeen(r.seen);
 function bdListHTML(){

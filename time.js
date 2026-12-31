@@ -72,38 +72,33 @@ const passDays=(n,news)=>{C.day+=n;moveOn(news)};
 /* ---------- Everything you can spend days on ---------- */
 const WAGE=()=>55+C.tier*15;
 // an evening or a sheet of homework teaches less the more you already know, so neither can be crammed in one season
-const study=k=>1-C.soc[k]/110;
-const TIP={b:'Your breathing is where the points are leaking.',c:'Let’s quiet that front sight down.',s:'You tighten up when it matters. We work on that.',e:'You tire too fast. Economy first.'};
+const study=k=>1-C.skill[k]/110;
+const TIP={b:'Your breathing is where the points are leaking.',c:'Let’s quiet that front sight down.',s:'You tighten up when it matters. We work on that.',e:'You tire too fast. Economy first.',
+ prone:'Lying down should be free points. Let’s collect them.',kneel:'Your knee position needs building from the heel up.',stand:'Standing is where matches are lost. More time on your feet.',move:'You’re slow between shots. We work on that.'};
 const workPay=()=>Math.round(WAGE()*(C.off?1.2:.6)/5)*5,REST=15;
 // what a drill is worth after the session limit, and whether that limit is what's holding it back
-const atCap=k=>`${k in SOC?SOC[k]:STAT[k]||SKILL[k]||ADV[k]} is at your cap of ${capFor(k)}.`;
+const atCap=k=>`${STAT[k]||SKILL[k]} is at your cap of ${capFor(k)}.`;
 const gainText=(g,days,k)=>{const t=traitTrain(k),up=m=>Math.min(roomFor(k),taper(g(m),sessionCap(days,m)*t)).toFixed(1),cap=sessionCap(days)*t;
  return full(k)?atCap(k):g(1)<.05?'This can’t teach you any more for now.':`Do it well for up to +${up(1)}, or +${up(C.off?.6:.25)} from routine practice.${g(1)>cap*KNEE?` A session this long can add ${+cap.toFixed(1)} at most.`:''}`};
-// "up to +1.2 Breathing and +0.9 Balance": what a task is worth after the session limit
+// "up to +1.2 Breathing, +0.6 Prone and +0.9 Balance": what a task is worth after the session limit
 const pairText=(parts,days)=>{const open=parts.filter(([,k])=>!full(k)),shut=parts.filter(([,k])=>full(k)).map(([,k])=>atCap(k)).join(' ');
- const at=m=>open.map(([name,k,g])=>`+${Math.min(roomFor(k),taper(g(m),sessionCap(days,m)*traitTrain(k))).toFixed(1)} ${name}`).join(' and ');
+ const at=m=>andList(open.map(([name,k,g])=>`+${Math.min(roomFor(k),taper(g(m),sessionCap(days,m)*traitTrain(k))).toFixed(1)} ${name}`));
  return !open.length?`${shut} This can’t teach you any more until your cap rises.`:`Do it well for up to ${at(1)}, or ${at(C.off?.6:.25)} from routine practice.${shut?' '+shut:''}`};
 function actOf(id){
- if(ORDER.includes(id)){const T=TASKS[id],k=T.skill,x=exercise(taskPlay(id));
-  return {id,name:STAT[id],icon:id,base:2,levels:true,sub:`Builds ${STAT[id]} and ${SKILL[k]}. This time: ${x.name.toLowerCase()}.`,text:x.text,keys:{nofire:x.nofire},value:()=>`${Math.round(C.stats[id])}, ${SKILL[k]} ${Math.round(C.skill[k])}`,
-  best:(sh,days)=>pairText([[STAT[id],id,m=>gainOf(id,m)*sh*PAIRED],[SKILL[k],k,m=>gainSkill(k,m)*sh*PAIRED]],days),
-  run:(m,sh)=>{C.stats[id]=clamp(C.stats[id]+gainOf(id,m)*sh*PAIRED,1,statCap());trainSkill(k,gainSkill(k,m)*sh*PAIRED);taskDone(id)},
+ if(ORDER.includes(id)){const T=TASKS[id],k=T.skill,two=T.also,x=exercise(taskPlay(id)),pair=[[id,LEAD],[two,ALSO]];
+  return {id,name:STAT[id],icon:statIcon(id),base:2,levels:true,sub:`Builds ${STAT[id]}, some ${STAT[two]} and ${SKILL[k]}. This time: ${x.name.toLowerCase()}.`,text:x.text,keys:{nofire:x.nofire},value:()=>`${Math.round(C.stats[id])}, ${SKILL[k]} ${Math.round(C.skill[k])}`,
+  best:(sh,days)=>pairText([...pair.map(([q,w])=>[STAT[q],q,m=>gainOf(q,m)*sh*w]),[SKILL[k],k,m=>gainSkill(k,m)*sh*PAIRED]],days),
+  run:(m,sh)=>{for(const [q,w] of pair)C.stats[q]=clamp(C.stats[q]+gainOf(q,m)*sh*w,1,statCap());trainSkill(k,gainSkill(k,m)*sh*PAIRED);taskDone(id)},
   play:x.play,mark:x.mark}}
- // the special your discipline leans on, with the two proficiencies behind it and a skill
- if(id==='disc'){const k=cls().adv||'hold',d=COMBO[k],sk=DISCSKILL[k];
-  return {id,name:d.name,icon:{hold:'sights',position:'bal',ski:'ski'}[k],base:3,levels:true,sub:`Builds ${ADV[k]} and ${SKILL[sk]}, with a little ${d.trains.map(x=>STAT[x].toLowerCase()).join(' and ')}. The work your discipline leans on.`,text:d.text,keys:{nofire:!d.puff},value:()=>`${ADV[k]} ${Math.round(C.adv[k])}, ${SKILL[sk]} ${Math.round(C.skill[sk])}`,
-  best:(sh,days)=>pairText([[ADV[k],k,m=>gainAdv(k,m)*sh],[SKILL[sk],sk,m=>gainSkill(sk,m)*sh*PAIRED]],days),
-  run:(m,sh)=>{C.adv[k]=clamp(C.adv[k]+gainAdv(k,m)*sh,0,statCap());trainSkill(sk,gainSkill(sk,m)*sh*PAIRED);for(const x of d.trains)C.stats[x]=clamp(C.stats[x]+gainOf(x,m*.5)*sh,1,statCap())},
-  play:()=>{const st={...d.drill(),career:1,venue:k==='ski'?'snow':venueFor()};if(k==='ski')st.pal='winter';return {st,opt:{F:feel(),pressure:d.puff?.3:0,puff:d.puff||0}}},mark:d.mark}}
  // a way back when the belief has gone: five quiet shots, the way you first learned them
  if(id==='basics'){const x=exercise('b');return {id,name:'Back to basics',icon:'c',days:2,tire:6,playName:'Shoot the five',autoName:'Just go through the motions',sub:'Wins back confidence.',value:()=>`Confidence ${confOf()}, ${confWord(confOf()).toLowerCase()}`,
   text:`Nothing on the line and nobody watching. Five slow shots, the way you first learned them. ${x.text}`,keys:{nofire:x.nofire},play:x.play,mark:x.mark,
   lock:()=>confOf()>=BASICS_TOP?`You believe in your shooting well enough. This is for when confidence is under ${BASICS_TOP}.`:'',
   best:()=>`Worth ${4+tu('mind')} to ${16+tu('mind')} confidence, up to ${BASICS_TOP}. You’re at ${confOf()}.`,run:m=>{C.conf=Math.round(clamp(confOf()+4+12*(m??.25)+tu('mind'),0,Math.max(confOf(),BASICS_TOP)))}}}
  if(id==='squad')return {id,name:C.off?'Team practice':'Squad session',icon:'team',base:2,levels:true,doName:'Train with the squad',value:()=>`Chemistry ${C.chem}`,
-  text:`You train with ${(C.squad||[]).map(m=>esc(m.n)).join(' and ')} at ${esc(C.club)}, working on your two weakest proficiencies. A stronger squad pulls you along, and the time together builds chemistry.`,
-  best:sh=>`It falls on your ${weakest(2).map(k=>STAT[k].toLowerCase()).join(' and ')}.`,
-  run:(m,sh)=>{ensureClub();const top=Math.max(...C.squad.map(q=>q.k));for(const k of weakest(2))C.stats[k]=clamp(C.stats[k]+gainOf(k,.55)*(.7+top/160)*teamOf().train*sh,1,statCap());
+  text:`You train with ${(C.squad||[]).map(m=>esc(m.n)).join(' and ')} at ${esc(C.club)}, working on your four weakest proficiencies. A stronger squad pulls you along, and the time together builds chemistry.`,
+  best:sh=>`It falls on your ${andList(weakest(4).map(k=>STAT[k].toLowerCase()))}.`,
+  run:(m,sh)=>{ensureClub();const top=Math.max(...C.squad.map(q=>q.k));for(const k of weakest(4))C.stats[k]=clamp(C.stats[k]+gainOf(k,.55)*(.7+top/160)*teamOf().train*sh,1,statCap());
    C.chem=clamp(C.chem+Math.round(10*teamOf().rate*(1+gearFx('chem')/100)*charmX()*sh*2),0,100);C.squad.forEach(q=>growMate(q,1.2*sh));C.trained=C.week;clubPoints(2);if(C.off)C.off.practiced++}};
  if(id==='duty')return onTeam()?{id,name:'Club duty',icon:'team',days:2,tire:8,doName:'Put in the two days',value:()=>`${plural(C.tpts|0,'club point')}`,
   text:`You set up the range, clean the club rifles and take the juniors through their shots. ${esc(C.club)} notices: 4 club points toward upgrades, a little chemistry, and your least experienced teammate learns from you.`,
@@ -112,12 +107,12 @@ function actOf(id){
   text:`Food, a long table and nothing about scores. It costs ${cash(cost)}, and it’s the quickest way to pull a squad together. 1 club point too.`,
   lock:()=>C.money<cost?`You need ${cash(cost)}.`:'',run:()=>{C.money-=cost;bond(11*(1+.1*tu('social')));clubPoints(1);C.trained=C.week}}:null}
  if(id==='partner'){const r=partner(),n=r&&NAMES[r.i];return r&&{id,name:`Train with ${n.split(' ')[0]}`,icon:'vs',base:2,levels:true,doName:'Spend the session',value:()=>'A rival turned partner',
-  text:`You’ve shot against each other long enough to be honest. ${esc(n)} watches your two weakest proficiencies, and you learn how they set up.`,
-  best:()=>`It falls on your ${weakest(2).map(k=>STAT[k].toLowerCase()).join(' and ')}.`,
-  run:(m,sh)=>{for(const k of weakest(2))C.stats[k]=clamp(C.stats[k]+gainOf(k,.6)*(1+.05*r.lv)*sh,1,statCap());gainSoc('intel',4*sh);feelUp(r,5);r.heat=Math.max(0,r.heat-10)}}}
+  text:`You’ve shot against each other long enough to be honest. ${esc(n)} watches your four weakest proficiencies, and you learn how they set up.`,
+  best:()=>`It falls on your ${andList(weakest(4).map(k=>STAT[k].toLowerCase()))}.`,
+  run:(m,sh)=>{for(const k of weakest(4))C.stats[k]=clamp(C.stats[k]+gainOf(k,.6)*(1+.05*r.lv)*sh,1,statCap());gainSoc('intel',4*sh);feelUp(r,5);r.heat=Math.max(0,r.heat-10)}}}
  if(id==='lesson'){const co=leadCoach();if(!co)return null;const cost=coachFee(co);return {id,name:'Private lesson',icon:'lesson',days:3,tire:16,doName:`Pay ${cash(cost)}`,value:()=>`${cash(cost)} with ${co.name.split(' ')[0]}`,
-  text:`${co.name} gives you three days on your two weakest proficiencies. It costs ${cash(cost)} on top of the weekly fee${co.id===C.coach?' and deepens your bond':''}.`,
-  lock:()=>C.money<cost?`You need ${cash(cost)}.`:'',run:()=>{C.money-=cost;for(const k of weakest(2))C.stats[k]=clamp(C.stats[k]+gainOf(k,.8)*.7,1,statCap());if(co.id===C.coach)C.bond=clamp(C.bond+1,0,12)}}}
+  text:`${co.name} gives you three days on your four weakest proficiencies. It costs ${cash(cost)} on top of the weekly fee${co.id===C.coach?' and deepens your bond':''}.`,
+  lock:()=>C.money<cost?`You need ${cash(cost)}.`:'',run:()=>{C.money-=cost;for(const k of weakest(4))C.stats[k]=clamp(C.stats[k]+gainOf(k,.8)*.7,1,statCap());if(co.id===C.coach)C.bond=clamp(C.bond+1,0,12)}}}
  // homework takes turns between reading groups at the desk and shooting in odd conditions
  if(id==='intel'){const drill=taskPlay(id)!=='flow',x=drill?exercise('adp'):null,days=2,learn=m=>(m==null?1:.75+3.25*m)*study('intel');
   return {id,name:'Range homework',icon:'intel',days,tire:drill?10:5,sub:`Builds Intel and Adaptability. This time: ${drill?x.name.toLowerCase():'groups at the desk'}.`,value:()=>`Intel ${Math.floor(soc('intel'))}, Adaptability ${Math.round(C.skill.adp)}`,
@@ -127,8 +122,8 @@ function actOf(id){
  if(id==='charm')return {id,name:'Clubhouse evening',icon:'charm',days:1,tire:3,playName:'Stay for the evening',autoName:'Just show your face',flow:evening,sub:'Builds Charm and Adaptability.',value:()=>`Charm ${Math.floor(soc('charm'))}, Adaptability ${Math.round(C.skill.adp)}`,
   text:'A few hours among the people you shoot with and against. How you handle them builds your Charm.',run:m=>{gainSoc('charm',(m==null?.6:.45+1.9*m)*study('charm'));trainSkill('adp',gainSkill('adp',m??.25)/7*PAIRED)}};
  if(id==='camp')return {id,name:'Training camp',icon:'peak',days:5,tire:28,doName:'Go to camp',value:()=>`${cash(CAMP[C.tier])}, everything moves`,
-  text:`Five days on all four proficiencies and your two weakest skills. It costs ${cash(CAMP[C.tier])} and a lot of freshness.`,lock:()=>C.money<CAMP[C.tier]?`You need ${cash(CAMP[C.tier])}.`:'',
-  run:()=>{C.money-=CAMP[C.tier];for(const k of ORDER)C.stats[k]=clamp(C.stats[k]+gainOf(k,.33),1,statCap());for(const k of Object.keys(SKILL).sort((a,b)=>C.skill[a]-C.skill[b]).slice(0,2))trainSkill(k,gainSkill(k,.36))}};
+  text:`Five days on all eight proficiencies and your two weakest skills. It costs ${cash(CAMP[C.tier])} and a lot of freshness.`,lock:()=>C.money<CAMP[C.tier]?`You need ${cash(CAMP[C.tier])}.`:'',
+  run:()=>{C.money-=CAMP[C.tier];for(const k of ORDER)C.stats[k]=clamp(C.stats[k]+gainOf(k,.33),1,statCap());for(const k of CRAFT.slice().sort((a,b)=>C.skill[a]-C.skill[b]).slice(0,2))trainSkill(k,gainSkill(k,.36))}};
  if(id==='pitch'){if(C.off)return null;let got=0;return {id,name:'Seek sponsors',icon:'charm',days:2,tire:6,doName:'Do the rounds',value:()=>`${C.sponsors.length} of ${plural(sponsorSlots(),'slot')} filled`,
   text:'Two days of calls, visits and handshakes. The higher your Charm, the more people you meet and the bigger they are.',
   lock:()=>isLocked('sponsors')?needText('sponsors'):C.deals.length>=MAXDEALS?'Answer the offers you already have first.':'',news:()=>got?`You came back with ${plural(got,'sponsorship offer')}.`:'Nobody bit this time.',run:()=>{got=findDeals(1+(soc('charm')>=50?1:0)+(Math.random()<soc('charm')/200?1:0))}}}

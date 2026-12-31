@@ -9,13 +9,22 @@ const one=sql=>psql(sql+'\n');
  // a world shooter who founds a team, and a county shooter
  const a=await player(browser,{save:saves['late-game']}),b=await player(browser,{save:saves['profiles-720b1f4'],width:390,height:760});
  await a.sign('team_cap',PASS,true);await settle(a);await b.sign('team_new',PASS,true);await settle(b);
- await a.run(async()=>{C.money=50000;for(const k of ORDER)C.stats[k]=260;saveC();await mpRead();await mpFound('Test Marksmen',1)});
+ await a.run(async()=>{C.money=49999;for(const k of ORDER)C.stats[k]=260;saveC();await mpRead();await mpFound('Test Marksmen',1)});
+ check(one("select count(*) from public.clubs")==='0'&&await a.run(()=>C.money)===49999,'founding takes $50,000');
+ await a.run(async()=>{C.money=50000;saveC();await mpFound('Test Marksmen',1)});
  check(one("select count(*) from public.clubs where name='Test Marksmen'")==='1','a team is founded');
+ check(await a.run(()=>C.money)===0,'and the fee is paid',await a.run(()=>C.money));
+ await a.run(()=>{C.money=50000;saveC()}); // for the perks bought below
  check(await a.run(()=>C.team==='mp'&&C.mp.name==='Test Marksmen'),'and the founder shoots for it');
  await a.run(()=>mpSetOpen(mpMine().id,false));
  check(one('select open from public.clubs')==='f','and stops taking new members',await a.run(()=>MP.msg));
- // the newcomer is at least a club shooter so they can shoot for a team
- await b.run(async()=>{C.tier=Math.max(2,C.tier);C.money=50000;saveC();LIVE.kept='';await saveCard()});
+ // the newcomer is at least a club shooter so they can shoot for a team. Below Overall 150 there are no player clubs for them
+ await b.run(async()=>{C.tier=Math.max(2,C.tier);C.money=50000;for(const k of ORDER)C.stats[k]=149;saveC();LIVE.kept='';await saveCard()});
+ check(await b.run(()=>{teamsDlg(3);const d=$('dlg'),out=!d.querySelector('[data-tab="3"]')&&/open at Overall 150/.test(d.textContent);shut();hub();return out}),'below Overall 150 there is no Player clubs tab');
+ const early=await b.run(()=>C.name);
+ await a.run(async n=>{await liveConnect();const r=await LIVE.client.from('board').select('id,card');const q=r.data.find(q=>q.card.name===n&&q.id!==LIVE.uid);shut();profileDlg({...playerClean(q.card),key:q.id},()=>shut(),false)},early);await a.wait(1500);
+ check(/once they reach Overall 150/.test(await a.text())&&!await a.page.locator('#mpinvite').count(),'and a founder can’t invite them yet',await a.text());
+ await b.run(async()=>{for(const k of ORDER)C.stats[k]=160;saveC();LIVE.kept='';await saveCard()});
 
  // the founder opens their profile and invites them
  const nb=await b.run(()=>C.name);
@@ -67,6 +76,11 @@ const one=sql=>psql(sql+'\n');
  await a.run(async()=>{shut();hub();BD.tab='hall';bdDlg()});await a.wait(1500);
  check(/Hall of Fame/.test(await a.text())&&/1\. Old Hand/.test(await a.text())&&!/Rank by/.test(await a.page.locator('#dlg').innerHTML()),'the Hall of Fame lists the Legends',await a.text());
  await a.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/hall.png'});
+ // the longest career there could be still fits the board's size limit, with all eight proficiencies on its card
+ const fits=await a.run(async()=>{shut();hub();for(const k in C.stats)C.stats[k]=205;C.season=99;C.champ=40;C.secs=999999;C.medals=[999,999,999];
+  for(const id of Object.keys(CLASSES)){C.life.tally[id]={n:999,a:999*10.55,s:9999,x:999,k:999,h:999};C.life.recent[id]=[10.91,10.12,10.55];C.life.best[id]=id==='bia'||id==='sb'?1812.34:10.99;C.wins[id]=999;C.crowns[id]=1;C.hwins[id]=1;C.xwins[id]=1}
+  saveC();LIVE.kept='';return {sent:await saveCard(),st:myRow().st.length}});
+ check(fits.sent&&fits.st===8,'even the longest career’s card is taken',JSON.stringify(fits));
  for(const [i,d] of [a,b].entries())check(!d.errors.length,`device ${i+1} has no errors`,d.errors.slice(0,3).join(' | '));
  await browser.close();finish('player teams');
 })();

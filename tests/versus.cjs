@@ -127,7 +127,7 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  check(/2 shooters entered/.test(await b.text()),'both in',await b.text());
 
  // a team, for the series
- await a.run(async()=>{for(const k of ORDER)C.stats[k]=260;saveC();LIVE.kept='';await saveCard();await mpRead();await mpFound('Post Office',2)});
+ await a.run(async()=>{C.money=50000;for(const k of ORDER)C.stats[k]=260;saveC();LIVE.kept='';await saveCard();await mpRead();await mpFound('Post Office',2)});
  await look(a,'series');
  check(/Shoot your team card/.test(await a.text()),'a member can shoot for the team',await a.text());
  await a.page.click('[data-vsgo=team]');await a.wait(900);

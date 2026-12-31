@@ -35,7 +35,7 @@ function offStart(){
  if(D.leave&&onTeam()){C.team=null;C.club='';C.squad=[];C.chem=40}
  if(t)C.chem=clamp(C.chem-t.drop,0,100);
  Object.assign(C,{belts:[],challenge:null,tour:{},cpts:{},champs:[],teamQ:0,teamOut:true,leagues:[],cal:[],done:{},day:1,week:1,up:false,offer:null,sponsors:[],deals:[],bump:0,hype:0,move:null,picked:C.season,
-  off:{team:t?C.team:null,need:t?.need||0,fee:t?.fee||0,practiced:0,last:'',streak:0,start:{stats:{...C.stats},adv:{...C.adv},skill:{...C.skill},soc:{...C.soc}}}});
+  off:{team:t?C.team:null,need:t?.need||0,fee:t?.fee||0,practiced:0,last:'',streak:0,start:{stats:{...C.stats},skill:{...C.skill}}}});
  C.news=t?`${C.club}: “We don’t love it. Don’t miss your practices.”`:'The year is yours.';
  offDraft=null;timeTab=0;playSound('bolt');saveC();hub()}
 
@@ -50,9 +50,9 @@ function offTick(){ // what settles every seventh day of a year off
  return notes}
 
 /* Ways to run what's left without picking every day */
-const PRESETS={balanced:['Balanced',['b','c','s','e','intel','charm','disc','camp']],
- hold:['Hold and trigger',['c','disc','b','c','e']],
- engine:['Strength and nerve',['e','s','b','s','camp','e']],
+const PRESETS={balanced:['Balanced',['b','prone','c','stand','s','kneel','e','move','intel','charm','camp']],
+ hold:['Control and standing',['c','stand','b','prone','c']],
+ engine:['Strength and nerve',['e','s','move','b','s','camp','e','kneel']],
  funds:['Earn as you learn',['work','c','b','work','s','e','charm','work','intel']]};
 function offRun(key){
  const L=PRESETS[key][1],o=C.off;let at=0,camps=0;
@@ -65,8 +65,8 @@ function offRun(key){
   return {id:'rest',i:1}},{quality:.6,stop:()=>''})}
 
 function offEnd(full){
- const o=C.off,was={stats:o.start.stats,adv:o.start.adv,skill:o.start.skill,soc:o.start.soc};
- const gained=[...ORDER.map(k=>[STAT[k],C.stats[k]-was.stats[k]]),...Object.keys(SKILL).map(k=>[SKILL[k],C.skill[k]-was.skill[k]]),...Object.keys(ADV).map(k=>[ADV[k],C.adv[k]-was.adv[k]]),...Object.keys(SOC).map(k=>[SOC[k],C.soc[k]-was.soc[k]])].filter(q=>Math.abs(q[1])>=.05);
+ const o=C.off,was=o.start;
+ const gained=[...ORDER.map(k=>[STAT[k],C.stats[k]-was.stats[k]]),...Object.keys(SKILL).map(k=>[SKILL[k],C.skill[k]-was.skill[k]])].filter(q=>Math.abs(q[1])>=.05);
  const days=Math.min(SEASON,C.day-1),kept=o.team&&onTeam(),capped=C.offDone>=3,short=kept&&o.practiced<o.need;let team='';
  if(kept&&short&&full){team=`You turned up to ${o.practiced} of ${o.need} practices, so ${C.club} gave your place away.`;Object.assign(C,{team:null,club:'',squad:[],chem:40})}
  else if(kept){C.chem=clamp(C.chem+(full?10:-8),0,100);team=full?`${C.club} are glad to have you back. Chemistry ${C.chem}.`:`${C.club} expected a full year and got less. Chemistry ${C.chem}.`}
@@ -94,5 +94,5 @@ function yearOf(o){
  if(q){const nums=(src,keys)=>Object.fromEntries(keys.map(k=>[k,num(src?.[k],0,999,0)])),
    did=q.practiced??(Array.isArray(q.plan)?q.plan.slice(0,int(q.week,1,13)-1).filter(x=>x==='squad').length:0); // older saves kept a weekly schedule
   off={team:typeof q.team==='string'?q.team.slice(0,20):null,need:int(q.need,0,6),fee:int(q.fee,0,1000),practiced:int(did,0,99),last:String(q.last||'').slice(0,12),streak:int(q.streak,0,2),
-   start:{stats:nums(q.start?.stats,['b','c','s','e']),adv:nums(q.start?.adv,['hold','position','ski']),skill:nums(q.start?.skill,['trg','foc','vis','bal','adp']),soc:nums(q.start?.soc,['intel','charm'])}}}
+   start:{stats:nums(q.start?.stats,ORDER),skill:nums(q.start?.skill,Object.keys(SKILL))}}}
  return {off,offDone:int(o.offDone,0,99),offLast:int(o.offLast,0,99)}}

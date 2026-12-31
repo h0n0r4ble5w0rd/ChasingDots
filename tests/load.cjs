@@ -1,7 +1,7 @@
 // Every save any version has written must still load when the page opens, and lose nothing on the way.
 // When the save gains or changes a field, add a file from the version before to tests/saves/.
 const {fs,ROOT,chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
-const DROPPED=['plan','pace','sponsor']; // weekly calendar, rival pace setting, single sponsor (now sponsors) // fields a newer version replaced on purpose
+const DROPPED=['plan','pace','sponsor','adv','soc']; // weekly calendar, rival pace setting, single sponsor (now sponsors), and Hold, Position, Skiing, Intel and Charm (now proficiencies and skills) // fields a newer version replaced on purpose
 (async()=>{
  const browser=await chromium.launch({args:['--no-sandbox']});
  for(const [name,save] of fixtures()){
@@ -28,6 +28,19 @@ const DROPPED=['plan','pace','sponsor']; // weekly calendar, rival pace setting,
  {const [,save]=fixtures().find(([n])=>n==='before-overhaul-d7dd84c'),{context,page,errors}=await device(browser,{save});
   const road=await page.evaluate(()=>C.road.map(q=>q&&[q.n,q.w]));
   check(JSON.stringify(road)==='[[3,3],[2,2],null,null,null,null]','the career map picks up matches already shot',JSON.stringify(road));
+  check(!errors.length,'and has no errors',errors.join(' | '));await context.close()}
+
+ // the eight-point wheel: a career from before it keeps its Overall, Hold, Position and Skiing carry over where they
+ // were ahead of the core four, and Intel and Charm become skills
+ {const [,save]=fixtures().find(([n])=>n==='before-eight-point-ed27fa6'),was=JSON.parse(save),{context,page,errors}=await device(browser,{save});
+  const got=await page.evaluate(raw=>{const q=JSON.parse(raw);q.adv={hold:150,position:31,ski:47};const up=tidy(q);
+   return {stats:C.stats,skill:C.skill,mark:C.mark,ovr:Math.floor(rating()),up:up.stats,again:tidy(JSON.parse(JSON.stringify(up))).stats}},save);
+  const core=['b','c','s','e'],avg=core.reduce((a,k)=>a+was.stats[k],0)/4;
+  check(['prone','kneel','stand','move'].every(k=>got.stats[k]===avg)&&got.ovr===Math.floor(avg),'each position starts level with the core four, so Overall holds',JSON.stringify(got.stats));
+  check(got.up.stand===150&&got.up.kneel===avg&&got.up.move===avg,'a trained Hold carries over to Standing',JSON.stringify(got.up));
+  check(JSON.stringify(got.again)===JSON.stringify(got.up),'and converting happens once');
+  check(got.skill.intel===was.soc.intel&&got.skill.charm===was.soc.charm&&got.skill.adp===was.skill.adp,'Intel and Charm are skills now',JSON.stringify(got.skill));
+  check(got.mark.stats.stand>0&&got.mark.skill.intel>0,'what was gained this season still counts from the right place',JSON.stringify(got.mark));
   check(!errors.length,'and has no errors',errors.join(' | '));await context.close()}
 
  // replacing a career keeps the old one, and a save that can't be read is left alone

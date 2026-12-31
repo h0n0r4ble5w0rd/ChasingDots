@@ -2,11 +2,10 @@
 const onTeam=()=>!!C&&!!C.team, chemX=()=>onTeam()?(C.chem-50)/50:0;
 const CHEMLOW=35,CHEMNERVE=.3,CHEMTRAIN=.25; // below the first, a squad is working against itself
 const mateLift=c=>.25+(c-50)/100; // what chemistry is worth to each teammate, in points a shot
-const effStat=(k,q=C)=>clamp(((k in q.stats?q.stats[k]:k in q.adv?q.adv[k]:k in q.skill?q.skill[k]:q.soc[k])+(FX[k]?gearFx(k,q.gear):0))*traitEdge(k,q),0,k in SOC?100:statCap(q))*(k in SOC?1:1-ailCut(q));
+const effStat=(k,q=C)=>clamp(((k in q.stats?q.stats[k]:q.skill[k])+(FX[k]?gearFx(k,q.gear):0))*traitEdge(k,q),0,SOCIAL[k]?100:statCap(q))*(SOCIAL[k]?1:1-ailCut(q));
 const tire=n=>Math.round(n*gearFx('tired'));
 // open if your path's proficiency has reached it, or you have already competed in it
 const classOpen=(id,q=C)=>!CLASSES[id].need||q.stats[PATHS[CLASSES[id].path].stat]>=needFor(id,q)||(q.life?.tally?.[id]?.n|0)>0||(q.wins?.[id]|0)>0;
-const skiFloor=()=>{if((classOpen('bia')||classOpen('sb'))&&C.adv.ski<20){markSeason();C.adv.ski=20;if(C.mark)C.mark.adv.ski=20}}; // anyone fit enough can already ski a bit, so it isn't a season's gain
 const gateText=id=>`${STAT[PATHS[CLASSES[id].path].stat]} ${needFor(id)}`;
 const weekFresh=()=>Math.round(8+gearFx('fresh')+(perk('fresh')?4:0)+(onTeam()&&C.chem>=75?3:0)-(onTeam()&&C.chem<CHEMLOW?3:0)+synFx('fresh')+3*tu('suite')+(C.rested===C.season?4:0));
 const weekMoney=()=>tier().pay-coachPay()-(onTeam()?duesOf(teamOf()):0)+grant()+PSHOP[tu('pshop')]+sponsorPay();
@@ -96,7 +95,7 @@ function clubCard(t){const mine=t.id===C.team,avg=rating();
  return `<article class="card${mine?' mine':''}">${crest(t.col)}<div class="who"><h3>${esc(t.name)}</h3><span>${duesText(t)}${travelDues(t)?', travel included':''}</span></div><p class="perk">${t.note}</p>${mine?`<p class="nums">${squadText()}</p>`:`<p class="nums">Teammates about ${Math.round(clamp(avg+mean(t.mates,x=>x),30,93))}</p>`}<footer><span>${mine?'Your team':'Will take you'}</span>${mine?'':`<button class="go" data-j="${t.id}" aria-label="Join ${esc(t.name)}">Join</button>`}</footer></article>`}
 function teamsDlg(tab=teamTab){
  if(isLocked('teams'))return lockedDlg('teams');
- ensureClub();tab=tab??(onTeam()?0:1);if(tab===2&&!onTeam())tab=1;teamTab=tab;const head=`<h2 id="dt">Teams</h2><p class="purse">You have <b>${cash(C.money)}</b></p>${tabsHTML(['Squad','Clubs',onTeam()&&'Upgrades','Player clubs'],tab)}`,done=()=>{$('no').dataset.esc=1;secBar('teams');on('no',hub);bindTabs(teamsDlg)};
+ ensureClub();const mp=featureOpen('mpclubs');tab=tab??(onTeam()?0:1);if(tab===2&&!onTeam()||tab===3&&!mp)tab=1;teamTab=tab;const head=`<h2 id="dt">Teams</h2><p class="purse">You have <b>${cash(C.money)}</b></p>${tabsHTML(['Squad','Clubs',onTeam()&&'Upgrades',mp&&'Player clubs'],tab)}`,done=()=>{$('no').dataset.esc=1;secBar('teams');on('no',hub);bindTabs(teamsDlg)};
  const bindPick=()=>$('dlg').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{audio();playSound('click');togglePick(b.dataset.pick);keepScroll(()=>teamsDlg(0))});
  if(tab===0){openDlg(`${head}${onTeam()?`${squadHTML()}<h3>Chemistry is ${C.chem}</h3><ul class="fxlist">${chemEffects().map(e=>`<li class="${e.on?'':'off'}">${e.t}${e.on?'':` (${typeof e.at==='number'?`from ${e.at}`:e.at})`}</li>`).join('')}</ul>`:'<p>You shoot alone for now. Look under Clubs.</p>'}${acts([['no','Back to the season']])}`,'no',true);done();bindPick();return}
  if(tab===2){openDlg(`${head}${upgradesHTML()}${acts([['no','Back to the season']])}`,'no',true);done();bindUpgrades(teamsDlg);return}
@@ -108,7 +107,7 @@ function teamsDlg(tab=teamTab){
  openDlg(`${head}<p>${onTeam()?`You shoot for ${esc(C.club)}.`:'You shoot alone for now.'}</p>
  <label class="pick">Show the clubs of <select id="tland">${REGIONS.map(q=>`<optgroup label="${q.name}">${q.subs.map(s=>`<option value="${landOf(s)}"${landOf(s)===land?' selected':''}>${s.name}${landOf(s)===homeLand()?' (home)':''}</option>`).join('')}</optgroup>`).join('')}</select></label>
  ${land===homeLand()?'':`<p>Far-off clubs ask more and add travel to dues.</p>`}
- ${nextLine}<div class="cards">${L.map(clubCard).join('')}</div>${acts([['no','Back to the season']])}`,'no',true);done();
+ ${nextLine}${mp?'':`<p class="nextlock">Clubs run by other players open at Overall ${CLUB_AT}.</p>`}<div class="cards">${L.map(clubCard).join('')}</div>${acts([['no','Back to the season']])}`,'no',true);done();
  $('tland').onchange=e=>{audio();teamLand=e.target.value;keepScroll(teamsDlg);$('tland').focus({preventScroll:true})};
  $('dlg').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{audio();const t=clubOf(b.dataset.j);if(!canJoin(t))return;
   openDlg(`<h2 id="dt">Join ${esc(t.name)}?</h2><p>${switchWarn(t)} ${t.dues>0?`Dues are ${cash(t.dues)} a week.`:''}</p>${acts([['yes','Join the team'],['no','Not now']])}`,'no');$('no').dataset.esc=1;on('no',teamsDlg);on('yes',()=>{C.paid='';joinTeam(t);playSound('bolt');teamsDlg()})})}
@@ -146,7 +145,7 @@ const EVENTS=[ // w: how often, when: whether it can happen, make: the story and
  {id:'kid',w:5,make(){const cash_=[30,45,60,80][C.tier];return ['A junior wants a lesson','A kid from the club has been watching you, and their parents offer to pay.',[[`Teach them, +${cash(cash_)}`,()=>{C.money+=cash_;tired(9);bump('s',1.8);gainSoc('charm',2);return 'Explaining it steadied your own nerves.'}],['Not this week',()=>'']]]}},
  {id:'press',w:4,when:()=>C.medals.some(Boolean)&&!C.hype,make(){return ['You’re in the local paper','They ran a photo. More people will be watching your next match.',[['Frame it',()=>{C.hype=1;gainSoc('charm',2.5);if(onTeam())bond(2);return 'Expect extra pressure at your next match.'}]]]}},
  {id:'pellets',w:3,when:()=>C.gear.pellets<5,make(){return ['A dealer has a free sample','The pellet rep at the range lets you keep a better lot than you’d buy.',[['Thank you',()=>{C.gear.pellets++;return `You now shoot ${levelName(KIT.find(q=>q.id==='pellets'),C.gear.pellets).toLowerCase()}.`}]]]}},
- {id:'snow',w:6,when:()=>classOpen('bia'),make(){return ['Fresh tracks','Snow overnight, and the trails are fast.',[['Ski until dark',()=>{C.adv.ski=clamp(C.adv.ski+4*(1-C.adv.ski/(statCap()+10)),0,statCap());tired(12);return 'Your skiing came on.'}],['Save your legs',()=>'']]]}},
+ {id:'snow',w:6,when:()=>classOpen('bia'),make(){return ['Fresh tracks','Snow overnight, and the trails are fast.',[['Ski until dark',()=>{C.stats.move=clamp(C.stats.move+4*(1-C.stats.move/(statCap()+10)),0,statCap());tired(12);return 'Your movement came on.'}],['Save your legs',()=>'']]]}},
  {id:'overtime',w:6,make(){const pay=WAGE();return ['Your boss needs cover','Two late shifts, paid well.',[[`Take them, +${cash(pay)}`,()=>{C.money+=pay;tired(12);return 'The extra shifts paid off and wore you out.'}],['Say no',()=>'']]]}},
  {id:'fresh',w:6,make(){return ['A quiet weekend','Sun, no alarm, nothing to do.',[['Enjoy it',()=>{C.fresh=clamp(C.fresh+18,0,100);return 'You feel rested.'}]]]}}];
 EVENTS.push(
@@ -212,24 +211,26 @@ function leaguesDlg(){
 
 /* ---------- Classes ---------- */
 const choices=()=>Object.keys(CLASSES).filter(id=>classOpen(id)).length+heat();
+// which proficiencies a discipline leans on, in words
+const posText=c=>({rt:'standing at a moving target',sb:'lying and standing, with running between',bia:'lying and standing, with skiing between',p3:'kneeling, lying and standing'})[Object.keys(CLASSES).find(k=>CLASSES[k]===c)]||{prone:'lying down',kneel:'kneeling or sitting',stand:'standing'}[c.pos[0]];
 // a short word on a discipline: before you first shoot it, and whenever you want it again
 function introDlg(id,label,go,back){
  const c=CLASSES[id],P=PATHS[c.path],steps=Object.keys(CLASSES).filter(k=>CLASSES[k].path===c.path),at=steps.indexOf(id);
  C.seen['i_'+id]=true;saveC();
  openDlg(`<h2 id="dt">${c.name}</h2><p class="said">${P.name} path, step ${at+1} of ${steps.length}</p>${c.intro.map(t=>`<p>${t}</p>`).join('')}
- <ul class="fxlist"><li>${c.adv?`Matches build ${ADV[c.adv]}`:'The core event: matches build nothing extra'}</li><li>${c.need?`Opens at ${gateText(id)}`:'Open from the start'}</li></ul>
+ <ul class="fxlist"><li>Shot ${posText(c)}</li><li>${c.need?`Opens at ${gateText(id)}`:'Open from the start'}</li></ul>
  <div class="acts"><button class="go" id="go">${label}</button><button class="alt" id="try">Try it first</button>${back?'<button class="alt" id="no" data-esc="1">Back</button>':''}</div>`,'go');
  on('go',go);on('try',()=>discPractice(id,()=>introDlg(id,label,go,back)));if(back)on('no',back)}
 function classDlg(pick){ // the discipline is chosen once, as a season starts
  const card=id=>{const c=CLASSES[id],mine=!pick&&id===C.cls,open=classOpen(id),crown=C.crowns[id],stat=PATHS[c.path].stat;
-  return `<article data-piece="cls_${id}" class="card${mine?' mine':''}${open?'':' locked'}">${ic(c.icon)}<div class="who"><h3>${c.name}</h3><span>${c.adv?`Builds ${ADV[c.adv]} ${Math.round(effStat(c.adv))}`:'The core event'}</span></div><p class="perk">${c.about}</p>${open?trackHTML(id):''}${crown?`<p class="nums"><b>Hardened:</b> ${HARD[id]}</p><p class="nums">${exOpen(id)?`<b>Extreme:</b> ${EXTREME[id]}`:`After ${EXWINS} hardened match wins it turns extreme (${C.hwins[id]} so far).`}</p>`:''}<footer><span>${mine?`This season${VERSION[hardLv()]}`:!open?`Opens at ${gateText(id)} (you have ${Math.floor(C.stats[stat])})`:pick?VERSION[exOpen(id)?2:C.crowns[id]?1:0].replace(', ','Shot ')||'':'From next season'}</span><button type="button" class="link" data-about="${id}">About</button>${pick&&open?`<button class="go" data-c="${id}" style="margin-left:auto" aria-label="Shoot ${c.name} this season">Choose</button>`:''}</footer></article>`};
+  return `<article data-piece="cls_${id}" class="card${mine?' mine':''}${open?'':' locked'}">${ic(c.icon)}<div class="who"><h3>${c.name}</h3><span>${c.pos.map(k=>`${STAT[k]} ${Math.round(effStat(k))}`).join(', ')}</span></div><p class="perk">${c.about}</p>${open?trackHTML(id):''}${crown?`<p class="nums"><b>Hardened:</b> ${HARD[id]}</p><p class="nums">${exOpen(id)?`<b>Extreme:</b> ${EXTREME[id]}`:`After ${EXWINS} hardened match wins it turns extreme (${C.hwins[id]} so far).`}</p>`:''}<footer><span>${mine?`This season${VERSION[hardLv()]}`:!open?`Opens at ${gateText(id)} (you have ${Math.floor(C.stats[stat])})`:pick?VERSION[exOpen(id)?2:C.crowns[id]?1:0].replace(', ','Shot ')||'':'From next season'}</span><button type="button" class="link" data-about="${id}">About</button>${pick&&open?`<button class="go" data-c="${id}" style="margin-left:auto" aria-label="Shoot ${c.name} this season">Choose</button>`:''}</footer></article>`};
  // each path folds away, so the page is as long as the one you're reading
  const paths=Object.entries(PATHS).map(([p,P])=>{const ids=Object.keys(CLASSES).filter(id=>CLASSES[id].path===p),shown=CLASSES[C.cls].path===p||C.home===p;
   const open=ids.filter(id=>classOpen(id)),next=ids.filter(id=>!classOpen(id)).sort((a,b)=>needFor(a)-needFor(b))[0];
   return `<details class="path"${shown?' open':''}><summary><b>${P.name} path${C.home===p?', your home ground':''}</b><span>${next?`Next at ${gateText(next)}`:'All open'}</span></summary><p class="nums">${P.text}${C.home===p?` Its next steps open ${HOMEOFF} points sooner.`:''}</p><div class="cards">${open.map(card).join('')}</div>${next?`<p class="nextlock">Next: ${CLASSES[next].name} at ${gateText(next)}. You have ${Math.floor(C.stats[P.stat])}.</p>`:''}</details>`}).join('');
  openDlg(`<h2 id="dt">${pick?'Pick a discipline':'Disciplines'}</h2><p>${pick?`Yours for all of season ${C.season}.`:'Yours until the season ends.'}</p><p>Stat cap ${statCap()}. ${heat()?`${plural(heat(),'hardened version')} unlocked, so everything is tougher.`:'A world title makes a discipline harder for good.'}</p>${paths}<div class="acts"><button class="alt" id="no">${pick?'Main menu':'Back to the season'}</button></div>`,'no',true);if(!pick)$('no').dataset.esc=1;
  if(!pick)secBar('class');on('no',pick?title:hub);
- const take=id=>{C.cls=id;C.picked=C.season;skiFloor();playSound('bolt');saveC();hub()};
+ const take=id=>{C.cls=id;C.picked=C.season;playSound('bolt');saveC();hub()};
  $('dlg').querySelectorAll('[data-about]').forEach(b=>b.onclick=()=>{audio();playSound('click');const id=b.dataset.about;introDlg(id,'Got it',()=>classDlg(pick))});
  $('dlg').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{audio();const id=b.dataset.c;if(C.seen['i_'+id])take(id);else introDlg(id,'Shoot it this season',()=>take(id),()=>classDlg(pick))})}
 /* ---------- The stats page ---------- */
@@ -243,7 +244,7 @@ function statsDlg(tab=statTab){
  if(tab===0){const form=Object.entries(CLASSES).map(([id,c])=>{const L=C.log.filter(q=>q.cls===id);return L.length?[c.name,L.length,isRace(id)?raceTime(mean(L.slice(-5),q=>q.a))+' a loop':mean(L.slice(-5),q=>q.a).toFixed(2),isRace(id)?raceTime(Math.min(...L.map(q=>q.a))):Math.max(...L.map(q=>q.a)).toFixed(2)]:null}).filter(Boolean);
   body=`<h3>Your form</h3>${form.length?sheet(['Class','Matches','Last five','Best'],form):'<p>Shoot a match and your form shows here.</p>'}<h3>Career</h3>${sheet(['','So far'],recordRows())}`}
  if(tab===1){const row=(name,v,g,k)=>[name,Math.round(v),g?signed(g):'',signed(Math.round(gained(...k)))];
-  body=`<h3>This season</h3><p>One session adds at most ${+sessionCap(1).toFixed(2)} per day it takes.</p><p>Your cap is <b>${statCap()}</b>. Matches alone reach ${Math.round(statCap()*MATCHTOP)}. Practice does the rest.</p>${C.ail?`<p class="lock">${ailText()}</p>`:''}${sheet(['','Now','From gear','Gained this season'],[...ORDER.map(k=>row(STAT[k],C.stats[k],gearFx(k),['stats',k])),...Object.keys(ADV).filter(k=>C.adv[k]>0||unlocked(k)).map(k=>row(ADV[k],C.adv[k],k==='ski'?gearFx(k):0,['adv',k]))])}`}
+  body=`<div class="nums"><h3>This season</h3><p>One session adds at most ${+sessionCap(1).toFixed(2)} per day it takes.</p><p>Your cap is <b>${statCap()}</b>. Matches alone reach ${Math.round(statCap()*MATCHTOP)}. Practice does the rest.</p>${C.ail?`<p class="lock">${ailText()}</p>`:''}${[['Core',CORE],['Position',POS]].map(([head,keys])=>sheet([head,'Now','From gear','Gained this season'],keys.map(k=>row(STAT[k],C.stats[k],FX[k]?gearFx(k):0,['stats',k])))).join('')}${sheet(['Skill','Now','From gear','Gained this season'],Object.keys(SKILL).map(k=>row(SKILL[k],C.skill[k],FX[k]?gearFx(k):0,['skill',k])))}</div>`}
  if(tab===2)body=skillsNow();
  if(tab===3){const [owned,all]=ownedOf(openKit());
   body=`<p>You own ${owned} of ${all} shop upgrades.</p>${giftsHTML()}`}

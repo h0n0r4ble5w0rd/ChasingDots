@@ -259,6 +259,8 @@ const ICON={
  mail:'M3 6h18v12H3zM3 7l9 7 9-7',
  world:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3q5 4 5 9t-5 9q-5-4-5-9t5-9',
  bench:'M4 7h16M4 17h16M8 4v6M15 14v6',vs:'M4 4l7 8-7 8M20 4l-7 8 7 8',intel:'M12 3a6 6 0 0 0-3 11v3h6v-3a6 6 0 0 0-3-11M9 20h6',charm:'M12 20C5 15 3 12 3 9a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 3-2 6-9 11z',
+ p_prone:'M15 11a2 2 0 1 0 .1 0M13 16l-10 2M13 16h9M13 16l2 3h4M2 21h20',p_kneel:'M9 4a2 2 0 1 0 .1 0M9 8v7h6v6M9 15l-4 5H2M9 11h12',
+ p_stand:'M9 3a2 2 0 1 0 .1 0M9 7v8l-3 7M9 15l3 7M9 10h12',p_move:'M15 3a2 2 0 1 0 .1 0M13 8l-3 6 4 3v5M10 14l-4 5M13 8l4 4 3-1M13 8l-5 2-1 3',
  rifle:'M2 14h5l2-3h6v2h7M9 14l-2 5M15 11V8h3',trigger:'M5 6h14M9 6v4q0 6 6 8M9 12q4 0 5-4',stock:'M3 7h8l10 4v3H10l-4 6H3z',
  sights:'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4M12 1v4M12 19v4M1 12h4M19 12h4',pellets:'M7 4h10l-2 6 3 10H6l3-10zM9 10h6',
  ears:'M4 15v-3a8 8 0 0 1 16 0v3M3 14h4v7H3zM17 14h4v7h-4z',jacket:'M8 3l4 3 4-3 5 4-2 5-2-1v10H7V11l-2 1-2-5z',trousers:'M7 3h10l2 18h-5l-2-11-2 11H5z',

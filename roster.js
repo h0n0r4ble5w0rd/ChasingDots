@@ -74,8 +74,8 @@ const ailText=()=>`You have ${C.ail.why}: numbers down ${Math.round(ailCut()*100
 const WEAR=[1,2,3,4,5,6],WEARFLOOR=20;
 function wearDown(stage){
  const n=WEAR[clamp(stage|0,0,5)],cut=(o,by)=>{for(const k in o)o[k]=Math.max(Math.min(o[k],WEARFLOOR),o[k]-by)};
- cut(C.stats,n);cut(C.skill,n);cut(C.adv,n/2);C.ail=null;C.idle=0;return n}
-const wearText=n=>`<p><b>Time takes its toll.</b> Every proficiency and skill slips ${n}, and Hold, Position and Skiing slip ${n/2}. Practice wins it back.</p>`;
+ cut(C.stats,n);cut(C.skill,n);C.ail=null;C.idle=0;return n}
+const wearText=n=>`<p><b>Time takes its toll.</b> Every proficiency and skill slips ${n}. Practice wins it back.</p>`;
 // match experience teaches fully up to half your cap, and nothing past this share of it
 const MATCHTOP=.7;
 const matchRoom=v=>clamp((statCap()*MATCHTOP-v)/(statCap()*(MATCHTOP-.5)),0,1)*Math.max(0,1-v/(statCap()+10));
