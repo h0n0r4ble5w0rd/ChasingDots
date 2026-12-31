@@ -319,7 +319,8 @@ function finishEvent(place){
  const fresh=had?C.inbox.indexOf(had):(C.inbox||[]).length;saveC();
  const other=changes(was,{train:1});saveC();
  const big=ev.kind==='team'?ordinal(tp):ordinal(place),of=ev.kind==='team'?`${ev.field} clubs`:ev.field;
- const line=quit?'withdrew':isBia()?`${raceTime(M.mine)}${auto?', auto-raced':`, ${M.hits} of ${ev.bouts*5} targets`}`:auto?`${fmt(M.mine,M.ins)}, auto-fired`:`${fmt(M.mine,M.ins)} (${M.avg.toFixed(Math.max(2,M.dp))} a shot)`;
+ const inFinal=!quit&&M.fin&&[...M.fin,...M.out].find(q=>q.me);
+ const line=quit?'withdrew':inFinal&&!isBia()&&!auto?`${fmt(M.mine,M.ins)} to qualify, ${fmt(inFinal.v,inFinal.ins)} in the\u00a0final`:isBia()?`${raceTime(M.mine)}${auto?', auto-raced':`, ${M.hits} of ${ev.bouts*5} targets`}`:auto?`${fmt(M.mine,M.ins)}, auto-fired`:`${fmt(M.mine,M.ins)} (${M.avg.toFixed(Math.max(2,M.dp))} a shot)`;
  const standings=ev.kind==='team'||quit?null:M.fin?[...M.fin.slice().sort((a,b)=>b.v-a.v||countback(a,b)),...M.out].map(q=>({n:q.name,me:q.me,v:q.v,ins:q.ins})):M.table||order([...M.field.map(o=>({n:o.n,v:o.v,x:o.x,ins:o.ins})),{n:C.name,v:M.mine,x:M.exact,ins:M.ins,me:1}]);
  const podium=ev.kind!=='team'&&place<=3,plot=!quit&&!auto&&!isBia();
  const autoHtml=!auto?'':`<p>Form ${avgText(M.auto.v)}, today ${avgText(M.avg)}.</p>${M.shots?`<ol class="chips">${M.shots.map(v=>`<li class="${v>=M.auto.v+.2?'up':v<=M.auto.v-.4?'down':''}">${v.toFixed(M.dp)}</li>`).join('')}</ol>`:''}`;

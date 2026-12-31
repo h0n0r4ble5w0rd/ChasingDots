@@ -74,7 +74,7 @@ function offEnd(full){
  const worn=wearDown(stageOf());
  C.offLast=C.season;C.hist=[...C.hist,{s:C.season,tour:0,club:0}].slice(-12);
  winterMates();allRivals().forEach(r=>{r.lv++;r.heat=0});
- Object.assign(C,{off:null,brk:true,season:C.season+1,age:C.age+1,day:1,week:1,done:{},cal:baseCal(C.season+1),leagues:[],fresh:100,teamOut:false,teamQ:0,champs:[],tour:{},cpts:{},up:false,hype:1});
+ Object.assign(C,{off:null,brk:true,season:C.season+1,age:Math.min(99,C.age+1),day:1,week:1,done:{},cal:baseCal(C.season+1),leagues:[],fresh:100,teamOut:false,teamQ:0,champs:[],tour:{},cpts:{},up:false,hype:1});
  C.news=`Back to competing. Season ${C.season}. ${goalText()}`;timeTab=0;ensureClub();saveC();hub();
  // hub may have opened the class picker: it comes back after this summary
  openDlg(`<h2 id="dt">${full?'A year well spent':'Back early'}</h2><p>${plural(days,'day')} away from matches.${full&&!capped?` Your stats can now reach ${statCap()}.`:''} ${esc(team)}</p>${changesHTML(gained)||''}${wearText(worn)}<p>The rivals trained too, and all eyes are on your comeback.</p>${acts([['go','Back to competing']])}`,'go');on('go',hub)}
@@ -95,4 +95,4 @@ function yearOf(o){
    did=q.practiced??(Array.isArray(q.plan)?q.plan.slice(0,int(q.week,1,13)-1).filter(x=>x==='squad').length:0); // older saves kept a weekly schedule
   off={team:typeof q.team==='string'?q.team.slice(0,20):null,need:int(q.need,0,6),fee:int(q.fee,0,1000),practiced:int(did,0,99),last:String(q.last||'').slice(0,12),streak:int(q.streak,0,2),
    start:{stats:nums(q.start?.stats,ORDER),skill:nums(q.start?.skill,Object.keys(SKILL))}}}
- return {off,offDone:int(o.offDone,0,99),offLast:int(o.offLast,0,99)}}
+ return {off,offDone:int(o.offDone,0,99),offLast:int(o.offLast,0,9999)}}

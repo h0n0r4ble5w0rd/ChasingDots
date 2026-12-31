@@ -274,7 +274,7 @@ function land(s){
   if(stage.venue&&!s.sighter){run.streak=s.exact>=10?(run.streak||0)+1:0;
    if(run.streak&&run.streak%3===0){const back=F.focus&&run.focus.n<F.focus.n;if(back){run.focus.n++;focusBtns()}run.jolt=Math.max(-.1,run.jolt-.15);m+=`. ${run.streak} tens running: you settle${back?', and a Focus comes back':''}`;playSound('cheer')}}
   if(!s.sighter&&(s.score===11||stage.air&&s.exact>=10.5&&run.pressure>.4)&&!(run.streak&&run.streak%3===0))playSound('cheer');
-  impact(s);if(stage.table&&run.left>0&&!run.sight){const L=Object.keys(stage.table).map(Number).filter(q=>q!==stage.d);stage.d=stage.nextD?stage.nextD(run.shots.filter(q=>!q.sighter).length):L[Math.floor(Math.random()*L.length)];rangeCard(stage);m+=`. Next target ${stage.d} m`}
+  impact(s);if(stage.table&&run.left>0&&!run.sight){const L=Object.keys(stage.table).map(Number).filter(q=>q!==stage.d);stage.d=stage.nextD?stage.nextD(run.shots.filter(q=>!q.sighter).length):L[Math.floor(Math.random()*L.length)];rangeCard(stage);m+=`. Next target ${stage.d}\u00a0m`}
   if(W<560&&s.score&&s.score<11)m=m.replace(/^(Sighter: )?\d+(\.\d+)?\. /,'$1'); // a phone already shows the score over the sight
   say(m,6);if(stage.onLand)stage.onLand(s);run.per=perOf(run.shots.length)}
  status();

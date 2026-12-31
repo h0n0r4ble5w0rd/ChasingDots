@@ -134,7 +134,7 @@ function withFixtures(cal,day,done,season,seed){if(cal.some(optional))return cal
  return [...cal,...fixtures(season,seed).filter(clear).filter(f=>!(f.d in done))].sort(byDay)}
 // the calendar, checked, or built from a save made when the season ran week by week
 function timeOf(o,leagues,nm){
- const season=Math.round(num(o.season,1,99)),seed=nm?.s>>>0;
+ const season=Math.round(num(o.season,1,9999)),seed=nm?.s>>>0;
  const int=(v,a,b)=>Math.round(num(v,a,b)),done=Object.fromEntries(Object.entries(o.done||{}).slice(0,100).map(([d,p])=>[int(d,1,200),int(p,0,99)]));
  const fits=(list)=>new Set(leagues.map(q=>q.id)).size===leagues.length&&leagues.every((q,i)=>LEAGUES.find(d=>d.id===q.id)?.rounds===list.filter(k=>k===-i-1).length)&&list.every(k=>TOURDAY[k]||FIX[k]||k>20&&k<25||k<0&&-k<=leagues.length);
  if(o.off){const week=int(o.off.week??0,0,12),day=Array.isArray(o.cal)?int(o.day,1,SEASON+1):Math.round((Math.max(1,week)-1)/12*SEASON)+1;return {day,cal:[],done:{},leagues:[]}}
@@ -164,26 +164,26 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
  const time=timeOf(o,leagues,nm);leagues=time.leagues;
  const out={v:1,legend:o.legend!==false,heir:o.heir?1:0,heard:(Array.isArray(o.heard)?o.heard:[]).slice(-30).map(x=>String(x).slice(0,8)),nm,cid:cidOf(o,nm),...mindOf(o),...juniorOf(o),...roadOf(o),...extrasOf(o),...people,...worldOf(o),...skillsOf(o),...awayOf(o),...autoOf(o),...yearOf(o),name:o.name.slice(0,18),look:lookOf(k),
   kid:o.kid==null?null:int(o.kid,0,4),marks:(Array.isArray(o.marks)?o.marks:[]).slice(0,4).map(x=>num(x,0,1)),
-  age:int(o.age,16,99),season:int(o.season,1,99),week:weekOf(time.day),day:time.day,cal:time.cal,done:time.done,intensity:int(o.intensity??1,0,2),leagues,reg:o.reg==null?null:int(o.reg,0,4),sub:int(o.sub,0,3),coach:COACHES.some(q=>q.id===o.coach)&&!(Array.isArray(o.staff)&&o.staff.includes(o.coach))?o.coach:null,staff:COACHES.map(q=>q.id).filter(id=>Array.isArray(o.staff)&&o.staff.includes(id)),life:lifeOf(o),inv:!!o.inv,titles:int(o.titles,0,999),tier:int(o.tier,0,3),step:o.step&&(o.tier|0)%2===0?1:0,money:int(o.money,0,1e12),fresh:int(o.fresh,0,100),
+  age:int(o.age,16,99),season:int(o.season,1,9999),week:weekOf(time.day),day:time.day,cal:time.cal,done:time.done,intensity:int(o.intensity??1,0,2),leagues,reg:o.reg==null?null:int(o.reg,0,4),sub:int(o.sub,0,3),coach:COACHES.some(q=>q.id===o.coach)&&!(Array.isArray(o.staff)&&o.staff.includes(o.coach))?o.coach:null,staff:COACHES.map(q=>q.id).filter(id=>Array.isArray(o.staff)&&o.staff.includes(id)),life:lifeOf(o),inv:!!o.inv,titles:int(o.titles,0,999),tier:int(o.tier,0,3),step:o.step&&(o.tier|0)%2===0?1:0,money:int(o.money,0,Number.MAX_SAFE_INTEGER),fresh:int(o.fresh,0,100),
   stats:Object.fromEntries(Object.keys(STAT).map(i=>[i,num(s[i],1,MAXSTAT,20)])),gear:Object.fromEntries(ALLKIT.map(q=>[q.id,int(g[q.id],0,q.ups.length)])),prestige:int(o.prestige,0,PRESTIGEMAX),
   cb:Object.fromEntries(STAGES.map(q=>[q.id,int(o.cb?.[q.id],0,3)])),
   cg:1,mp:mpOf(o),paid:String(o.paid||'').slice(0,20),team:validClub(o.team,o)?o.team:null,bond:int(o.bond,0,12),chem:int(o.chem,0,100,40),
   cls:o.cls in CLASSES?o.cls:'ar10',wins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,o.wins?int(o.wins[id],0,9999):(Array.isArray(o.log)?o.log:[]).filter(q=>q&&q.p===1&&!q.auto&&(q.cls||'ar10')===id).length])),
   disc:{d50:int(o.disc?.d50,0,3),d300:int(o.disc?.d300,0,3),p3:int(o.disc?.p3,0,3)}, // medals from the old side events, kept in the save
   crowns:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,o.crowns?!!o.crowns[id]:(Array.isArray(o.log)?o.log:[]).some(q=>q&&q.e==='World championship'&&q.p===1&&(q.cls||'ar10')===id)])),hard:!!(o.hard&&o.crowns?.[o.cls]),extreme:!!(o.extreme&&o.hard&&o.crowns?.[o.cls]&&(o.hwins?.[o.cls]|0)>=EXWINS),
-  hwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.hwins?.[id],0,9999)])),xwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.xwins?.[id],0,9999)])),picked:o.picked==null?(o.week>1||o.day>1?int(o.season,1,99):0):int(o.picked,0,99),
+  hwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.hwins?.[id],0,9999)])),xwins:Object.fromEntries(Object.keys(CLASSES).map(id=>[id,int(o.xwins?.[id],0,9999)])),picked:o.picked==null?(o.week>1||o.day>1?int(o.season,1,9999):0):int(o.picked,0,9999),
   seen:Object.fromEntries(['mfocus','mrelease','mmatch','plan','auto','sc1','sc2','sc3','dp1','dp2','dp3',...Object.keys(CLASSES).flatMap(id=>['u_'+id,'i_'+id,'l_'+id])].map(k=>[k,!!o.seen?.[k]])),home:o.home in PATHS?o.home:null,
   teamQ:int(o.teamQ??o.teamRound,0,4),teamOut:!!o.teamOut,teamTitles:{postal:int(o.teamTitles?.postal,0,999),regional:int(o.teamTitles?.regional,0,999),national:int(o.teamTitles?.national,0,999),continental:int(o.teamTitles?.continental,0,999)},
   tour:Object.fromEntries(Object.entries(o.tour||{}).filter(([k])=>k==='me'||NAMES[k]).map(([k,v])=>[k,int(v,0,999)])),
   cpts:Object.fromEntries(Object.entries(o.cpts||{}).slice(0,24).map(([k,v])=>[String(k).slice(0,40),int(v,0,999)])),
   prep:o.prep?1:0,champs:(Array.isArray(o.champs)?o.champs:[]).slice(0,4).map(r=>({t:int(r.t,0,3),c:r.c in CLASSES?r.c:'ar10',...(r.left>0&&{left:int(r.left,1,3)}),L:(Array.isArray(r.L)?r.L:[]).slice(0,12).map(q=>[String(q?.[0]).slice(0,40),num(q?.[1],0,99999,0),q?.[2]?1:0,...(q?.[3]!=null?[Math.round(num(q[3],0,999,0))]:[])])})),
   offer:o.offer&&validClub(o.offer.id,o)&&o.offer.id!=='mp'?{id:o.offer.id,bonus:int(o.offer.bonus,0,5000),left:int(o.offer.left,1,5)}:null,
-  ...sponsorsOf(o),vouchers:int(o.vouchers,0,30),brk:!!o.brk,rested:int(o.rested,0,99),ail:ailOf(o.ail),idle:int(o.idle,0,12,0),tpts:int(o.tpts,0,99,0),trained:int(o.trained,0,99,0),pick:Array.isArray(o.pick)?o.pick.slice(0,5).map(n=>String(n).slice(0,28)):[],
-  hist:(Array.isArray(o.hist)?o.hist:[]).slice(-12).map(h=>({s:int(h.s,1,99),tour:int(h.tour,0,99),club:int(h.club,0,99)})),
+  ...sponsorsOf(o),vouchers:int(o.vouchers,0,30),brk:!!o.brk,rested:int(o.rested,0,9999),ail:ailOf(o.ail),idle:int(o.idle,0,12,0),tpts:int(o.tpts,0,99,0),trained:int(o.trained,0,99,0),pick:Array.isArray(o.pick)?o.pick.slice(0,5).map(n=>String(n).slice(0,28)):[],
+  hist:(Array.isArray(o.hist)?o.hist:[]).slice(-12).map(h=>({s:int(h.s,1,9999),tour:int(h.tour,0,99),club:int(h.club,0,99)})),
   tourTitles:int(o.tourTitles,0,999),clubTitles:int(o.clubTitles,0,999),lastEvent:String(o.lastEvent||'').slice(0,12),bump:o.bump?1:0,hype:o.hype?1:0,
   club:String(o.club||'').slice(0,40),squad:(Array.isArray(o.squad)?o.squad:[]).slice(0,5).map(mateOf),
-  medals:[0,1,2].map(i=>int(o.medals?.[i],0,999)),high:num(o.high,0,11),up:!!o.up,miss:int(o.miss??0,0,9),champ:int(o.champ,0,99),rival:int(o.rival,0,NAMES.length-1),
-  log:(Array.isArray(o.log)?o.log:[]).slice(-60).map(q=>({s:int(q.s,1,99),e:String(q.e).slice(0,40),p:int(q.p,0,99),a:num(q.a,0,2000,0),auto:q.auto?1:0,cls:q.cls in CLASSES?q.cls:({'50 m rifle':'r50','300 m rifle':'r300','Three positions':'p3'}[q.e]||'ar10'),tp:int(q.tp,0,99,0)})),news:String(o.news||'').slice(0,200)};
+  medals:[0,1,2].map(i=>int(o.medals?.[i],0,999)),high:num(o.high,0,11),up:!!o.up,miss:int(o.miss??0,0,9),champ:int(o.champ,0,999),rival:int(o.rival,0,NAMES.length-1),
+  log:(Array.isArray(o.log)?o.log:[]).slice(-60).map(q=>({s:int(q.s,1,9999),e:String(q.e).slice(0,40),p:int(q.p,0,99),a:num(q.a,0,2000,0),auto:q.auto?1:0,cls:q.cls in CLASSES?q.cls:({'50 m rifle':'r50','300 m rifle':'r300','Three positions':'p3'}[q.e]||'ar10'),tp:int(q.tp,0,99,0)})),news:String(o.news||'').slice(0,200)};
  if(!o.nm&&o.kid==null&&o.season!=null)renameOld(out);
  out.mark=markOf(o,out);
  return out}
@@ -307,7 +307,7 @@ function kidHub(){
 
 /* ---------- The season ---------- */
 const tier=()=>LADDER[stageOf()],ordinal=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
-const cash=n=>'$'+n.toLocaleString('en-US'),share=x=>Math.max(5,Math.round(tier().ev[6].prize[0]*x/5)*5),defOf=g=>LEAGUES.find(d=>d.id===g.id);
+const inShort=n=>n.toLocaleString('en-US',{notation:'compact',maximumFractionDigits:2}),cash=n=>'$'+(Math.abs(n)<1e9?n.toLocaleString('en-US'):inShort(n)),priceTimes=v=>v<1000?v.toFixed(2):inShort(v),share=x=>Math.max(5,Math.round(tier().ev[6].prize[0]*x/5)*5),defOf=g=>LEAGUES.find(d=>d.id===g.id);
 const homeSub=()=>C.reg==null?null:REGIONS[C.reg].subs[C.sub],coachNow=()=>COACHES.find(q=>q.id===C.coach);
 const staffOf=(q=C)=>COACHES.filter(x=>x.id===q.coach||q.staff?.includes(x.id)); // coaches kept for good, plus the one on hire
 const coachFee=q=>C.staff.includes(q.id)?Math.round(q.pay/2):q.pay,coachPay=()=>staffOf().reduce((a,q)=>a+coachFee(q),0),leadCoach=()=>coachNow()||staffOf().at(-1);
@@ -405,9 +405,9 @@ const sideOf=id=>onBench(id)?2:BAY.some(s=>s[0]===id)||RIFLEPARTS.includes(id)||
 /* ---------- Prestige: everything you sell back for a higher ceiling ---------- */
 const prestigeReady=()=>(C.prestige|0)<PRESTIGEMAX&&openKit().every(q=>(C.gear[q.id]|0)>=q.ups.length);
 function prestigeHTML(){const n=C.prestige|0,ready=prestigeReady();if(!n&&!ready)return'';
- return `<div class="prestige"><div><b>${n?`Prestige ${n}`:'Prestige'}</b><span>${n?`+${PRESTIGEADD*n} to your ceiling. Upgrades cost ×${priceUp().toFixed(2)}.`:'Every shelf is full. Start them over for a higher ceiling.'}</span></div>${ready?`<button type="button" class="go" id="prestige">Prestige</button>`:''}</div>`}
+ return `<div class="prestige"><div><b>${n?`Prestige ${n}`:'Prestige'}</b><span>${n?`+${PRESTIGEADD*n} to your ceiling. Upgrades cost ×${priceTimes(priceUp())}.`:'Every shelf is full. Start them over for a higher ceiling.'}</span></div>${ready?`<button type="button" class="go" id="prestige">Prestige</button>`:''}</div>`}
 function prestigeAsk(){if(!prestigeReady())return;const n=(C.prestige|0)+1;
- openDlg(`<h2 id="dt">Prestige ${n}?</h2><ul class="plain"><li>All eight proficiencies and all seven skills go up by ${PRESTIGEADD}, and so does your ceiling.</li><li>Every shop upgrade, signature set and team upgrade you own goes back to nothing, until you buy it again.</li><li>From then on they cost ${(PRESTIGECOST**n).toFixed(2)} times the first price.</li><li>Your money, trophies, coaches and team stay.</li></ul>${acts([['go','Prestige'],['no','Not now','alt']])}`,'no',true);
+ openDlg(`<h2 id="dt">Prestige ${n}?</h2><ul class="plain"><li>All eight proficiencies and all seven skills go up by ${PRESTIGEADD}, and so does your ceiling.</li><li>Every shop upgrade, signature set and team upgrade you own goes back to nothing, until you buy it again.</li><li>From then on they cost ${priceTimes(PRESTIGECOST**n)} times the first price.</li><li>Your money, trophies, coaches and team stay.</li></ul>${acts([['go','Prestige'],['no','Not now','alt']])}`,'no',true);
  on('no',kit);on('go',()=>{prestige();playSound('cheer');saveC();kit()})}
 function prestige(){if(!prestigeReady())return;
  C.prestige=(C.prestige|0)+1;
@@ -421,7 +421,7 @@ function seasonEnd(){
  // only a season in which you shot the qualifier counts as a miss
  C.miss=earned||last>4?0:Math.min(9,(C.miss|0)+(L.some(q=>q.e===tier().ev[12].name)?1:0));
  const wrap=seasonWrap(),worn=wearDown(last);
- const moved=applyMove();C.season++;C.age++;winterMates();C.week=1;C.day=1;C.done={};C.cal=baseCal();C.leagues=[];C.fresh=100;C.up=earned&&!up;C.brk=true;if(up){[C.tier,C.step]=STAGEAT[last+1];C.miss=0}C.news=[up?OFFER[stageOf()]:`Season ${C.season}. ${goalText()}`,temperOf()!==TEMPER[1]?`${temperOf().name}. ${temperOf().note}`:'',ecoOf().dip?'A generation of top shooters has retired. Fields are noticeably softer this season, and it’s a good one to take your chance.':C.season===2?'The sport keeps moving on: every season, the field gets a little better.':'',moved].filter(Boolean).join(' ');ensureClub();saveC();
+ const moved=applyMove();C.season++;C.age=Math.min(99,C.age+1);winterMates();C.week=1;C.day=1;C.done={};C.cal=baseCal();C.leagues=[];C.fresh=100;C.up=earned&&!up;C.brk=true;if(up){[C.tier,C.step]=STAGEAT[last+1];C.miss=0}C.news=[up?OFFER[stageOf()]:`Season ${C.season}. ${goalText()}`,temperOf()!==TEMPER[1]?`${temperOf().name}. ${temperOf().note}`:'',ecoOf().dip?'A generation of top shooters has retired. Fields are noticeably softer this season, and it’s a good one to take your chance.':C.season===2?'The sport keeps moving on: every season, the field gets a little better.':'',moved].filter(Boolean).join(' ');ensureClub();saveC();
  go('hub');mood=tier().mood;layout();
  openDlg(`<h2 id="dt">Season ${C.season-1} is over</h2>${wrap}${wearText(worn)}${L.length?`<ul class="log">${L.map(q=>`<li><b>${esc(q.e)}</b><span>${q.p?ordinal(q.p):`Club ${ordinal(q.tp)}`}, ${isRace(q.cls)?raceTime(q.a)+' a loop':q.a.toFixed(2)+' a shot'}</span></li>`).join('')}</ul>`:'<p>You didn’t shoot a match this season.</p>'}${moved?`<p><b>${moved}</b></p>`:''}<p>${up?OFFER[stageOf()]:last===5?C.champ?`World champion, ${plural(C.champ,'time')} over. They’ll all be coming for you next year.`:'The title is still out there.':earned?`Your ${LADDER[last+1].place} is earned and waiting. The selectors want an Overall of ${LADDER[last+1].need} first.`:`You stay ${last?'at the same level':'independent'} for now. ${goalText()}`}</p>${up?`<div class="gift"><b>New at this stage</b><p>${tier().what}</p>${(L=>L.length?`<p>Unlocked early for you: ${andList(L)}.</p>`:'')(doorsOf(C).filter(id=>DOORAT[id]===stageOf()&&DOORAT[id]<LOCKS[id].at).map(id=>LOCKS[id].name))}</div>`:''}${acts([['go','Plan the break']])}`,'go',true);on('go',hub);
 }

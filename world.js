@@ -210,6 +210,6 @@ function worldOf(o){
   tup:Object.fromEntries(Object.entries(o.tup||{}).filter(([id,v])=>v&&(id==='mp'||validClub(id,o))).slice(0,40).map(([id,v])=>[id,Object.fromEntries(TUP.map(u=>[u.id,int(v[u.id],0,maxOf(u))]))])),
   focus:['b','c','s','e','rest','squad'].includes(o.focus)?o.focus:null,extra:int(o.extra,0,1e6),
   alumni:COACHES.map(q=>q.id).filter(id=>alumni.includes(id)),together:Object.fromEntries(SYN.map(p=>[synKey(p),int(o.together?.[synKey(p)],0,999)]).filter(q=>q[1])),
-  belts:Object.keys(BELTS).map(id=>belts.find(b=>b?.id===id)).filter(Boolean).map(b=>({id:b.id,cls:ids.includes(b.cls)?b.cls:'ar10',def:int(b.def,0,999),since:int(b.since,1,99),club:String(b.club||'').slice(0,40)})),
+  belts:Object.keys(BELTS).map(id=>belts.find(b=>b?.id===id)).filter(Boolean).map(b=>({id:b.id,cls:ids.includes(b.cls)?b.cls:'ar10',def:int(b.def,0,999),since:int(b.since,1,9999),club:String(b.club||'').slice(0,40)})),
   challenge:o.challenge&&BELTS[o.challenge.id]?{id:o.challenge.id,n:String(o.challenge.n).slice(0,40),from:String(o.challenge.from).slice(0,40),left:int(o.challenge.left,1,3)}:null,
   defences:int(o.defences,0,9999),series:int(o.series,0,9999)}}

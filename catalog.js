@@ -225,7 +225,7 @@ const needFor=(id,q=C)=>{const c=CLASSES[id];return c.need?c.need-(q.home===c.pa
 
 /* ---------- Mastery and hardened versions ---------- */
 // The ceiling on a proficiency or skill before mastery and the rest, and what each prestige adds to it
-const BASECAP=85,PRESTIGEMAX=10,PRESTIGEADD=3,PRESTIGECOST=1.25;
+const BASECAP=85,PRESTIGEMAX=99,PRESTIGEADD=3,PRESTIGECOST=1.25;
 const socCap=(q=C)=>100+PRESTIGEADD*(q?.prestige|0); // Intel and Charm don't count toward Overall, so they keep their 100
 const MASTERY=[3,8,15,25,40]; // match wins in one discipline for each level
 // more disciplines give more ways to reach the ceiling, not a higher one: it counts seven of them
