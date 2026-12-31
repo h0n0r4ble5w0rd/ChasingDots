@@ -5,7 +5,8 @@
 set -euo pipefail
 { # read as one block: the files underneath change while this runs
 cd "$(dirname "$0")/.."
-RELEASE=202701010800   # UTC. Midnight Pacific going into January 1
+RELEASE=202701010700   # UTC. 11 PM Pacific on December 31: the game is closed until midnight while the update goes in
+GIVEUP=202701010830    # how long one run waits for the database before leaving it to the next one
 REHEARSAL=${REHEARSAL:-}
 git fetch -q origin main overhaul
 
@@ -17,9 +18,15 @@ url=$(sed -n "s/^ *url:'\([^']*\)'.*/\1/p" config.js)
 key=$(sed -n "s/^ *key:'\([^']*\)'.*/\1/p" config.js)
 has() { curl -sf -o /dev/null -H "apikey: $key" "$url/rest/v1/$1?select=*&limit=1"; }
 has board || { echo "Can't reach the database at all"; exit 1; }
-ready=1
-for t in board_legacy club_perks; do has "$t" || { echo "database: $t isn't there yet"; ready=0; }; done
-if [ "$ready" = 0 ] && [ -z "$REHEARSAL" ]; then echo "Holding the release until the database is ready"; exit 1; fi
+ready() { local r=0; for t in board_legacy club_perks; do has "$t" || { echo "database: $t isn't there yet"; r=1; }; done; return $r; }
+if [ -n "$REHEARSAL" ]; then ready || true
+else
+ # its job may not have run yet: wait here for it, rather than hope that the next scheduled run starts on time
+ until ready; do
+  [ "$(date -u +%Y%m%d%H%M)" -ge "$GIVEUP" ] && { echo "Holding the release until the database is ready"; exit 1; }
+  sleep 60
+ done
+fi
 
 git config user.name 'Chasing Dots release'
 git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

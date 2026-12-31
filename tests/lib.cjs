@@ -19,6 +19,7 @@ async function device(browser,{save,width=1200,height=850,setup,asIs}={}){
  const home=await serve();
  await page.route(u=>/^https?:$/.test(u.protocol)&&u.hostname!=='127.0.0.1',r=>r.abort()); // nothing outside this machine
  await page.route('**/notice.json*',r=>r.fulfill({contentType:'application/json',body:'{}'})); // tests don't depend on whether a release is being built
+ await page.route('**/maintenance.json*',r=>r.fulfill({contentType:'application/json',body:'{}'})); // or on the clock
  if(setup)await setup(page);
  if(save)await context.addInitScript(s=>{if(!localStorage.getItem('test.seeded')){localStorage.setItem('test.seeded','1');localStorage.setItem('innerten.career',s)}},save);
  await page.goto(home);await page.waitForTimeout(300);

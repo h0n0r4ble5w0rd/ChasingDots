@@ -1,10 +1,14 @@
-# Releases 2.0 on its own at midnight Pacific going into January 1 (08:00 UTC on January 1, 2027).
-# It runs several times that day, because GitHub can be late with scheduled runs, and only the first one does anything.
+# Releases 2.0 on its own in the hour before midnight Pacific going into January 1 (07:00 to 08:00 UTC on January 1, 2027),
+# while maintenance.js has the game closed. GitHub can be very late with scheduled runs, so some start hours early and wait
+# for the hour. The first run that finds the database ready releases, and the rest find nothing to do.
 # To call the release off, delete this file (or disable the workflow on the Actions tab) before then.
 name: release 2.0
 on:
   schedule:
-    - cron: '7,37 8-23 1 1 *'
+    - cron: '23,53 4,5,6 1 1 *'
+    - cron: '3,13,23,33,43,53 7 1 1 *'
+    - cron: '3,13,23,37 8 1 1 *'
+    - cron: '7,37 9-23 1 1 *'
     - cron: '17 */4 2-3 1 *'
   workflow_dispatch:
   push:
@@ -25,7 +29,11 @@ jobs:
       - name: Is there anything to do?
         id: due
         run: |
-          if [ -n "$REHEARSAL" ] || [ "$(date -u +%Y%m%d%H%M)" -ge 202701010800 ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; fi
+          now=$(date -u +%Y%m%d%H%M)
+          if [ -z "$REHEARSAL" ] && [ "$now" -ge 202701010400 ] && [ "$now" -lt 202701010700 ]; then
+            echo "Waiting for 07:00 UTC"; sleep $(( $(date -u -d '2027-01-01 07:00' +%s) - $(date -u +%s) )); now=$(date -u +%Y%m%d%H%M)
+          fi
+          if [ -n "$REHEARSAL" ] || [ "$now" -ge 202701010700 ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-node@v4
         if: steps.due.outputs.yes
         with:

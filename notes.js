@@ -16,6 +16,8 @@ const PATCHES=[
   ['Multiplayer',['Four queues: kit or professional, one against one or a group','A kit match draws its kit at random when the lobby fills, the same for everyone in it','One series of 10, with two days to shoot it once the lobby fills','A rating, with part of anything over 1,000 taken back each month','A monthly knock-out for World Champion and a team series','Catch-up brackets, up to two a week, for anyone who misses the first round; only the first bracket crowns the champion']],
   ['Look',['More depth across the menus and screens','On a phone the target gets the room: shorter messages, and the grouping card steps aside','The inbox is grouped by season']],
   ['Fixes',['Summer biathlon times reach the leaderboard','Junior stand-ins no longer outshoot your teammates','Drills you can’t gain from are no longer suggested','Inbox dates stop at the end of the season']]]},
+ {ver:'1.10.6',v:'2026-12-30.4',date:'December 30, 2026',title:'Closing for updates',notes:[
+  ['Maintenance',['Before an update the game now gives three hours’ warning, then closes for the hour before it arrives','Version 2.0: the game closes at 11 PM Pacific on December 31 and opens again at midnight']]]},
  {ver:'1.10.5',v:'2026-12-30.3',date:'December 30, 2026',title:'More effort, more reward',notes:[
   ['For Legends',['Game completion now counts towards your next shooter’s head start, along with time played and Overall']]]},
  {ver:'1.10.4',v:'2026-12-30.2',date:'December 30, 2026',title:'A bigger head start',notes:[
