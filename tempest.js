@@ -280,7 +280,7 @@ function tlCSS(m){
  #title{background:linear-gradient(100deg,${m.deep}f2 0,${m.deep}b3 30%,${m.deep}00 58%),url("${art}") center/cover no-repeat ${m.deep}}
  @media(max-width:760px){#title{background:linear-gradient(180deg,${m.deep}e6 0,${m.deep}80 30%,${m.deep}00 50%,${m.deep}d9 70%,${m.deep}f2 100%),url("${art}") center/cover no-repeat ${m.deep}}}
  #hub{background:linear-gradient(${m.deep}a6,${m.deep}8c),url("${art}") center/cover no-repeat ${m.deep}}
- .event{--ridge:${m.b}}#dlg #lfig{background:${m.a}}select option{background:${m.c}}
+ .event{--ridge:${m.b}}#dlg #lfig,#dlg .mirror{background:${m.a}}select option{background:${m.c}}
  @media(max-width:700px){#make .figbox{background:linear-gradient(${m.a},${m.b})}}`}
 function tlTheme(){
  let el=document.getElementById('tltheme');

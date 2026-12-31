@@ -14,6 +14,8 @@ function playerClean(x){const n=(v,a,b)=>{const q=+v;return Number.isFinite(q)?M
   reg:x?.reg==null?null:i(x.reg,0,4),sub:i(x?.sub,0,3),cls:x?.cls in CLASSES?x.cls:null,club:String(x?.club||'').slice(0,40),
   look:x?.look&&typeof x.look==='object'?Object.fromEntries(['skin','hair','top','cut','beard'].map(k=>[k,i(x.look[k],0,20)])):null,
   eq:typeof x?.eq==='string'&&/^[0-9a-z]{26}$/.test(x.eq)?x.eq:null,
+  // headwear, stripe, start number and rifle paint, and the title worn
+  xl:Array.isArray(x?.xl)?[9,20,99,9].map((top,j)=>i(x.xl[j],0,top)):null,ti:titleName(x?.ti)?x.ti:'',
   st:Array.isArray(x?.st)?x.st.slice(0,8).map(v=>i(v,0,999)):null,mx:x?.mx==null?null:i(x.mx,0,35),sp:x?.sp==null?null:i(x.sp,0,10),
   // a discipline each: matches, average, best, last ten, wins, stars, what's been beaten, swing. Scores are in hundredths
   d:x?.d&&typeof x.d==='object'?Object.fromEntries(Object.keys(CLASSES).filter(k=>Array.isArray(x.d[k])).map(k=>[k,[99999,SCOREMAX(k),SCOREMAX(k),SCOREMAX(k),9999,15,7,9999].map((top,j)=>i(x.d[k][j],0,top))])):null,
@@ -31,7 +33,7 @@ function fitCard(r){while(r.d&&cardSize(r)>990){const [id]=Object.keys(r.d).sort
 function myRow(){const c=career();if(!c)return null;
  return fitCard(playerClean({name:c.name,tier:c.tier,sg:stageOf(c),lg:c.legend?1:0,age:c.age,season:c.season,ovr:Math.floor(rating()),avg:c.life.best.ar10||0,g:c.medals[0],s:c.medals[1],b:c.medals[2],
   worlds:c.champ,titles:c.belts.length,cold:Object.values(best).reduce((a,q)=>a+(q?.m|0),0),
-  reg:c.reg,sub:c.sub,cls:c.cls,club:onTeam()?c.club:'',look:c.look,eq:equipCode(c),st:ORDER.map(k=>c.stats[k]),mx:mastery(),sp:c.sponsors.length,
+  reg:c.reg,sub:c.sub,cls:c.cls,club:onTeam()?c.club:'',look:c.look,eq:equipCode(c),...(extraLook(c.look).some(Boolean)&&{xl:extraLook(c.look)}),...(c.title&&{ti:c.title}),st:ORDER.map(k=>c.stats[k]),mx:mastery(),sp:c.sponsors.length,
   d:myRecord(c),hb:myHabits(c),dx:Math.round(diffX()*100),pt:Math.floor((c.secs||0)/60),
   jr:c.jr?c.jr.y:0,tr:c.trait,jh:c.jh.n?[c.jh.n,Math.round(c.jh.best*100),...c.jh.m,c.jh.champ]:null}))}
 
@@ -42,8 +44,9 @@ const equipCode=c=>[...EQGEAR.map(id=>c.gear[id]|0),...KITPARTS.map(([id])=>c.lo
 function outfit(r){
  const v=r.eq?[...r.eq].map(ch=>parseInt(ch,36)):null,n=EQGEAR.length,m=KITPARTS.length;
  const gear=Object.fromEntries(EQGEAR.map((id,i)=>[id,v?Math.min(v[i],KIT.find(q=>q.id===id)?.ups.length??0):0]));
- const look=lookOf({...r.look,...(v&&{kit:Object.fromEntries(KITPARTS.map(([id],i)=>[id,v[n+i]])),...Object.fromEntries(EQLOOK.map((k,i)=>[k,v[n+m+i]]))})});
+ const look=lookOf({...r.look,...(v&&{kit:Object.fromEntries(KITPARTS.map(([id],i)=>[id,v[n+i]])),...Object.fromEntries(EQLOOK.map((k,i)=>[k,v[n+m+i]]))}),...(r.xl&&{hat:r.xl[0],stripe:r.xl[1],num:r.xl[2],decal:r.xl[3]})});
  return {look,gear}}
+const extraLook=k=>[k.hat|0,k.stripe|0,k.num|0,k.decal|0];
 const rowFace=r=>{if(!r.look)return '';const o=outfit(r);return bust(o.look,o.gear)};
 
 /* ---------- Reading a row ---------- */
@@ -87,7 +90,7 @@ const bdScore=({r,d,v})=>{const k=BD.sort[kindOf()];
  return k==='wins'?v:scoreOf(BD.tab,v)};
 const bdSample=({d,ranked})=>!d?'':d.old?'Older version of the game':!ranked&&d.n<RANKED&&BD.sort.one!=='best'?`Provisional, ${d.n} of ${RANKED} matches`:`${d.n} ${d.n===1?'match':'matches'}`;
 const levelName_=r=>r.jr?'Junior':LADDER[r.sg??[0,2,3,5][r.tier]].name;
-const bdAbout=r=>`${levelName_(r)}, age ${r.age}${r.jr?`, junior season ${r.jr}`:`, season ${r.season}`}${r.worlds?`, ${plural(r.worlds,'world title')}`:''}${r.titles?`, holds ${plural(r.titles,'title')}`:''}`;
+const bdAbout=r=>`${r.ti?`${titleName(r.ti)}, `:''}${levelName_(r)}, age ${r.age}${r.jr?`, junior season ${r.jr}`:`, season ${r.season}`}${r.worlds?`, ${plural(r.worlds,'world title')}`:''}${r.titles?`, holds ${plural(r.titles,'title')}`:''}`;
 // where you stand in the list being shown
 function bdStanding(L){
  const ranked=L.filter(q=>q.ranked),i=ranked.findIndex(q=>q.r.you);

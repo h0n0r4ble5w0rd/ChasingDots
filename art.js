@@ -253,7 +253,7 @@ function peepSight(c,S,dy,u,lvl){const x=S.x,y=S.y+dy,R=S.r,T=R*.7,e=2.02*u,w=[.
 
 /* ---------- The shooter: grows up, and wears what you buy ---------- */
 const SKIN=[['#f6d3b3','#dfae8a'],['#e8b88c','#c9926a'],['#c68a5b','#a56d43'],['#8f5a37','#734527'],['#5f3a25','#472a1a'],['#fbe3d0','#e8c1a5'],['#d9a066','#ba814c'],['#3f261a','#2c1a11']];
-const HAIR=['#1d1a22','#5a3420','#b9652f','#e2b04a','#b8bcc4','#8a2f1c','#efe0b0','#1c74b0','#c9467f','#6b4a9c'],TOP=[['#cf1f2b','#a3172a'],['#1c74b0','#14598a'],['#2f7550','#225a3d'],['#e8a21c','#c17f10'],['#6b4a9c','#523779'],['#2b3852','#1b2438'],['#17808c','#0f5f68'],['#c9467f','#9c3060'],['#e8731c','#b4540d'],['#7a8089','#5d6470'],['#8a5530','#683f22'],['#63b4e0','#4292bd']],CUT=['Short','Ponytail','Curly','Buzz','Long','Bun','Braids','Swept','Shaved'],EXTRA=['None','Glasses','Freckles','Headband','Earring','Head wrap'];
+const HAIR=['#1d1a22','#5a3420','#b9652f','#e2b04a','#b8bcc4','#8a2f1c','#efe0b0','#1c74b0','#c9467f','#6b4a9c'],TOP=[['#cf1f2b','#a3172a'],['#1c74b0','#14598a'],['#2f7550','#225a3d'],['#e8a21c','#c17f10'],['#6b4a9c','#523779'],['#2b3852','#1b2438'],['#17808c','#0f5f68'],['#c9467f','#9c3060'],['#e8731c','#b4540d'],['#7a8089','#5d6470'],['#8a5530','#683f22'],['#63b4e0','#4292bd'],['#8fc23a','#6a9422'],['#2a2d36','#16181e'],['#eef1f3','#c4ccd4'],['#7a1f33','#561423']],CUT=['Short','Ponytail','Curly','Buzz','Long','Bun','Braids','Swept','Shaved','Mohawk','Afro','Side part','Locs'],EXTRA=['None','Glasses','Freckles','Headband','Earring','Head wrap'];
 /* ---------- Line icons and club crests; the people are drawn in shooter.js ---------- */
 const ICON={
  mail:'M3 6h18v12H3zM3 7l9 7 9-7',

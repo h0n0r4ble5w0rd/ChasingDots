@@ -47,7 +47,7 @@ function rosettes(){const got=earned();if(!got.length)return'';
 function bayScene(look,gear,just){
  const mat=spot('mat',`<g transform="translate(4 326) scale(2.1 .66)">${kitArt('mat',gear.mat|0)}</g>`,[4,366,210,30],gear,just);
  const zoom={butt:[214,50,32,54],stock:[251,34,80,68],rifle:[333,51,104,22],trigger:[355,73,42,28],barrel:[456,52,122,32],sights:[333,12,250,36],sling:[270,105,190,30]};
- const rifle=`<g transform="translate(214 6) scale(.93)">${rifleArt(gear,kitColor(look,'rifle'),true)}</g>`+RIFLEPARTS.map(id=>spot(id,'',zoom[id],gear,just)).join('');
+ const rifle=`<g transform="translate(214 6) scale(.93)">${rifleArt(gear,rifleFinish(look,gear),true)}</g>`+RIFLEPARTS.map(id=>spot(id,'',zoom[id],gear,just)).join('');
  return `<svg class="scene" viewBox="0 0 600 400" aria-label="Your range bay">${bx(0,0,600,400,WALLS[look.wall][0])}${bx(0,0,600,366,'url(#wall)')}${boards(372,...FLOORS[look.floor])}
  ${bx(14,94,188,168,'#fbfaf4',4)}${picture(20,100,176,156)}${ln('M108 100v156M20 178h176','#fbfaf4',4)}${bx(14,260,188,8,WOOD[0],2)}${fl('M20 268h176l40 98H-20z','#fff6cf',' opacity=".22"')}
  ${bx(216,10,376,126,'#c9d8de',6)}${bx(216,10,376,126,'url(#sheen)',6)}${ln('M250 118v14M540 112v20',WOOD[1],7)}${rifle}

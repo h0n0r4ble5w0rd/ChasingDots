@@ -194,7 +194,7 @@ function habitsHTML(r,you){
 function profileDlg(r,back,you){
  if(!r)return;
  const sub=REGIONS[r.reg]?.subs[r.sub],club=MP.members.find(m=>m.user_id===(you?LIVE.uid:r.key)),name=club&&clubRow(club.club_id)?clubName(clubRow(club.club_id)):r.club;
- const facts=[['Level',levelName_(r)],['Age',r.age],r.jr?['Junior season',r.jr]:['Season',r.season],TRAITS.find(t=>t.id===r.tr)&&['Trait',TRAITS.find(t=>t.id===r.tr).name],sub&&['Home',sub.name],r.cls&&['Shoots',CLASSES[r.cls].short],['Club',name||'Independent']].filter(Boolean);
+ const facts=[r.ti&&['Title',titleName(r.ti)],['Level',levelName_(r)],['Age',r.age],r.jr?['Junior season',r.jr]:['Season',r.season],TRAITS.find(t=>t.id===r.tr)&&['Trait',TRAITS.find(t=>t.id===r.tr).name],sub&&['Home',sub.name],r.cls&&['Shoots',CLASSES[r.cls].short],['Club',name||'Independent']].filter(Boolean);
  const records=[['Medals, gold, silver, bronze',`${r.g}, ${r.s}, ${r.b}`],['World titles',r.worlds],['Titles held',r.titles],r.mx!=null&&['Mastery stars',r.mx],r.sp!=null&&['Sponsors',r.sp],['Mountain medals',r.cold],r.pt!=null&&['Time played',playTime(r.pt)]].filter(Boolean);
  const rows=L=>`<dl class="facts">${L.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
  openDlg(`<h2 id="dt">${esc(r.name)}${you?' (you)':''}</h2><p>${esc(you?(LIVE.on&&LIVE.uid?'This is what other players see.':'Only you can see this until you make an account.'):r.live?liveStatus(r.act):liveSeen(r.seen))}</p>
