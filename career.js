@@ -127,7 +127,7 @@ function lifeOf(o){const log=Array.isArray(o.log)?o.log:[],l=o.life||{};
   if(t)return [id,{n:num(t.n,0,1e6,0),a:num(t.a,0,1e9,0),q:num(t.q,0,1e12,0),s:num(t.s,0,1e8,0),x:num(t.x,0,1e8,0),k:num(t.k,0,1e8,0),h:num(t.h,0,1e8,0)}];
   const V=log.filter(q=>q&&!q.auto&&(q.cls||'ar10')===id).map(q=>+q.a).filter(v=>v>0); // older saves only have their match log to go on
   return [id,{n:V.length,a:V.reduce((s,v)=>s+v,0),q:V.reduce((s,v)=>s+v*v,0),s:0,x:0,k:0,h:0}]}));
- return {recent,top,tally,matches:num(l.matches,0,1e6,log.length),prize:num(l.prize,0,1e9,0),fees:num(l.fees,0,1e9,0),best:Object.fromEntries(Object.keys(CLASSES).map(id=>{const V=[l.best?.[id],...log.filter(q=>q&&!q.auto&&(q.cls||'ar10')===id).map(q=>q.a)].map(Number).filter(v=>v>0);return [id,V.length?(isRace(id)?Math.min:Math.max)(...V):0]}))}}
+ return {recent,top,tally,matches:num(l.matches,0,1e6,log.length),signed:num(l.signed,0,1e6,0),prize:num(l.prize,0,1e9,0),fees:num(l.fees,0,1e9,0),best:Object.fromEntries(Object.keys(CLASSES).map(id=>{const V=[l.best?.[id],...log.filter(q=>q&&!q.auto&&(q.cls||'ar10')===id).map(q=>q.a)].map(Number).filter(v=>v>0);return [id,V.length?(isRace(id)?Math.min:Math.max)(...V):0]}))}}
 // a season saved before there were optional dates gets the ones still ahead that fit around what's booked
 function withFixtures(cal,day,done,season,seed){if(cal.some(optional))return cal;
  const clear=f=>{const [a,b]=spanFix(f);return f.d>day&&cal.every(e=>{const [x,y]=roomOf(e);return b<x||a>y})};
@@ -180,7 +180,7 @@ function tidy(o){ // a save may come from a pasted code, so rebuild it field by 
   offer:o.offer&&validClub(o.offer.id,o)&&o.offer.id!=='mp'?{id:o.offer.id,bonus:int(o.offer.bonus,0,5000),left:int(o.offer.left,1,5)}:null,
   ...sponsorsOf(o),vouchers:int(o.vouchers,0,30),brk:!!o.brk,rested:int(o.rested,0,9999),ail:ailOf(o.ail),idle:int(o.idle,0,12,0),tpts:int(o.tpts,0,99,0),trained:int(o.trained,0,99,0),pick:Array.isArray(o.pick)?o.pick.slice(0,5).map(n=>String(n).slice(0,28)):[],
   hist:(Array.isArray(o.hist)?o.hist:[]).slice(-12).map(h=>({s:int(h.s,1,9999),tour:int(h.tour,0,99),club:int(h.club,0,99)})),
-  tourTitles:int(o.tourTitles,0,999),clubTitles:int(o.clubTitles,0,999),lastEvent:String(o.lastEvent||'').slice(0,12),bump:o.bump?1:0,hype:o.hype?1:0,
+  aims:aimsOf(o),tourTitles:int(o.tourTitles,0,999),clubTitles:int(o.clubTitles,0,999),lastEvent:String(o.lastEvent||'').slice(0,12),bump:o.bump?1:0,hype:o.hype?1:0,
   club:String(o.club||'').slice(0,40),squad:(Array.isArray(o.squad)?o.squad:[]).slice(0,5).map(mateOf),
   medals:[0,1,2].map(i=>int(o.medals?.[i],0,999)),high:num(o.high,0,11),up:!!o.up,miss:int(o.miss??0,0,9),champ:int(o.champ,0,999),rival:int(o.rival,0,NAMES.length-1),
   log:(Array.isArray(o.log)?o.log:[]).slice(-60).map(q=>({s:int(q.s,1,9999),e:String(q.e).slice(0,40),p:int(q.p,0,99),a:num(q.a,0,2000,0),auto:q.auto?1:0,cls:q.cls in CLASSES?q.cls:({'50 m rifle':'r50','300 m rifle':'r300','Three positions':'p3'}[q.e]||'ar10'),tp:int(q.tp,0,99,0)})),news:String(o.news||'').slice(0,200)};

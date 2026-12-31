@@ -12,7 +12,13 @@ function rangeTour(){
  on('alt2',()=>{Object.assign(C.tut,{on:0,range:1,hub:1});saveC();shut()})}
 /* ---------- The guide: short chapters, readable any time ---------- */
 const lines=L=>`<ul class="tips">${L.map(([b,t])=>`<li><b>${b}</b> ${t}</li>`).join('')}</ul>`;
+// the gear that changes any of these, read off the shop's own list so it can't go stale
+const gearFor=(...keys)=>KIT.filter(q=>q.shelf!=='Team'&&keys.some(k=>q.fx[k])).map(q=>q.name.toLowerCase()).join(', ');
 const CHAPTERS={
+ fix:{name:'What does what',sub:'Why shots land wide, and what fixes it',cards:()=>[
+  ['Why shots land wide',lines([['The sight swings.',`Train Control, and the position you shoot in. Balance and Vision help. Gear: ${gearFor('sway','c')}.`],['Shots scatter anyway.',`Even a clean shot lands a little off. Gear: ${gearFor('spread','rsp','psp')}.`],['The squeeze pulls it.',`Break between heartbeats. Control and Trigger help. Gear: ${gearFor('flinch','squeeze')}.`]])],
+  ['Nerves, arms and breath',lines([['A racing heart:',`train Stress management. Lower your rifle to calm down. Gear: ${gearFor('nerve','pulse','calm','s')}.`],['Tired arms:',`train Efficiency, and rest between shots. Gear: ${gearFor('drain','recover','e')}.`],['A short steady hold:',`train Breathing. Gear: ${gearFor('breath','window','b')}.`]])],
+  ['Where to start',lines([['Rest before a match.','No gear makes up for being worn out.'],['Train the four core proficiencies,','then the position you compete in.'],['Buy rifle, sights and jacket','before anything fancy.'],['The Shop','shows exactly what each upgrade changes before you pay.']])]]},
  junior:{name:'Junior years',sub:'Ages 16 and 17',cards:()=>[
   ['Two short seasons',lines([['14 weeks each,','and one thing to do each week.'],['Four meets','a season. Nothing rides on them but confidence and pocket money.'],['An allowance','of credits comes every week. It buys junior kit.'],['Coaches, teams, sponsors and travel','open at 18. Spare credits turn into starting money.']])],
   ['Your story and trait',lines([['Your story','sets your allowance and how sure of yourself you start.'],['Your trait','makes one proficiency or skill train faster and count for more.'],['It also','makes another one train slower.']])]]},

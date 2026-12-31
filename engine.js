@@ -134,6 +134,7 @@ function begin(st,opt={}){
  $('zoom').hidden=!cold;$('rest').hidden=!F.drain;$('trest').hidden=!F.drain;$('touch').classList.toggle('three',!!F.drain);$('tfire').hidden=!!st.track;$('clear').hidden=!st.free||!!st.lesson;
  lessonStart();rangeCard(st);document.body.classList.toggle('line',!!st.line);
  // the range officer's call, before anything else
+ drawKeyList();
  say([st.line&&(st.final?`Lane ${st.line.lane}. Load. Start.`:`Lane ${st.line.lane}. Load and start.`),st.board&&C?.life?.matches<3?'Shoot between heartbeats, after you breathe out.':''].filter(Boolean).join(' '),7);setZoom(1);focusBtns();if(st.board)st.board();layout();dials();status();
 }
 /* Focus: a few seconds of quiet, as often as your Focus skill allows */
@@ -177,6 +178,13 @@ const myIns=()=>insOf(run.shots.filter(s=>!s.sighter&&s.landed).map(exactOf));
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`, mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 function statline(){const s=stage,n=run.left,t=Math.ceil(run.clock);
  $('istat').textContent=(s.lesson?(s.per?`${Math.max(0,Math.ceil(run.per))} s`:`${run.shots.length} fired`):s.free?`${run.shots.length} fired`:s.track?`${t} s left`:s.air&&s.time?`${run.sight?plural(run.sight,'sighter')+', ':''}${n} to score, ${mmss(run.clock)}`:s.per?`${plural(n,s.tins==='tin'?'can':'shot')} left, ${Math.max(0,Math.ceil(run.per))} s`:knock()?`${plural(n,s.unit||(s.tins==='tin'?'BB':s.tins?'pellet':'round'))}, ${t} s`:run.sight?`${plural(run.sight,'sighter')}, ${n} to score`:`${plural(n,'shot')} left`)+(s.phase?'. '+s.phase(run):'')}
+/* the keys, listed in the corner of a match on a wide screen, until hidden */
+let keyList=true;try{keyList=localStorage.getItem('chasingdots.keylist')!=='0'}catch{}
+const setKeyList=on=>{keyList=on;try{localStorage.setItem('chasingdots.keylist',on?'1':'0')}catch{}drawKeyList()};
+function drawKeyList(){const el=$('keylist'),show=keyList&&!isTouch()&&!!stage&&timed()&&!stage.lesson;el.hidden=!show;if(!show){el.innerHTML='';return}
+ const k=id=>binds[id].slice(0,2).map(keyName).join(' or ');
+ el.innerHTML=`<dl>${[['Squeeze',!stage.track&&k('fire')],['Hold breath',k('breath')],['Sights',!$('dials').classList.contains('nodial')&&(['eup','edown','wleft','wright'].every(id=>binds[id][0]===BINDS.find(b=>b[0]===id)[2][0])?'Arrow keys':['eup','edown','wleft','wright'].map(id=>binds[id][0]&&keyName(binds[id][0])).filter(Boolean).join(', '))],['Rest arms',F.drain&&k('rest')],['Focus',F.focus&&k('focus')],['Pause','Esc']].filter(q=>q[1]).map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><button type="button" class="alt" id="keyhide">Hide keys</button>`;
+ $('keyhide').onclick=()=>{setKeyList(false);$('keyhide')?.blur()}}
 function status(){
  const s=stage;$('iname').innerHTML=esc(s.name)+(s.steel||s.venue?'':`<i>, ${s.d} m</i>`);statline();
  const L=run.shots.filter(q=>q.landed);$('tally').textContent=knock()?`${run.plates.filter(q=>q.down).length} of ${run.plates.length} down`:s.free?(L.length?`Last ${L[L.length-1].score.toFixed(L[L.length-1].dp??1)}`:'No shots yet'):L.some(q=>!q.sighter)?`${total().toFixed(shotDp())} points`:L.length?'Sighting in':'No shots yet';
@@ -356,8 +364,8 @@ const keysHelp=(o={})=>'<dl>'+[['Aim',isTouch()?'Drag on the round view':'Move t
 const acts=L=>`<div class="acts">${L.filter(Boolean).map((q,i)=>`<button class="${i?'alt':'go'}" id="${q[0]}">${q[1]}</button>`).join('')}</div>`;
 function pause(){if(scr!=='play'||paused||run.over)return;pauseDlg()}
 function pauseDlg(){
- openDlg(`<h2 id="dt">Paused</h2>${keysHelp({zoom:!stage.venue,rest:F.drain,nofire:stage.track,dial:stage.venue?stage.air&&'Sights':'Turrets'})}${cornerPick()}${acts([['go','Keep shooting'],!stage.quit&&['again','Restart stage'],!isTouch()&&['ckeys','Change keys'],['back',stage.quit?stage.quitText||'Leave':'Back to stages']])}`,'go');wireCorners();
- on('go',shut);on('again',()=>{begin(stage,stage.opt);shut()});on('ckeys',keysDlg);on('back',()=>stage.quit?stage.quit():menu())}
+ openDlg(`<h2 id="dt">Paused</h2>${keysHelp({zoom:!stage.venue,rest:F.drain,nofire:stage.track,dial:stage.venue?stage.air&&'Sights':'Turrets'})}${cornerPick()}${isTouch()||!timed()?'':`<button type="button" class="word" id="klist" aria-pressed="${keyList}">Key list beside the sights</button>`}${acts([['go','Keep shooting'],!stage.quit&&['again','Restart stage'],!isTouch()&&['ckeys','Change keys'],['back',stage.quit?stage.quitText||'Leave':'Back to stages']])}`,'go');wireCorners();if($('klist'))$('klist').onclick=()=>{audio();setKeyList(!keyList);$('klist').setAttribute('aria-pressed',keyList)};
+ on('go',()=>{drawKeyList();shut()});on('again',()=>{begin(stage,stage.opt);shut()});on('ckeys',keysDlg);on('back',()=>stage.quit?stage.quit():menu())}
 function keysDlg(){openDlg(`<h2 id="dt">Controls</h2>${bindsHTML()}<div class="acts"><button class="go" id="no" data-esc="1">Done</button></div>`,'no');on('no',pauseDlg);wireBinds(()=>keepScroll(keysDlg))}
 const ringScore=(x,y)=>ringValue(Math.hypot(x,y)*10,3);
 const groupOf=S=>{const on=S.filter(s=>s.score>0),A=on.length?on:S,g={x:A.reduce((a,s)=>a+s.x,0)/A.length,y:A.reduce((a,s)=>a+s.y,0)/A.length};g.r=A.reduce((a,s)=>Math.max(a,Math.hypot(s.x-g.x,s.y-g.y)),0)+.05;return on.length>1?g:null};

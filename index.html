@@ -316,6 +316,7 @@ body.touch #touch{display:grid}
       <div class="dial"><span>Windage<b id="wv">0</b></span><button data-dial="w-1" aria-label="Windage left one click">‹</button><button data-dial="w1" aria-label="Windage right one click">›</button></div>
       <p id="wind"></p>
       <div id="meters"><div class="meter"><b><s id="mbeat"></s>Heart</b><i id="mheart"></i><span><u id="mheartb"></u></span></div><div class="meter" id="armrow"><b>Arms</b><i id="marms"></i><span><u id="marmsb"></u></span></div></div>
+      <div id="keylist" hidden></div>
     </div>
     <div class="paper" id="board" hidden></div>
     <div class="paper" id="card"><table><thead><tr><th>Meters</th><th>Clicks up</th><th>Per m/s</th></tr></thead><tbody></tbody></table></div>
@@ -437,6 +438,8 @@ button.small{min-height:36px;font-size:14px;padding:0 10px}
 #hnav button:hover{background:var(--gold);color:var(--night);--text:var(--night);--mute:#553311;--bad:#8f1220;--good:#14603a;--edge:#141f3d;--rim:#141f3d40;--well:#141f3d1a;--hover:#141f3d14;--track:#141f3d33}
 #hnav .ic{color:var(--gold)}#hnav span{text-align:left;line-height:1.15}
 #hnav em{box-shadow:0 0 0 2px #fff4;position:absolute;top:4px;right:6px;min-width:19px;height:19px;border-radius:10px;background:var(--red);color:#fff;font:800 12px/19px Archivo,Arial;font-style:normal;text-align:center;padding:0 4px}
+.aims{margin-top:8px;border-radius:8px;background:var(--well);box-shadow:var(--sunk)}.aims summary{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;padding:6px 10px;cursor:pointer;font-size:14px}.aims summary::after{content:'';flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}.aims[open] summary::after{transform:rotate(225deg)}.aims summary span{margin-left:auto;color:var(--mute)}.aims ul{margin:0;padding:0 10px;list-style:none}.aims li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.3}.aims li b{flex:none}.aims li.did{color:var(--good)}.aims p{margin:0;padding:6px 10px 9px;font-size:13px;color:var(--mute)}
+#keylist{display:none}@media(min-width:1000px) and (min-height:640px){body:not(.touch) #keylist:not([hidden]){display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}}#keylist dl{display:block;margin:0;font-size:12px;line-height:1.35}#keylist dl div{display:flex;justify-content:space-between;gap:8px}#keylist dt{color:var(--mute)}#keylist dd{margin:0;text-align:right;font-weight:700}#hud #keylist button{width:100%;min-height:26px;margin-top:6px;padding:2px 8px;font-size:12px}
 .nextlock{margin:8px 0;padding:8px 12px;border-radius:6px;background:var(--well);border-left:4px solid var(--gold);font-size:14px;font-weight:600}
 #hnav .nextlock{margin:10px 0 0}
 .viewonly{font-size:14px;font-weight:700;color:var(--mute);margin:0 0 8px}
