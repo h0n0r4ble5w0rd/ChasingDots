@@ -1,5 +1,5 @@
-// Simming a season: a training plan, then the whole calendar run for you. Matches come out below the rig's,
-// and four fifths of what was won and learned is kept. Older careers take it too.
+// Simming a season: a training plan, then the whole calendar run for you. Matches are shot as the rig shoots them
+// and count toward mastery, and four fifths of what was won and learned is kept. Older careers take it too.
 const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});
  const saves=Object.fromEntries(fixtures());
@@ -31,7 +31,7 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
   check(after.over&&after.day>100&&after.left===0&&after.season===before.season,`${name}: the whole season is run through`,JSON.stringify({day:after.day,left:after.left,over:after.over}));
   check(after.events>=4&&after.rows===after.events&&/Season simmed/.test(after.dlg)&&!/undefined|NaN|\[object/.test(after.dlg),`${name}: and every competition is reported`,after.dlg);
   check(after.matches>before.matches&&after.auto>0,`${name}: the matches were shot for you`,JSON.stringify([before.matches,after.matches,after.auto]));
-  check(after.wins===before.wins&&after.best===before.best,`${name}: they set no records and no mastery wins`);
+  check(after.best!==before.best,`${name}: and they count toward mastery`,JSON.stringify([before.wins,after.wins,before.best,after.best]));
   check(after.b>=Math.min(before.b,after.cap-1)&&after.money>=0&&!after.bad.length&&after.pilot===null&&after.M===null,`${name}: training counted and the numbers are sound`,JSON.stringify([before.b,after.b,after.money,after.bad]));
   await page.click('#dlg #go');await page.waitForTimeout(600);
   check(await page.evaluate(n=>C.season===n+1&&C.brk,before.season),`${name}: then the season ends as usual`);
@@ -47,24 +47,35 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
    const a=run();Math.random=real;C=tidy(JSON.parse(start));return a});
   check(cut.gain>0,'a season of drills raises what you aimed it at',JSON.stringify(cut));
   // the sim shoots as the rig does, only the winnings are cut; and both swing about as much as your own results do
-  const form=await page.evaluate(()=>{const start=JSON.stringify(C),ev=evAt(C.cal.find(e=>e.k===3)),sa={v:9.4},N=600,
+  const form=await page.evaluate(()=>{const byHand=L=>C.log=L.map(a=>({s:C.season,e:'',p:3,a,auto:0,cls:C.cls,tp:0}));
+   const start=JSON.stringify(C),ev=evAt(C.cal.find(e=>e.k===3)),sa={v:9.4},N=600,
     steady=[9.4,9.42,9.4,9.43,9.41,9.4,9.42],wild=[9.0,9.7,9.1,9.8,9.0,9.6,9.2],out={};
    for(const [name,recent,sim] of [['rig',steady,false],['sim',steady,true],['wild',wild,false]]){const got=[];
-    for(let i=0;i<N;i++){C=tidy(JSON.parse(start));C.fresh=100;C.life.recent[C.cls]=recent.slice();
+    for(let i=0;i<N;i++){C=tidy(JSON.parse(start));C.fresh=100;byHand(recent);
      const had=finishEvent;finishEvent=()=>{got.push(M.avg);M=null};rigShoot(ev,sa,sim);finishEvent=had}
     const m=got.reduce((a,v)=>a+v,0)/N;out[name]={mean:m,sd:Math.sqrt(got.reduce((a,v)=>a+(v-m)**2,0)/N)}}
    C=tidy(JSON.parse(start));
-   C.life.recent[C.cls]=steady;out.own=ownSwing();C.life.recent[C.cls]=wild;out.ownWild=ownSwing();C.life.recent[C.cls]=[9.4];out.ownNew=ownSwing();
-   C.life.recent[C.cls]=[8.9,8.92,8.91,8.9,9.36,9.38,9.37,9.39];out.ownFiner=ownSwing(); // cards starting to count in tenths
+   byHand(steady);out.own=ownSwing();byHand(wild);out.ownWild=ownSwing();byHand([9.4]);out.ownNew=ownSwing();
+   byHand([8.9,8.92,8.91,8.9,9.36,9.38,9.37,9.39]);out.ownFiner=ownSwing(); // cards starting to count in tenths
+   byHand(steady);C.log.push(...wild.map(a=>({s:C.season,e:'',p:3,a,auto:1,cls:C.cls,tp:0})));out.ownMixed=ownSwing(); // shots the machine took don't feed its own swing
    C=tidy(JSON.parse(start));return out});
   check(Math.abs(form.sim.mean-form.rig.mean)<.03,'a simmed match is shot as well as a rig match',JSON.stringify(form));
   check(form.rig.sd<.06&&form.sim.sd<.06&&form.wild.sd>form.rig.sd*2&&form.wild.sd<.19,'and swings with your own results: steady stays steady',JSON.stringify(form));
-  check(form.own===.03&&form.ownWild===.15&&form.ownNew===.08&&form.ownFiner===.03,'your swing is measured within limits, and finer cards don’t read as swing',JSON.stringify(form));
+  check(form.own===.03&&form.ownWild===.15&&form.ownNew===.08&&form.ownFiner===.03&&form.ownMixed===.03,'your swing is measured within limits, and finer cards don’t read as swing',JSON.stringify(form));
   // a ski race swings by a share of its own clock
-  const race=await page.evaluate(()=>{const start=JSON.stringify(C);C.cls='bia';const ev=evAt(C.cal.find(e=>e.k===3)),sa={v:100},got=[];C.life.recent.bia=[100,101,100,101,100,101];const own=ownSwing();
-   for(let i=0;i<200;i++){C=tidy(JSON.parse(start));C.cls='bia';C.fresh=100;C.life.recent.bia=[100,101,100,101,100,101];const had=finishEvent;finishEvent=()=>{got.push(M.avg);M=null};rigShoot(ev,sa);finishEvent=had}
+  const race=await page.evaluate(()=>{const byHand=()=>C.log=[100,101,100,101,100,101].map(a=>({s:C.season,e:'',p:3,a,auto:0,cls:'bia',tp:0}));
+   const start=JSON.stringify(C);C.cls='bia';const ev=evAt(C.cal.find(e=>e.k===3)),sa={v:100},got=[];byHand();const own=ownSwing();
+   for(let i=0;i<200;i++){C=tidy(JSON.parse(start));C.cls='bia';C.fresh=100;byHand();const had=finishEvent;finishEvent=()=>{got.push(M.avg);M=null};rigShoot(ev,sa);finishEvent=had}
    C=tidy(JSON.parse(start));const m=got.reduce((a,v)=>a+v,0)/got.length;return {own,mean:m,sd:Math.sqrt(got.reduce((a,v)=>a+(v-m)**2,0)/got.length)}});
   check(race.own>.009&&race.own<.012&&Math.abs(race.mean-99.5)<.5&&race.sd<1.6,'a ski race swings by your own share of the clock',JSON.stringify(race));
+  // a win is a win, and old form doesn't hold back a career that's simmed
+  const keeps=await page.evaluate(()=>{const start=JSON.stringify(C),ev=evAt(C.cal.find(e=>e.k===3)),id=C.cls,line=a=>({s:C.season-1,e:'',p:3,a,auto:0,cls:id,tp:0}),out={};
+   C.wins[id]=0;C.fresh=100;const real=setup;setup=e=>{const m=real(e);m.field.forEach(o=>o.v=0);return m}; // a field that can't beat anyone
+   rigShoot({...ev,final:false},{v:9},true);setup=real;out.wins=C.wins[id];C=tidy(JSON.parse(start));
+   C.log=[line(5),line(5.2)];out.stale=simForm(ev).v;C.log=[line(10.6)];out.strong=simForm(ev).v;
+   C.log=[{...line(5),s:C.season}];out.fresh=simForm(ev).v;C=tidy(JSON.parse(start));return out});
+  check(keeps.wins===1,'a simmed win is a mastery win',JSON.stringify(keeps));
+  check(keeps.stale>6&&keeps.strong>=10.6&&keeps.fresh===5,'last season’s weak form gives way to what you’ve since trained; this season’s own stands',JSON.stringify(keeps));
   // a challenge that arrives part way stops the sim; one already waiting doesn't
   await page.evaluate(()=>{hub();shut();C.day=1;C.week=1;C.done={};C.cal=baseCal(C.season,worldSeed());window._tick=challengeTick;challengeTick=()=>{if(!C.challenge&&C.week===4){C.belts=[{id:'regional',cls:'ar10',def:0,since:1,club:''}];C.challenge={id:'regional',from:'Away',n:'A. Rival',left:3}}return ''};simSeason()});
   await page.waitForTimeout(300);

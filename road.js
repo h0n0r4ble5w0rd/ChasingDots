@@ -1,14 +1,14 @@
 /* ---------- The road: what you did at each of the six stages, and the map that shows it ---------- */
 const stopOf=r=>({from:Math.round(num(r.from,1,99,1)),n:Math.round(num(r.n,0,99999,0)),w:Math.round(num(r.w,0,99999,0)),pod:Math.round(num(r.pod,0,99999,0)),a:num(r.a,0,11,0)});
 // a match goes into the stop you're standing on. Biathlon is timed, so it never counts toward a best average
-function addStop(stop,p,a,cls,auto){stop.n++;if(p===1)stop.w++;if(p>0&&p<=3)stop.pod++;if(!auto&&!isRace(cls)&&a>stop.a)stop.a=Math.min(11,Math.round(a*100)/100);return stop}
-function noteRoad(place,avg,cls,auto){const i=stageOf();C.road=C.road||LADDER.map(()=>null);C.road[i]=addStop(C.road[i]||{from:C.season,n:0,w:0,pod:0,a:0},place,avg,cls,auto)}
+function addStop(stop,p,a,cls){stop.n++;if(p===1)stop.w++;if(p>0&&p<=3)stop.pod++;if(!isRace(cls)&&a>stop.a)stop.a=Math.min(11,Math.round(a*100)/100);return stop}
+function noteRoad(place,avg,cls){const i=stageOf();C.road=C.road||LADDER.map(()=>null);C.road[i]=addStop(C.road[i]||{from:C.season,n:0,w:0,pod:0,a:0},place,avg,cls)}
 // careers from before the map only have their last sixty matches to go on, which names the stage by the match
 function roadOf(o){
  if(Array.isArray(o.road))return {road:LADDER.map((q,i)=>o.road[i]&&typeof o.road[i]==='object'?stopOf(o.road[i]):null)};
  const road=LADDER.map(()=>null);
  for(const q of Array.isArray(o.log)?o.log:[]){const i=LADDER.findIndex(L=>Object.values(L.ev).some(e=>e.name===q?.e));if(i<0)continue;
-  road[i]=addStop(road[i]||{from:Math.round(num(q.s,1,99,1)),n:0,w:0,pod:0,a:0},q.p|0,+q.a||0,q.cls||'ar10',q.auto)}
+  road[i]=addStop(road[i]||{from:Math.round(num(q.s,1,99,1)),n:0,w:0,pod:0,a:0},q.p|0,+q.a||0,q.cls||'ar10')}
  return {road}}
 
 /* Seven places, drawn around the middle of their own doorstep */

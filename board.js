@@ -99,7 +99,7 @@ const BDHOW=`<details class="bdhow"><summary>How the leaderboard works</summary>
  <ul class="tips"><li><b>Who’s on it.</b> Every player with an account.</li>
  <li><b>What’s shared.</b> Your shooter’s name, look and kit, age, level, proficiencies, trait, scores in each discipline, medals, titles, junior record and time played. Never your password.</li>
  <li><b>When it updates.</b> Your changes are sent within seconds, whenever you’re not shooting. An open board refreshes once a minute.</li>
- <li><b>Overall</b> is the average of your eight proficiencies. <b>Average</b> and <b>last ten</b> need ${RANKED} matches to take a place. Matches the rig shoots for you don’t count toward scores.</li>
+ <li><b>Overall</b> is the average of your eight proficiencies. <b>Average</b> and <b>last ten</b> need ${RANKED} matches to take a place. Matches shot for you count like any other.</li>
  <li><b>Fair play.</b> The database turns away numbers the game can’t produce, but each score comes from that player’s own game, so treat it as a friendly board.</li></ul></details>`;
 const bdWhere=r=>r.you?(r.live?'On the online leaderboard':'Only you can see this until you make an account'):r.live?liveStatus(r.act):liveSeen(r.seen);
 function bdListHTML(){

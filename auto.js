@@ -17,7 +17,7 @@ const bindMods=()=>$('dlg').querySelectorAll('[data-mod]').forEach(b=>b.onclick=
 /* ---------- The rig shoots a match ---------- */
 const rigCan=ev=>!!ev&&hardLv()<2&&!ev.lg&&!ev.top&&!(ev.kind==='team'&&ev.stage>=2)&&modOn('match');
 function rigMatch(ev){const sa=seasonAvg();if(!sa||!rigCan(ev)||C.money<ev.fee)return;
- openDlg(`<h2 id="dt">Let the rig shoot it?</h2><p>Shot from your ${sa.old?'recent':'season'} form of ${avgText(sa.v)}. Easier on you, but you learn nothing.</p>${acts([['go',ev.fee?`Enter for ${cash(ev.fee)}`:'Enter'],['no','Back']])}`,'go');$('no').dataset.esc=1;
+ openDlg(`<h2 id="dt">Let the rig shoot it?</h2><p>Shot from your ${sa.old?'recent':'season'} form of ${avgText(sa.v)}. Easier on you, and it counts toward mastery, but you learn nothing.</p>${acts([['go',ev.fee?`Enter for ${cash(ev.fee)}`:'Enter'],['no','Back']])}`,'go');$('no').dataset.esc=1;
  on('no',hub);on('go',()=>charmTalk('before','Start the rig',()=>rigShoot(ev,sa)))}
 function rigShoot(ev,sa,sim=false){
  C.money-=ev.fee;C.life.fees+=ev.fee;M=setup(ev);M.auto=sa;M.sim=sim;M.sab={};const n=shotsFor(ev),tired=C.fresh<30;
@@ -66,13 +66,16 @@ function bindPlan(redraw){
 // and you keep four fifths of what you win and learn
 const SIMKEEP=.8,SIMDRILL=.75;
 const simOpen=()=>!C.jr&&!C.off&&!C.dd&&!C.brk&&!C.tut.on&&C.day<=SEASON;
-// your form if you have any, or what a teammate of your Overall would shoot
-const simForm=ev=>seasonAvg()||{v:simulate(tmAvg(rating()),ev,1).v/(isBia()?ev.bouts+.8:shotsFor(ev))};
+// this season's form if you've shot any matches yourself. If not, the better of your old form and what
+// a shooter of your Overall would shoot, so a career that's simmed keeps pace with its training
+function simForm(ev){const sa=seasonAvg();if(sa&&!sa.old)return sa;
+ const per=isBia()?ev.bouts+.8:shotsFor(ev),v=mean(Array.from({length:12},()=>simulate(tmAvg(rating()),ev,1).v/per),x=>x);
+ return {v:sa?(isBia()?Math.min:Math.max)(sa.v,v):v,old:true}}
 function simMatch(ev){
  if(C.money<ev.fee){note(missedEvent(ev),0,'Week');C.done[ev.day]=0;C.day+=evDays(ev);saveC();return {name:ev.name,missed:1}}
  return rigShoot(ev,simForm(ev),true)}
 function simSeason(){
- const season=C.season,from=C.day,was=snap(),stats={...C.stats},skill={...C.skill},won=C.life.prize,waiting=C.challenge,results=[];let wages=0,why='',n=0;
+ const season=C.season,from=C.day,was=snap(),wonWas=winsAll(),capWas=statCap(),stats={...C.stats},skill={...C.skill},won=C.life.prize,waiting=C.challenge,results=[];let wages=0,why='',n=0;
  PILOT={notes:[]};
  while(n++<300){
   if(C.week<weekOf(C.day)){C.trained=C.week; // you keep turning up at the club, so chemistry doesn't slip for want of you
@@ -92,11 +95,12 @@ function simSeason(){
  const winnings=Math.round((C.life.prize-won)*(1-SIMKEEP));C.life.prize-=winnings;C.money=Math.max(0,C.money-winnings-Math.round(wages*(1-SIMKEEP)));
  C.news=`${plural(days,'day')} simmed.`;saveC(); // the home screen is drawn once this is read: drawing it now could open a pop-up under it, unseen
  const line=r=>r.missed?'You couldn’t pay the entry fee':`${r.place?`${ordinal(r.place)} of ${r.of}`:'Shot'}${r.prize?`, ${cash(Math.round(r.prize*SIMKEEP))}`:''}`;
- openDlg(`<h2 id="dt">${why?'Sim paused':'Season simmed'}</h2>${why?`<p><b>${why}</b></p>`:''}<p>${plural(days,'day')} went by. You kept ${SIMKEEP*100}% of the winnings and the training.</p>${results.length?`<ul class="log">${results.map(r=>`<li><b>${esc(r.name)}</b><span>${line(r)}</span></li>`).join('')}</ul>`:''}${changesHTML(changes(was).filter(q=>q[0]!=='Freshness'))}${notes.length?`<details><summary>Along the way</summary>${notes.map(t=>`<p>${t}</p>`).join('')}</details>`:''}${acts([['go','Continue']])}`,'go');on('go',arrive)}
+ const won2=winsAll()-wonWas,earnt=[won2&&plural(won2,'match win'),statCap()>capWas&&`your stats can now reach ${statCap()}`].filter(Boolean);
+ openDlg(`<h2 id="dt">${why?'Sim paused':'Season simmed'}</h2>${why?`<p><b>${why}</b></p>`:''}<p>${plural(days,'day')} went by. You kept ${SIMKEEP*100}% of the winnings and the training.</p>${earnt.length?`<p><b>Toward mastery: ${andList(earnt)}.</b></p>`:''}${results.length?`<ul class="log">${results.map(r=>`<li><b>${esc(r.name)}</b><span>${line(r)}</span></li>`).join('')}</ul>`:''}${changesHTML(changes(was).filter(q=>q[0]!=='Freshness'))}${notes.length?`<details><summary>Along the way</summary>${notes.map(t=>`<p>${t}</p>`).join('')}</details>`:''}${acts([['go','Continue']])}`,'go');on('go',arrive)}
 function simDlg(){
  if(!simOpen()){hub();return}
  const waiting=[C.challenge&&'a title challenge',C.offer&&'a club’s offer'].filter(Boolean);
- openDlg(`<h2 id="dt">Sim the season</h2><p>Pick a training plan and skip to the end of season ${C.season}. Your matches are shot from your form, the way the rig does it, and set no records. Optional dates are skipped.</p><p><b>You keep ${SIMKEEP*100}% of what you win and learn.</b></p>
+ openDlg(`<h2 id="dt">Sim the season</h2><p>Pick a training plan and skip to the end of season ${C.season}. Your matches are shot from your form, the way the rig does it, and count toward mastery like any other. Optional dates are skipped.</p><p><b>You keep ${SIMKEEP*100}% of what you win and learn.</b></p>
  ${planFields()}
  ${waiting.length?`<p class="lock">You have ${andList(waiting)} waiting. Sim on and ${waiting.length>1?'they':'it'} may lapse.</p>`:''}
  <div class="acts"><button class="go" id="srun">Sim ${C.day>1?'the rest of ':''}season ${C.season}</button><button class="alt" id="no" data-esc="1">Back</button></div>`,'no',true);
