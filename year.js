@@ -2,7 +2,7 @@
 const OFF_BOOST=1.6,CAMP=[150,300,600,1200];
 let offStreak=0; // the same thing two or three times running pays a little more
 const offBoost=()=>typeof C!=='undefined'&&C&&C.off?OFF_BOOST*(1+.1*offStreak):1;
-const canTakeOff=()=>!C.off&&C.kid==null&&!(C.offLast&&C.season-C.offLast<=1);
+const canTakeOff=()=>!C.off&&C.kid==null&&!C.dd&&!(C.offLast&&C.season-C.offLast<=1);
 
 /* ---------- What the team asks ---------- */
 function teamTerms(){

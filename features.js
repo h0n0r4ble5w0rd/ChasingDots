@@ -25,6 +25,8 @@ const LOCKS={
   intro:'You can move house, step up to tougher scenes and defend your titles.',show:{at:'#dlg .cards',say:'This is where you compete. A tougher scene is harder and pays more.'},go:()=>worldDlg(0)},
  travel:{lock:1,at:4,name:'Away meets',open:q=>stageOf(q)>=4||door('travel',q)||!!q.intro?.travel,
   intro:'You can shoot abroad. A trip is a real outlay, so pick ones you can place in.',show:{at:'#dlg .cards',say:'Each card shows the cost, the days away and what it pays.'},go:()=>travelDlg()},
+ double:{lock:1,at:4,name:'Double Duty',open:q=>featureOpen('travel',q),
+  intro:'When a season ends you can skip the break and shoot a second one somewhere else, in another discipline. More to win, and it costs you.',show:{at:'#dlg .ddrules',say:'This is how it works. You’re offered it on the break screen, when a season ends.'},go:()=>ddPage()},
  mpclubs:{name:'Player clubs',open:q=>ovrOf(q)>=CLUB_AT||!!q.mp,
   intro:`Clubs run by other players will take you now. At Overall ${FOUND_AT} you can found your own, for $${FOUND_FEE.toLocaleString('en-US')}.`,show:{at:'#dlg [data-tab="3"]',press:'button',say:'Press Player clubs.'},go:()=>teamsDlg(3)},
  titles:{name:'Title defenses',open:q=>!!q.belts?.length,
@@ -81,7 +83,7 @@ function walkTo(g,page,steps,title){
   ...steps.map(p=>({at:p.at,dlg:1,press:p.press,title:p.name,text:p.say,next:p.press?undefined:'Got it'})),
   {free:1,when:there,title:'Here when you need it',text:g===page||GROUPS[g].pages.length<2?`It’s under ${name}.`:`It’s under ${name}, then ${label}.`,next:'Done'}])}
 const showFeature=id=>{const f=LOCKS[id],[g,page]=WHERE[id];walkTo(g,page,[{...f.show,name:f.name}],`Where to find ${f.name}`)};
-const WHERE={sponsors:['people','sponsors'],teams:['team','teams'],rivals:['people','rivals'],world:['world','world'],travel:['world','travel'],mpclubs:['team','teams'],titles:['world','world']};
+const WHERE={sponsors:['people','sponsors'],teams:['team','teams'],rivals:['people','rivals'],world:['world','world'],travel:['world','travel'],double:['world','double'],mpclubs:['team','teams'],titles:['world','world']};
 
 /* One at a time, when you're next back in the club house */
 function announce(title,body,show){
@@ -89,7 +91,7 @@ function announce(title,body,show){
  openDlg(`<h2 id="dt">${title}</h2>${body}<div class="acts"><button class="go" id="go">Show me how</button><button class="alt" id="alt1">Skip</button></div>`,'go');
  on('go',show);on('alt1',hub);return true}
 function introCheck(){
- if(!C||C.kid!=null||C.jr||C.off||!$('veil').hidden||C.tut?.on)return false;
+ if(!C||C.kid!=null||C.jr||C.off||guided||touring||!$('veil').hidden||C.tut?.on)return false;
  const id=Object.keys(LOCKS).find(k=>!C.intro[k]&&featureOpen(k));
  if(id){C.intro[id]=1;return announce(`Now open: ${LOCKS[id].name}`,`<p>${LOCKS[id].intro}</p>`,()=>showFeature(id))}
  // a career from before these had walks: what it already has isn't news

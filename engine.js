@@ -131,7 +131,7 @@ function begin(st,opt={}){
  if(opt.shots){run.shots=opt.shots;run.left=opt.left;run.sight=opt.sight;run.wind=opt.wind}
  inp.mx=inp.my=0;inp.fire=false;go('play');setHold(false);
  const cold=!st.venue;$('card').hidden=!cold;$('board').hidden=!st.board;$('wind').hidden=!cold;$('meters').hidden=!F.nerve&&!F.drain;$('dials').classList.toggle('nodial',!cold&&!st.air);$('string').hidden=!!st.track;$('string').classList.toggle('free',!!st.free&&!st.lesson);
- $('zoom').hidden=!cold;$('rest').hidden=!F.drain;$('trest').hidden=!F.drain;$('touch').classList.toggle('three',!!F.drain);$('tfire').hidden=!!st.track;$('clear').hidden=!st.free||!!st.lesson;
+ $('zoom').hidden=!cold;$('rest').hidden=!F.drain;$('trest').hidden=!F.drain;for(const i of ['rest','trest']){$(i).textContent='Rest arms';$(i).classList.remove('now')}$('touch').classList.toggle('three',!!F.drain);$('tfire').hidden=!!st.track;$('clear').hidden=!st.free||!!st.lesson;
  lessonStart();rangeCard(st);document.body.classList.toggle('line',!!st.line);
  // the range officer's call, before anything else
  drawKeyList();
@@ -192,7 +192,9 @@ function status(){
 }
 const turn=(k,n)=>{if(!run||paused||stage.venue&&!stage.air)return;if(k==='e')run.e=clamp(run.e+n,stage.air?-40:0,80);else run.w=clamp(run.w+n,-60,60);playSound('click');dials()};
 const where=(x,y)=>{const v=y>.04?'high':y<-.04?'low':'',h=x>.04?'right':x<-.04?'left':'';const a=Math.abs(x),b=Math.abs(y);return a>b*2.4?h:b>a*2.4?v:[v,h].filter(Boolean).join(' ')};
-const setRest=v=>{if(!run||!F.drain)return;run.down=v;if(!v)run.mount=1;else{setHold(false);run.pull=0}for(const i of ['rest','trest'])$(i).textContent=v?'Raise':'Rest'};
+const setRest=v=>{if(!run||!F.drain)return;run.down=v;if(!v)run.mount=1;else{setHold(false);run.pull=0}for(const i of ['rest','trest'])$(i).textContent=v?'Raise rifle':'Rest arms'};
+// tired arms catch new shooters out: when it matters, say what to do and light the button that does it
+const WEARY=45,restHint=()=>`Your arms are tiring. ${isTouch()?'Tap Rest arms':`Press Rest arms${binds.rest[0]?` (${keyName(binds.rest[0])})`:''}`} to lower the rifle`;
 
 /* ---------- Timing: the two things no amount of training does for you ---------- */
 // heartbeat and breath count in matches and grown-up drills. The back yard and the mountain mini game stay as they were
@@ -314,6 +316,8 @@ function step(dt){
  const ph=run.ph;run.ph=(ph+run.bpm/60*dt)%1;if(run.ph<ph){if(run.stress>.3||timed()&&run.held)playSound('heart');run.beats.push(run.t);while(run.beats[0]<run.t-11.5)run.beats.shift()}run.beat=Math.exp(-run.ph*9);
  // arms: a rifle held up gets heavier
  const up=!run.down&&run.bolt<.4,low=st.stance?.(run)||STANDING;if(F.drain&&!run.over){if(up)run.arms=Math.max(0,run.arms-F.drain*low.drain*dt);else run.arms=Math.min(run.cap,run.arms+F.recover*dt)}
+ const weary=!!F.drain&&!run.down&&!run.over&&run.arms<WEARY;for(const i of ['rest','trest'])$(i).classList.toggle('now',weary);
+ if(weary&&!run.armTold){run.armTold=true;say(restHint(),7)}else if(run.arms>70)run.armTold=false;
  run.low=lerp(run.low,run.down?1:0,1-Math.exp(-dt*9));run.mount*=Math.exp(-dt/F.settle);
  // breathing: in, out, then a natural pause
  const want=inp.hold&&!run.over&&!run.down;

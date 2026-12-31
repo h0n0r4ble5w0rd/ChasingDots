@@ -122,7 +122,7 @@ const tourAdult=()=>[
  press('#hrec','Records','Press Records, at the top. Nothing in there spends days or money.',closeIt('Just for reading','Your stats, standings and the leaderboard. Close it to go on.')),
  {at:'#hnext',next:'Start playing',title:'What’s next',text:'Your next date shows here, and on its day you enter from here. To practice any of this again, go to the main menu and press How to play.'}];
 
-let guided=null;
+let guided=null,touring=false; // touring: on the way into a tour, so no popup gets in front of it
 function tourStart(steps,end){
  if(guided)return;showView('plan');
  const el=document.createElement('div');el.id='tour';el.hidden=true;
@@ -207,5 +207,5 @@ function hubTour(){
   saveC();$('hub').scrollTop=0;if(!jr&&atHub())introCheck()})}
 // and the same again for anyone who asks
 function tourAgain(){
- hub();if(C.tut.on||guided)return;
+ touring=true;hub();touring=false;if(C.tut.on||guided)return;
  tourStart(C.jr?tourJunior():tourAdult())}

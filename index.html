@@ -249,6 +249,9 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:16px 0 0}dt{f
 #tools{grid-area:tools;display:flex;gap:6px;align-self:start;justify-self:end}
 #tools button{white-space:nowrap;background:var(--navy);color:#fff;border:0;border-radius:3px;min-height:44px;padding:0 13px;font-weight:600;font-size:15px}
 #tools button:hover{filter:brightness(1.2)}
+#tools button.now,#touch button.now{outline:3px solid var(--yellow);outline-offset:1px;animation:wantrest 1.1s ease-in-out infinite}
+@keyframes wantrest{50%{outline-color:transparent}}
+@media(prefers-reduced-motion:reduce){#tools button.now,#touch button.now{animation:none}}
 #box{grid-area:box;position:relative}
 #trace{grid-area:trace;width:100%;height:50px;border-radius:10px;background:linear-gradient(180deg,#2b0f02,#481a04);box-shadow:inset 0 0 0 1px var(--rim),0 4px 0 #2e0e0066;display:block}
 #panel{grid-area:panel;display:grid;grid-template-columns:1.15fr 1fr 150px;gap:10px;align-items:stretch}
@@ -306,7 +309,7 @@ body.touch #touch{display:grid}
 </style>
 <section id="hud" hidden>
   <div id="info"><b id="iname"></b><span id="istat"></span></div>
-  <div id="tools"><button id="focusb" title="Focus (G)" hidden>Focus</button><button id="rest" title="Rest your arms (R)">Rest</button><button id="zoom" title="Zoom (mouse wheel)">10×</button><button id="sound" title="Sound (M)">Sound on</button><button id="pause" title="Pause (Esc)">Pause</button></div>
+  <div id="tools"><button id="focusb" title="Focus (G)" hidden>Focus</button><button id="rest" title="Rest your arms (R)">Rest arms</button><button id="zoom" title="Zoom (mouse wheel)">10×</button><button id="sound" title="Sound (M)">Sound on</button><button id="pause" title="Pause (Esc)">Pause</button></div>
   <div id="box"><div id="lesson" class="paper" hidden></div><div id="call" role="status"></div></div>
   <div id="strip" hidden aria-label="Shots for score"></div>
   <canvas id="trace" aria-label="Breathing trace"></canvas>
@@ -322,7 +325,7 @@ body.touch #touch{display:grid}
     <div class="paper" id="card"><table><thead><tr><th>Meters</th><th>Clicks up</th><th>Per m/s</th></tr></thead><tbody></tbody></table></div>
     <div class="paper" id="string"><canvas id="mini" aria-label="Your shots on the target"></canvas><p id="tally"></p><button id="clear" hidden>New target</button></div>
   </div>
-  <div id="touch"><button id="thold" aria-pressed="false">Hold breath</button><button id="trest">Rest</button><button id="tfocus" hidden>Focus</button><button id="tfire">Squeeze</button></div>
+  <div id="touch"><button id="thold" aria-pressed="false">Hold breath</button><button id="trest">Rest arms</button><button id="tfocus" hidden>Focus</button><button id="tfire">Squeeze</button></div>
 </section>
 
 <style>
@@ -545,6 +548,13 @@ button.link{background:none;border:0;padding:0;font:inherit;color:inherit;font-w
 /* thirteen disciplines: one row to swipe on a phone, so the names stay near the top */
 @media(max-width:560px){fieldset.bdtabs{flex-wrap:nowrap;overflow-x:auto;min-width:0;padding-bottom:6px;scroll-snap-type:x proximity}.bdtabs button{flex:none;white-space:nowrap;scroll-snap-align:center}}
 .pick{display:block;margin-top:16px}#dlg label.pick{display:block}
+/* Double Duty: the offer on the break screen, and what it costs */
+.ddoffer{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:14px;padding:12px 14px;border-radius:6px;background:var(--well);border-left:4px solid var(--gold)}
+.ddoffer>div{flex:1 1 260px}.ddoffer p{margin:4px 0 0;font-size:15px;line-height:1.4}
+.ddcost{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}.ddcost>div{flex:1 1 130px;padding:10px 12px;border-radius:6px;background:var(--well)}
+.ddcost dt{font-size:13px;color:var(--mute)}.ddcost dd{margin:2px 0 0;font-size:18px;font-weight:700}
+.ddrules li{margin-top:5px;line-height:1.4}
+.ddsum{margin:14px 0 0;line-height:1.4}.ddmore{margin-top:16px}.ddmore summary{cursor:pointer;font-weight:700;padding:8px 0}
 .myclub{display:flex;gap:14px;align-items:center;margin-top:16px}.myclub .crest{width:54px;flex:none}.myclub h3{margin:0}.myclub p{margin:2px 0 0}
 .roster{list-style:none;margin:12px 0 0;padding:0}.roster li{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--rim);min-height:52px}.roster li span{color:var(--mute);font-size:15px;flex:1}
 .swatch{background:none;border:2px solid transparent;border-radius:4px;padding:4px;width:48px;cursor:pointer}.swatch .crest{display:block;width:100%}.swatch[aria-pressed=true]{border-color:var(--gold);background:var(--hl)}
@@ -773,6 +783,7 @@ body:has(#veil:not([hidden])) #hub{transform:scale(.97);filter:blur(3px) brightn
 <script src="home.js"></script>
 <script src="sponsors.js"></script>
 <script src="offseason.js"></script>
+<script src="double.js"></script>
 <script src="config.js"></script>
 <script src="board.js"></script>
 <script src="live.js"></script>

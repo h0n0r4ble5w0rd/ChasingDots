@@ -1,6 +1,6 @@
 // Match day: every competition in every class, with the team result that rides along
 let M=null;
-const solo=ev=>ev.kind==='away'; // the only matches you shoot for yourself
+const solo=ev=>ev.kind==='away'||!!C.dd; // the only matches you shoot for yourself
 const pen=()=>[25,40,55][hardLv()],BIA_AT=[[-4.4,0],[-2.2,0],[0,0],[2.2,0],[4.4,0]];
 // how often someone who averages a finds the pinpoint, matched to how often a real card from them would
 const perfectOdds=a=>1-Math.exp(-(PERFECT**2)/(2*((11-a)/1.25)**2));
@@ -59,7 +59,7 @@ function simulate(avg,ev,mate){ // opponents rise with your mastery, world title
  const eco=ecoOf(),lv=Math.max(0,mastery()+(mate?.3:.5)*eco.level-(eco.dip?2:0)+(mate?0:3*heat()+fieldLift())),push=paceEdge(toughen(ev.avg,lv))*(mate?.6:1),back=mate?0:ease(),
   a=Math.min(10.72,toughen(avg,lv)+push-back)+(mate?0:(ev.edge||0)/spreadX()); // where it's held counts in full, on every shot
  if(!isBia()){const n=shotsFor(ev),m=oppAvg(a);return {a,...oppCard(n,j=>C.cls==='p3'?posAvg(m,posAt(j,n)):m)}}
- const z=clamp(avg-ev.avg,-.8,.8)-back+lv*.02+(mate?0:.06*(C.scene||0))+paceK()*clamp((effStat('move')-racePar())/60,0,1.2)*(mate?.6:1),st=stageOf(),ski=racePar()+z*28+gauss()*12,acc=clamp(z,-.6,.6),pp=clamp(RACE.prone[st]+acc*.08,.45,.97),ps=clamp(RACE.stand[st]+acc*.12,.3,.92),q=[];
+ const z=clamp(avg-ev.avg,-.8,.8)-back+lv*.02+(mate?0:.06*(C.scene||0)+ddEdge()/2)+paceK()*clamp((effStat('move')-racePar())/60,0,1.2)*(mate?.6:1),st=stageOf(),ski=racePar()+z*28+gauss()*12,acc=clamp(z,-.6,.6),pp=clamp(RACE.prone[st]+acc*.08,.45,.97),ps=clamp(RACE.stand[st]+acc*.12,.3,.92),q=[];
  for(let i=0;i<=ev.bouts;i++){q.push(loopTime(ski)*(1+gauss()*.015));if(i<ev.bouts){let m=0;for(let j=0;j<5;j++)if(Math.random()>(i%2?ps:pp))m++;q.push(m*pen()+RACE.mat[st]+Math.random()*10)}}
  const quick=1-RACEGAIN*(mate?0:ev.edge||0),t=q.map(x=>x*quick); // a better field is quicker at everything
  return {a,q:t,v:r1(sum(t))}}
@@ -300,7 +300,7 @@ function finishEvent(place){
  let sabHtml='';if(sabNow()){const who=soc('intel')>=50;sabHtml=`<p class="sab"><b>Sabotage.</b> ${SAB[sabNow()].t} ${who?`You’re fairly sure it was ${NAMES[M.sab.by]}.`:'You can’t tell who did it.'}</p>`;gainSoc('intel',1);M.sab.kind=null}
  C.fresh=clamp(C.fresh-tire(auto?10:isBia()?28:22),0,100);
  if(!quit&&!auto&&ev.kind!=='team'&&place===1)C.wins[C.cls]++;
- if(!quit){C.log.push({s:C.season,e:ev.name,p:place,a:M.avg,auto:auto?1:0,cls:C.cls,tp});C.log=C.log.slice(-60);noteRoad(place,M.avg,C.cls,auto)}
+ if(!quit){C.log.push({s:C.dd?C.season-1:C.season,e:ev.name,p:place,a:M.avg,auto:auto?1:0,cls:C.cls,tp});C.log=C.log.slice(-60);noteRoad(place,M.avg,C.cls,auto)}
  if(ev.up&&stageOf()<5&&place<=upNeed())C.up=true;const world=ev.top&&place===1;if(world){C.champ++;C.crowns[C.cls]=true;award('world')}
  // wins on the harder versions open what comes after them
  if(!quit&&!auto&&(ev.kind==='team'?tp:place)===1&&lvWas){const W=lvWas===2?C.xwins:C.hwins;W[C.cls]=(W[C.cls]|0)+1;if(world&&lvWas===1)C.hwins[C.cls]=Math.max(C.hwins[C.cls],EXWINS)}

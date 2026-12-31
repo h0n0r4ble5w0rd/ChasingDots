@@ -2,6 +2,8 @@
 //  - the circles for the shots covered the bottom of the scope, because the scope wasn't resized when they appeared
 //  - "Stay late and help" left the teammate worse off (-2) when they were already above the old ceiling
 //  - Auto sight-in did nothing at field target: every sighter and every range was still left to the player
+//  - arms ran out in a final because the player didn't know what Rest did
+//  - a player joined a club by mistake and couldn't see how to leave
 const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
 // holds at the bottom of a breath, squeezes between beats and wobbles a little, like a steady shooter
 const BOT=()=>{window.shootCard=(shots,hand=.01)=>{let g=0,nx=0,ny=0;
@@ -50,4 +52,20 @@ const BOT=()=>{window.shootCard=(shots,hand=.01)=>{let g=0,nx=0,ny=0;
   check(last.auto&&Math.abs(last.off)<=1,`${cls}: and the final starts set for its first range`,JSON.stringify(last));
   check(!f.errors.length,`${cls}: no errors`,f.errors.join('; '));
   await f.context.close()}
+ // tired arms: the game says what to press, and lights it
+ {const [,save]=fixtures().find(([n])=>n==='late-game'),{context,page,errors}=await device(browser,{save,setup:signedIn});
+  await page.click('#tband [data-a=cont]').catch(()=>{});await page.waitForTimeout(400);
+  await page.evaluate(()=>{if(guided)tourDrop();shut();C.trait||='hands';C.story||='t3';C.cls='ar10';C.picked=C.season;for(const k in CLASSES)C.seen['u_'+k]=C.seen['l_'+k]=C.seen['i_'+k]=true;C.seen.mmatch=true;M=setup(evAt(C.cal.find(e=>e.k===3)));shootLine()});
+  await page.waitForTimeout(500);await page.evaluate(()=>{shut();run.arms=30});await page.waitForTimeout(500);
+  const tired=await page.evaluate(()=>({say:$('call').textContent,lit:$('rest').classList.contains('now'),label:$('rest').textContent}));
+  check(/arms are tiring.*Rest arms/i.test(tired.say)&&tired.lit&&tired.label==='Rest arms','tired arms: the game says to press Rest arms',JSON.stringify(tired));
+  await page.click('#rest');await page.waitForTimeout(300);
+  check(await page.evaluate(()=>run.down&&!$('rest').classList.contains('now')&&$('rest').textContent==='Raise rifle'),'and resting puts the light out');
+  // a club joined by mistake can be left
+  await page.evaluate(()=>{if(guided)tourDrop();shut();run=null;stage=null;go('hub');[C.tier,C.step]=STAGEAT[2];C.champs=[];joinTeam(clubOf(`${homeLand()}:1`));C.intro=Object.fromEntries([...Object.keys(LOCKS),...pieces().map(p=>p.id),'_p'].map(k=>[k,1]));teamLand=null;teamsDlg(1)});
+  await page.waitForTimeout(200);await page.click('#dlg [data-leave]');await page.waitForTimeout(150);
+  check(/go back to your local club/.test(await page.textContent('#dlg')),'leaving is explained first',await page.textContent('#dlg'));
+  await page.click('#dlg #yes');await page.waitForTimeout(200);
+  check(await page.evaluate(()=>C.team==='home'&&C.squad.length>0&&!document.querySelector('#dlg [data-leave]')),'and takes you back to your local club');
+  check(!errors.length,'rest and leave: no errors',errors.slice(0,3).join(' | '));await context.close()}
  await browser.close();finish('player reports')})();

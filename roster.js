@@ -66,8 +66,9 @@ function bodyTick(lines){
  const a=C.ail;C.idle=Math.min(12,(C.idle|0)+1);
  if(a){if(--a.w<=0){C.ail=null;lines.push(`You’re over ${a.why} and back to full strength.`)}return}
  const r=seeded(worldSeed(),'body',C.season,C.week),v=r(),k=ailRisk(),pick=L=>L[Math.floor(r()*L.length)];
- if(v<k.ill){C.ail={why:pick(AILMENTS.ill),w:r()<.35?2:1};lines.push(`You’ve come down with ${C.ail.why}. Your numbers are down ${Math.round(AILCUT.ill*100)}% and practice teaches less for about ${plural(C.ail.w,'week')}. Resting shortens it.`)}
- else if(v<k.ill+k.hurt){C.ail={why:pick(AILMENTS.hurt),w:Math.max(2,2+Math.floor(r()*3)-(tu('physio')>1?1:0)),inj:1};lines.push(`You’ve picked up ${C.ail.why}. Your numbers are down ${Math.round(AILCUT.hurt*100)}% and practice teaches less for about ${C.ail.w} weeks. Resting shortens it.`)}}
+ const f=C.dd?DD_ILL:1;
+ if(v<k.ill*f){C.ail={why:pick(AILMENTS.ill),w:r()<.35?2:1};lines.push(`You’ve come down with ${C.ail.why}. Your numbers are down ${Math.round(AILCUT.ill*100)}% and practice teaches less for about ${plural(C.ail.w,'week')}. Resting shortens it.`)}
+ else if(v<(k.ill+k.hurt)*f){C.ail={why:pick(AILMENTS.hurt),w:Math.max(2,2+Math.floor(r()*3)-(tu('physio')>1?1:0)),inj:1};lines.push(`You’ve picked up ${C.ail.why}. Your numbers are down ${Math.round(AILCUT.hurt*100)}% and practice teaches less for about ${C.ail.w} weeks. Resting shortens it.`)}}
 const ailText=()=>`You have ${C.ail.why}: numbers down ${Math.round(ailCut()*100)}%, practice teaches less, about ${plural(C.ail.w,'week')} to go. A day’s rest takes a week off it.`;
 
 /* ---------- Time off, and what matches can teach ---------- */

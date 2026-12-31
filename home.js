@@ -6,7 +6,7 @@ const GROUPS={
  shooter:{name:'Shooter',icon:'person',pages:[['skills','Techniques',()=>skillsDlg()],['class','Disciplines',()=>classDlg(false),1]]},
  people:{name:'People',icon:'people',pages:[['coach','Coaches',()=>coachDlg()],['rivals','Rivals',()=>rivalsDlg(),1],['sponsors','Sponsors',()=>sponsorDlg(),1]]},
  team:{name:'Team',icon:'team',pages:[['teams','Team',()=>teamsDlg(),1]]},
- world:{name:'World',icon:'world',pages:[['world','Scene and titles',()=>worldDlg(),1],['travel','Away meets',()=>travelDlg(),1],['leagues','Private leagues',()=>leaguesDlg(),1]]},
+ world:{name:'World',icon:'world',pages:[['world','Scene and titles',()=>worldDlg(),1],['travel','Away meets',()=>travelDlg(),1],['leagues','Private leagues',()=>leaguesDlg(),1],['double','Double Duty',()=>ddPage(),1]]},
  multi:{name:'Multiplayer',icon:'vs',pages:[['versus','Multiplayer',()=>versusDlg()]]},
  // only for reading: it sits in the top bar, apart from the six things you do
  records:{name:'Records',icon:'stats',view:1,pages:[['stats','Stats',()=>statsDlg()],['stand','Standings',()=>standDlg(),1],['board','Leaderboard',()=>bdDlg()]]}};
@@ -108,9 +108,9 @@ function nextStep(){
  const free=freeDays(),ev=evNow();
  if(ev)return ev.kind==='fix'?null:{text:'It’s match day. Enter when you’re ready.',go:'Show me',run:()=>{showView('plan');$('hnext').scrollIntoView({block:'center'});$('henter')?.focus()}};
  if(!free)return null;
- if(C.fresh<40)return {text:`You’re ${C.fresh<30?'worn out':'getting tired'}. A rest day brings back ${REST} freshness.`,go:'Rest a day',run:()=>sessionDlg('rest')};
+ if(C.fresh<40)return {text:`You’re ${C.fresh<30?'worn out':'getting tired'}. A rest day brings back ${restGain()} freshness.`,go:'Rest a day',run:()=>sessionDlg('rest')};
  if(C.conf<30&&free>=2)return {text:`Your confidence is at ${C.conf}. A quiet session on the basics wins some back.`,go:'Back to basics',run:()=>sessionDlg('basics')};
- if(onTeam()&&C.chem<CHEMLOW&&free>=daysOf(actOf('squad'),0))return {text:`Chemistry at ${C.club} is down to ${C.chem}. Train with them before it costs you.`,go:'Squad session',run:()=>sessionDlg('squad')};
+ if(squadHere()&&C.chem<CHEMLOW&&free>=daysOf(actOf('squad'),0))return {text:`Chemistry at ${C.club} is down to ${C.chem}. Train with them before it costs you.`,go:'Squad session',run:()=>sessionDlg('squad')};
  const spare=KIT.find(q=>['rifle','jacket','sights'].includes(q.id)&&!C.gear[q.id]&&!lockOn(q)&&C.money>=priceOf(q.ups[0][1]));
  if(spare&&C.tut.first)return {text:`You can afford better kit: your first ${spare.name.toLowerCase()} upgrade.`,go:'Open the shop',run:()=>kit()};
  const id=nextDrill(),a=id&&actOf(id);
@@ -122,7 +122,8 @@ function nextStep(){
 function warnsHTML(){
  const L=[];
  if(C.ail)L.push(ailText());else if(!C.off&&C.idle>=3)L.push(`${C.idle} weeks without practice. You’re more likely to fall ill or get hurt.`);
- if(onTeam()&&C.chem<CHEMLOW)L.push(`Team chemistry is ${C.chem}. Below ${CHEMLOW} it works against you.`);
+ if(squadHere()&&C.chem<CHEMLOW)L.push(`Team chemistry is ${C.chem}. Below ${CHEMLOW} it works against you.`);
+ if(ddWorn())L.push('Last year’s second season is still in your legs: fields are stronger and you recover more slowly.');
  return L.map(t=>`<p class="warn">${t}</p>`).join('')}
 
 /* ---------- Season goals: three things to chase, drawn from the world seed so a reload brings the same ones ---------- */
@@ -142,13 +143,13 @@ function newAims(){
  C.aims={s:C.season,all:0,L:L.map(a=>({id:a.id,need:a.need(),cls:C.cls,from:a.id==='best'?C.life.best[C.cls]:a.count(),done:0}))}}
 // pays out whatever has been met since the last look, then starts a new set when the season has turned
 function checkAims(){
- if(!C||C.kid!=null||C.jr||C.off||C.versus)return;
+ if(!C||C.kid!=null||C.jr||C.off||C.dd||C.versus)return;
  const A=C.aims;
  if(A){for(const q of A.L)if(!q.done&&aimGot(q)>=q.need){q.done=1;const v=aimPay();C.money+=v;C.life.prize+=v;gainSoc('charm',.6);note(`Season goal met: ${aimDef(q).text(q.need,q)}. ${cash(v)}.`,0,'Goal')}
   if(!A.all&&A.L.length&&A.L.every(q=>q.done)){A.all=1;C.vouchers=Math.min(30,C.vouchers+1);note('All the season’s goals met. A shop voucher is yours.',0,'Goal')}}
  if(!A||A.s!==C.season)newAims();
  saveC()}
-const aimsHTML=()=>{const A=C.aims;if(!A||C.off)return'';const n=A.L.filter(q=>q.done).length;
+const aimsHTML=()=>{const A=C.aims;if(!A||C.off||C.dd)return'';const n=A.L.filter(q=>q.done).length;
  return `<details class="aims"${aimsOpen?' open':''}><summary><b>Season goals</b><span>${n} of ${A.L.length} met</span></summary><ul>${A.L.map(q=>`<li class="${q.done?'did':''}"><span>${aimDef(q).text(q.need,q)}</span><b>${q.done?'Done':q.need>1?`${aimGot(q)} of ${q.need}`:'Open'}</b></li>`).join('')}</ul><p>${cash(aimPay())} each, and a shop voucher for all of them.</p></details>`};
 let aimsOpen=false;
 function aimsOf(o){const A=o.aims;if(!A||!Array.isArray(A.L))return null;
@@ -174,12 +175,13 @@ function hub(){
  const tabs=Object.entries(GROUPS).filter(([id,g])=>!g.view&&pagesOf(id).length),next=C.off?'':nextUnlockText();
  $('hnav').innerHTML=`<div class="navdo" data-n="${tabs.length}">${tabs.map(([id,g])=>`<button data-g="${id}">${ic(g.icon)}<span>${g.name}</span>${badge(id)}</button>`).join('')}</div>${next?`<p class="nextlock">${next}</p>`:''}`;
  const tt=tourTable(),ct=clubTable();
- $('hday').innerHTML=`<div class="daynum"><h2>Day <b>${Math.min(C.day,SEASON)}</b></h2><p>of ${SEASON}, season ${C.season}${C.off?', year off':''}</p></div>${C.off?'':weekHTML()}<p class="goal">${C.off?'A year off. Titles and standings start again when you come back.':[goalText(),posOf(tt)?`Season tour: ${ordinal(posOf(tt))}.`:'',onTeam()&&posOf(ct)?`Club league: ${ordinal(posOf(ct))}.`:''].filter(Boolean).join(' ')}</p><button type="button" class="pathbtn" id="hpath" aria-label="Career map, stage ${stageOf()+1} of ${LADDER.length}">${LADDER.map((q,i)=>`<i class="${i<stageOf()?'did':i===stageOf()?'now':''}"></i>`).join('')}<b>Stage ${stageOf()+1} of ${LADDER.length}: ${tier().name}<em>Career map</em></b></button>`;
+ $('hday').innerHTML=`<div class="daynum"><h2>Day <b>${Math.min(C.day,SEASON)}</b></h2><p>of ${SEASON}, ${C.dd?`Double Duty after season ${C.season-1}`:`season ${C.season}${C.off?', year off':''}`}</p></div>${C.off?'':weekHTML()}<p class="goal">${C.off?'A year off. Titles and standings start again when you come back.':[C.dd&&C.upAt===C.season?'Your step up for this year is already made.':goalText(),posOf(tt)?`Season tour: ${ordinal(posOf(tt))}.`:'',onTeam()&&posOf(ct)?`Club league: ${ordinal(posOf(ct))}.`:''].filter(Boolean).join(' ')}</p><button type="button" class="pathbtn" id="hpath" aria-label="Career map, stage ${stageOf()+1} of ${LADDER.length}">${LADDER.map((q,i)=>`<i class="${i<stageOf()?'did':i===stageOf()?'now':''}"></i>`).join('')}<b>Stage ${stageOf()+1} of ${LADDER.length}: ${tier().name}<em>Career map</em></b></button>`;
+ if(C.dd){$('hday').insertAdjacentHTML('beforeend',ddBannerHTML());on('ddhome',()=>{audio();playSound('click');ddLeaveDlg()})}
  $('hday').insertAdjacentHTML('beforeend',aimsHTML());const ad=$('hday').querySelector('.aims');if(ad)ad.ontoggle=()=>{aimsOpen=ad.open};
  const tip=nextStep();if(tip)$('hday').insertAdjacentHTML('beforeend',`<div class="nextstep"><p>${tip.text}</p><button type="button" class="alt" id="htip">${tip.go}</button></div>`);
  $('halerts').innerHTML=warnsHTML()+(C.news?`<p class="news">${esc(C.news)}</p>`:'');
  $('hswitch').innerHTML=`<button type="button" data-v="plan">Plan my days</button><button type="button" data-v="stats">My stats, ${score}</button>`;
- $('hnext').innerHTML=C.off?offCardHTML():ev?eventHTML(ev):`<div class="event soon"><p class="when">Next up</p><h2>Season ${C.season+1}</h2><p>No competitions left this season. It ends after day ${SEASON}.</p></div>`;
+ $('hnext').innerHTML=C.off?offCardHTML():ev?eventHTML(ev):`<div class="event soon"><p class="when">Next up</p><h2>${C.dd?'The flight home':`Season ${C.season+1}`}</h2><p>No competitions left ${C.dd?'out here. You leave':'this season. It ends'} after day ${SEASON}.</p></div>`;
  $('htime').innerHTML=timeHTML();
  $('hstats').innerHTML=`<div class="rating">${ovrHTML()}<div><b>Overall</b>${mastery()?`<span>Mastery ${mastery()}, stats up to ${statCap()}</span>`:''}<span>${onTeam()?esc(C.club):'Independent'}, ${cls().short}${C.medals.some(Boolean)?`<em>${C.medals.map((n,i)=>n?`<i class="medal m${3-i}"></i>${n}`:'').join(' ')}</em>`:''}</span></div></div>
  ${moodBar()}<div class="wheels"><section><h3>Proficiencies</h3>${radar()}</section><section><h3>Skills</h3>${skillWheel()}</section></div>${traitOf(C)?`<p class="who-you"><b>${traitOf(C).name}.</b> ${traitText(traitOf(C))} ${storyOf()?.name||''}.</p>`:''}<button class="alt" id="hwhat">What these do</button>`;

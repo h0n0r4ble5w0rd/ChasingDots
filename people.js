@@ -88,7 +88,7 @@ function talkPlan(ev){
  const r=seeded(worldSeed(),'talk',C.season,ev.day,ev.name),v=r(),base=[.15,.37,.59,.75,.87,.95,1].findIndex(c=>v<c),big=ev.final||ev.kind==='team';
  const total=Math.min(6,base+(big&&r()<.45?1:0)),before=Math.round(r()*total);return {before,after:total-before}}
 function pickTalk(set,n){
- const mates=C.squad||[],foes=classRivals(),who={mate:onTeam()&&mates.length?anyOf(mates).n:null,rival:foes.length?NAMES[anyOf(foes).i]:null};
+ const mates=C.squad||[],foes=classRivals(),who={mate:squadHere()&&mates.length?anyOf(mates).n:null,rival:foes.length?NAMES[anyOf(foes).i]:null};
  const fits=TALK[set].map((q,i)=>({q,id:set[0]+i})).filter(x=>Object.keys(who).every(k=>who[k]||!x.q[0].includes(`{${k}}`)));
  // ones you haven't had lately come first
  const mix=fits.sort(()=>Math.random()-.5),fresh=[...mix.filter(x=>!C.heard.includes(x.id)),...mix.filter(x=>C.heard.includes(x.id))].slice(0,n);

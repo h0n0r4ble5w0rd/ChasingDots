@@ -3,12 +3,12 @@ const onTeam=()=>!!C&&!!C.team, chemX=()=>onTeam()?(C.chem-50)/50:0;
 const CHEMLOW=35,CHEMNERVE=.3,CHEMTRAIN=.25; // below the first, a squad is working against itself
 const mateLift=c=>.25+(c-50)/100; // what chemistry is worth to each teammate, in points a shot
 const effStat=(k,q=C)=>clamp(((k in q.stats?q.stats[k]:q.skill[k])+(FX[k]?gearFx(k,q.gear):0))*traitEdge(k,q),0,SOCIAL[k]?socCap(q):statCap(q))*(SOCIAL[k]?1:1-ailCut(q));
-const tire=n=>Math.round(n*gearFx('tired'));
+const tire=n=>Math.round(n*gearFx('tired')*(C?.dd?DD_TIRE:1));
 // open if your path's proficiency has reached it, or you have already competed in it
 const classOpen=(id,q=C)=>!CLASSES[id].need||q.stats[PATHS[CLASSES[id].path].stat]>=needFor(id,q)||(q.life?.tally?.[id]?.n|0)>0||(q.wins?.[id]|0)>0;
 const gateText=id=>`${STAT[PATHS[CLASSES[id].path].stat]} ${needFor(id)}`;
-const weekFresh=()=>Math.round(8+gearFx('fresh')+(perk('fresh')?4:0)+(onTeam()&&C.chem>=75?3:0)-(onTeam()&&C.chem<CHEMLOW?3:0)+synFx('fresh')+3*tu('suite')+(C.rested===C.season?4:0));
-const weekMoney=()=>tier().pay-coachPay()-(onTeam()?duesOf(teamOf()):0)+grant()+PSHOP[tu('pshop')]+sponsorPay();
+const weekFresh=()=>Math.round((8+gearFx('fresh')+(perk('fresh')?4:0)+(onTeam()&&C.chem>=75?3:0)-(onTeam()&&C.chem<CHEMLOW?3:0)+synFx('fresh')+3*tu('suite')+(C.rested===C.season?4:0))*(C.dd?DD_RECOVER:1)-(ddWorn()?DD_SLOW:0));
+const weekMoney=()=>tier().pay-coachPay()-(onTeam()&&!C.dd?duesOf(teamOf()):0)+grant()+PSHOP[tu('pshop')]+sponsorPay()-(C.dd?ddRent():0);
 const money=n=>(n<0?'−':'+')+cash(Math.abs(n));
 const signed=v=>(v>0?'+':'')+v;
 /* ---------- The inbox. Whatever arrives after the shooting is over waits here instead of popping up ---------- */
@@ -91,8 +91,18 @@ const champWarn=t=>{if(!C.champs.length)return'';const q=roundFor(t);
 const switchWarn=t=>`${onTeam()?`Chemistry goes from ${C.chem} back to 40, and you get new teammates.`:'You get teammates, and chemistry starts at 40.'}${champWarn(t)}`;
 let teamTab=null,teamLand=null;
 const squadText=()=>{const out=C.squad.filter(m=>m.out).length;return `${C.squad.length} teammates, ${out?`${out} out`:'all fit'}`};
+// past the first tier everyone has a club, so leaving means going back to your local one
+const canLeave=t=>t.id!=='home'&&t.id!=='mp'||t.id==='home'&&!C.tier;
+function leaveTeam(){
+ C.paid='';
+ if(C.tier>0){joinTeam(clubOf('home'));return}
+ dropTeamWeeks();Object.assign(C,{team:null,club:'',squad:[],chem:40,tpts:0,pick:[],teamQ:0,teamOut:false});saveC()}
+function leaveDlg(){
+ const t=teamOf(),home=C.tier>0?clubOf('home'):null;
+ openDlg(`<h2 id="dt">Leave ${esc(t.name)}?</h2><p>${home?`You’ll go back to your local club, ${esc(home.name)}, which charges no dues. ${switchWarn(home)}`:'You’ll shoot alone until you join another club.'}</p>${acts([['yes','Leave the club'],['no','Stay']])}`,'no');
+ $('no').dataset.esc=1;on('no',teamsDlg);on('yes',()=>{leaveTeam();playSound('click');teamsDlg(1)})}
 function clubCard(t){const mine=t.id===C.team,avg=rating();
- return `<article class="card${mine?' mine':''}">${crest(t.col)}<div class="who"><h3>${esc(t.name)}</h3><span>${duesText(t)}${travelDues(t)?', travel included':''}</span></div><p class="perk">${t.note}</p>${mine?`<p class="nums">${squadText()}</p>`:`<p class="nums">Teammates about ${Math.round(clamp(avg+mean(t.mates,x=>x),30,93))}</p>`}<footer><span>${mine?'Your team':'Will take you'}</span>${mine?'':`<button class="go" data-j="${t.id}" aria-label="Join ${esc(t.name)}">Join</button>`}</footer></article>`}
+ return `<article class="card${mine?' mine':''}">${crest(t.col)}<div class="who"><h3>${esc(t.name)}</h3><span>${duesText(t)}${travelDues(t)?', travel included':''}</span></div><p class="perk">${t.note}</p>${mine?`<p class="nums">${squadText()}</p>`:`<p class="nums">Teammates about ${Math.round(clamp(avg+mean(t.mates,x=>x),30,93))}</p>`}<footer><span>${mine?'Your team':'Will take you'}</span>${mine?canLeave(t)?`<button class="alt" data-leave aria-label="Leave ${esc(t.name)}">Leave</button>`:'':`<button class="go" data-j="${t.id}" aria-label="Join ${esc(t.name)}">Join</button>`}</footer></article>`}
 function teamsDlg(tab=teamTab){
  if(isLocked('teams'))return lockedDlg('teams');
  ensureClub();const mp=featureOpen('mpclubs');tab=tab??(onTeam()?0:1);if(tab===2&&!onTeam()||tab===3&&!mp)tab=1;teamTab=tab;const head=`<h2 id="dt">Teams</h2><p class="purse">You have <b>${cash(C.money)}</b></p>${tabsHTML(['Squad','Clubs',onTeam()&&'Upgrades',mp&&'Player clubs'],tab)}`,done=()=>{$('no').dataset.esc=1;secBar('teams');on('no',hub);bindTabs(teamsDlg)};
@@ -109,6 +119,7 @@ function teamsDlg(tab=teamTab){
  ${land===homeLand()?'':`<p>Far-off clubs ask more and add travel to dues.</p>`}
  ${nextLine}${mp?'':`<p class="nextlock">Clubs run by other players open at Overall ${CLUB_AT}.</p>`}<div class="cards">${L.map(clubCard).join('')}</div>${acts([['no','Back to the season']])}`,'no',true);done();
  $('tland').onchange=e=>{audio();teamLand=e.target.value;keepScroll(teamsDlg);$('tland').focus({preventScroll:true})};
+ $('dlg').querySelectorAll('[data-leave]').forEach(b=>b.onclick=()=>{audio();leaveDlg()});
  $('dlg').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{audio();const t=clubOf(b.dataset.j);if(!canJoin(t))return;
   openDlg(`<h2 id="dt">Join ${esc(t.name)}?</h2><p>${switchWarn(t)} ${t.dues>0?`Dues are ${cash(t.dues)} a week.`:''}</p>${acts([['yes','Join the team'],['no','Not now']])}`,'no');$('no').dataset.esc=1;on('no',teamsDlg);on('yes',()=>{C.paid='';joinTeam(t);playSound('bolt');teamsDlg()})})}
 
@@ -192,7 +203,7 @@ const tabsHTML=(L,now)=>`<div class="tabs" role="tablist">${L.map((t,i)=>t?`<but
 const bindTabs=f=>$('dlg').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{audio();keepScroll(()=>f(+b.dataset.tab))});
 function championshipHTML(){
  const q=C.teamQ,r=TEAMROUNDS[q],next=C.cal.find(e=>e.k===21+q&&!(e.d in C.done)),T=C.teamTitles,n=e=>plural(e,'title');
- const state=!onTeam()?'The championship is for club teams.':C.teamOut?'Your club is out of this season’s championship.':q>=4||q===3&&!next?'Your club has finished this season’s championship.':`Next for ${esc(C.club)}: the ${r.name}${next?`, day ${next.d}`:''}. ${r.goal}`;
+ const state=!onTeam()?'The championship is for club teams.':C.dd?'Your club carries on at home. You’re back in it next season.':C.teamOut?'Your club is out of this season’s championship.':q>=4||q===3&&!next?'Your club has finished this season’s championship.':`Next for ${esc(C.club)}: the ${r.name}${next?`, day ${next.d}`:''}. ${r.goal}`;
  return `<h3>Team championship</h3><ol class="road">${TEAMROUNDS.map((t,i)=>`<li class="${i<q?'done':i===q&&!C.teamOut?'now':''}"><b>${t.name}</b><span>${i<q?'Through':i===q&&!C.teamOut?'Next':''}</span></li>`).join('')}</ol><p>${state}</p>
  <p>Titles: ${n(T.postal)} in the local series, ${T.regional} regional, ${T.national} national, ${T.continental} Continental Cup.</p>${C.champs.slice().sort((a,b)=>b.t-a.t).map(c=>`<h3>${TEAMROUNDS[c.t].name}</h3><ul class="log table">${c.L.map((x,i)=>`<li${x[2]?' class="me"':''}><b>${i+1}. ${esc(x[0])}</b><span>${c.t===0?plural(x[1],'point'):isRace(c.c)?raceTime(x[1]):x[3]!=null?`${x[1]}-${x[3]}`:x[1].toFixed(scoreDp())}</span></li>`).join('')}</ul>`).join('')}`}
 let standTab=0;

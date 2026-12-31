@@ -42,4 +42,5 @@ node tests/aims.cjs
 node tests/cloud.cjs
 node tests/legacy.cjs
 node tests/teams.cjs
+node tests/doubleduty.cjs
 node tests/versus.cjs

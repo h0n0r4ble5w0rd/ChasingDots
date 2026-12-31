@@ -45,10 +45,11 @@ function weekTick(){ // what settles every seventh day
  C.money+=tier().pay+grant()+PSHOP[tu('pshop')];for(const q of staffOf())if(C.staff.includes(q.id))C.money=Math.max(0,C.money-coachFee(q));
  const co=coachNow();if(co){if(C.money>=co.pay)C.money-=co.pay;else{C.coach=null;lines.push(`You couldn’t pay ${co.name}, who has left.`)}}
  if(co&&C.coach){const was=C.bond;C.bond=clamp(C.bond+1,0,12);if(was<12&&C.bond===12)lines.push(`You and ${co.name} are fully bonded. You can keep them for good under People.`)}else C.bond=0;
- if(onTeam()){const t=teamOf();if(t.dues>0&&C.money<duesOf(t)){lines.push(`You couldn’t cover the dues at ${C.club}, so you’re back at your home club.`);joinTeam(clubOf('home'))}else C.money-=duesOf(t);
-  if(C.trained!==C.week-1){const d=chemDrop(),was=C.chem;C.chem=Math.max(Math.min(C.chem,Math.max(10,floorOf())),C.chem-d);
+ if(onTeam()){const t=teamOf();if(C.dd){}else if(t.dues>0&&C.money<duesOf(t)){lines.push(`You couldn’t cover the dues at ${C.club}, so you’re back at your home club.`);joinTeam(clubOf('home'))}else C.money-=duesOf(t);
+  if(!C.dd&&C.trained!==C.week-1){const d=chemDrop(),was=C.chem;C.chem=Math.max(Math.min(C.chem,Math.max(10,floorOf())),C.chem-d);
    if(was>=CHEMLOW&&C.chem<CHEMLOW)lines.push(`Chemistry at ${C.club} has slipped to ${C.chem}. Time with the squad would help.`)}}
  sponsorTick(lines);
+ ddRentDue(lines);
  if(C.offer&&--C.offer.left<=0)C.offer=null;
  synergyTick();weeklyClub();rosterTick(lines);bodyTick(lines);lines.push(challengeTick());
  C.fresh=clamp(C.fresh+weekFresh(),0,100);driftRivals();
@@ -75,7 +76,7 @@ const WAGE=()=>55+C.tier*15;
 const study=k=>1-C.skill[k]/110;
 const TIP={b:'Your breathing is where the points are leaking.',c:'Let’s quiet that front sight down.',s:'You tighten up when it matters. We work on that.',e:'You tire too fast. Economy first.',
  prone:'Lying down should be free points. Let’s collect them.',kneel:'Your knee position needs building from the heel up.',stand:'Standing is where matches are lost. More time on your feet.',move:'You’re slow between shots. We work on that.'};
-const workPay=()=>Math.round(WAGE()*(C.off?1.2:.6)/5)*5,REST=15;
+const workPay=()=>Math.round(WAGE()*(C.off?1.2:.6)/5)*5,REST=15,restGain=()=>C.dd?DD_REST:REST;
 // what a drill is worth after the session limit, and whether that limit is what's holding it back
 const atCap=k=>`${STAT[k]||SKILL[k]} is at your cap of ${capFor(k)}.`;
 const gainText=(g,days,k)=>{const t=traitTrain(k),up=m=>Math.min(roomFor(k),taper(g(m),sessionCap(days,m)*t)).toFixed(1),cap=sessionCap(days)*t;
@@ -95,6 +96,7 @@ function actOf(id){
   text:`Nothing on the line and nobody watching. Five slow shots, the way you first learned them. ${x.text}`,keys:{nofire:x.nofire},play:x.play,mark:x.mark,
   lock:()=>confOf()>=BASICS_TOP?`You believe in your shooting well enough. This is for when confidence is under ${BASICS_TOP}.`:'',
   best:()=>`Worth ${4+tu('mind')} to ${16+tu('mind')} confidence, up to ${BASICS_TOP}. You’re at ${confOf()}.`,run:m=>{C.conf=Math.round(clamp(confOf()+4+12*(m??.25)+tu('mind'),0,Math.max(confOf(),BASICS_TOP)))}}}
+ if(C.dd&&['squad','duty','night'].includes(id))return null;
  if(id==='squad')return {id,name:C.off?'Team practice':'Squad session',icon:'team',base:2,levels:true,doName:'Train with the squad',value:()=>`Chemistry ${C.chem}`,
   text:`You train with ${(C.squad||[]).map(m=>esc(m.n)).join(' and ')} at ${esc(C.club)}, working on your four weakest proficiencies. A stronger squad pulls you along, and the time together builds chemistry.`,
   best:sh=>`It falls on your ${andList(weakest(4).map(k=>STAT[k].toLowerCase()))}.`,
@@ -129,8 +131,8 @@ function actOf(id){
   lock:()=>isLocked('sponsors')?needText('sponsors'):C.deals.length>=MAXDEALS?'Answer the offers you already have first.':'',news:()=>got?`You came back with ${plural(got,'sponsorship offer')}.`:'Nobody bit this time.',run:()=>{got=findDeals(1+(soc('charm')>=50?1:0)+(Math.random()<soc('charm')/200?1:0))}}}
  if(id==='work')return {id,name:'Extra shifts',icon:'work',days:3,tire:12,repeat:true,doName:'Work the shifts',value:()=>`Earns ${cash(workPay())}`,
   text:`Three days of shifts. You earn ${cash(workPay())}.`,run:()=>{C.money+=workPay()}};
- if(id==='rest')return {id,name:'Rest',icon:'rest',days:1,tire:0,repeat:true,doName:'Rest for a day',value:()=>`+${REST} freshness`,
-  text:`A quiet day brings back ${REST} freshness.`,run:()=>{C.fresh=clamp(C.fresh+REST,0,100)}};
+ if(id==='rest')return {id,name:'Rest',icon:'rest',days:1,tire:0,repeat:true,doName:'Rest for a day',value:()=>`+${restGain()} freshness`,
+  text:`A quiet day brings back ${restGain()} freshness.`,run:()=>{C.fresh=clamp(C.fresh+restGain(),0,100)}};
  if(id==='cold')return {id,name:'Mountain weekend',icon:'peak',days:2,value:()=>'Mini game, prize money',go:()=>{cbCareer=true;menu()}};
  if(id==='off')return canTakeOff()?{id,name:'Take the year off',icon:'rest',days:1,value:()=>'Train with no matches',go:offDlg}:null;
  return null}

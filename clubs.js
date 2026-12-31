@@ -44,7 +44,7 @@ function clubOf(id){
  if(id==='mp'&&C?.mp)return {id,name:C.mp.name,col:CLUBCOLS[C.mp.col]||CLUBCOLS[0],land:homeLand(),slot:0,rank:4,mates:[0,0],dues:0,rate:1.2,train:1.15,tier:1,need:0,note:'A club run by players'};
  const m=/^([a-z]+):([1-7]|0)$/.exec(id||'');
  if(m&&LANDS[m[1]])return clubFrom(id,m[1],+m[2]);
- return clubFrom('home',homeLand(),0)}
+ return clubFrom('home',C?.dd?landOf(ddRegion(C.dd.home)):homeLand(),0)}
 // the eight clubs of one region, with your own local club under its usual id
 const clubsIn=land=>CLUBTYPE.map((_,i)=>clubOf(i===0&&land===homeLand()?'home':`${land}:${i}`));
 const validClub=(id,o)=>id==='home'||id==='mp'&&!!o.mp||/^[a-z]+:[0-7]$/.test(id||'')&&!!LANDS[String(id).split(':')[0]];

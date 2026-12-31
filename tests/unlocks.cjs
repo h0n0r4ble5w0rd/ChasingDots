@@ -50,6 +50,8 @@ async function walk(page){
  // a career from before these walks isn't told about what it already had
  {const [,old]=fixtures().find(([n])=>n==='before-six-tabs-680947d'),{context,page,errors}=await device(browser,{save:old,setup:signedIn});
   await page.click('#tband [data-a=cont]');await page.waitForTimeout(500);
+  // Double Duty came after this save was made, so it is news. Nothing it already had is
+  if(await page.evaluate(()=>!$('veil').hidden&&$('dlg').textContent.startsWith('Now open: Double Duty'))){await page.click('#dlg #alt1');await page.waitForTimeout(500)}
   const q=await page.evaluate(()=>({dlg:$('veil').hidden?'':$('dlg').textContent.slice(0,80),p:C.intro._p,trig:C.intro.tu_trig}));
   check(!/Now open|New in/.test(q.dlg)&&q.p===1&&q.trig===1,'an older career is not flooded with announcements',JSON.stringify(q));
   check(!errors.length,'older career: no errors',errors.join(' | '));await context.close()}

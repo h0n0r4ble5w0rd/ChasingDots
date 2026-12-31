@@ -50,11 +50,12 @@ function breakDlg(){
  if(!brkDraft||brkDraft.season!==C.season)brkDraft={season:C.season,pick:[null,null],at:0};
  const D=brkDraft,list=breakList(),name=id=>list.find(q=>q.id===id)?.name,ready=D.pick.every(name);
  openDlg(`<h2 id="dt">The break</h2><p>Pick one for each half of the break. You have ${cash(C.money)}.</p>
+ ${ddOfferHTML()}
  <div class="halves"><div>${D.pick.map((id,i)=>`<button type="button" data-half="${i}" aria-pressed="${D.at===i}"><span>${i?'Second':'First'} ${HALFDAYS[i]} days</span><b>${name(id)||'Pick below'}</b></button>`).join('')}</div><button class="go" id="bgo"${ready?'':' disabled'}>Spend the break</button></div>
  <div class="cards breaks">${list.map(b=>{const poor=breakCost(b.id)>sparePurse(D.at),n=D.pick.filter(x=>x===b.id).length;return `<article class="card${poor?' locked':n?' mine':''}">${ic(b.icon)}<div class="who"><h3>${b.name}</h3>${n?`<span>${n>1?'Both halves':D.pick[0]===b.id?'First half':'Second half'}</span>`:''}</div><p class="perk">${b.gain(D.at)}.</p><p class="nums">${b.note()}.</p><footer><button class="${poor?'alt':'go'}" data-br="${b.id}" aria-label="${b.name}"${poor?' disabled':''}>${poor?`You need ${cash(breakCost(b.id))}`:`Use for the ${D.at?'second':'first'} half`}</button></footer></article>`}).join('')}</div>`,null,true);
  $('dlg').querySelectorAll('[data-br]').forEach(el=>el.onclick=()=>{audio();playSound('click');D.pick[D.at]=el.dataset.br;const other=1-D.at;if(!D.pick[other])D.at=other;keepScroll(breakDlg)});
  $('dlg').querySelectorAll('[data-half]').forEach(el=>el.onclick=()=>{audio();D.at=+el.dataset.half;keepScroll(breakDlg)});
- on('bgo',takeBreak)}
+ on('bgo',takeBreak);bindDouble()}
 function takeBreak(){
  const D=brkDraft;if(!D||!C.brk)return;
  const chosen=D.pick.map(id=>breakList().find(q=>q.id===id));
