@@ -117,7 +117,7 @@ function bdDlg(){
  <p class="mpfine">Choose a name to see their profile.</p>`}${BDHOW}${acts([['no','Back to the season'],BD.tab!=='hall'&&['tlboard','Share card']])}`,'no',true);
  on('tlboard',()=>{const L=bdRows().filter(q=>q.ranked).slice(0,8);if(!L.length){const b=$('tlboard');b.disabled=true;b.textContent='Nobody has a place yet';return}
   const what=BD.tab==='all'?'All disciplines':BD.tab==='jr'?'Juniors':CLASSES[BD.tab].name;
-  tlShow({head:'LEADERBOARD',sub:`${what}, by ${sortName()}`,medals:true,rows:L.map((q,i)=>[`${i<3?'':`${i+1}. `}${q.r.name}`,String(bdScore(q)),!!q.r.you])},'chasing-dots-leaderboard')});
+  tlShow({head:'LEADERBOARD',head2:what,sub:`By ${sortName()}`,medals:true,rows:L.map((q,i)=>[`${i<3?'':`${i+1}. `}${q.r.name}`,String(bdScore(q)),!!q.r.you])},'chasing-dots-leaderboard')});
  liveBind();$('no').dataset.esc=1;secBar('board');on('no',hub);bdPaint();
  const tabs=$('dlg').querySelector('.bdtabs'),lit=tabs?.querySelector('[aria-pressed=true]');if(lit)tabs.scrollLeft+=lit.getBoundingClientRect().left-tabs.getBoundingClientRect().left-(tabs.clientWidth-lit.offsetWidth)/2;
  if(BD.tab==='hall')hallRead().then(()=>{if($('bdlist')&&BD.tab==='hall')bdPaint()});

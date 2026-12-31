@@ -5,7 +5,7 @@ const L=require('./lib.cjs');
  const css=()=>page.evaluate(()=>document.getElementById('tltheme')?.textContent||'');
  L.check((await css()).includes('--lac'),'the front page wears this month');
  const months=await page.evaluate(async()=>{const out=[];for(let m=1;m<=12;m++){tlSet({preview:m});const img=await tlImg(tlScene(tlNow()));out.push([tlNow().name,img.width>0,document.getElementById('tltheme').textContent.includes(tlNow().deep),document.getElementById('tlchip').textContent.includes(tlNow().name)])}tlSet({preview:0});return out});
- L.check(months.length===12&&months.every(q=>q[1]&&q[2]&&q[3]),'all twelve months draw and apply',JSON.stringify(months));
+ L.check(new Set(months.map(q=>q[0])).size===12&&months.every(q=>q[1]&&q[2]&&q[3]),'all twelve months draw and apply',JSON.stringify(months));
  // cards: each shape paints a full-size picture
  const sizes=await page.evaluate(async()=>{const out=[];for(const spec of [{head:'CHAMPION',name:'Robin',big:'1st',line:'of 40',medals:true,rows:[['A','1'],['B','2'],['C','3']]},{head:'NEW TEAM',plate:'Post Office',panel:[['Shooters:','4']]},{head:'CHAMPIONS OF THE WEEK',boxes:[['A','B','1']]}]){const cv=await tlCard(spec);out.push([cv.width,cv.height,cv.toDataURL().length>50000])}return out});
  L.check(sizes.every(([w,h,full])=>w===1080&&h===1620&&full),'cards paint',JSON.stringify(sizes));

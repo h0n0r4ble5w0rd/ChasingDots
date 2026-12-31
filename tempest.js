@@ -35,6 +35,15 @@ function tlBolt(x,y,h,seed,w=4){
 function tlRipples(y0,y1,seed,col,n=38,cx=200,spread=190){const R=tlDice(seed);let out='';for(let i=0;i<n;i++){const t=i/n,y=y0+(y1-y0)*t*t+R(0,6),w=R(8,26)+t*46,x=cx+R(-spread,spread)*(.3+t*.7);out+=`<path d="M${tlN(x-w/2)} ${tlN(y)}h${tlN(w)}" stroke="${col}" stroke-width="${tlN(1.4+t*3)}" stroke-linecap="round" opacity="${tlN(R(.35,.85))}"/>`}return out}
 const tlStream=(fill,edge,top=262)=>`<path d="M196 ${top}C232 ${top+34} 150 ${top+70} 196 ${top+118}S300 ${top+190} 196 ${top+240}Q132 ${top+282} 112 620H330Q276 ${top+300} 316 ${top+252}C372 ${top+184} 246 ${top+150} 236 ${top+112}S262 ${top+38} 204 ${top}Z" fill="${fill}" stroke="${edge}" stroke-width="3"/>`;
 
+// a blossom tree leaning in from the side: d is which way it leans
+function tlBlossom(x,y,s,d,seed){
+ const R=tlDice(seed),at=(dx,dy)=>`${tlN(x+d*dx*s)} ${tlN(y+dy*s)}`;
+ let out=`<path d="M${at(0,0)}C${at(16,-50)} ${at(-4,-90)} ${at(26,-142)}M${at(8,-66)}Q${at(40,-86)} ${at(66,-96)}M${at(10,-100)}Q${at(-14,-128)} ${at(-26,-150)}" fill="none" stroke="#3a1a22" stroke-width="${tlN(11*s)}" stroke-linecap="round"/>`;
+ for(const [cx,cy,r] of [[26,-156,44],[-24,-160,34],[68,-112,32],[62,-168,30],[2,-192,32]]){
+  out+=tlDot(x+d*cx*s,y+cy*s,r*s,'#f48fb8',` stroke="${TLINK}" stroke-width="1.6"`);
+  for(let i=0;i<14;i++){const a=R(0,6.283),q=R(0,r*.82);out+=tlDot(x+d*(cx+Math.cos(a)*q)*s,y+(cy+Math.sin(a)*q)*s,R(4,8.5)*s,['#ffc3da','#ffe3ee','#e86a9c'][i%3])}}
+ return out}
+
 /* ---------- The twelve months ---------- */
 const tlValley=(l,r)=>tlPoly([[-10,236],[54,262],[104,300],[196,330],[150,420],[60,520],[-10,620]],l)+tlPoly([[410,230],[350,268],[292,298],[212,330],[268,420],[352,510],[410,620]],r);
 const TLART={
@@ -55,6 +64,15 @@ const TLART={
   +(()=>{const R=tlDice(37);let out='';for(let i=0;i<46;i++){const x=R(0,400),y=R(440,596),s=.6+(y-440)/190;
     out+=i%2?`<path d="M${tlN(x)} ${tlN(y)}v${tlN(14*s)}" stroke="#2c5a14" stroke-width="2"/>`+[0,1,2,3].map(k=>tlDot(x,y-k*4*s,(3.4-k*.55)*s,'#8d5fd6')).join('')
      :[0,1,2,3,4].map(k=>tlDot(x+Math.cos(k*1.256)*4*s,y+Math.sin(k*1.256)*4*s,3*s,i%4?'#fff':'#ffd83a')).join('')+tlDot(x,y,2.4*s,'#f08a1c')}return out})(),
+ awakening:()=>tlSky([[0,'#34437f'],[.2,'#7486c0'],[.36,'#f0b8d2'],[.46,'#fff0e2'],[1,'#1f4a3a']])
+  +tlCloud(66,78,1.9,'#4f5c97')+tlCloud(306,54,2.1,'#46528a')+tlCloud(188,104,1.5,'#6675ac')+tlCloud(372,150,1.2,'#8b8fc0')+tlCloud(28,168,1.1,'#a79cc4')
+  +['#ff7a8a','#ffb25e','#ffe97a','#8fe08a','#7cc4ff','#a996ee'].map((c,i)=>`<path d="M${38+i*8} 292a${162-i*8} ${162-i*8} 0 0 1 ${324-i*16} 0" fill="none" stroke="${c}" stroke-width="8.4" opacity=".85"/>`).join('')
+  +(()=>{const R=tlDice(121);let out='';for(let i=0;i<60;i++){const x=R(0,410),y=R(100,262);out+=`<path d="M${tlN(x)} ${tlN(y)}l-6 17" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity="${tlN(R(.2,.6))}"/>`}return out})()
+  +tlRange(286,30,122,'#5d6f9e')+tlHill(296,20,123,'#3f7a5a')+tlPines(308,24,124,'#2c5c46',-6,410,15)+tlHill(338,24,125,'#63a35c')+tlHill(430,30,126,'#47884a')+tlHill(540,22,127,'#306a3c')
+  +`<ellipse cx="200" cy="486" rx="128" ry="58" fill="#6f9fd8" stroke="${TLINK}" stroke-width="2.4"/><ellipse cx="200" cy="478" rx="96" ry="34" fill="#a9d0f2" opacity=".8"/>`
+  +[[160,470,22],[236,500,28],[204,458,14],[262,470,12],[140,504,13]].map(([x,y,r])=>[1,.56].map(k=>`<ellipse cx="${x}" cy="${y}" rx="${tlN(r*k)}" ry="${tlN(r*k*.4)}" fill="none" stroke="#fff" stroke-width="1.6" opacity=".85"/>`).join('')).join('')
+  +tlBlossom(14,516,1.1,1,128)+tlBlossom(390,500,.98,-1,129)
+  +(()=>{const R=tlDice(130);let out='';for(let i=0;i<90;i++){const x=R(0,400),y=R(320,598),a=Math.round(R(0,180));out+=`<ellipse cx="${tlN(x)}" cy="${tlN(y)}" rx="4.2" ry="2.4" fill="${i%3?'#ffc3da':'#fff0f6'}" transform="rotate(${a} ${tlN(x)} ${tlN(y)})"/>`}return out})(),
  meltdown:()=>tlSky([[0,'#43206e'],[.18,'#8e3f98'],[.32,'#e8708a'],[.43,'#ffc04a'],[.5,'#ff9a3a'],[1,'#2c1038']])
   +tlCloud(90,104,1.6,'#a84c9c')+tlCloud(322,82,1.1,'#94428f')+tlCloud(250,170,1.2,'#f08a78')+tlGlow(200,262,150,'#fff09a','sun')+tlDot(200,262,36,'#ffee8c')
   +tlRange(286,92,41,'#4a2668','#d9a8e8')+tlPines(300,32,42,'#2b1446',-6,130,12)+tlPines(300,32,43,'#2b1446',272,410,12)
@@ -108,7 +126,7 @@ const TL_MONTHS=[
  tlMonth('January Jam','jam',['#10627b','#0c526c','#083c52'],'#2397ab','#04202c','#0b1c2f','#1a3a52','#8fe9f4','#d2f1f7',['#e9fbff','#4fd6ee']),
  tlMonth('February Frenzy','frenzy',['#604394','#523784','#3c2866'],'#b065bd','#1e1138','#1d1642','#352a6c','#ffb8e8','#efdcff',['#ffd3f4','#8fd0ff']),
  tlMonth('Spring Showdown','showdown',['#3d6b1f','#33591a','#254411'],'#86a82c','#132607','#271d4a','#433579','#d6f45c','#e6f7cc',['#f2ff9c','#86d824']),
- tlMonth('Spring Showdown','showdown',['#3d6b1f','#33591a','#254411'],'#86a82c','#132607','#271d4a','#433579','#d6f45c','#e6f7cc',['#f2ff9c','#86d824']),
+ tlMonth('April Awakening','awakening',['#9c3d6c','#87335d','#672547'],'#e884ae','#2b0c1e','#12303a','#1f4a55','#ffc3da','#ffdfec',['#ffe6f0','#ff7fb0']),
  tlMonth('May Meltdown','meltdown',['#7b3b87','#692f75','#4f2059'],'#d9743b','#25102b','#2a1340','#4a2463','#ffd343','#f8dcee',['#fff19a','#ffb51c']),
  tlMonth('June Jubilee','jubilee',['#2e418f','#26357a','#1b2760'],'#c9546f','#0c1132','#141a3e','#2b3669','#ffcb6e','#dadefd',['#ffe3a4','#ff8660']),
  tlMonth('July Jolt','jolt',['#43576f','#384a61','#29384c'],'#a8842f','#111925','#131e2f','#28384e','#ffe14c','#dde9f4',['#fff5a8','#ffc21e']),
@@ -206,7 +224,9 @@ async function tlCard(c){
  const cw=c.badge?340:352,ch=c.badge?364:440;g.drawImage(crest,540-cw/2,c.badge?80:48,cw,ch);
  let y=600;
  const title=tlFade(g,y-96,y,[[0,'#ffffff'],[.45,m.title[0]],[1,m.title[1]]]);
- tlText(g,c.head,540,y,116,{fill:title,line:16,soft:18});tlRule(g,y+28,m.title[1]);y+=100;
+ tlText(g,c.head,540,y,116,{fill:title,line:16,soft:18});
+ if(c.head2){y+=96;tlText(g,c.head2.toUpperCase(),540,y,84,{fill:tlFade(g,y-64,y,[[0,'#ffffff'],[1,'#c9cfdb']]),line:13,soft:16,max:920})}
+ tlRule(g,y+28,m.title[1]);y+=100;
  if(c.sub){tlText(g,c.sub,540,y,42,{weight:700,fill:m.mute,soft:8});y+=74}
  if(c.plate!==undefined){tlPlate(g,y-20,c.plate);y+=190}
  if(c.name){const n=tlText(g,c.name,540,y+40,92,{line:12});y+=n+28}
@@ -235,7 +255,7 @@ async function tlShow(spec,name='chasing-dots-card'){
  const file=new File([blob],`${name}.png`,{type:'image/png'}),
   share=matchMedia('(pointer:coarse)').matches&&!!navigator.canShare?.({files:[file]}),back=document.activeElement,box=document.createElement('div');
  box.id='tlview';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Your card');
- box.innerHTML=`<img alt="${esc(tlPlain([spec.head,spec.name||spec.plate,spec.big,spec.line].filter(Boolean).join(', ')))}" src="${cv.toDataURL('image/png')}"><p>You can also press and hold the picture to save it.</p><div class="acts"><button type="button" class="go" id="tlsave">${share?'Share':'Save picture'}</button><button type="button" class="alt" id="tlshut">Close</button></div>`;
+ box.innerHTML=`<img alt="${esc(tlPlain([spec.head,spec.head2,spec.name||spec.plate,spec.big,spec.line].filter(Boolean).join(', ')))}" src="${cv.toDataURL('image/png')}"><p>You can also press and hold the picture to save it.</p><div class="acts"><button type="button" class="go" id="tlsave">${share?'Share':'Save picture'}</button><button type="button" class="alt" id="tlshut">Close</button></div>`;
  const was=[...document.body.children].map(el=>[el,el.inert]);for(const [el] of was)el.inert=true;
  const key=e=>{if(e.key==='Escape'){e.preventDefault();tlClose()}e.stopImmediatePropagation()}; // nothing behind it hears a key
  addEventListener('keydown',key,true);document.body.appendChild(box);tlOpen={box,was,back,key};
