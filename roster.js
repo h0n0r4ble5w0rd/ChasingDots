@@ -8,12 +8,13 @@ const rosterSize=(t=teamOf())=>Math.min(5,(t.tier>1||t.id==='mp'?5:4)+(tu('acade
 const AILMENTS={ill:['a cold','flu','a stomach bug','a chest infection','a migraine'],hurt:['a strained shoulder','a sore lower back','a wrist strain','a twisted ankle','an elbow strain']};
 
 // one teammate, rebuilt field by field. Saves and new signings share it, so the order of fields never varies
-const mateOf=m=>({n:String(m?.n||'Teammate').slice(0,28),k:num(m?.k,20,100,50),...(m?.u&&{u:String(m.u).slice(0,40)}),...(m?.stand&&{stand:true}),...(m?.from&&{from:String(m.from).slice(0,30)}),
+const mateOf=m=>({n:String(m?.n||'Teammate').slice(0,28),k:num(m?.k,20,110,50),...(m?.u&&{u:String(m.u).slice(0,40)}),...(m?.stand&&{stand:true}),...(m?.from&&{from:String(m.from).slice(0,30)}),
  ...(m?.sp in CLASSES&&{sp:m.sp}),...(m?.out>0&&{out:Math.round(num(m.out,1,12)),why:String(m.why||'a cold').slice(0,24),...(m.inj&&{inj:1})}),...(m?.rust>0&&{rust:Math.round(num(m.rust,1,4))})});
 // a teammate's best discipline is part of who they are
 const specialtyOf=n=>{const ids=Object.keys(CLASSES);return ids[Math.floor(seeded(worldSeed(),'spec',n)()*ids.length)]};
 
-// every teammate tops out somewhere of their own, so years of practice don't leave a squad all the same
+// every teammate tops out somewhere of their own, so years of practice don't leave a squad all the same.
+// Selection trials can take that past 100 (to 105 at most), so mateOf has to keep it. Helping never lowers anyone
 const mateTop=n=>86+Math.floor(seeded(worldSeed(),'top',n)()*14)+tu('trials'),growMate=(m,by)=>{m.k=Math.max(m.k,Math.min(mateTop(m.n),m.k+by))};
 // over the winter the squad improves, and anyone past their own ceiling slips back towards it
 const winterMates=()=>(C.squad||[]).forEach(m=>{if(!m.u&&m.k>mateTop(m.n))m.k=Math.max(mateTop(m.n),m.k-4);else growMate(m,3)});
