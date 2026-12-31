@@ -1,6 +1,8 @@
 // Patch notes, newest first. The newest v here must match version.json: tests/load.cjs checks it.
 // ver is the number players see: a major update raises the middle number, a small one adds a third. The overhaul will be 2.0
 const PATCHES=[
+ {ver:'1.10.7',v:'2026-12-31.1',date:'December 31, 2026',title:'Rig matches count',notes:[
+  ['Mastery',['Matches the rig or auto-fire shoots for you now count toward match wins, best match and form, the same as ones you shoot yourself']]]},
  {ver:'1.10.6',v:'2026-12-30.4',date:'December 30, 2026',title:'Closing for updates',notes:[
   ['Maintenance',['Before an update the game now gives three hours’ warning, then closes for the hour before it arrives','Version 2.0: the game closes at 11 PM Pacific on December 31 and opens again at midnight']]]},
  {ver:'1.10.5',v:'2026-12-30.3',date:'December 30, 2026',title:'More effort, more reward',notes:[

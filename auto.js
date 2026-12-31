@@ -16,7 +16,7 @@ const bindMods=()=>$('dlg').querySelectorAll('[data-mod]').forEach(b=>b.onclick=
 /* ---------- The rig shoots a match ---------- */
 const rigCan=ev=>!!ev&&hardLv()<2&&!ev.lg&&!ev.top&&!(ev.kind==='team'&&ev.stage>=2)&&modOn('match');
 function rigMatch(ev){const sa=seasonAvg();if(!sa||!rigCan(ev)||C.money<ev.fee)return;
- openDlg(`<h2 id="dt">Let the rig shoot it?</h2><p>The ${esc(ev.name)} is shot from your ${sa.old?'recent':'season'} form of ${avgText(sa.v)}, with a little help from the rig. It tires you less than shooting it yourself, but you learn nothing from it.</p>${acts([['go',ev.fee?`Enter for ${cash(ev.fee)}`:'Enter'],['no','Back']])}`,'go');$('no').dataset.esc=1;
+ openDlg(`<h2 id="dt">Let the rig shoot it?</h2><p>The ${esc(ev.name)} is shot from your ${sa.old?'recent':'season'} form of ${avgText(sa.v)}, with a little help from the rig. It tires you less than shooting it yourself and counts toward mastery like any match, but you learn nothing from it.</p>${acts([['go',ev.fee?`Enter for ${cash(ev.fee)}`:'Enter'],['no','Back']])}`,'go');$('no').dataset.esc=1;
  on('no',hub);on('go',()=>charmTalk('before','Start the rig',()=>rigShoot(ev,sa)))}
 function rigShoot(ev,sa){
  C.money-=ev.fee;C.life.fees+=ev.fee;M=setup(ev);M.auto=sa;M.sab={};const n=shotsFor(ev),tired=C.fresh<30;

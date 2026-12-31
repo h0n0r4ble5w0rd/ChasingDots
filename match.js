@@ -214,7 +214,7 @@ function finishEvent(place){
  let goalHtml='';if(M.goal&&!quit&&!auto){const hit=M.goal.ok();if(hit){C.money+=M.goal.pay;C.life.prize+=M.goal.pay;gainSoc('charm',.3)}goalHtml=`<p class="aim ${hit?'met':''}"><b>${hit?'Target met':'Target missed'}:</b> ${M.goal.text.toLowerCase()}.${hit?` ${cash(M.goal.pay)} and a little Charm.`:''}</p>`}
  const confMoved=confAfter({avg:quit?0:M.avg,place:ev.kind==='team'?tp:place,field:ev.field,quit}); // before this score joins your recent form
  const peakWas=peakRank(C.cls),formWas=formRank(C.cls),capWas=statCap();
- if(!quit){C.life.matches++;if(!auto){const b=C.life.best[C.cls];C.life.best[C.cls]=b?(isBia()?Math.min:Math.max)(b,M.avg):M.avg;recordScore(C.cls,M.avg);tallyMatch()}}
+ if(!quit){C.life.matches++;const b=C.life.best[C.cls];C.life.best[C.cls]=b?(isBia()?Math.min:Math.max)(b,M.avg):M.avg;recordScore(C.cls,M.avg);tallyMatch()} // a rig match has no shots of its own, so your shot habits stay as they are
  const advGain={},gain={},rankWas=rankOf(C.cls),heatWas=heat();
  if(!quit&&!auto){
   for(const k of ORDER)C.stats[k]=clamp(C.stats[k]+(k==='s'?.9+1.4*ev.press:.7)*(1-C.stats[k]/(statCap()+10)),1,statCap());
@@ -231,11 +231,11 @@ function finishEvent(place){
  if(!quit&&!auto){gainSoc('intel',.6);gainSoc('charm',.4+((ev.kind==='team'?tp:place)<=3?.9:0))}
  let sabHtml='';if(sabNow()){const who=soc('intel')>=50;sabHtml=`<p class="sab"><b>Sabotage.</b> ${SAB[sabNow()].t} ${who?`You’re fairly sure it was ${NAMES[M.sab.by]}.`:'You can’t tell who did it.'}</p>`;gainSoc('intel',1);M.sab.kind=null}
  C.fresh=clamp(C.fresh-tire(auto?10:isBia()?28:22),0,100);
- if(!quit&&!auto&&ev.kind!=='team'&&place===1)C.wins[C.cls]++;
+ if(!quit&&ev.kind!=='team'&&place===1)C.wins[C.cls]++; // a win is a win, however it was shot
  if(!quit){C.log.push({s:C.season,e:ev.name,p:place,a:M.avg,auto:auto?1:0,cls:C.cls,tp});C.log=C.log.slice(-60)}
  if(ev.up&&stageOf()<5&&place<=upNeed())C.up=true;const world=ev.top&&place===1;if(world){C.champ++;C.crowns[C.cls]=true;award('world')}
  // wins on the harder versions open what comes after them
- if(!quit&&!auto&&(ev.kind==='team'?tp:place)===1&&lvWas){const W=lvWas===2?C.xwins:C.hwins;W[C.cls]=(W[C.cls]|0)+1;if(world&&lvWas===1)C.hwins[C.cls]=Math.max(C.hwins[C.cls],EXWINS)}
+ if(!quit&&(ev.kind==='team'?tp:place)===1&&lvWas){const W=lvWas===2?C.xwins:C.hwins;W[C.cls]=(W[C.cls]|0)+1;if(world&&lvWas===1)C.hwins[C.cls]=Math.max(C.hwins[C.cls],EXWINS)}
  const newGifts=earned().filter(g=>!hadGifts.includes(g.key)),giftHtml=newGifts.length?`<div class="gift"><b>Milestone gear</b>${newGifts.map(g=>`<p><i style="--g:${GCOLOR[g.id]}"></i>${g.name}: ${giftText(g.fx)}. ${MILES[g.i][1]} in ${CLASSES[g.id].name.toLowerCase()}.</p>`).join('')}</div>`:'';
  const scored=[peakRank(C.cls)>peakWas&&`best match ${peakRank(C.cls)}`,formRank(C.cls)>formWas&&`form ${formRank(C.cls)}`].filter(Boolean),scoreHtml=scored.length?`<p><b>${cls().name}: ${scored.join(' and ')} of 5 reached. Your stats can now reach ${statCap()}${statCap()>capWas?`, up ${statCap()-capWas}`:''}.</b></p>`:'';
  const opened=exOpen(C.cls)&&!exWas?`<p><b>${cls().name} is extreme from your next match on.</b> ${EXTREME[C.cls]}</p>`:'';
