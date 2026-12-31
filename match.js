@@ -199,8 +199,9 @@ function final(){
  // a new shot for everyone: each takes their own time over it
  const next=pause=>{mine=null;from=run.t+pause;const R=seeded(worldSeed(),'final',C.season,ev.day,++round);for(const q of others()){q.shot=false;q.due=from+clamp(3+q.pace*per*.6+R()*per*.35,3,per-1)}};
  // the same lanes as the card you walked out on: whoever was beside you there still is, and is marked out when they go
- const finals=()=>{const L=M.card,i=L.findIndex(q=>q.me);return {lane:L[i].lane,total:L.length,who:SPOTS.filter(at=>L[i+at]).map(at=>{const card=L[i+at],q=M.fin.find(f=>f.name===card.name);
-  return {...card,at,state:t=>({k:q.k|0,since:q.at1!=null?t-q.at1:1e9,v:q.at1!=null?q.last.toFixed(M.dp):'',rest:q.shot,out:q.gone})}})}};
+ const finals=()=>{const L=M.card,dp=M.dp,i=L.findIndex(q=>q.me); // drawn behind the results too, after M has gone
+  return {lane:L[i].lane,total:L.length,who:SPOTS.filter(at=>L[i+at]).map(at=>{const card=L[i+at],q=M.fin.find(f=>f.name===card.name);
+  return {...card,at,state:t=>({k:q.k|0,since:q.at1!=null?t-q.at1:1e9,v:q.at1!=null?q.last.toFixed(dp):'',rest:q.shot,out:q.gone})}})}};
  const settle=()=>{
   if(run.shots.length>=first){const L=M.fin.slice().sort((a,b)=>a.v-b.v||countback(b,a)||a.last-b.last||Math.random()-.5),x=L[0],m=M.fin.find(q=>q.me),shot=m.last.toFixed(M.dp);M.out.unshift(x);x.gone=1;M.fin=M.fin.filter(q=>q!==x);
    if(x.me){M.place=M.fin.length+1;run.left=0;run.over=run.over||1.4;say(M.place===2?`${shot}. Silver!`:M.place===3?`${shot}. Bronze!`:`${shot}. You’re out in ${ordinal(M.place)}`,5)}

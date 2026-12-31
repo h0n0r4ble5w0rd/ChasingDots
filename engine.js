@@ -64,7 +64,7 @@ function draw(){
  if(run.tempo.ref&&tempoCard()&&!run.over&&!run.locked)drawTempo(c,S);
 }
 // your count, low in the sight: the dot runs along, and the bright part is where the last shots broke
-function drawTempo(c,S){const T=run.tempo,tol=tempoTol(T.ref),end=T.ref+tol,R=S.r,h=clamp(R*.03,4,8),w=R*.56,lab=44,x=S.x-(w+lab)/2+lab,y=S.y+R*(R<180?.6:.73),at=t=>x+w*clamp(t/end,0,1);
+function drawTempo(c,S){const T=run.tempo,tol=tempoTol(T.ref),end=T.ref+tol,R=S.r,h=clamp(R*.03,4,8),w=R*.56,lab=52,x=S.x-(w+lab)/2+lab,y=S.y+R*(R<180?.6:.73),at=t=>x+w*clamp(t/end,0,1);
  c.fillStyle='#150a05d9';c.beginPath();c.roundRect(x-lab-10,y-13,w+lab+20,26+h/2,13);c.fill();
  c.font='600 12px Archivo,Arial';c.textAlign='left';c.textBaseline='middle';c.fillStyle='#ffdfc6';c.fillText('Tempo',x-lab,y+1);
  c.fillStyle='#ffffff38';c.fillRect(x,y-h/2,w,h);c.fillStyle=T.n>=2?'#ffd45e':'#c9d3ee';c.fillRect(at(T.ref-tol),y-h/2,at(end)-at(T.ref-tol),h);
@@ -462,8 +462,9 @@ function layout(){
  makePan();
 }
 let last=0;
-function loop(ms){const dt=last?Math.min(.05,(ms-last)/1000):0;last=ms;now=ms/1000;
- if(scr==='play'&&run){if(!paused)step(dt);if(run&&scr==='play'){draw();drawTrace()}}else draw();requestAnimationFrame(loop)}
+function loop(ms){requestAnimationFrame(loop); // asked for first: one bad frame mustn't stop the game
+ const dt=last?Math.min(.05,(ms-last)/1000):0;last=ms;now=ms/1000;
+ if(scr==='play'&&run){if(!paused)step(dt);if(run&&scr==='play'){draw();drawTrace()}}else draw()}
 let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(layout,60)});
 // the scope has to follow its box: the shot strip and the standings arrive after the first layout and push it up
 new ResizeObserver(()=>{if(scr==='play')layout()}).observe($('box'));

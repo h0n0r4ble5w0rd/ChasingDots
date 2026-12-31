@@ -306,6 +306,8 @@ body.touch #touch{display:grid}
 @media(max-width:759px){#call:not(:empty){position:absolute;left:0;right:0;bottom:2px;max-width:calc(100% - 16px)}}
 /* wide screens: the tool buttons spill over from the right, so the call stays narrow enough to clear them */
 @media(min-width:1000px){#call:not(:empty){max-width:calc(100% - 330px);min-width:230px}}
+/* on a laptop the row of buttons is wider than its column: fold it there, rather than let it run under the call */
+@media(min-width:1000px) and (max-width:1439px){#tools{flex-wrap:wrap;justify-content:flex-end}#call:not(:empty){max-width:100%;min-width:0}}
 </style>
 <section id="hud" hidden>
   <div id="info"><b id="iname"></b><span id="istat"></span></div>
