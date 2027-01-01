@@ -18,6 +18,10 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
  check(is(await key('d'),'nudge'),'D nudges the aim');
  const e0=(await state()).e;await page.keyboard.press('ArrowUp');
  check((await state()).e===e0+1,'the up arrow dials elevation');
+ // outdoors, a rifle that shoots high at the zero distance needs the dial below zero
+ const low=await page.evaluate(()=>{const was=run.e,{air,venue}=stage;Object.assign(stage,{air:0,venue:undefined});run.e=0;for(let i=0;i<3;i++)turn('e',-1);
+  const q={e:run.e,words:$('ev').textContent};Object.assign(stage,{air,venue});run.e=was;dials();return q});
+ check(low.e===-3&&low.words==='3 down','and it goes below zero',JSON.stringify(low));
 
  // change them from the pause menu
  const slot=(id,n)=>`[data-bind="${id}"][data-slot="${n}"]`;

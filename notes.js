@@ -1,6 +1,11 @@
 // Patch notes, newest first. The newest v here must match version.json: tests/load.cjs checks it.
 // ver is the number players see: a major update raises the middle number, a small one adds a third. The overhaul is 2.0
 const PATCHES=[
+ {ver:'2.0.0.1',v:'2027-01-01.3',date:'January 1, 2027',title:'Dials, planner, sound and a harder start',notes:[
+  ['Fixed',['The elevation dial goes below zero again, outdoors and on Test it out']],
+  ['Back from your first season',['The planner, which fills your free days from a routine','Buying upgrades in bulk, at the top of the shop']],
+  ['Sound',['A volume slider for everything, and one each for shots and buttons, menu music and the crowd']],
+  ['A harder start',['Junior fields shoot noticeably better, so a medal has to be earned','The first grown-up stages are a little tougher too. The top of the game is unchanged']]]},
  {ver:'2.0',major:1,v:'2027-01-01.2',date:'January 1, 2027',title:'The overhaul',notes:[
   ['A new start',['Careers from before 2.0 retire as Legends: they leave the leaderboard and are kept for good on a Legacy page and in the Hall of Fame','Your next shooter wears a Legacy badge and gets a head start after the junior years: the more time, Overall and game completion you put in, the bigger it is','Choose where to start: indoor, outdoor, field or action shooting','The walkthrough now comes before the junior years']],
   ['Scoring',['Cards get finer as your career does: whole rings, then tenths, then hundredths, and thousandths after 5 world titles','A dead-center shot counts 11','Level whole-ring cards are split on inner tens, written like 97-5; finer cards go on countback','Multiplayer is scored to a thousandth for everyone']],

@@ -9,7 +9,7 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
  const made=k=>page.waitForFunction(k=>!!SND.buf[k],k,{timeout:120000}).then(()=>true,()=>false); // a busy machine is slow to make them
 
  await page.click('#tband [data-a=snd]');
- check(await page.evaluate(()=>$('dt').textContent==='Sound'&&$('dlg').querySelectorAll('[data-snd]').length===6),'the start screen has the switches');
+ check(await page.evaluate(()=>$('dt').textContent==='Sound'&&$('dlg').querySelectorAll('[data-snd]').length===8&&$('dlg').querySelectorAll('[data-vol]').length===4),'the start screen has the switches and levels');
  check(await made('music'),'the menu song is made');
  check((await want()).music===1,'and plays in the menus');
  await page.click('#dlg [data-snd=music][data-v="0"]');
@@ -18,8 +18,22 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
  await page.click('#dlg [data-snd=all][data-v="0"]');
  check((await want()).music===0&&await page.evaluate(()=>!sound&&$('sound').textContent==='Sound off'),'all sound off silences it too');
  await page.click('#dlg [data-snd=all][data-v="1"]');
+ // levels: a slider each, on top of the overall one, and shots and buttons have theirs
+ const slide=(k,v)=>page.evaluate(([k,v])=>{const r=$('dlg').querySelector(`[data-vol=${k}]`);r.value=v;r.dispatchEvent(new Event('input',{bubbles:true}))},[k,v]);
+ await slide('music',50);
+ check(await page.evaluate(()=>{sndMix();return SND.node.music.to===.25&&SND.node.music.want===1&&$('dlg').querySelector('[data-vol=music]').nextElementSibling.textContent==='50%'}),'the menu music turns down');
+ await slide('all',50);await slide('fx',80);
+ const lv=await page.evaluate(()=>{sndMix();return [SND.node.music.to,fxOut.gain.value,JSON.parse(localStorage.getItem('chasingdots.audio')).vol]});
+ check(Math.abs(lv[0]-.0625)<1e-6&&Math.abs(lv[1]-.16)<1e-6&&lv[2].all===50&&lv[2].fx===80&&lv[2].music===50,'the overall level turns everything down, and they are remembered',JSON.stringify(lv));
+ await page.click('#dlg [data-snd=fx][data-v="0"]');
+ check(await page.evaluate(()=>fxOut.gain.value===0&&SND.node.music.want===1),'shots and buttons switch off on their own');
+ await page.click('#dlg [data-snd=fx][data-v="1"]');
+ await page.reload();await wait(500);await page.click('#tband [data-a=snd]');
+ check(await page.evaluate(()=>SND.vol.all===50&&SND.vol.fx===80&&$('dlg').querySelector('[data-vol=music]').value==='50'&&Math.abs(fxVol-.16)<1e-6),'and they are still set after a reload');
+ await slide('all',100);await slide('fx',100);await slide('music',100);
  await page.click('#no');
  check(await page.evaluate(()=>$('veil').hidden),'Done closes it');
+ await made('music'); // the reload threw the loop away
 
  // both loops: something to hear, nothing clipped, and no jump where they come round
  await page.evaluate(()=>{LOOPS.crowd().then(b=>SND.buf.crowd=b)});

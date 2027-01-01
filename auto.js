@@ -35,7 +35,7 @@ function rigShoot(ev,sa,sim=false){
  return finishEvent(ev.kind==='team'?0:place)}
 
 /* ---------- The planner ---------- */
-const plannerOpen=()=>C.season>=3||autoOpen();
+const plannerOpen=()=>!C.jr; // from the first grown-up season: waiting for the third made it look gone
 const PFOCUS=()=>[['weak','Whatever is weakest'],...ORDER.map(k=>[k,STAT[k]]),['intel','Range homework']];
 const pilotMark=()=>.25+.3*clamp(soc('intel')/100,0,1); // a sharper head gets more from a routine
 const pilotStop=()=>!freeDays()?'There are no free days to fill.':C.offer?'A team wants an answer.':urgent();
@@ -111,7 +111,9 @@ const reserve=()=>Math.max(200*(C.tier+1),Math.max(0,-weekMoney())*4);
 function buyList(){const gear={...C.gear},list=[];let money=C.money-reserve();
  for(;;){const q=openKit().map(q=>({q,nx:q.ups[gear[q.id]|0]})).filter(o=>o.nx&&priceOf(o.nx[1])<=money&&!lockOn(o.q,{...C,gear})).sort((a,b)=>a.nx[1]-b.nx[1])[0];if(!q)break;money-=priceOf(q.nx[1]);gear[q.q.id]++;list.push([q.q,q.nx])}
  return list}
-const bulkHTML=()=>{if(!plannerOpen())return'';const L=buyList();return L.length?`<p class="bulk"><button class="alt" id="bulk">Buy ${plural(L.length,'upgrade')} for ${cash(L.reduce((a,[,n])=>a+priceOf(n[1]),0))}</button><span>Cheapest first, keeping ${cash(reserve())} back.</span></p>`:''};
+// always in the shop while there is something left to buy, so it never seems to have gone missing
+const bulkHTML=()=>{const L=buyList();if(L.length)return `<p class="bulk"><button class="alt" id="bulk">Buy ${plural(L.length,'upgrade')} for ${cash(L.reduce((a,[,n])=>a+priceOf(n[1]),0))}</button><span>Cheapest first, keeping ${cash(reserve())} back.</span></p>`;
+ return openKit().some(q=>q.ups[C.gear[q.id]|0])?`<p class="bulk"><button class="alt" disabled>Buy upgrades in bulk</button><span>Nothing fits yet. It keeps ${cash(reserve())} back.</span></p>`:''};
 function bulkBuy(){for(const [q,nx] of buyList()){C.money-=priceOf(nx[1]);C.gear[q.id]++}playSound('bolt');saveC();keepScroll(kit)}
 
 function autoOf(o){const p=o.pilot||{},focus=['weak','b','c','s','e','prone','kneel','stand','move','intel'],was={trg:'c',foc:'s',vis:'e',bal:'b',adp:'intel',hold:'stand',position:'kneel',ski:'move',disc:'weak'}[p.focus]||p.focus; // routines from before the drills were paired

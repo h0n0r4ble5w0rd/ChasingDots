@@ -68,4 +68,17 @@ const BOT=()=>{window.shootCard=(shots,hand=.01)=>{let g=0,nx=0,ny=0;
   await page.click('#dlg #yes');await page.waitForTimeout(200);
   check(await page.evaluate(()=>C.team==='home'&&C.squad.length>0&&!document.querySelector('#dlg [data-leave]')),'and takes you back to your local club');
   check(!errors.length,'rest and leave: no errors',errors.slice(0,3).join(' | '));await context.close()}
+ // bulk buying and the planner "disappeared": both waited for season 3, and 2.0 put everyone back at season 1
+ {const [,save]=fixtures().find(([n])=>n==='late-game'),{context,page,errors}=await device(browser,{save,setup:signedIn});
+  await page.click('#tband [data-a=cont]').catch(()=>{});await page.waitForTimeout(400);
+  // the planner had the same gate
+  const plan=await page.evaluate(()=>{if(guided)tourDrop();shut();C.season=1;C.day=1;C.auto=false;C.tut={on:0,hub:1,range:1,ref:1,six:1,first:1};C.trait||='hands';C.story||='t3';C.home||='indoor';C.picked=C.season;C.news='';C.brk=false;C.intro=Object.fromEntries([...Object.keys(LOCKS),...pieces().map(p=>p.id),'_p'].map(k=>[k,1]));shut();go('hub');hub();shut();
+   const b=$('hpilot');b?.click();const q={button:!!b,title:$('dt')?.textContent};shut();return q});
+  check(plan.button&&plan.title==='Planner','the planner is there from the first season',JSON.stringify(plan));
+  const shop=await page.evaluate(()=>{C.season=1;for(const k in C.gear)C.gear[k]=0;C.money=20000;go('hub');kit();
+   const b=$('bulk'),first=b?.textContent,had=C.money,owned=()=>Object.values(C.gear).reduce((a,v)=>a+v,0);b?.click();
+   const after={first,spent:had-C.money,owned:owned()};C.money=0;shut();kit();const none=$('dlg').querySelector('.bulk');return {...after,none:none?.textContent,off:none?.querySelector('button').disabled}});
+  check(/^Buy \d+ upgrades? for \$/.test(shop.first||'')&&shop.spent>0&&shop.owned>0,'bulk buying is in the shop from the first season',JSON.stringify(shop));
+  check(shop.off===true&&/Nothing fits yet/.test(shop.none),'and says why when there is nothing to buy',JSON.stringify(shop));
+  check(!errors.length,'bulk buying: no errors',errors.slice(0,3).join(' | '));await context.close()}
  await browser.close();finish('player reports')})();

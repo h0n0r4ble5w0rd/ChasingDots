@@ -190,7 +190,7 @@ function status(){
  const L=run.shots.filter(q=>q.landed);$('tally').textContent=knock()?`${run.plates.filter(q=>q.down).length} of ${run.plates.length} down`:s.free?(L.length?`Last ${L[L.length-1].score.toFixed(L[L.length-1].dp??1)}`:'No shots yet'):L.some(q=>!q.sighter)?`${total().toFixed(shotDp())} points`:L.length?'Sighting in':'No shots yet';
  drawMini();shotStrip();
 }
-const turn=(k,n)=>{if(!run||paused||stage.venue&&!stage.air)return;if(k==='e')run.e=clamp(run.e+n,stage.air?-40:0,80);else run.w=clamp(run.w+n,-60,60);playSound('click');dials()};
+const turn=(k,n)=>{if(!run||paused||stage.venue&&!stage.air)return;if(k==='e')run.e=clamp(run.e+n,-60,80);else run.w=clamp(run.w+n,-60,60);playSound('click');dials()};
 const where=(x,y)=>{const v=y>.04?'high':y<-.04?'low':'',h=x>.04?'right':x<-.04?'left':'';const a=Math.abs(x),b=Math.abs(y);return a>b*2.4?h:b>a*2.4?v:[v,h].filter(Boolean).join(' ')};
 const setRest=v=>{if(!run||!F.drain)return;run.down=v;if(!v)run.mount=1;else{setHold(false);run.pull=0}for(const i of ['rest','trest'])$(i).textContent=v?'Raise rifle':'Rest arms'};
 // tired arms catch new shooters out: when it matters, say what to do and light the button that does it
@@ -270,7 +270,7 @@ function land(s){
  else{const h=half();s.x=(s.to.x-run.tgt.x)/h;s.y=(s.to.y-run.tgt.y)/h;const ring=Math.hypot(s.x,s.y)*10,lane3=stage.venue?0:Math.round(s.to.x/lane()),other=!s.sighter&&Math.abs(lane3)>0&&Math.abs(s.to.x-lane3*lane())<h&&Math.abs(s.to.y)<h;
   s.dp=shotDp();s.exact=ringValue(ring,3);s.score=ringValue(ring,s.dp);
   let m=other?'That hit someone else’s target':s.score===11?`${s.sighter?'Sighter: ':''}${s.score.toFixed(s.dp)}. Dead center, a perfect shot`:s.score?`${s.sighter?'Sighter: ':''}${s.score.toFixed(s.dp)}${s.exact>=10.5?'':', '+where(s.x,s.y)}`:`${s.sighter?'Sighter: ':''}off the card, ${where(s.x/3,s.y/3)}`;
-  if(stage.autosight&&(Math.abs(s.dx)>=1||Math.abs(s.dy)>=1)){const k=stage.autosight.fix??1;run.w=clamp(run.w-Math.round(s.dx*k),-60,60);run.e=clamp(run.e-Math.round(s.dy*k),stage.air?-40:0,80);dials();m+='. Sights corrected'}
+  if(stage.autosight&&(Math.abs(s.dx)>=1||Math.abs(s.dy)>=1)){const k=stage.autosight.fix??1;run.w=clamp(run.w-Math.round(s.dx*k),-60,60);run.e=clamp(run.e-Math.round(s.dy*k),-60,80);dials();m+='. Sights corrected'}
   else if(stage.advice||s.sighter&&stage.sightHelp){ // the sighting device: level 1 gives the direction, level 2 the clicks. Early on your sighters get the direction anyway
    const exact=stage.advice>1,tip=(v,a,b)=>Math.abs(v)>=(exact?1:2)?(exact?Math.round(Math.abs(v))+' ':'')+(v<0?a:b):'',t=[tip(s.dy,'up','down'),tip(s.dx,'right','left')].filter(Boolean).join(' and ');
    if(t)m+=`. Your sights are off: dial ${t}`}
@@ -285,7 +285,7 @@ function land(s){
    if(run.streak&&run.streak%3===0){const back=F.focus&&run.focus.n<F.focus.n;if(back){run.focus.n++;focusBtns()}run.jolt=Math.max(-.1,run.jolt-.15);m+=`. ${run.streak} tens running: you settle${back?', and a Focus comes back':''}`;playSound('cheer')}}
   if(!s.sighter&&(s.score===11||stage.air&&s.exact>=10.5&&run.pressure>.4)&&!(run.streak&&run.streak%3===0))playSound('cheer');
   impact(s);if(stage.table&&run.left>0&&!run.sight){const L=Object.keys(stage.table).map(Number).filter(q=>q!==stage.d),was=rowOf(stage,stage.d)[1];stage.d=stage.nextD?stage.nextD(run.shots.filter(q=>!q.sighter).length):L[Math.floor(Math.random()*L.length)];rangeCard(stage);m+=`. Next target ${stage.d}\u00a0m`;
-   if(stage.autosight){run.e=clamp(run.e+rowOf(stage,stage.d)[1]-was,0,80);dials();m+=', sights set'}} // the rig keeps its zero and moves to the new range
+   if(stage.autosight){run.e=clamp(run.e+rowOf(stage,stage.d)[1]-was,-60,80);dials();m+=', sights set'}} // the rig keeps its zero and moves to the new range
   if(W<560&&s.score&&s.score<11)m=m.replace(/^(Sighter: )?\d+(\.\d+)?\. /,'$1'); // a phone already shows the score over the sight
   say(m,6);if(stage.onLand)stage.onLand(s);run.per=perOf(run.shots.length)}
  status();

@@ -1,8 +1,13 @@
 // Sound beyond the range itself: a crowd muttering at events, a song for the menus, and a shot for every button.
 // All of it is made here, so there's nothing to download. The switches belong to the device, not the career.
-const SND={key:'chasingdots.audio',music:true,crowd:true,buf:{},busy:{},node:{}};
-try{const q=JSON.parse(localStorage.getItem(SND.key)||'{}');SND.music=q.music!==0;SND.crowd=q.crowd!==0}catch{}
-const keepSnd=()=>{try{localStorage.setItem(SND.key,JSON.stringify({music:+SND.music,crowd:+SND.crowd}))}catch{}};
+const SND={key:'chasingdots.audio',music:true,crowd:true,fx:true,vol:{all:100,fx:100,music:100,crowd:100},buf:{},busy:{},node:{}};
+try{const q=JSON.parse(localStorage.getItem(SND.key)||'{}');for(const k of ['music','crowd','fx'])SND[k]=q[k]!==0;
+ for(const k in SND.vol)if(Number.isFinite(q.vol?.[k]))SND.vol[k]=Math.max(0,Math.min(100,q.vol[k]))}catch{}
+const keepSnd=()=>{try{localStorage.setItem(SND.key,JSON.stringify({music:+SND.music,crowd:+SND.crowd,fx:+SND.fx,vol:SND.vol}))}catch{}};
+// a slider's 0 to 100, times the overall one. Squared, so halfway along sounds about half as loud
+const sndVol=k=>(SND.vol.all*SND.vol[k]/10000)**2;
+const setFx=()=>{fxVol=SND.fx?sndVol('fx'):0;if(fxOut)fxOut.gain.value=fxVol};
+setFx();
 
 /* ---------- Making the loops ---------- */
 // dice of its own: a loop sounds the same every time, and making one never moves the game's luck
@@ -79,14 +84,15 @@ const sndEvent=()=>scr==='play'&&!!stage?.crowd&&$('lesson').hidden;
 // how loud each should be right now, 0 to 1. The crowd hushes while you hold your breath
 const sndWant=()=>{const on=sound&&!document.hidden,event=sndEvent();
  return {music:on&&SND.music&&scr!=='play'?1:0,crowd:on&&SND.crowd&&event?paused?.45:run?.held?.3:1:0}};
-function sndMix(){
+function sndMix(quick){
  if(!ac)return;
  for(const [k,want] of Object.entries(sndWant())){
   let n=SND.node[k];
   if(!n){if(!want)continue;
    if(!SND.buf[k]){if(!SND.busy[k]){SND.busy[k]=true;LOOPS[k]().then(b=>{SND.buf[k]=b;sndMix()}).catch(e=>console.warn('Sound:',e.message))}continue}
-   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=SND.buf[k];s.loop=true;g.gain.value=0;s.connect(g).connect(ac.destination);s.start();n=SND.node[k]={s,g,want:0,idle:0}}
-  if(n.want!==want){n.g.gain.cancelScheduledValues(ac.currentTime);n.g.gain.setTargetAtTime(want,ac.currentTime,want>n.want?.5:.22);n.want=want}
+   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=SND.buf[k];s.loop=true;g.gain.value=0;s.connect(g).connect(ac.destination);s.start();n=SND.node[k]={s,g,want:0,to:0,idle:0}}
+  const to=want*sndVol(k);n.want=want;
+  if(n.to!==to){n.g.gain.cancelScheduledValues(ac.currentTime);n.g.gain.setTargetAtTime(to,ac.currentTime,quick===true?.05:to>n.to?.5:.22);n.to=to}
   n.idle=want?0:n.idle+1;if(n.idle>12){n.s.stop();delete SND.node[k]} // faded out long ago, so stop playing it
  }}
 setInterval(sndMix,200);
@@ -97,13 +103,17 @@ document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidd
 // every button outside the match controls goes off like an air rifle
 document.addEventListener('click',e=>{const b=e.target.closest?.('button,summary,a[href],[role=button]');if(!b||b.disabled||b.closest('#hud'))return;audio();playSound('ui')},true);
 
-/* ---------- The switches ---------- */
+/* ---------- The switches and levels ---------- */
 $('hsnd').onclick=()=>soundDlg(shut);
-const SWITCHES=[['all','All sound'],['music','Menu music'],['crowd','Crowd at events']];
+const SWITCHES=[['all','All sound'],['fx','Shots and buttons'],['music','Menu music'],['crowd','Crowd at events']];
 const sndOn=k=>k==='all'?sound:SND[k];
 function soundDlg(back){
- openDlg(`<h2 id="dt">Sound</h2>${SWITCHES.map(([k,n])=>`<div class="sndrow" role="group" aria-label="${n}"><p>${n}</p>${[[1,'On'],[0,'Off']].map(([v,word])=>`<button type="button" data-snd="${k}" data-v="${v}" aria-pressed="${+sndOn(k)===v}">${word}</button>`).join('')}</div>`).join('')}${acts([['no','Done']])}`,'no');
+ openDlg(`<h2 id="dt">Sound</h2>${SWITCHES.map(([k,n])=>`<div class="sndrow" role="group" aria-label="${n}"><p>${n}</p>${[[1,'On'],[0,'Off']].map(([v,word])=>`<button type="button" data-snd="${k}" data-v="${v}" aria-pressed="${+sndOn(k)===v}">${word}</button>`).join('')}<label><input type="range" min="0" max="100" step="5" value="${SND.vol[k]}" data-vol="${k}" aria-label="${k==='all'?'Overall':n} volume"><output>${SND.vol[k]}%</output></label></div>`).join('')}${acts([['no','Done']])}`,'no');
  $('no').dataset.esc=1;on('no',back);
  const L=$('dlg').querySelectorAll('[data-snd]');
- L.forEach(b=>b.onclick=()=>{audio();const k=b.dataset.snd,v=b.dataset.v==='1';if(k==='all')setSound(v);else{SND[k]=v;keepSnd()}
-  L.forEach(q=>q.setAttribute('aria-pressed',+sndOn(q.dataset.snd)===+q.dataset.v));sndMix()})}
+ L.forEach(b=>b.onclick=()=>{audio();const k=b.dataset.snd,v=b.dataset.v==='1';if(k==='all')setSound(v);else{SND[k]=v;keepSnd();setFx()}
+  L.forEach(q=>q.setAttribute('aria-pressed',+sndOn(q.dataset.snd)===+q.dataset.v));sndMix()});
+ $('dlg').querySelectorAll('[data-vol]').forEach(r=>{const k=r.dataset.vol;
+  r.oninput=()=>{audio();SND.vol[k]=+r.value;r.nextElementSibling.textContent=`${r.value}%`;keepSnd();setFx();sndMix(true)};
+  // let go of a level that shots are heard at and one goes off, so you can judge it
+  r.onchange=()=>{if(k==='all'||k==='fx')playSound('air')}})}

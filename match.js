@@ -54,12 +54,14 @@ const fieldLift=()=>Math.min(16,3+6*(diffX()-1));
 const spreadX=()=>1+(hardLv()===2?XSPREAD[C.cls]||0:0);
 // evens out the disciplines without touching how scores are rated: below zero softens a field, above zero sharpens it
 const EVEN={ar10:-.25,p3:.1,rapid:.22,pr50:-.22,r50:.16,r300:.1,lr:.15,rt:.1,hft:.18};
+// the early grown-up fields sit a little higher, tapering to nothing by the top, where the scores have no room left
+const baseLift=()=>.15*Math.max(0,1-stageOf()/5);
 const oppAvg=a=>clamp(10.9-(10.9-(a+cls().shift+(EVEN[C.cls]||0)+.05*Math.max(0,stageOf()-3)))*spreadX(),5,10.75);
 function simulate(avg,ev,mate){ // opponents rise with your mastery, world titles and the difficulty, teammates with your mastery
  const eco=ecoOf(),lv=Math.max(0,mastery()+(mate?.3:.5)*eco.level-(eco.dip?2:0)+(mate?0:3*heat()+fieldLift())),push=paceEdge(toughen(ev.avg,lv))*(mate?.6:1),back=mate?0:ease(),
-  a=Math.min(10.72,toughen(avg,lv)+push-back)+(mate?0:(ev.edge||0)/spreadX()); // where it's held counts in full, on every shot
+  a=Math.min(10.72,toughen(avg,lv)+push-back)+(mate?0:(ev.edge||0)/spreadX()+baseLift()); // where it's held counts in full, on every shot
  if(!isBia()){const n=shotsFor(ev),m=oppAvg(a);return {a,...oppCard(n,j=>C.cls==='p3'?posAvg(m,posAt(j,n)):m)}}
- const z=clamp(avg-ev.avg,-.8,.8)-back+lv*.02+(mate?0:.06*(C.scene||0)+ddEdge()/2)+paceK()*clamp((effStat('move')-racePar())/60,0,1.2)*(mate?.6:1),st=stageOf(),ski=racePar()+z*28+gauss()*12,acc=clamp(z,-.6,.6),pp=clamp(RACE.prone[st]+acc*.08,.45,.97),ps=clamp(RACE.stand[st]+acc*.12,.3,.92),q=[];
+ const z=clamp(avg-ev.avg,-.8,.8)-back+lv*.02+(mate?0:baseLift()*.4+.06*(C.scene||0)+ddEdge()/2)+paceK()*clamp((effStat('move')-racePar())/60,0,1.2)*(mate?.6:1),st=stageOf(),ski=racePar()+z*28+gauss()*12,acc=clamp(z,-.6,.6),pp=clamp(RACE.prone[st]+acc*.08,.45,.97),ps=clamp(RACE.stand[st]+acc*.12,.3,.92),q=[];
  for(let i=0;i<=ev.bouts;i++){q.push(loopTime(ski)*(1+gauss()*.015));if(i<ev.bouts){let m=0;for(let j=0;j<5;j++)if(Math.random()>(i%2?ps:pp))m++;q.push(m*pen()+RACE.mat[st]+Math.random()*10)}}
  const quick=1-RACEGAIN*(mate?0:ev.edge||0),t=q.map(x=>x*quick); // a better field is quicker at everything
  return {a,q:t,v:r1(sum(t))}}
@@ -219,7 +221,7 @@ board:()=>fBoard(false),tick,quit:()=>{shut();finishEvent(M.fin.length)},quitTex
   if(waiting()){say('Waiting for other shooters',2.5);fBoard(true)}else{settle();fBoard(false)}}});
  M.place=0;st.opt={F:sabFeel(matchFeel()),pressure:Math.min(1.1+.05*heat(),.05*heat()+ev.press*1.15),arms,off:M.off,e,w};
  // the rig carries its zero over to the final's first range
- if(st.autosight&&st.table)st.opt.e=clamp(e-was+rowOf(st,st.d)[1],0,80);
+ if(st.autosight&&st.table)st.opt.e=clamp(e-was+rowOf(st,st.d)[1],-60,80);
  begin(st,st.opt);run.locked=true;shut()}
 function fBoard(waiting){const L=M.fin.slice().sort((a,b)=>b.v-a.v||countback(a,b));paintBoard(`${waiting?'<p class="wait" role="status">Waiting for other shooters</p>':''}<ol>${L.map((q,i)=>row1(i+1,q.name,fmt(q.v,q.ins),(q.me?'me':q.shot?'':'aiming')+(i===L.length-1?' risk':''),undefined,q.at1!=null&&run.t-q.at1<1.2)).join('')}${M.out.map((q,i)=>row1(M.fin.length+1+i,q.name,'out',q.me?'me out':'out')).join('')}</ol>`)}
 
