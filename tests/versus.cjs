@@ -153,8 +153,28 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  await a.page.click('#go');await a.wait(1500);
  check(/Your team this round/.test(await a.text())&&!/Shoot your team card/.test(await a.text()),'and listed, once',await a.text());
  await a.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-series.png'});
+ // b is on one of the game's own teams: they shoot for it, and the computer shoots for the teammates
+ await b.run(()=>{C.tier=Math.max(C.tier,1);joinTeam(clubOf('home'));saveC()});
+ const theirs=await b.run(()=>({team:C.team,club:C.club}));
+ check(theirs.team==='home','b is on a generated team',theirs);
  await look(b,'series');
- check(/Join or found a player team/.test(await b.text()),'without a team there is nothing to shoot',await b.text());
+ check((await b.text()).includes(`You shoot for ${theirs.club}`)&&/Shoot your team card/.test(await b.text()),'a career team can shoot',await b.text());
+ await b.page.click('[data-vsgo=team]');await b.wait(900);
+ check(await b.run(()=>scr==='play'&&stage.n===10&&stage.name==='Team series'),'on the line for their own team');
+ await b.run(()=>shootCard());await b.wait(2000);
+ await b.page.click('#go');await b.wait(1500);
+ check(await b.run(()=>VS.data.series.cards.length===4&&VS.data.series.cards.every(q=>q.posted&&q.score>0)&&VS.data.series.cards.filter(q=>q.mate).length===3),'and three teammates shot too',await b.run(()=>VS.data.series.cards));
+ check(await b.run(()=>teamLineup('ar10').every(m=>VS.data.series.cards.some(q=>q.name===m.n))),'under their own names',await b.run(()=>VS.data.series.cards.map(q=>q.name)));
+ await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-crew.png'});
+ // a move between the game's teams renames the entry; going alone takes it off
+ const named=()=>b.run(()=>({crew:VS.data.series.crew,club:VS.data.series.club,me:VS.data.me.id}));
+ await b.run(()=>{C.club='Quarry Lane Rifles';saveC()});await look(b,'series');
+ check((await named()).crew==='Quarry Lane Rifles'&&/You shoot for Quarry Lane Rifles/.test(await b.text())&&/Your card is|Your team this round/.test(await b.text()),'the entry takes the new name',await b.text());
+ const was=await b.run(()=>C.team);
+ await b.run(()=>{C.team=null;saveC()});await look(b,'series');
+ check((await named()).club===null&&/Join a team under Team/.test(await b.text()),'independent, there is nothing to shoot',await b.text());
+ await b.run(t=>{C.team=t;saveC()},was);await look(b,'series');
+ check((await named()).crew==='Quarry Lane Rifles','and back again');
 
  // the 8th: the draw, and the tie is waiting
  at('2027-03-08 09:00+00');
@@ -181,7 +201,10 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  check(champ,'the steadier shooter took it');
  check(/You are the World Champion for April/.test(await inbox(b)),'and is told',await inbox(b));
  await look(a,'series');
- check(/Post Office are the Teams’ Champions for March/.test(await a.text()),'March’s champion team',await a.text());
+ check(/(Post Office|Quarry Lane Rifles) are the Teams’ Champions for March/.test(await a.text()),'March’s champion team',await a.text());
+ // the holders get their title card, and the career team is listed beside the player club
+ const champs=await a.run(()=>({mine:VS.data.series.holder.club===VS.data.series.club,won:VS.data.series.holder.name,table:VS.data.series.table.length}));
+ check(champs.mine===(champs.won==='Post Office')&&await a.page.locator('[data-tlcard=teamchamps]').count()===(champs.mine?1:0),'only the champions can share it',champs);
  await look(a,'top');
  check(/World Champion/.test(await a.text()),'marked in the ratings',await a.text());
  await a.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-top.png'});

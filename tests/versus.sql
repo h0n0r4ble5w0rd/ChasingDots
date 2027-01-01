@@ -343,6 +343,99 @@ select pg_temp.at('2027-07-01 00:05+00');
 select pg_temp.sure(pg_temp.series() -> 'holder' ->> 'name' = 'Club 1' and jsonb_array_length(pg_temp.series() -> 'table') = 0,
   'champions of June, and a clean table');
 select pg_temp.refused('select * from public.versus_team_cards', 'permission denied');
+
+-- ---------------------------------------------------------------------------
+-- Career teams. July 2027: rounds open Thursday the 1st, Monday the 5th and Thursday the 8th. Players 31 and 32 are in no club
+-- ---------------------------------------------------------------------------
+reset role;
+insert into auth.users values (pg_temp.id(31), 'v31'), (pg_temp.id(32), 'v32');
+insert into public.board (id, card) values (pg_temp.id(31), '{"name":"P31","ovr":200}'), (pg_temp.id(32), '{"name":"P32","ovr":200}');
+select pg_temp.at('2027-07-01 08:00+00');
+create function pg_temp.career(n int, team text, v numeric, edge numeric) returns void language plpgsql as $$
+declare r jsonb;
+begin
+  perform pg_temp.be(n);
+  r := public.versus_team_start('device-000' || n, jsonb_build_object('name', team,
+         'mates', (select jsonb_agg(jsonb_build_object('n', 'Mate ' || k, 'e', edge)) from generate_series(1, 5) k)));
+  perform public.versus_team_post((r ->> 'team')::date, 'device-000' || n, (select jsonb_agg(v) from generate_series(1, 10)));
+end $$;
+create function pg_temp.row(who text) returns jsonb language sql as
+  $$ select x from jsonb_array_elements(pg_temp.series() -> 'table') x where x ->> 'name' = who $$;
+grant execute on all functions in schema pg_temp to authenticated;
+set role authenticated;
+select pg_temp.be(31);
+select pg_temp.refused($q$select public.versus_team_start('device-00031')$q$, 'no_team');
+select pg_temp.refused($q$select public.versus_team_start('device-00031', '{"name":"  "}')$q$, 'no_team');
+select pg_temp.career(31, 'Harbour Kestrels', 9.5, 0);
+select pg_temp.sure((pg_temp.series() ->> 'shot')::boolean and not (pg_temp.series() ->> 'player')::boolean
+  and pg_temp.series() ->> 'crew' = 'Harbour Kestrels' and pg_temp.series() ->> 'club' = pg_temp.id(31)::text, 'a career team');
+select pg_temp.sure(jsonb_array_length(pg_temp.series() -> 'cards') = 4, 'you and three teammates: ' || (pg_temp.series() -> 'cards')::text);
+-- they shoot close to your card: 9.5 a shot, pulled up toward the kit's usual but never past a third of a ring
+select pg_temp.sure((select bool_and((x ->> 'score')::numeric between 83 and 112) and count(distinct x ->> 'score') > 1
+  from jsonb_array_elements(pg_temp.series() -> 'cards') x where x ->> 'mate' = 'true'), 'teammates shot their own cards');
+-- an edge is held to a quarter of a ring, however it's sent
+select pg_temp.career(32, 'Mill Herons', 9.0, 7);
+reset role;
+select pg_temp.sure((select bool_and((m ->> 'e')::numeric = .25 and (m ->> 'score')::numeric < 109.99)
+  from public.versus_team_cards t, jsonb_array_elements(t.mates) m where t.user_id = pg_temp.id(32)), 'edges clamped');
+set role authenticated;
+select pg_temp.at('2027-07-05 00:05+00');
+select pg_temp.be(31);
+select pg_temp.sure((pg_temp.row('Harbour Kestrels') ->> 'by') is not null and (pg_temp.row('Harbour Kestrels') ->> 'rounds')::int = 1
+  and pg_temp.row('Mill Herons') is not null, 'both on the table: ' || (pg_temp.series() -> 'table')::text);
+-- a move to another career team renames it, results and all
+select pg_temp.sure(public.versus_crew('Station Road Foxes'), 'renamed');
+select pg_temp.sure(pg_temp.row('Harbour Kestrels') is null and (pg_temp.row('Station Road Foxes') ->> 'rounds')::int = 1, 'the results came too');
+-- going it alone takes it off; coming back to a team puts the results back
+select pg_temp.sure(not public.versus_crew(null), 'alone');
+select pg_temp.sure(pg_temp.row('Station Road Foxes') is null and pg_temp.series() ->> 'club' is null and pg_temp.series() ->> 'crew' is null, 'off the table');
+select pg_temp.sure(public.versus_crew('North Gate Owls'), 'back on a team');
+select pg_temp.sure((pg_temp.row('North Gate Owls') ->> 'rounds')::int = 1, 'and back on the table');
+-- joining a player club ends it: this month's results go, and the club takes its place
+select pg_temp.career(31, 'North Gate Owls', 9.5, 0);
+-- (joined the way the game does it, so the trigger is tried under the player's own rights)
+select pg_temp.be(31);
+insert into public.club_members (club_id) values ('c0000000-0000-0000-0000-000000000001');
+select pg_temp.sure(pg_temp.row('North Gate Owls') is null and (pg_temp.series() ->> 'player')::boolean, 'gone at once');
+select pg_temp.sure(not public.versus_crew('North Gate Owls'), 'a club member has no career team');
+select pg_temp.sure((pg_temp.series() ->> 'shot')::boolean, 'one card a round, whichever team');
+select pg_temp.refused($q$select public.versus_team_start('device-00031')$q$, 'already_shot');
+select pg_temp.at('2027-07-08 00:05+00');
+select pg_temp.card(31, 9.0);
+select pg_temp.at('2027-07-12 00:05+00');
+select pg_temp.be(31);
+select pg_temp.sure(pg_temp.row('North Gate Owls') is null and pg_temp.row('Club 1') is not null, 'the player club is listed instead');
+-- and it stays gone if they leave the club and join a career team again
+reset role;
+delete from public.club_members where user_id = pg_temp.id(31);
+set role authenticated;
+select pg_temp.be(31);
+select pg_temp.sure(public.versus_crew('North Gate Owls'), 'a career team again');
+select pg_temp.sure(pg_temp.row('North Gate Owls') is null, 'the old results stay gone');
+-- a finished month keeps what it had
+select pg_temp.at('2027-08-01 00:05+00');
+select pg_temp.be(32);
+select pg_temp.sure(public.versus_crew(null) = false, 'player 32 leaves after the month');
+reset role;
+select pg_temp.sure(exists (select 1 from jsonb_array_elements(public.versus_team_table(202707)) x where x ->> 'name' = 'Mill Herons'), 'July keeps its teams');
+-- a team left before the month was out stays out of that month, even if its player comes back later
+insert into auth.users values (pg_temp.id(33), 'v33');
+insert into public.board (id, card) values (pg_temp.id(33), '{"name":"P33","ovr":200}');
+select pg_temp.at('2027-09-02 08:00+00');
+set role authenticated;
+select pg_temp.career(33, 'Orchard Swifts', 9.5, 0);
+select pg_temp.at('2027-09-20 12:00+00');
+select pg_temp.be(33);
+select pg_temp.sure(not public.versus_crew(null), 'left in September');
+select pg_temp.at('2027-10-10 12:00+00');
+select pg_temp.be(33);
+select pg_temp.sure(public.versus_crew('Orchard Swifts'), 'back in October');
+reset role;
+select pg_temp.sure(not exists (select 1 from jsonb_array_elements(public.versus_team_table(202709)) x where x ->> 'name' = 'Orchard Swifts'), 'September is not rewritten');
+select pg_temp.sure(exists (select 1 from jsonb_array_elements(public.versus_team_table(202707)) x where x ->> 'name' = 'Mill Herons'), 'July is untouched');
+set role authenticated;
+select pg_temp.refused('select * from public.versus_crews', 'permission denied');
+select pg_temp.refused('select public.versus_mate(''{}'', 9)', 'permission denied');
 reset role;
 \echo 'postal matches: all passed'
 

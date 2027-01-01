@@ -1,6 +1,9 @@
 // Patch notes, newest first. The newest v here must match version.json: tests/load.cjs checks it.
 // ver is the number players see. CLAUDE.md says which of its four numbers a release raises
 const PATCHES=[
+ {ver:'2.0.0.4',v:'2027-01-01.6',date:'January 1, 2027',title:'Career teams in the team series',notes:[
+  ['Team series',['If you’re on one of the game’s teams, you now shoot the monthly series with them. Your teammates’ cards are worked out when yours goes in','Move to another of the game’s teams and your entry takes the new name and keeps its results','Join a player team and it takes the place of your old entry','Leave teams altogether and the entry is hidden until you join one again']],
+  ['Fixed',['Teams’ Champions can now share their title card']]]},
  {ver:'2.0.0.3',v:'2027-01-01.5',date:'January 1, 2027',title:'Scores to a thousandth',notes:[
   ['Fixed',['Multiplayer cards are now kept to a thousandth, with the perfect 11 counted in full. Since 2.0 they had been saved to tenths','Cards already sent in stay as they were saved','The leaderboard takes averages above 10.9']]]},
  {ver:'2.0.0.2',v:'2027-01-01.4',date:'January 1, 2027',title:'Queues, groups, brackets and lanes',notes:[

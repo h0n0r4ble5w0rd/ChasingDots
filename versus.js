@@ -1,6 +1,7 @@
 // 2.0 multiplayer: postal matches. You join one of four queues, and when the lobby starts everyone has two days to
 // shoot one series of 10. Nothing about it can be automated, and nothing from a match touches your career.
-// Each month also has a knock-out for the title of World Champion, and a series between player teams.
+// Each month also has a knock-out for the title of World Champion, and a series between teams: player clubs, and
+// the teams careers are on, where the game plays the teammates.
 // The rules, the ratings and the calendar live in versus.sql; this is the page, and the line you shoot from.
 const VSKEY='chasingdots.versus'; // this device's mark, a card half shot, and a card waiting to be sent
 const VS={state:'idle',data:null,at:0,busy:null,msg:'',real:null,tab:'match'};
@@ -21,6 +22,16 @@ function vsStore(set){
  s={...s,...set};s.device=s.device||Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
  try{localStorage.setItem(VSKEY,JSON.stringify(s))}catch{}
  return s}
+
+/* ---------- A career team in the series ---------- */
+// the team this career shoots for, when it isn't a player club
+const vsCrew=()=>C&&!C.versus&&C.kid==null&&onTeam()&&C.team!=='mp'?C.club.trim().slice(0,40).trim()||null:null;
+// who lines up beside you, and how much better or worse than you each of them is, in rings a shot
+const vsMates=()=>teamLineup('ar10').map(m=>({n:m.n,e:r3(clamp((m.e-rating())*.026,-.25,.25))}));
+// the database goes by the team's name: a move renames it, and leaving takes it off the table. True if it changed
+async function vsCrewSync(S){
+ if(!S||!('crew' in S)||S.player||!C||C.versus||C.kid!=null||S.crew===vsCrew())return false;
+ return !(await vsCall('versus_crew',{p_name:vsCrew()})).error}
 
 /* ---------- The career that shoots a postal match ----------
    It's a stand-in, swapped in for the length of the match and never saved. A kit match is the kit and nothing else.
@@ -83,7 +94,7 @@ function vsDone(){
 const VSWHY=[[/match_closed/,'That match has closed.'],[/not_invited/,'You aren’t in that match.'],[/not_started/,'That lobby hasn’t filled yet.'],[/started_elsewhere/,'That card was started on another device. Finish it there.'],
  [/already_shot/,'Your card for that match is already in.'],[/too_many_matches/,'You already have eight matches going. Wait for one to finish.'],[/cannot_leave/,'That lobby has filled, so the match stands.'],
  [/bad_card/,'That card didn’t add up, so it wasn’t taken.'],
- [/cup_closed/,'Entry for this month has closed.'],[/cup_full/,'The Tempest League is full this month.'],[/already_in/,'You’re already in a bracket this month.'],[/not_yet/,'The first bracket is still taking entries.'],[/no_team/,'Join or found a player team first.']];
+ [/cup_closed/,'Entry for this month has closed.'],[/cup_full/,'The Tempest League is full this month.'],[/already_in/,'You’re already in a bracket this month.'],[/not_yet/,'The first bracket is still taking entries.'],[/no_team/,'Join a team first.']];
 const vsWhy=e=>VSWHY.find(([re])=>re.test(e?.message||''))?.[1]||'That didn’t work just now. Try again in a little while.';
 const vsReady=()=>!!(liveSet()&&LIVE.on&&LIVE.uid);
 async function vsCall(fn,args){
@@ -96,7 +107,8 @@ function vsRead(){
   if(!await liveConnect()||!LIVE.uid)return;
   if(VS.state!=='ok')await saveCard(); // the database takes your name from your leaderboard card
   await vsSend(true);
-  const r=await vsCall('versus_list');
+  let r=await vsCall('versus_list');
+  if(!r.error&&await vsCrewSync(r.data.series))r=await vsCall('versus_list');
   if(r.error){VS.state=vsAbsent(r.error)?'off':'error';return}
   VS.data=r.data;VS.state='ok';vsNews()})().catch(()=>{VS.state='error'}).finally(()=>{VS.busy=null;VS.at=Date.now()})}
 // a finished card waits on this device until the database has taken it
@@ -114,7 +126,7 @@ async function vsDo(f){ // one thing at a time, then read it back
  const r=await f();if(r?.error)VS.msg=vsWhy(r.error);
  await VS.busy;await vsRead();vsPaint(true);return r}
 async function vsGo(id){
- const r=await (id==='team'?vsCall('versus_team_start',{p_device:vsStore().device}):vsCall('versus_start',{p_match:id,p_device:vsStore().device}));
+ const r=await (id==='team'?vsCall('versus_team_start',{p_device:vsStore().device,...(!VS.data.series.player&&{p_team:{name:vsCrew(),mates:vsMates()}})}):vsCall('versus_start',{p_match:id,p_device:vsStore().device}));
  if(r.error){VS.msg=vsWhy(r.error);await vsRead();vsPaint(true);return}
  firstMatch(r.data.class,()=>vsShoot(r.data))}
 
@@ -207,16 +219,18 @@ function vsCupHTML(D){
 function vsSeriesHTML(D){
  const S=D.series;if(!S)return '';
  const me=D.me.id,mine=S.cards.find(q=>q.id===me),kept=vsStore().run?.id==='team:'+S.round,month=vsMonth(S.month);
+ const crew=!S.player&&vsCrew(),done=S.shot??mine?.posted;
  return `${S.holder?`<p class="vschamp">${ic('star')} <span><b>${esc(S.holder.name)}</b> are the Teams’ Champions for ${vsMonth(vsBefore(S.month))}</span></p>`:''}
  <h3>${vsArt(S.month).name} team series</h3>
- <p class="nums">The Tempest League’s team table for ${month}. Two rounds a week, 10 shots each. A team’s best three cards count.</p>
- ${S.holder&&S.holder.id===S.club?'<div class="acts"><button type="button" class="alt" data-tlcard="teamchamps">Share your champions card</button></div>':''}
+ <p class="nums">The Tempest League’s team table for ${month}, player clubs and career teams together. Two rounds a week, 10 shots each. A team’s best three cards count.</p>
+ ${S.holder&&S.holder.club===S.club?'<div class="acts"><button type="button" class="alt" data-tlcard="teamchamps">Share your champions card</button></div>':''}
  <p>This round ${vsCloses(S.closes).replace(/^C/,'c')}. The draw gave the <b>${VKITS[S.kit].name.toLowerCase()}</b>.</p>
- ${!S.club?'<p>Join or found a player team under Team to shoot in the series.</p>'
-  :`${mine?.posted?'':`<div class="acts"><button type="button" class="go" data-vsgo="team">${kept||mine?'Finish your team card':'Shoot your team card'}</button></div>`}
+ ${!S.player&&!crew?'<p>Join a team under Team to shoot in the series.</p>'
+  :`${crew?`<p>You shoot for <b>${esc(crew)}</b>. Your teammates shoot their cards when yours goes in.</p>`:''}
+  ${done?(mine?.posted?'':'<p class="nums">Your card for this round is already in.</p>'):`<div class="acts"><button type="button" class="go" data-vsgo="team">${kept||mine?'Finish your team card':'Shoot your team card'}</button></div>`}
   ${S.cards.some(q=>q.posted)?sheet(['Your team this round','Card'],S.cards.filter(q=>q.posted).map((q,i)=>[esc(q.name)+(q.id===me?' (you)':''),`${Number(q.score).toFixed(3)}${i>2?' (not counted)':''}`])):'<p class="nums">Nobody in your team has shot this round yet.</p>'}`}
  <h4>The table</h4>
- ${S.table.length?sheet(['Team','Points','Rounds','Average','Lowest','Highest'],S.table.map((t,i)=>[`${i+1}. ${esc(t.name)}${t.club===S.club?' (yours)':''}`,t.points,t.rounds,t.avg.toFixed(3),t.low.toFixed(3),t.high.toFixed(3)]))+'<p class="nums">Ties go to team average.</p>'
+ ${S.table.length?sheet(['Team','Points','Rounds','Average','Lowest','Highest'],S.table.map((t,i)=>[`${i+1}. ${esc(t.name)}${t.club===S.club?' (yours)':t.by?` <small>with ${esc(t.by)}</small>`:''}`,t.points,t.rounds,t.avg.toFixed(3),t.low.toFixed(3),t.high.toFixed(3)]))+'<p class="nums">Ties go to team average.</p>'
   :'<p class="nums">The first points go up when this month’s first round closes.</p>'}`}
 function vsTopHTML(D){
  const champ=D.cup?.holder?.id;
@@ -236,7 +250,7 @@ function vsHTML(){
  if(VS.state!=='ok'||!VS.data)return '<p role="status">Looking for matches.</p>';
  const D=VS.data,me=D.me,send=vsStore().send,S=D.series,turn=vsWaiting();
  // a count of what's waiting on you in each part
- const due={match:turn.filter(m=>!m.cup).length,cup:turn.filter(m=>m.cup).length,series:S?.club&&!S.cards.find(q=>q.id===me.id)?.posted?1:0};
+ const due={match:turn.filter(m=>!m.cup).length,cup:turn.filter(m=>m.cup).length,series:(S?.player||vsCrew())&&!(S.shot??S.cards.find(q=>q.id===me.id)?.posted)?1:0};
  return `<div class="rating vsme"><i${me.rating>99?' class="three"':''}>${me.rating}</i><div><b>Your rating</b><span>${me.played===1?'1 match':`${me.played} matches`}, ${me.won} won. Ratings drop a little each month.</span></div></div>
  ${VS.msg?`<p class="lock" role="alert">${VS.msg}</p>`:''}${send?'<p class="lock">A finished card is waiting to be sent. <button type="button" class="link" id="vsagain">Send it now</button></p>':''}
  <div class="secs vstabs" role="group" aria-label="Parts of multiplayer">${VTABS.map(([id,name])=>`<button type="button" data-vt="${id}" aria-pressed="${VS.tab===id}">${name}${due[id]?`<b>${due[id]}</b>`:''}</button>`).join('')}</div>
