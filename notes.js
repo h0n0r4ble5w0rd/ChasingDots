@@ -1,6 +1,10 @@
 // Patch notes, newest first. The newest v here must match version.json: tests/load.cjs checks it.
 // ver is the number players see. CLAUDE.md says which of its four numbers a release raises
 const PATCHES=[
+ {ver:'2.0.0.6',v:'2027-01-01.8',date:'January 1, 2027',title:'January’s events start sooner',notes:[
+  ['Tempest League',['Shooting opens Sunday, January 3 at 4 p.m. Pacific instead of the 7th. Enter before then','Catch-up brackets follow from Tuesday, January 5']],
+  ['Team series',['The round that opened on New Year’s Eve counts for January, so January’s table starts with it']],
+  ['Player clubs',['The player club from before 2.0 has been closed']]]},
  {ver:'2.0.0.5',v:'2027-01-01.7',date:'January 1, 2027',title:'Leaderboard, team series and earnings',notes:[
   ['Leaderboard',['Two pickers, what to look at and what to rank it by, in place of the rows of tabs and buttons','New: rank by each proficiency, and by how you shoot (tens or better, clean breaks, shots off the heartbeat, shots fired)','More ways to rank each discipline: steadiest, matches shot, mastery stars and hardest win, beside average, best and last ten','Shorter rows. The rest is on each player’s profile']],
   ['Team series',['The team on your career is the one you shoot for, including for members of a player team from before 2.0 who have since moved to one of the game’s teams','So it’s even for everyone, cards already shot this round were set aside. If you’d shot yours, shoot it again by Sunday, January 3 at 4 p.m. Pacific']],

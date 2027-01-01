@@ -485,12 +485,19 @@ create or replace function public.versus_month_start(m integer) returns timestam
 language sql stable set search_path = '' as $$ select make_timestamptz(m / 100, m % 100, 1, 0, 0, 0, 'UTC') $$;
 create or replace function public.versus_month_before(m integer) returns integer
 language sql stable set search_path = '' as $$ select public.versus_month(public.versus_month_start(m) - interval '1 day') $$;
--- in the main bracket round 1 opens on the 8th, and each round lasts two days
+-- in the main bracket round 1 opens on the 8th, and each round lasts two days. The first one, January 2027, opens
+-- on the 4th so nobody waits a week for the launch month
 create or replace function public.versus_cup_opens(m integer, r integer) returns timestamptz
-language sql stable set search_path = '' as $$ select public.versus_month_start(m) + make_interval(hours => 24 * (7 + 2 * (r - 1))) $$;
--- when catch-up brackets can open: each time a round ends, every other day from the 10th to the 24th
+language sql stable set search_path = '' as $$
+  select public.versus_month_start(m) + make_interval(hours => 24 * (case when m = 202701 then 3 else 7 end + 2 * (r - 1)))
+$$;
+-- when catch-up brackets can open: each time a round ends, every other day up to the 24th
 create or replace function public.versus_cup_slots(m integer) returns setof timestamptz
-language sql stable set search_path = '' as $$ select public.versus_cup_opens(m, k) from generate_series(2, 9) k $$;
+language sql stable set search_path = '' as $$
+  select public.versus_cup_opens(m, k) from generate_series(2, case when m = 202701 then 11 else 9 end) k
+$$;
+-- January's bracket may already be on file with the old opening day. Once it has been drawn this does nothing
+update public.versus_cups set opens = public.versus_cup_opens(month, 1) where month = 202701 and bracket = 0 and round = 0;
 -- no more than two open in one week, Monday to Sunday (UTC)
 create or replace function public.versus_cup_room(moment timestamptz) returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -750,6 +757,11 @@ create or replace function public.versus_team_ends(r date) returns timestamptz
 language sql stable set search_path = '' as $$
   select (r + case when extract(isodow from r) = 1 then 3 else 4 end)::timestamp at time zone 'utc'
 $$;
+-- A round counts for the month it starts in. The first one opened on New Year's Eve and counts for January
+create or replace function public.versus_team_month(r date) returns integer
+language sql stable set search_path = '' as $$
+  select case when r = date '2026-12-31' then 202701 else to_char(r, 'YYYYMM')::integer end
+$$;
 
 -- The month's table. In each finished round a team's three best cards count; the best of N teams takes N points,
 -- the next N - 1, and so on. Level on points: team average, then the lowest shooter's average, then the highest's.
@@ -760,7 +772,7 @@ language sql stable security definer set search_path = '' as $$
     select t.round, coalesce(t.club_id, t.user_id) as team, t.user_id, t.score, t.inners, t.posted_at, t.mates, t.club_id is null as career
       from public.versus_team_cards t
       left join public.versus_crews w on w.user_id = t.user_id and t.club_id is null
-     where t.posted_at is not null and to_char(t.round, 'YYYYMM')::integer = p_month
+     where t.posted_at is not null and public.versus_team_month(t.round) = p_month
        and public.versus_team_ends(t.round) <= public.versus_now()
        -- a career team counts unless it was left before the month was out
        and (t.club_id is not null or not t.gone and (w.left_at is null or public.versus_month(w.left_at) > p_month))
@@ -811,7 +823,7 @@ begin
     if club is null then return false; end if;
     -- as on joining: a career team's cards from this month go. The team keeps its name for finished months
     update public.versus_team_cards set gone = true
-     where user_id = me and club_id is null and to_char(round, 'YYYYMM')::integer >= public.versus_month();
+     where user_id = me and club_id is null and public.versus_team_month(round) >= public.versus_month();
     insert into public.versus_crews (user_id, name, on_club) values (me, club, true)
       on conflict (user_id) do update set on_club = true, left_at = null;
     return true;
@@ -828,7 +840,7 @@ begin
   -- back after a month they weren't there to finish: that month's table stays as it ended, without them
   update public.versus_team_cards t set gone = true from public.versus_crews w
    where w.user_id = me and t.user_id = me and t.club_id is null and public.versus_month(w.left_at) < public.versus_month()
-     and to_char(t.round, 'YYYYMM')::integer = public.versus_month(w.left_at) and w.left_at is not null;
+     and public.versus_team_month(t.round) = public.versus_month(w.left_at) and w.left_at is not null;
   insert into public.versus_crews (user_id, name) values (me, called)
     on conflict (user_id) do update set name = excluded.name, left_at = null, on_club = false;
   return true;
@@ -844,7 +856,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   update public.versus_crews set on_club = true, left_at = null where user_id = new.user_id;
   update public.versus_team_cards set gone = true
-   where user_id = new.user_id and club_id is null and to_char(round, 'YYYYMM')::integer >= public.versus_month();
+   where user_id = new.user_id and club_id is null and public.versus_team_month(round) >= public.versus_month();
   return new;
 end $$;
 drop trigger if exists versus_crew_left on public.club_members;
@@ -982,7 +994,7 @@ revoke all on function
   public.versus_cup_slots(integer), public.versus_cup_room(timestamptz), public.versus_cup_late(), public.versus_cup_drawn(uuid, integer),
   public.versus_cup_draw(integer, integer), public.versus_cup_preview(integer, boolean), public.versus_cup_wait(boolean),
   public.versus_cup_turn(), public.versus_cup_join(boolean), public.versus_who(uuid), public.versus_cup_view(uuid),
-  public.versus_team_round(timestamptz), public.versus_team_ends(date), public.versus_team_table(integer),
+  public.versus_team_round(timestamptz), public.versus_team_ends(date), public.versus_team_month(date), public.versus_team_table(integer),
   public.versus_team_start(text, jsonb), public.versus_team_post(date, text, jsonb), public.versus_series_view(uuid), public.versus_team_kit(date),
   public.versus_side(text, boolean), public.versus_crew(text), public.versus_crew_left(), public.versus_gauss(), public.versus_mate(jsonb, numeric),
   public.versus_now(), public.versus_month(timestamptz), public.versus_decayed(integer, integer), public.versus_turn(),

@@ -192,6 +192,11 @@ select pg_temp.pair() from generate_series(1, 8);
 reset role;
 select pg_temp.sure((select count(distinct kit) from public.versus_matches where format = 'kit' and started_at is not null) > 1, 'the kit is not always the same one');
 select pg_temp.sure((select count(distinct public.versus_team_kit(d::date)) from generate_series('2027-06-07'::timestamptz, '2027-09-07'::timestamptz, interval '3 days') d) = 3, 'team rounds draw all three');
+select pg_temp.sure(public.versus_cup_opens(202701, 1) = '2027-01-04 00:00+00' and public.versus_cup_opens(202702, 1) = '2027-02-08 00:00+00', 'January opens sooner, later months on the 8th');
+select pg_temp.sure((select min(t) = '2027-01-06 00:00+00' and max(t) = '2027-01-24 00:00+00' from public.versus_cup_slots(202701) t)
+  and (select min(t) = '2027-02-10 00:00+00' and max(t) = '2027-02-24 00:00+00' from public.versus_cup_slots(202702) t), 'catch-up brackets follow the first round');
+select pg_temp.sure(public.versus_team_month('2026-12-31') = 202701 and public.versus_team_month('2027-01-28') = 202701
+  and public.versus_team_month('2027-06-28') = 202706, 'the first team round counts for January');
 set role authenticated;
 select pg_temp.be(1);
 select pg_temp.refused($q$select public.versus_queue('kit', 'duel')$q$, 'too_many_matches');

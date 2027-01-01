@@ -200,7 +200,7 @@ function vsLateHTML(c,me){
  const list=c.waiting_mine?`<p>You’re on the list${others?`, with ${plural(others,'other')}`:''}. ${c.next_late?`The next bracket can open ${vsWhen(c.next_late)}${others?'':', if one more joins'}.`:'No more brackets can open this month.'}</p><div class="acts"><button type="button" class="alt" id="vswait">Leave the list</button></div>`
   :c.can_wait?`<p>${plural(c.waiting,'shooter')} waiting.${c.next_late?` The next bracket can open ${vsWhen(c.next_late)}.`:''}</p><div class="acts"><button type="button" class="go" id="vswait">Join the next bracket</button></div>`:'';
  return `<h3>Catch-up brackets</h3>
- <p class="nums">Joined late? Catch-up brackets run from the 10th to the 24th.</p>${list}
+ <p class="nums">Joined late? Catch-up brackets follow the first round, up to two a week, until the 24th.</p>${list}
  ${c.next_draw?.size?`<h4>The next one so far</h4>${vsDrawHTML(c.next_draw,me,true)}`:''}
  ${late.map(l=>{const title=`Bracket ${l.bracket}${vsMonth(l.month)!==vsMonth(c.month)?`, ${vsMonth(l.month)}`:''}`,
    state=l.done?(l.winner?`Won by ${esc(l.winner.name)}${l.winner.id===me?' (you)':''}`:'Nobody shot the final'):`${vsRound(l.size,l.round)}. ${vsCloses(l.closes)}`;
@@ -209,7 +209,7 @@ function vsCupHTML(D){
  const c=D.cup;if(!c)return '';
  const month=vsMonth(c.month),entering=!c.done&&!c.round,me=D.me.id,turn=vsWaiting().filter(m=>m.cup),wait=D.matches.filter(m=>m.cup&&!m.done&&vsMine(m)?.posted);
  const next=c.mine||c.can_wait||c.waiting_mine?'':' Entry for the next one opens on the 1st.';
- return `${tlBanner(vsArt(c.month),`A knock-out, 10 shots a tie, with a random kit. Enter in the first week of ${month}.`)}
+ return `${tlBanner(vsArt(c.month),`A knock-out, 10 shots a tie, with a random kit. Enter before shooting opens.`)}
  ${c.holder?`<p class="vschamp">${ic('star')} <span><b>${esc(c.holder.name)}</b> is World Champion for ${month}</span></p>`:''}
  ${c.holder?.id===me?'<div class="acts"><button type="button" class="alt" data-tlcard="champion">Share your champion card</button></div>':''}
  ${turn.length?`<h3>Your turn</h3><div class="cards">${turn.map(vsTurnCard).join('')}</div>`:''}${wait.length?`<div class="cards">${wait.map(vsWaitCard).join('')}</div>`:''}
@@ -219,7 +219,7 @@ function vsCupHTML(D){
   :c.done?`<p>${c.champion?`<b>${esc(c.champion.name)}</b> won it.`:c.size?'Nobody shot the final, so there is no champion.':'Too few entered to shoot it this month.'}${next}</p>`
   :`<p>${vsRound(c.size,c.round)}. ${vsCloses(c.round_closes)}.${next}</p>`}
  ${entering?(c.preview?.size?`<p class="nums">The bracket so far. Shooting opens ${vsWhen(c.entry_closes)}; until then places move as others enter, and any still open become byes.</p>${vsDrawHTML(c.preview,me,true)}`:''):vsDrawHTML(c,me)}
- ${entering?'<p class="nums">Catch-up brackets open from the 10th.</p>':vsLateHTML(c,me)}`}
+ ${entering?'<p class="nums">Catch-up brackets open after the first round.</p>':vsLateHTML(c,me)}`}
 function vsSeriesHTML(D){
  const S=D.series;if(!S)return '';
  const me=D.me.id,mine=S.cards.find(q=>q.id===me),kept=vsStore().run?.id==='team:'+S.round,month=vsMonth(S.month);
