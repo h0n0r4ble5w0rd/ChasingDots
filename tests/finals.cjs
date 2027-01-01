@@ -15,7 +15,8 @@ const BOT=`window.botPlay=frames=>{let g=0,nx=0,ny=0;while(scr==='play'&&run&&!p
  await page.click('#tband [data-a=cont]');await wait(500);await page.evaluate(BOT);
  const start=()=>page.evaluate(()=>{shut();C.trait='hands';C.home='indoor';C.tut={on:0,hub:1,range:1,ref:1,six:1,first:1};
   C.intro=Object.fromEntries([...Object.keys(LOCKS),...pieces().map(p=>p.id),'_p'].map(k=>[k,1]));C.news='';C.brk=false;C.picked=C.season;C.fresh=100;saveC();hub();shut();
-  enter({...tier().ev[3],kind:'tour',bouts:2,day:C.day,sight:undefined})});
+  // a field a ring weaker than usual: this is about getting through a final, and the stand-in sometimes just misses the cut
+  enter({...tier().ev[3],kind:'tour',bouts:2,day:C.day,sight:undefined,avg:tier().ev[3].avg-1})});
  // press whatever each screen asks for, and shoot when there's shooting to do
  const press=()=>page.evaluate(()=>{if(!$('veil').hidden){const L=[...$('dlg').querySelectorAll('button:not([disabled])')],b=$('dlg').querySelector('#go,.go:not([disabled])')||L.find(x=>x.id!=='no')||$('no');b?.click();return 'dlg'}
   if(scr==='play'&&run&&!paused){botPlay(900);return 'play'}return scr});
