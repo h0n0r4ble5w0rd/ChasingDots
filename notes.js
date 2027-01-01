@@ -1,6 +1,10 @@
 // Patch notes, newest first. The newest v here must match version.json: tests/load.cjs checks it.
 // ver is the number players see: a major update raises the middle number, a small one adds a third. The overhaul is 2.0
 const PATCHES=[
+ {ver:'2.0.0.2',v:'2027-01-01.4',date:'January 1, 2027',title:'Queues, groups, brackets and lanes',notes:[
+  ['Multiplayer',['Every queue shows how many are waiting','The discipline changes every 4 hours instead of every week','Group lobbies take 3 to 12 shooters: they start with 12, or 4 hours after the third joins, with a countdown']],
+  ['Tempest League',['The bracket is there from the first entry and fills in as shooters join. Shooting still opens on the 8th','It is drawn round by round, side by side, with the catch-up bracket shown filling too']],
+  ['Fixed',['The number under your target is now the lane you were given, not always 3']]]},
  {ver:'2.0.0.1',v:'2027-01-01.3',date:'January 1, 2027',title:'Dials, planner, sound and a harder start',notes:[
   ['Fixed',['The elevation dial goes below zero again, outdoors and on Test it out']],
   ['Back from your first season',['The planner, which fills your free days from a routine','Buying upgrades in bulk, at the top of the shop']],

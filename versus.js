@@ -1,14 +1,14 @@
-// 2.0 multiplayer: postal matches. You join one of four queues, and when the lobby fills everyone has two days to
+// 2.0 multiplayer: postal matches. You join one of four queues, and when the lobby starts everyone has two days to
 // shoot one series of 10. Nothing about it can be automated, and nothing from a match touches your career.
 // Each month also has a knock-out for the title of World Champion, and a series between player teams.
 // The rules, the ratings and the calendar live in versus.sql; this is the page, and the line you shoot from.
 const VSKEY='chasingdots.versus'; // this device's mark, a card half shot, and a card waiting to be sent
 const VS={state:'idle',data:null,at:0,busy:null,msg:'',real:null,tab:'match'};
-// the queues: kit or professional, against one other or in a group. The discipline changes each week
+// the queues: kit or professional, against one other or in a group of 3 to 12. The discipline changes every 4 hours
 const VQUEUES=[['kit','duel','Kit, 1 against 1','A kit is drawn when the lobby fills, and you both get it. Only your own hands differ.'],
- ['kit','group','Kit, group','One drawn kit for the whole group, four shooters.'],
+ ['kit','group','Kit, group','One drawn kit for the whole group, 3 to 12 shooters.'],
  ['pro','duel','Professional, 1 against 1','Your own career: skills, gear, coaches and club. It isn’t an even match.'],
- ['pro','group','Professional, group','Your own careers, four shooters.']];
+ ['pro','group','Professional, group','Your own careers, 3 to 12 shooters.']];
 // the three kits: the same numbers and the same gear for everyone who shoots one
 const VKITS={1:{name:'Club kit',stat:45,gear:1,tier:1,text:'Modest numbers and a first set of gear. The hold moves a lot.'},
  2:{name:'National kit',stat:60,gear:2,tier:2,text:'A trained shooter with good gear.'},
@@ -151,24 +151,33 @@ function vsDoneHTML(m){
  return `<article class="card vsm wide"><div class="who"><h3>${vsName(m)}</h3></div><div class="vsres">${sheet(['Shooter','Place','Score','Rating'],m.entries.map(e=>[esc(e.name)+(e.id===VS.data.me.id?' (you)':''),ordinal(e.place),e.posted?Number(e.score).toFixed(3):'Not shot',`${e.became} (${vsSwing(e)})`]))}</div></article>`}
 const vsWaitCard=m=>`<article class="card vsm"><div class="who"><h3>${vsName(m)}</h3><span>${vsCloses(m.closes)}</span></div><p class="nums">Your card: ${Number(vsMine(m).score).toFixed(3)}. ${vsWho(m)}</p></article>`;
 function vsQueueCard([format,size,name,text],D){
- const seats=size==='duel'?2:4,m=D.matches.find(m=>!m.done&&!m.started&&m.format===format&&m.seats===seats);
- return `<article class="card vsm${m?' sel':''}"><div class="who"><h3>${name}</h3></div><p class="nums">${text}</p><footer>${m
-  ?`<span>${m.entries.length} of ${seats} in. Waiting.</span><button type="button" class="alt" data-vsno="${m.id}">Leave the queue</button>`
-  :`<span></span><button type="button" class="go" data-vsq="${format}:${size}">Join the queue</button>`}</footer></article>`}
+ const seats=size==='duel'?2:12,m=D.matches.find(m=>!m.done&&!m.started&&m.format===format&&m.seats===seats);
+ const q=D.queues?.[`${format}:${size}`],n=q?.waiting||0,when=q?.starts?` Starts ${vsWhen(q.starts)}.`:'';
+ const mine=m&&(size==='duel'?`1 of 2 in. Waiting.`:`${m.entries.length} of 12 in.${when||` ${3-m.entries.length} more to start.`}`);
+ return `<article class="card vsm${m?' sel':''}"><div class="who"><h3>${name}</h3><span class="vsn${n?' some':''}"><b>${n}</b> in queue</span></div><p class="nums">${text}</p><footer>${m
+  ?`<span>${mine}</span><button type="button" class="alt" data-vsno="${m.id}">Leave the queue</button>`
+  :`<span>${when.trim()}</span><button type="button" class="go" data-vsq="${format}:${size}">Join the queue</button>`}</footer></article>`}
 function vsMatchHTML(D){
- const turn=vsWaiting().filter(m=>!m.cup),wait=D.matches.filter(m=>!m.done&&!m.cup&&vsMine(m)?.posted),done=D.matches.filter(m=>m.done).slice(0,8),week=CLASSES[D.week];
+ const turn=vsWaiting().filter(m=>!m.cup),wait=D.matches.filter(m=>!m.done&&!m.cup&&vsMine(m)?.posted),done=D.matches.filter(m=>m.done).slice(0,8),now=CLASSES[D.class||D.week];
  return `${turn.length?`<h3>Your turn</h3><div class="cards">${turn.map(vsTurnCard).join('')}</div>`:''}
  ${wait.length?`<h3>Waiting on others</h3><div class="cards">${wait.map(vsWaitCard).join('')}</div>`:''}
  <h3>Join a queue</h3>
- <p class="nums">10 shots, two days to shoot them. This week: <b>${week.name}</b>. Kit queues hand everyone the same random kit.</p>
+ <p class="nums">10 shots, two days to shoot them. Now: <b>${now.name}</b>${D.turns?`, changing ${vsWhen(D.turns)}`:''}. A match shoots whatever is showing when it starts. A group starts with 12, or 4 hours after the third joins.</p>
  <div class="cards vsq">${VQUEUES.map(q=>vsQueueCard(q,D)).join('')}</div>
  ${done.length?`<h3>Results</h3><div class="cards">${done.map(vsDoneHTML).join('')}</div>`:''}`}
-// one bracket's rounds, the latest first
-function vsDrawHTML(b,me){
- const side=(t,who,score)=>who?`<b${t.winner===who.id?' class="through"':''}>${esc(who.name)}${who.id===me?' (you)':''}</b>${score!=null?` ${Number(score).toFixed(3)}`:''}`:'<i>No one</i>';
- return [...new Set(b.ties.map(t=>t.round))].map(r=>`<h4>${vsRound(b.size,r)}</h4><ul class="draw">${b.ties.filter(t=>t.round===r).map(t=>`<li>${side(t,t.a,t.sa)}<span>${t.b?'against':'goes through'}</span>${t.b?side(t,t.b,t.sb):''}</li>`).join('')}</ul>`).join('')}
+// a bracket, a column for each round. Rounds still to come are there from the start, waiting for their winners.
+// `open` is a draw that isn't made yet: the empty places can still be taken
+function vsDrawHTML(b,me,open){
+ if(!b?.size)return '';
+ const side=(who,score,winner,empty)=>who?`<p class="${winner===who.id?'through':''}${who.id===me?' me':''}"><b>${esc(who.name)}${who.id===me?' (you)':''}</b>${score!=null?`<span>${Number(score).toFixed(3)}</span>`:''}</p>`:`<p class="empty"><i>${empty}</i></p>`;
+ const rounds=Math.round(Math.log2(b.size));
+ return `<div class="bracket" tabindex="0" role="group" aria-label="The bracket">${Array.from({length:rounds},(_,i)=>{const r=i+1;
+  return `<section><h4>${vsRound(b.size,r)}</h4><ul class="draw">${Array.from({length:b.size/2**r},(_,j)=>{
+   const t=b.ties.find(t=>t.round===r&&t.slot===j+1)||{},none=open&&r===1?'Open place':r===1||t.done?'No one':'To be decided';
+   return `<li>${side(t.a,t.sa,t.winner,none)}${side(t.b,t.sb,t.winner,t.a&&t.done&&!t.b?'Goes through':none)}</li>`}).join('')}</ul></section>`}).join('')}</div>`}
 const vsWhen=at=>{const d=new Date(at),h=(d-new Date(VS.data?.now||Date.now()))/36e5;
- return h<24?`in ${plural(Math.max(1,Math.floor(h)),'hour')}`:`on ${d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}`};
+ const min=Math.max(1,Math.ceil(h*60)),hr=Math.floor(min/60); // close to, the minutes matter
+ return h<6?`in ${[hr&&plural(hr,'hour'),min%60&&plural(min%60,'minute')].filter(Boolean).join(' ')}`:h<24?`in ${plural(Math.floor(h),'hour')}`:`on ${d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}`};
 // for those who missed the first bracket: the list for the next one, and the ones already going
 function vsLateHTML(c,me){
  const late=c.late||[],others=c.waiting-(c.waiting_mine?1:0);
@@ -176,6 +185,7 @@ function vsLateHTML(c,me){
   :c.can_wait?`<p>${plural(c.waiting,'shooter')} waiting.${c.next_late?` The next bracket can open ${vsWhen(c.next_late)}.`:''}</p><div class="acts"><button type="button" class="go" id="vswait">Join the next bracket</button></div>`:'';
  return `<h3>Catch-up brackets</h3>
  <p class="nums">Joined late? Catch-up brackets run from the 10th to the 24th.</p>${list}
+ ${c.next_draw?.size?`<h4>The next one so far</h4>${vsDrawHTML(c.next_draw,me,true)}`:''}
  ${late.map(l=>{const title=`Bracket ${l.bracket}${vsMonth(l.month)!==vsMonth(c.month)?`, ${vsMonth(l.month)}`:''}`,
    state=l.done?(l.winner?`Won by ${esc(l.winner.name)}${l.winner.id===me?' (you)':''}`:'Nobody shot the final'):`${vsRound(l.size,l.round)}. ${vsCloses(l.closes)}`;
   return l.mine?`<h4>${title}, yours</h4><p class="nums">${state}.</p>${vsDrawHTML(l,me)}`:`<p class="nums"><b>${title}:</b> ${state}.</p>`}).join('')}`}
@@ -192,7 +202,7 @@ function vsCupHTML(D){
  ${entering?`<p>${plural(c.entered,'shooter')} entered. Entry closes ${vsCloses(c.entry_closes).replace(/^Closes /,'').replace('Closing now','now')}.</p><div class="acts"><button type="button" class="${c.mine?'alt':'go'}" id="vscup">${c.mine?'Withdraw your entry':`Enter ${vsArt(c.month).name}`}</button></div>${c.mine&&c.entered<2?'<p class="nums">It needs at least two shooters to be shot.</p>':''}`
   :c.done?`<p>${c.champion?`<b>${esc(c.champion.name)}</b> won it.`:c.size?'Nobody shot the final, so there is no champion.':'Too few entered to shoot it this month.'}${next}</p>`
   :`<p>${vsRound(c.size,c.round)}. ${vsCloses(c.round_closes)}.${next}</p>`}
- ${vsDrawHTML(c,me)}
+ ${entering?(c.preview?.size?`<p class="nums">The bracket so far. Shooting opens ${vsWhen(c.entry_closes)}; until then places move as others enter, and any still open become byes.</p>${vsDrawHTML(c.preview,me,true)}`:''):vsDrawHTML(c,me)}
  ${entering?'<p class="nums">Catch-up brackets open from the 10th.</p>':vsLateHTML(c,me)}`}
 function vsSeriesHTML(D){
  const S=D.series;if(!S)return '';

@@ -73,10 +73,10 @@ function drawSteel(c,sx,sy,ppm){for(const q of run.plates){const x=sx(q.x),y=sy(
  c.fillStyle='#5a3a26';c.fillRect(x-R*.13,y,R*.26,g-y);c.fillStyle='#fbfaf4';c.fillRect(x-R*.95,g-R*1.2,R*1.9,R*.95);c.fillStyle='#14213d';c.font=`800 ${R*.8}px Archivo,Arial`;c.textAlign='center';c.textBaseline='middle';c.fillText(q.d,x,g-R*.69);
  if(f<1){c.save();c.translate(x,y+R);c.scale(1,1-f*.92);c.beginPath();c.arc(0,-R,R,0,TAU);c.fillStyle=f?'#ffd45e':'#fbfaf4';c.fill();c.lineWidth=Math.max(1,R*.1);c.strokeStyle='#14213d';c.stroke();c.beginPath();c.arc(0,-R,R*.4,0,TAU);c.fillStyle='#cf1f2b';c.fill();c.restore()}
  for(const s of q.near){c.fillStyle='#5a3a26cc';c.beginPath();c.arc(sx(s.x),sy(s.y),3.5,0,TAU);c.fill()}}}
-function drawCards(c,sx,sy,ppm){const h=half()*ppm,ln=lane(),S=scope;
- for(let i=-2;i<3;i++){const x=sx(i*ln),y=sy(0),g=sy(-foot())+h*.12;if(Math.abs(x-S.x)>S.r+h*1.3)continue;
+function drawCards(c,sx,sy,ppm){const h=half()*ppm,ln=lane(),S=scope,mine=stage?.line?.lane??3; // practice puts you in lane 3
+ for(let i=-2;i<3;i++){const x=sx(i*ln),y=sy(0),g=sy(-foot())+h*.12,no=mine+i;if(Math.abs(x-S.x)>S.r+h*1.3||no<1||stage?.final&&no>stage.line?.total)continue;
   c.fillStyle='#8a5530';c.fillRect(x-h*.98,y,h*.13,g-y);c.fillRect(x+h*.85,y,h*.13,g-y);c.fillStyle='#5a3420';c.fillRect(x-h*1.2,y-h*1.2,h*2.4,h*2.4);target(c,x,y,h,i?null:run.shots.filter(s=>s.landed));
-  c.fillStyle=i?'#14213d':'#cf1f2b';c.fillRect(x-h*.24,y+h*1.24,h*.48,h*.36);c.fillStyle='#fff';c.font=`800 ${h*.3}px Archivo,Arial`;c.textAlign='center';c.textBaseline='middle';c.fillText(i+3,x,y+h*1.435)}
+  c.fillStyle=i?'#14213d':'#cf1f2b';c.fillRect(x-h*.24,y+h*1.24,h*.48,h*.36);c.fillStyle='#fff';c.font=`800 ${h*.3}px Archivo,Arial`;c.textAlign='center';c.textBaseline='middle';c.fillText(no,x,y+h*1.435)}
  for(const q of [-1,1]){const x=sx(q*ln*.5),y=sy(half()*1.2+1.9);pole(c,x,sy(-foot()),y,Math.max(2,ppm*.07));pennant(c,x,y+ppm*.22,ppm*1.7,ppm*.42,windAt(run.t,.9+q*.3),now+q*2)}}
 function kitMarks(c,S,dy,peep){ // a coloured rim for your sights, and your barrel under the foresight
  const g=shown(),R=S.r,x=S.x,y=S.y+dy,T=R*(peep?.7:.93);

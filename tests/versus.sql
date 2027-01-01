@@ -62,10 +62,12 @@ create function pg_temp.q(n int, f text, z text) returns uuid language plpgsql a
   $$ begin perform pg_temp.be(n); return public.versus_queue(f, z); end $$;
 create function pg_temp.week() returns text language sql as $$ select public.versus_list() ->> 'week' $$;
 create function pg_temp.later(t interval) returns void language sql security definer as $$ update public.test_clock set at = at + t $$;
+create function pg_temp.queue(k text) returns jsonb language sql as $$ select public.versus_list() -> 'queues' -> k $$;
 reset role; grant execute on all functions in schema pg_temp to authenticated; set role authenticated;
 insert into made values ('duel', pg_temp.q(1, 'kit', 'duel'));
 select pg_temp.sure(not (pg_temp.match(pg_temp.m('duel')) ->> 'started')::boolean, 'waiting for the other');
 select pg_temp.sure(pg_temp.match(pg_temp.m('duel')) ->> 'kit' is null, 'no kit until the lobby fills');
+select pg_temp.sure(pg_temp.queue('kit:duel') ->> 'waiting' = '1' and pg_temp.queue('pro:duel') is null, 'the queue is counted');
 select pg_temp.refused(format($q$select public.versus_start(%L, 'device-0001')$q$, pg_temp.m('duel')), 'not_started');
 select pg_temp.sure(pg_temp.q(1, 'kit', 'duel') = pg_temp.m('duel'), 'one waiting lobby of a kind');
 select public.versus_leave(pg_temp.m('duel'));
@@ -107,13 +109,24 @@ select pg_temp.shoot(pg_temp.m('return'), 1, 9.0);
 select pg_temp.shoot(pg_temp.m('return'), 2, 9.9);
 select pg_temp.sure(pg_temp.rating(2) = 16 and pg_temp.rating(1) = 2, 'ratings count in: ' || pg_temp.rating(2) || ' and ' || pg_temp.rating(1));
 
--- a group of four
+-- a group: 3 to 12 shooters. It starts 4 hours after the third joins, and everyone can see the count
 insert into made values ('four', pg_temp.q(3, 'kit', 'group'));
-select pg_temp.sure(pg_temp.q(4, 'kit', 'group') = pg_temp.m('four') and pg_temp.q(5, 'kit', 'group') = pg_temp.m('four'), 'filling');
-select pg_temp.sure(not (pg_temp.match(pg_temp.m('four')) ->> 'started')::boolean, 'three is not four yet');
-select pg_temp.sure(pg_temp.q(6, 'kit', 'group') = pg_temp.m('four') and (pg_temp.match(pg_temp.m('four')) ->> 'started')::boolean, 'full');
+select pg_temp.sure(pg_temp.q(4, 'kit', 'group') = pg_temp.m('four'), 'filling');
+select pg_temp.sure(pg_temp.queue('kit:group') ->> 'waiting' = '2' and pg_temp.queue('kit:group') ->> 'starts' is null, 'two are not enough to start');
+select pg_temp.sure(pg_temp.q(5, 'kit', 'group') = pg_temp.m('four'), 'the third');
+select pg_temp.sure(pg_temp.queue('kit:group') ->> 'waiting' = '3'
+  and (pg_temp.queue('kit:group') ->> 'starts')::timestamptz = (public.versus_list() ->> 'now')::timestamptz + interval '4 hours', 'now it counts down');
+select public.versus_leave(pg_temp.m('four'));
+select pg_temp.sure(pg_temp.queue('kit:group') ->> 'waiting' = '2' and pg_temp.queue('kit:group') ->> 'starts' is null, 'back under three, the countdown stops');
+select pg_temp.q(5, 'kit', 'group');
+select pg_temp.sure(pg_temp.q(6, 'kit', 'group') = pg_temp.m('four') and not (pg_temp.match(pg_temp.m('four')) ->> 'started')::boolean, 'four of twelve wait');
+select pg_temp.later('3 hours 59 minutes');
+select pg_temp.sure(not (pg_temp.match(pg_temp.m('four')) ->> 'started')::boolean, 'not before 4 hours');
+select pg_temp.later('2 minutes');
+select pg_temp.sure((pg_temp.match(pg_temp.m('four')) ->> 'started')::boolean and (pg_temp.match(pg_temp.m('four')) ->> 'seats')::int = 12
+  and pg_temp.queue('kit:group') is null, 'started with four, and out of the queue');
 insert into made values ('next', pg_temp.q(2, 'kit', 'group'));
-select pg_temp.sure(pg_temp.m('next') <> pg_temp.m('four'), 'a full lobby takes nobody else');
+select pg_temp.sure(pg_temp.m('next') <> pg_temp.m('four'), 'a started lobby takes nobody else');
 select public.versus_leave(pg_temp.m('next'));
 select pg_temp.shoot(pg_temp.m('four'), 3, 10.4);
 select pg_temp.shoot(pg_temp.m('four'), 4, 10.0);
@@ -123,14 +136,12 @@ select pg_temp.shoot(pg_temp.m('four'), 6, 8.0);
 select pg_temp.sure(pg_temp.rating(3) = 15 and pg_temp.rating(4) = 6 and pg_temp.rating(5) = 0 and pg_temp.rating(6) = 0, 'first 15, second 6');
 select pg_temp.sure((pg_temp.entry(pg_temp.m('four'), 3) ->> 'inners')::int = 10, 'inner tens counted');
 
--- a group of three starts after a day, and a seat not shot comes last
+-- three is enough, and a seat not shot comes last
 insert into made values ('late', pg_temp.q(3, 'pro', 'group'));
 select pg_temp.q(4, 'pro', 'group'), pg_temp.q(5, 'pro', 'group');
-select pg_temp.later('23 hours');
+select pg_temp.later('4 hours 1 minute');
 select pg_temp.be(3);
-select pg_temp.sure(not (pg_temp.match(pg_temp.m('late')) ->> 'started')::boolean, 'not before a day');
-select pg_temp.later('2 hours');
-select pg_temp.sure((pg_temp.match(pg_temp.m('late')) ->> 'started')::boolean, 'three is enough after a day');
+select pg_temp.sure((pg_temp.match(pg_temp.m('late')) ->> 'started')::boolean, 'three is enough after 4 hours');
 select public.versus_start(pg_temp.m('late'), 'device-0003');
 select public.versus_post(pg_temp.m('late'), 'device-0003', '[9,9,9,9,9,9,9,9,9,9]');
 select pg_temp.later('2 days');
@@ -151,18 +162,21 @@ select pg_temp.later('5 days');
 select pg_temp.be(1);
 select pg_temp.sure((pg_temp.match(pg_temp.m('alone')) ->> 'void')::boolean, 'nobody turned up in a week');
 
--- the discipline changes on Mondays, and a lobby shoots the one for the day it fills
-reset role; update public.test_clock set at = '2027-01-24 23:00+00'; set role authenticated;   -- a Sunday night
+-- the discipline changes every 4 hours, and a lobby shoots the one showing when it starts
+reset role; update public.test_clock set at = '2027-01-24 20:00+00'; set role authenticated;
 select pg_temp.be(1);
-insert into made values ('turn', pg_temp.q(1, 'kit', 'duel'));
 create temp table was (class text); grant all on was to authenticated;
 insert into was values (pg_temp.week());
-select pg_temp.later('2 hours');
-select pg_temp.sure(pg_temp.week() <> (select class from was), 'a new discipline each Monday');
+select pg_temp.sure((public.versus_list() ->> 'turns')::timestamptz = '2027-01-25 00:00+00', 'says when it changes');
+select pg_temp.later('3 hours 59 minutes');
+select pg_temp.sure(pg_temp.week() = (select class from was), 'the same for 4 hours');
+insert into made values ('turn', pg_temp.q(1, 'kit', 'duel'));
+select pg_temp.later('1 minute');
+select pg_temp.sure(pg_temp.week() <> (select class from was), 'then a new discipline');
 select pg_temp.q(2, 'kit', 'duel');
 select pg_temp.sure(pg_temp.match(pg_temp.m('turn')) ->> 'class' = pg_temp.week(), 'the lobby takes the new one');
-select pg_temp.sure((select count(distinct (array['ar10','pr50','ft','rt'])[1 + (floor((floor(extract(epoch from d) / 86400) + 3) / 7)::bigint % 4)::int])
-  from generate_series('2027-01-04'::timestamptz, '2027-01-31'::timestamptz, interval '7 days') d) = 4, 'all four come round');
+select pg_temp.sure((select count(distinct (array['ar10','pr50','ft','rt'])[1 + (floor(extract(epoch from d) / 14400)::bigint % 4)::int])
+  from generate_series('2027-01-04 00:00+00'::timestamptz, '2027-01-04 15:00+00'::timestamptz, interval '4 hours') d) = 4, 'all four come round');
 select pg_temp.later('3 days');
 
 select pg_temp.refused($q$select public.versus_queue('open', 'duel')$q$, 'bad_queue');
@@ -218,12 +232,17 @@ select pg_temp.be(3); select public.versus_cup_join(true);
 select pg_temp.be(4); select public.versus_cup_join(true);
 select pg_temp.be(5); select public.versus_cup_join(true); select public.versus_cup_join(false); select public.versus_cup_join(true);
 select pg_temp.sure((pg_temp.cup() ->> 'entered')::int = 5 and (pg_temp.cup() ->> 'mine')::boolean, 'five in, once each');
+select pg_temp.sure((pg_temp.cup() -> 'preview' ->> 'size')::int = 8 and jsonb_array_length(pg_temp.cup() -> 'preview' -> 'ties') = 4
+  and pg_temp.cup() -> 'preview' -> 'ties' -> 1 -> 'a' ->> 'id' = pg_temp.id(4)::text and pg_temp.cup() -> 'preview' -> 'ties' -> 1 -> 'b' ->> 'id' = pg_temp.id(5)::text
+  and pg_temp.cup() -> 'preview' -> 'ties' -> 0 -> 'b' = 'null', 'the bracket fills in as they enter: ' || (pg_temp.cup() ->> 'preview'));
+select pg_temp.refused('select public.versus_cup_preview(202703, false)', 'permission denied');
 reset role;
 update public.versus_players set rating = 600 - 100 * right(user_id::text, 1)::int where right(user_id::text, 1)::int <= 5;
 select pg_temp.at('2027-03-08 00:05+00');
 set role authenticated;
 select pg_temp.be(6);
 select pg_temp.sure((pg_temp.cup() ->> 'size')::int = 8 and (pg_temp.cup() ->> 'round')::int = 1, 'the draw is made');
+select pg_temp.sure(pg_temp.cup() -> 'preview' = 'null' and (pg_temp.cup() -> 'next_draw' ->> 'size')::int = 0, 'the draw replaces the preview');
 select pg_temp.refused('select public.versus_cup_join(true)', 'cup_closed');
 select pg_temp.sure(pg_temp.tie(1, 1) -> 'b' = 'null' and pg_temp.tie(1, 1) ->> 'winner' = pg_temp.id(1)::text, 'the top seed has a bye');
 select pg_temp.sure(pg_temp.tie(1, 2) -> 'a' ->> 'id' = pg_temp.id(4)::text and pg_temp.tie(1, 2) -> 'b' ->> 'id' = pg_temp.id(5)::text, 'four meets five');
@@ -356,6 +375,8 @@ select pg_temp.sure((pg_temp.cup() ->> 'waiting')::int = 1 and not (pg_temp.cup(
 select pg_temp.wait(12); select pg_temp.wait(12);
 select pg_temp.sure((pg_temp.cup() ->> 'waiting')::int = 2 and (pg_temp.cup() ->> 'waiting_mine')::boolean and pg_temp.brackets() = 0
   and (pg_temp.cup() ->> 'next_late')::timestamptz = '2027-09-10 00:00+00', 'waiting for the round to end: ' || pg_temp.cup()::text);
+select pg_temp.sure((pg_temp.cup() -> 'next_draw' ->> 'size')::int = 2 and pg_temp.cup() -> 'next_draw' -> 'ties' -> 0 -> 'a' <> 'null'
+  and pg_temp.cup() -> 'next_draw' -> 'ties' -> 0 -> 'b' <> 'null', 'the next bracket fills in too: ' || (pg_temp.cup() ->> 'next_draw'));
 
 -- the 10th: the first round is over, so they get a bracket, and the main one crowns its champion as usual
 select pg_temp.at('2027-09-10 00:05+00');
@@ -406,6 +427,21 @@ select pg_temp.refused('select public.versus_cup_late()', 'permission denied');
 
 select pg_temp.at('2027-10-02 10:00+00');
 select pg_temp.sure(pg_temp.cup() -> 'holder' ->> 'id' = pg_temp.id(2)::text and pg_temp.brackets() = 0, 'October: the main winner holds the title');
+
+-- twelve fill a group: it starts without waiting, and the thirteenth opens the next
+reset role; create temp table full_lobby (n int, id uuid); grant all on full_lobby to authenticated; set role authenticated;
+do $$
+begin
+  for n in 11 .. 23 loop
+    perform pg_temp.be(n);
+    insert into full_lobby values (n, public.versus_queue('pro', 'group'));
+  end loop;
+end $$;
+select pg_temp.sure((select count(distinct id) from full_lobby where n <= 22) = 1 and (select id from full_lobby where n = 23) <> (select id from full_lobby where n = 11), 'twelve to a lobby');
+select pg_temp.be(11);
+select pg_temp.sure((pg_temp.match((select id from full_lobby where n = 11)) ->> 'started')::boolean
+  and jsonb_array_length(pg_temp.match((select id from full_lobby where n = 11)) -> 'entries') = 12, 'full, so it has started');
+select pg_temp.sure(pg_temp.queue('pro:group') ->> 'waiting' = '1', 'one waiting for the next');
 reset role;
 select pg_temp.sure((select count(*) from public.versus_cups where month = 202709 and not done) = 0, 'every bracket finished');
 set role authenticated;

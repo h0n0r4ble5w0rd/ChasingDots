@@ -1,7 +1,7 @@
 -- Postal matches, ratings and the monthly seasons, for 2.0. Run once after setup.sql, on release day. Safe to run again.
 --
--- Players join one of four fixed queues: kit or professional, one against one or a group of four. When a lobby
--- fills, everyone has two days to shoot one series of 10, and it settles when every card is in or the time runs
+-- Players join one of four fixed queues: kit or professional, one against one or a group of 3 to 12. When a lobby
+-- starts, everyone has two days to shoot one series of 10, and it settles when every card is in or the time runs
 -- out. Nobody sees another card before then. Only the functions here can read or write these tables, so a
 -- rating can't be typed in by hand.
 -- Cards are shot in the player's browser: the database can check that a card is possible, not that it's honest.
@@ -22,7 +22,7 @@ create table if not exists public.versus_matches (
   kit smallint check (kit between 1 and 3),   -- drawn at random when the lobby fills, the same for everyone in it
   class text not null check (class in ('ar10', 'pr50', 'ft', 'rt')),
   shots smallint not null check (shots = 10),
-  seats smallint not null check (seats between 2 and 8),
+  seats smallint not null check (seats between 2 and 12),
   seed integer not null,             -- the wind and the ranges, the same for everyone
   made_at timestamptz not null default now(),
   started_at timestamptz,            -- when the lobby filled; nobody shoots before that
@@ -50,6 +50,11 @@ create table if not exists public.versus_entries (
   became integer,
   primary key (match_id, user_id)
 );
+-- groups grew from four to twelve: this widens a table made by an earlier run of this file
+alter table public.versus_matches drop constraint if exists versus_matches_seats_check;
+alter table public.versus_matches add constraint versus_matches_seats_check check (seats between 2 and 12);
+alter table public.versus_matches add column if not exists ready_at timestamptz;   -- when a group of 3 or more starts
+update public.versus_matches set seats = 12 where seats = 4 and cup is null and started_at is null and done_at is null;
 create index if not exists versus_entries_user on public.versus_entries (user_id);
 create index if not exists versus_matches_open on public.versus_matches (closes_at) where done_at is null;
 
@@ -179,33 +184,42 @@ begin
     from jsonb_array_elements_text(p_card) as t (v);
 end $$;
 
--- the discipline the queues shoot, changing each Monday (UTC). All four are open to every adult career
-create or replace function public.versus_week_class() returns text
+-- the discipline the queues shoot, changing every 4 hours from midnight UTC. All four are open to every adult career
+create or replace function public.versus_class() returns text
 language sql stable set search_path = '' as $$
-  select (array['ar10', 'pr50', 'ft', 'rt'])[1 + (floor((floor(extract(epoch from public.versus_now()) / 86400) + 3) / 7)::bigint % 4)::integer]
+  select (array['ar10', 'pr50', 'ft', 'rt'])[1 + (floor(extract(epoch from public.versus_now()) / 14400)::bigint % 4)::integer]
+$$;
+create or replace function public.versus_class_ends() returns timestamptz
+language sql stable set search_path = '' as $$
+  select to_timestamp((floor(extract(epoch from public.versus_now()) / 14400) + 1) * 14400)
 $$;
 
--- a lobby that has filled: the two days start now, on this week's discipline
+-- a lobby that is starting: the two days start now, on the discipline showing now
 create or replace function public.versus_begin(p_match uuid) returns void
 language sql security definer set search_path = '' as $$
   update public.versus_matches
-     set started_at = public.versus_now(), closes_at = public.versus_now() + interval '2 days', class = public.versus_week_class(),
+     set started_at = public.versus_now(), closes_at = public.versus_now() + interval '2 days', class = public.versus_class(),
          kit = case when format = 'kit' then 1 + floor(random() * 3)::integer end
    where id = p_match and started_at is null
 $$;
 
--- lobbies that are still waiting. A group of three starts after a day, and one that never fills is given up
--- after a week. Nothing runs on a timer: the next player to look does the work
+-- lobbies that are still waiting. A group with 3 or more starts 4 hours after the third joined (a full one of 12
+-- starts at once), and a lobby that never gets enough is given up after a week. Nothing runs on a timer: the next
+-- player to look does the work
 create or replace function public.versus_sweep() returns void
 language plpgsql security definer set search_path = '' as $$
 declare m record;
 begin
   perform pg_advisory_xact_lock(hashtext('public.versus_queue'));
-  for m in select q.id, q.seats, q.made_at, q.closes_at,
+  for m in select q.id, q.seats, q.ready_at, q.closes_at,
                   (select count(*) from public.versus_entries e where e.match_id = q.id) as taken
              from public.versus_matches q where q.started_at is null and q.done_at is null loop
-    if m.seats > 2 and m.taken >= 3 and public.versus_now() >= m.made_at + interval '1 day' then
-      perform public.versus_begin(m.id);
+    if m.seats > 2 and m.taken >= 3 then
+      if m.ready_at is null then
+        update public.versus_matches set ready_at = public.versus_now() + interval '4 hours' where id = m.id;
+      elsif public.versus_now() >= m.ready_at then
+        perform public.versus_begin(m.id);
+      end if;
     elsif public.versus_now() >= m.closes_at then
       update public.versus_matches set void = true, done_at = public.versus_now() where id = m.id;
     end if;
@@ -215,12 +229,12 @@ end $$;
 -- join the queue: the waiting lobby nearest your rating, or a new one. One waiting lobby of each kind at a time
 create or replace function public.versus_queue(p_format text, p_size text) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := public.versus_player(); n integer; r integer; found_id uuid;
+declare me uuid := public.versus_player(); n integer; r integer; taken integer; found_id uuid;
 begin
   if p_format not in ('kit', 'pro') or p_size not in ('duel', 'group') or p_format is null or p_size is null then
     raise exception 'bad_queue';
   end if;
-  n := case p_size when 'duel' then 2 else 4 end;
+  n := case p_size when 'duel' then 2 else 12 end;
   perform public.versus_sweep();
   select q.id into found_id from public.versus_matches q join public.versus_entries e on e.match_id = q.id and e.user_id = me
    where q.started_at is null and q.done_at is null and q.format = p_format and q.seats = n limit 1;
@@ -240,13 +254,16 @@ begin
 
   if found_id is null then
     insert into public.versus_matches (host, format, class, shots, seats, seed, made_at, closes_at)
-    values (me, p_format, public.versus_week_class(), 10, n,
+    values (me, p_format, public.versus_class(), 10, n,
             floor(random() * 2147483647)::integer, public.versus_now(), public.versus_now() + interval '7 days')
     returning id into found_id;
   end if;
   insert into public.versus_entries (match_id, user_id, accepted) values (found_id, me, true);
-  if (select count(*) from public.versus_entries where match_id = found_id) >= n then
+  select count(*) into taken from public.versus_entries where match_id = found_id;
+  if taken >= n then
     perform public.versus_begin(found_id);
+  elsif n > 2 and taken >= 3 then
+    update public.versus_matches set ready_at = coalesce(ready_at, public.versus_now() + interval '4 hours') where id = found_id;
   end if;
   return found_id;
 end $$;
@@ -264,8 +281,14 @@ begin
   if not found then raise exception 'cannot_leave'; end if;
   if not exists (select 1 from public.versus_entries where match_id = m.id) then
     delete from public.versus_matches where id = m.id;
-  elsif m.host = me then
-    update public.versus_matches set host = (select user_id from public.versus_entries where match_id = m.id limit 1) where id = m.id;
+  else
+    if m.host = me then
+      update public.versus_matches set host = (select user_id from public.versus_entries where match_id = m.id limit 1) where id = m.id;
+    end if;
+    -- back under 3: the countdown stops until somebody else joins
+    if (select count(*) from public.versus_entries where match_id = m.id) < 3 then
+      update public.versus_matches set ready_at = null where id = m.id;
+    end if;
   end if;
   return true;
 end $$;
@@ -317,7 +340,17 @@ begin
 
   return jsonb_build_object(
     'now', public.versus_now(),
-    'week', public.versus_week_class(),
+    'class', public.versus_class(),
+    'week', public.versus_class(),      -- the old name, for a page still open from before
+    'turns', public.versus_class_ends(),
+    -- how many are waiting in each queue, and when a group that has enough will start
+    'queues', coalesce((
+      select jsonb_object_agg(q.format || ':' || case when q.seats = 2 then 'duel' else 'group' end,
+                              jsonb_build_object('waiting', q.n, 'starts', q.starts))
+        from (select w.format, w.seats, count(*) as n, min(w.ready_at) as starts
+                from public.versus_matches w join public.versus_entries e on e.match_id = w.id
+               where w.started_at is null and w.done_at is null and w.cup is null
+               group by w.format, w.seats) q), '{}'),
     'cup', public.versus_cup_view(me),
     'series', public.versus_series_view(me),
     'me', (select jsonb_build_object('id', p.user_id, 'rating', p.rating, 'played', p.played, 'won', p.won)
@@ -619,6 +652,33 @@ language sql stable security definer set search_path = '' as $$
    where t.month = p_month and t.bracket = p_bracket
 $$;
 
+-- the draw as it would be if it were made now, so the bracket fills in as shooters join: the same seeding as the
+-- real one, with open places where more can still come. p_waiting: the list for the next catch-up bracket instead
+create or replace function public.versus_cup_preview(p_month integer, p_waiting boolean) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  with field as (
+    select x.user_id, row_number() over (order by p.rating desc, x.joined_at, x.user_id) as n
+      from (select user_id, joined_at from public.versus_cup_entries where not p_waiting and month = p_month and bracket = 0
+            union all
+            select user_id, joined_at from public.versus_cup_waiting where p_waiting and month = p_month) x
+      join public.versus_players p using (user_id)
+  ), sized as (
+    select v.k as size from (values (2), (4), (8), (16), (32), (64)) v (k)
+     where v.k >= (select count(*) from field) and exists (select 1 from field)
+     order by v.k limit 1
+  ), pairs as (
+    select (o.ord + 1) / 2 as slot, array_agg(f.user_id order by o.ord) as two
+      from sized s
+      cross join lateral unnest(public.versus_draw(s.size)) with ordinality as o (seed_no, ord)
+      left join field f on f.n = o.seed_no
+     group by 1
+  )
+  select jsonb_build_object(
+    'size', coalesce((select size from sized), 0),
+    'ties', coalesce((select jsonb_agg(jsonb_build_object('round', 1, 'slot', slot,
+                        'a', public.versus_who(two[1]), 'b', public.versus_who(two[2])) order by slot) from pairs), '[]'))
+$$;
+
 create or replace function public.versus_cup_view(me uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
@@ -631,6 +691,8 @@ language sql stable security definer set search_path = '' as $$
     'holder', (select public.versus_who(h.champion) from public.versus_cups h
                 where h.month = public.versus_month_before(c.month) and h.bracket = 0 and h.done),
     'ties', public.versus_cup_draw(c.month, 0),
+    'preview', case when c.round = 0 and not c.done then public.versus_cup_preview(c.month, false) end,
+    'next_draw', case when c.round > 0 or c.done then public.versus_cup_preview(c.month, true) end,
     -- catch-up brackets: this month's, and any from before still being shot
     'late', coalesce((
       select jsonb_agg(jsonb_build_object('month', l.month, 'bracket', l.bracket, 'round', l.round, 'size', l.size, 'done', l.done,
@@ -751,15 +813,16 @@ revoke all on function
   public.versus_card(jsonb, integer), public.versus_month_start(integer), public.versus_month_before(integer),
   public.versus_cup_opens(integer, integer), public.versus_draw(integer), public.versus_cup_round(integer, integer, integer),
   public.versus_cup_slots(integer), public.versus_cup_room(timestamptz), public.versus_cup_late(), public.versus_cup_drawn(uuid, integer),
-  public.versus_cup_draw(integer, integer), public.versus_cup_wait(boolean),
+  public.versus_cup_draw(integer, integer), public.versus_cup_preview(integer, boolean), public.versus_cup_wait(boolean),
   public.versus_cup_turn(), public.versus_cup_join(boolean), public.versus_who(uuid), public.versus_cup_view(uuid),
   public.versus_team_round(timestamptz), public.versus_team_ends(date), public.versus_team_table(integer),
   public.versus_team_start(text), public.versus_team_post(date, text, jsonb), public.versus_series_view(uuid), public.versus_team_kit(date),
   public.versus_now(), public.versus_month(timestamptz), public.versus_decayed(integer, integer), public.versus_turn(),
   public.versus_settle(uuid), public.versus_player(),
-  public.versus_week_class(), public.versus_begin(uuid), public.versus_sweep(), public.versus_queue(text, text),
+  public.versus_class(), public.versus_class_ends(), public.versus_begin(uuid), public.versus_sweep(), public.versus_queue(text, text),
   public.versus_leave(uuid), public.versus_start(uuid, text), public.versus_post(uuid, text, jsonb), public.versus_list()
   from public, anon, authenticated;
+drop function if exists public.versus_week_class();   -- it changed each week: versus_class replaced it
 grant execute on function
   public.versus_queue(text, text),
   public.versus_leave(uuid), public.versus_start(uuid, text), public.versus_post(uuid, text, jsonb), public.versus_list(),

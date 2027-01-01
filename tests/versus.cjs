@@ -31,6 +31,7 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  check(await a.run(()=>GROUPS.multi.name==='Multiplayer'&&pagesOf('multi').map(p=>p[0]).join()==='versus'),'it has a tab of its own');
  await a.page.click('[data-vsq="kit:duel"]');await a.wait(1800);
  check(/1 of 2 in/.test(await a.text())&&/Leave the queue/.test(await a.text())&&!/Shoot your card/.test(await a.text()),'waiting for a second shooter',await a.text());
+ check(await a.page.locator('.card.vsm',{hasText:'Kit, 1 against 1'}).locator('.vsn').textContent()==='1 in queue','the queue is counted',await a.text());
  await a.page.click('[data-vsno]');await a.wait(1800);
  check(await a.page.locator('[data-vsq]').count()===4&&one('select count(*) from public.versus_matches')==='0','out of the queue again',await a.text());
  await a.page.click('[data-vsq="kit:duel"]');await a.wait(1800);
@@ -45,7 +46,7 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  const drawn=one('select kit from public.versus_matches where started_at is not null');
  check(/^[123]$/.test(drawn)&&new RegExp(['Club kit','National kit','World kit'][drawn-1]).test(await b.text()),'the drawn kit is on the card',drawn);
  await b.page.click('[data-vsgo]');await b.wait(900);
- const line=await b.run(()=>({scr,versus:C.versus,cls:C.cls,auto:autoOn(),n:stage.n,sg:stage.sight,stat:C.stats.b,team:C.team,diff:diffX(),week:VS.data.week,kit:M.vs.kit}));
+ const line=await b.run(()=>({scr,versus:C.versus,cls:C.cls,auto:autoOn(),n:stage.n,sg:stage.sight,stat:C.stats.b,team:C.team,diff:diffX(),week:M.vs.class,kit:M.vs.kit}));
  check(line.scr==='play'&&line.versus==='kit'&&line.cls===line.week&&line.n===10&&line.sg===5&&!line.auto&&line.stat===[45,60,80][line.kit-1]&&!line.team&&line.diff===1,'on the line with the kit, not the career',JSON.stringify(line));
  await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-line.png'});
  const wind=await b.run(()=>run.wind&&[run.wind.base,run.wind.vary,run.wind.a,run.wind.b]);
@@ -102,6 +103,18 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
   return {want,got}});
  check(walk.got.slice(0,9).every((d,i)=>d===walk.want[i+1]),'each shot is followed by the next range',JSON.stringify(walk));
  await a.wait(2000);await a.page.click('#go');await a.wait(1200);
+ // a group of 3 to 12: the count shows before you join, and what it still needs after
+ const group=d=>d.page.locator('.card.vsm',{hasText:'Kit, group'});
+ await a.run(async()=>{shut();hub();vsStore({send:null});VS.tab='match';versusDlg()});await a.wait(1500);
+ await a.page.click('[data-vsq="kit:group"]');await a.wait(1800);
+ check(/1 in queue/.test(await group(a).textContent())&&/1 of 12 in\. 2 more to start\./.test(await group(a).textContent()),'a group needs three',await group(a).textContent());
+ await b.run(async()=>{shut();hub();VS.tab='match';versusDlg()});await b.wait(1500);
+ check(/1 in queue/.test(await group(b).textContent())&&/Join the queue/.test(await group(b).textContent()),'others see who is waiting',await group(b).textContent());
+ await b.page.click('[data-vsq="kit:group"]');await b.wait(1800);
+ check(/2 in queue/.test(await group(b).textContent())&&/1 more to start/.test(await group(b).textContent()),'two in',await group(b).textContent());
+ await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-group.png'});
+ await b.page.click('[data-vsno]');await b.wait(1800);await a.run(async()=>{await vsRead();vsPaint(true)});await a.page.click('[data-vsno]');await a.wait(1800);
+ check(/0 in queue/.test(await group(a).textContent()),'and out again',await group(a).textContent());
  // a professional group, filled by the clock is covered in versus.sql; here it only has to open the line
  await a.run(async()=>{shut();hub();vsStore({send:null});versusDlg()});await a.wait(1500);
  await a.page.click('[data-vsq="pro:duel"]');await a.wait(1800);
@@ -123,8 +136,11 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  check(/Tempest League/.test(await a.text())&&/March’s knock-out/.test(await a.text())&&/Enter March Mayhem/.test(await a.text()),'entry is open',await a.text());
  await a.page.click('#vscup');await a.wait(1500);
  check(/Withdraw your entry/.test(await a.text())&&/1 shooter entered/.test(await a.text()),'entered',await a.text());
+ check(await a.page.locator('.bracket li').count()===1&&/\(you\)/.test(await a.page.locator('.bracket').textContent())&&/Open place/.test(await a.page.locator('.bracket').textContent()),'the bracket shows at once, with a place open',await a.text());
  await look(b,'cup');await b.page.click('#vscup');await b.wait(1500);
  check(/2 shooters entered/.test(await b.text()),'both in',await b.text());
+ check(!/Open place/.test(await b.page.locator('.bracket').textContent())&&(await b.page.locator('.bracket li p').count())===2,'and the pair is set out',await b.page.locator('.bracket').textContent());
+ await b.page.locator('.bracket').scrollIntoViewIfNeeded();await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-preview.png'});
 
  // a team, for the series
  await a.run(async()=>{C.money=50000;C.money=50000;for(const k of ORDER)C.stats[k]=260;saveC();LIVE.kept='';await saveCard();await mpRead();await mpFound('Post Office',2)});
@@ -175,6 +191,7 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  at('2027-05-09 09:00+00');
  for(const d of [a,b]){await look(d,'cup');await d.page.click('#vswait');await d.wait(1800)}
  check(/You’re on the list, with 1 other\./.test(await b.text())&&/Leave the list/.test(await b.text()),'on the list for the next bracket',await b.text());
+ check(/The next one so far/.test(await b.text())&&await b.page.locator('.bracket').last().locator('li p:not(.empty)').count()===2,'and the next bracket fills in as people wait',await b.text());
  await b.page.locator('#vswait').scrollIntoViewIfNeeded();await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-waiting.png'});
  at('2027-05-10 09:00+00');
  await look(b,'cup');

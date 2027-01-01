@@ -85,6 +85,17 @@ const DROPPED=['plan','pace','sponsor','adv','soc']; // weekly calendar, rival p
   check(/^Lane \d+\. Load and start\./.test(got.say),'and the range officer calls your lane',got.say);
   check(!errors.length,'a match opens with no errors',errors.join(' | '));await context.close()}
 
+ // the number painted under your target is the lane you were given, not always 3
+ {const [,save]=fixtures().find(([n])=>n==='late-game'),{context,page,errors}=await device(browser,{save,setup:signedIn});
+  const got=await page.evaluate(async()=>{C.cls='pr50';C.hard=C.extreme=false;const e=tier().ev[3];M=setup({...e,kind:'open',day:C.day,fee:0});M.sg=0;M.off={x:0,y:0};M.sab={};
+   if(M.line.lane===3)M.line={...M.line,lane:6,total:Math.max(8,M.line.total)};shootLine();
+   const was=CanvasRenderingContext2D.prototype.fillText,seen=[];
+   CanvasRenderingContext2D.prototype.fillText=function(t,x){if(typeof t==='number'&&this.font.startsWith('800'))seen.push([t,Math.abs(x-scope.x)]);return was.apply(this,arguments)};
+   await new Promise(ok=>setTimeout(ok,900));CanvasRenderingContext2D.prototype.fillText=was;
+   return {painted:seen.sort((a,b)=>a[1]-b[1])[0]?.[0],lane:stage.line.lane}});
+  check(got.lane>3&&got.painted===got.lane,'your target carries your lane number',JSON.stringify(got));
+  check(!errors.length,'no errors on an outdoor line',errors.join(' | '));await context.close()}
+
  // ranges are named for their region, and each world seed picks its own
  {const [,save]=fixtures().find(([n])=>n==='late-game'),{context,page,errors}=await device(browser,{save,setup:signedIn});
   const got=await page.evaluate(()=>{const slots=['hall','club','arena','world','open','race'],all=()=>allLands().map(l=>slots.map(s=>rangeName(l,s))),was=C.nm.s;
