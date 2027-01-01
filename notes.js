@@ -1,6 +1,8 @@
 // Patch notes, newest first. The newest v here must match version.json: tests/load.cjs checks it.
-// ver is the number players see: a major update raises the middle number, a small one adds a third. The overhaul is 2.0
+// ver is the number players see. CLAUDE.md says which of its four numbers a release raises
 const PATCHES=[
+ {ver:'2.0.0.3',v:'2027-01-01.5',date:'January 1, 2027',title:'Scores to a thousandth',notes:[
+  ['Fixed',['Multiplayer cards are now kept to a thousandth, with the perfect 11 counted in full. Since 2.0 they had been saved to tenths','Cards already sent in stay as they were saved','The leaderboard takes averages above 10.9']]]},
  {ver:'2.0.0.2',v:'2027-01-01.4',date:'January 1, 2027',title:'Queues, groups, brackets and lanes',notes:[
   ['Multiplayer',['Every queue shows how many are waiting','The discipline changes every 4 hours instead of every week','Group lobbies take 3 to 12 shooters: they start with 12, or 4 hours after the third joins, with a countdown']],
   ['Tempest League',['The bracket is there from the first entry and fills in as shooters join. Shooting still opens on the 8th','It is drawn round by round, side by side, with the catch-up bracket shown filling too']],
