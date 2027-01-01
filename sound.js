@@ -1,8 +1,15 @@
-// Sound beyond the range itself: a crowd muttering at events, a song for the menus, and a shot for every button.
-// All of it is made here, so there's nothing to download. The switches belong to the device, not the career.
-const SND={key:'chasingdots.audio',music:true,crowd:true,buf:{},busy:{},node:{}};
-try{const q=JSON.parse(localStorage.getItem(SND.key)||'{}');SND.music=q.music!==0;SND.crowd=q.crowd!==0}catch{}
-const keepSnd=()=>{try{localStorage.setItem(SND.key,JSON.stringify({music:+SND.music,crowd:+SND.crowd}))}catch{}};
+// Sound beyond the range itself: a crowd muttering at events, the soundtrack, and a shot for every button.
+// The crowd, the buttons and the range theme are made here; PlushNote's songs are files in music/.
+// The switches belong to the device, not the career.
+const SND={key:'chasingdots.audio',music:true,match:true,crowd:true,set:'all',at:0,buf:{},busy:{},node:{},bad:new Set(),idle:0,song:null};
+const BAND={name:'PlushNote',url:'https://open.spotify.com/artist/0dZ7hai4CIY5N9eTF9J0vf'};
+const ALBUMS=[['all','Everything'],['theme','Range theme'],['lion',"Lion's Mane"],['reborn','Reborn']];
+const record=(album,dir,titles)=>titles.map(([t,f])=>({album,t,f:`music/${dir}/${f}.mp3`}));
+const SONGS=[{album:'theme',t:'Morning on the Range'},
+ ...record('lion','lions-mane',[['Encore','1-encore'],['Oracle','2-oracle'],['Scene','3-scene'],['Aero','4-aero'],['Urbahn','5-urbahn']]),
+ ...record('reborn','reborn',[['GT2','1-gt2'],['Again','2-again'],['HyperG','3-hyperg'],['Beamer','4-beamer'],['Fantasy','5-fantasy'],['Once (was mine)','6-once-was-mine']])];
+try{const q=JSON.parse(localStorage.getItem(SND.key)||'{}');SND.music=q.music!==0;SND.match=q.match!==0;SND.crowd=q.crowd!==0;if(ALBUMS.some(a=>a[0]===q.set))SND.set=q.set}catch{}
+const keepSnd=()=>{try{localStorage.setItem(SND.key,JSON.stringify({music:+SND.music,match:+SND.match,crowd:+SND.crowd,set:SND.set}))}catch{}};
 
 /* ---------- Making the loops ---------- */
 // dice of its own: a loop sounds the same every time, and making one never moves the game's luck
@@ -76,34 +83,76 @@ const LOOPS={music:()=>makeLoop(BARS*4*BEAT,3,32000,.05,drawSong),crowd:()=>make
 
 /* ---------- Which of them should be heard ---------- */
 const sndEvent=()=>scr==='play'&&!!stage?.crowd&&$('lesson').hidden;
-// how loud each should be right now, 0 to 1. The crowd hushes while you hold your breath
-const sndWant=()=>{const on=sound&&!document.hidden,event=sndEvent();
- return {music:on&&SND.music&&scr!=='play'?1:0,crowd:on&&SND.crowd&&event?paused?.45:run?.held?.3:1:0}};
+// how loud each should be right now, 0 to 1. In the menus the music is up front; at an event it sits under the crowd,
+// and both fall back while you hold your breath
+const sndWant=()=>{const on=sound&&!document.hidden,event=sndEvent(),held=!paused&&run?.held;
+ const music=!on?0:scr!=='play'?+SND.music:event&&SND.match?paused?.45:held?.08:.35:0;
+ return {music,crowd:on&&SND.crowd&&event?paused?.45:held?.3:music?.8:1:0}};
+
+/* ---------- The soundtrack ---------- */
+// everything starts with the range theme, then the songs in a new order each visit; an album plays in its own order
+const SHUFFLE=(()=>{const r=sndDice(Date.now()|0),L=SONGS.slice(1);for(let i=L.length-1;i>0;i--){const j=r()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}return [SONGS[0],...L]})();
+const queue=()=>{const L=(SND.set==='all'?SHUFFLE:SONGS.filter(q=>q.album===SND.set)).filter(q=>!SND.bad.has(q.f));return L.length?L:[SONGS[0]]};
+const nowSong=()=>{const L=queue();return L[SND.at%L.length]};
+const credit=q=>q.f?`${q.t}, by ${BAND.name}`:q.t;
+const showSong=()=>{for(const id of ['hnow','sndnow']){const e=$(id),t=`Playing: ${credit(nowSong())}`;if(e&&e.textContent!==t)e.textContent=t}};
+const nextSong=()=>{stopTheme();SND.at=(SND.at+1)%queue().length;showSong();sndMix()};
+const stopTheme=()=>{const s=SND.theme;if(!s)return;SND.theme=null;s.onended=null;s.stop()};
+// the one player the songs go through. It streams, so a song is only fetched when its turn comes
+function songDeck(){
+ if(SND.song)return SND.song;
+ const el=new Audio();el.preload='auto';ac.createMediaElementSource(el).connect(SND.bus);
+ el.onended=()=>nextSong();
+ el.onerror=()=>{if(!SND.src)return;console.warn('Sound: could not play',SND.src);SND.bad.add(SND.src);SND.src='';showSong();sndMix()};
+ return SND.song=el}
+function playMusic(want){
+ if(!SND.bus){if(!want)return;SND.bus=ac.createGain();SND.bus.gain.value=0;SND.bus.connect(ac.destination);SND.level=0}
+ if(SND.level!==want){const g=SND.bus.gain;g.cancelScheduledValues(ac.currentTime);g.setTargetAtTime(want,ac.currentTime,want>SND.level?.5:.22);SND.level=want}
+ SND.idle=want?0:SND.idle+1;
+ if(!want){if(SND.idle>12){stopTheme();SND.song?.pause()}return} // faded out long ago: a song waits where it was
+ const q=nowSong();
+ if(q.f){stopTheme();const el=songDeck();
+  if(SND.src!==q.f){SND.src=q.f;el.src=q.f}
+  if(el.paused)el.play().catch(()=>{}); // refused until the page has been touched; the next press tries again
+  return}
+ SND.song?.pause();
+ if(SND.theme)return;
+ if(!SND.buf.music){renderLoop('music');return}
+ const s=ac.createBufferSource(),alone=queue().length===1;s.buffer=SND.buf.music;s.loop=alone;s.connect(SND.bus);
+ if(!alone)s.onended=()=>{SND.theme=null;nextSong()};
+ s.start();SND.theme=s}
+function renderLoop(k){if(SND.busy[k])return;SND.busy[k]=true;LOOPS[k]().then(b=>{SND.buf[k]=b;sndMix()}).catch(e=>console.warn('Sound:',e.message))}
+function playCrowd(want){
+ let n=SND.node.crowd;
+ if(!n){if(!want)return;
+  if(!SND.buf.crowd){renderLoop('crowd');return}
+  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=SND.buf.crowd;s.loop=true;g.gain.value=0;s.connect(g).connect(ac.destination);s.start();n=SND.node.crowd={s,g,want:0,idle:0}}
+ if(n.want!==want){n.g.gain.cancelScheduledValues(ac.currentTime);n.g.gain.setTargetAtTime(want,ac.currentTime,want>n.want?.5:.22);n.want=want}
+ n.idle=want?0:n.idle+1;if(n.idle>12){n.s.stop();delete SND.node.crowd}}
 function sndMix(){
  if(!ac)return;
- for(const [k,want] of Object.entries(sndWant())){
-  let n=SND.node[k];
-  if(!n){if(!want)continue;
-   if(!SND.buf[k]){if(!SND.busy[k]){SND.busy[k]=true;LOOPS[k]().then(b=>{SND.buf[k]=b;sndMix()}).catch(e=>console.warn('Sound:',e.message))}continue}
-   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=SND.buf[k];s.loop=true;g.gain.value=0;s.connect(g).connect(ac.destination);s.start();n=SND.node[k]={s,g,want:0,idle:0}}
-  if(n.want!==want){n.g.gain.cancelScheduledValues(ac.currentTime);n.g.gain.setTargetAtTime(want,ac.currentTime,want>n.want?.5:.22);n.want=want}
-  n.idle=want?0:n.idle+1;if(n.idle>12){n.s.stop();delete SND.node[k]} // faded out long ago, so stop playing it
- }}
+ const w=sndWant();playMusic(w.music);playCrowd(w.crowd);showSong()}
 setInterval(sndMix,200);
 
 // browsers only let sound start once the player has touched the page
 for(const k of ['pointerdown','pointerup','keydown'])addEventListener(k,()=>{audio();sndMix()},true);
-document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(()=>{});else ac.resume().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden){SND.song?.pause();ac.suspend().catch(()=>{})}else ac.resume().catch(()=>{})});
 // every button outside the match controls goes off like an air rifle
 document.addEventListener('click',e=>{const b=e.target.closest?.('button,summary,a[href],[role=button]');if(!b||b.disabled||b.closest('#hud'))return;audio();playSound('ui')},true);
 
 /* ---------- The switches ---------- */
 $('hsnd').onclick=()=>soundDlg(shut);
-const SWITCHES=[['all','All sound'],['music','Menu music'],['crowd','Crowd at events']];
+const SWITCHES=[['all','All sound'],['music','Music in menus'],['match','Music at events'],['crowd','Crowd at events']];
 const sndOn=k=>k==='all'?sound:SND[k];
 function soundDlg(back){
- openDlg(`<h2 id="dt">Sound</h2>${SWITCHES.map(([k,n])=>`<div class="sndrow" role="group" aria-label="${n}"><p>${n}</p>${[[1,'On'],[0,'Off']].map(([v,word])=>`<button type="button" data-snd="${k}" data-v="${v}" aria-pressed="${+sndOn(k)===v}">${word}</button>`).join('')}</div>`).join('')}${acts([['no','Done']])}`,'no');
+ openDlg(`<h2 id="dt">Sound</h2>${SWITCHES.map(([k,n])=>`<div class="sndrow" role="group" aria-label="${n}"><p>${n}</p>${[[1,'On'],[0,'Off']].map(([v,word])=>`<button type="button" data-snd="${k}" data-v="${v}" aria-pressed="${+sndOn(k)===v}">${word}</button>`).join('')}</div>`).join('')}
+ <div class="sndset" role="group" aria-label="Soundtrack"><p>Soundtrack</p>${ALBUMS.map(([k,n])=>`<button type="button" data-set="${k}" aria-pressed="${SND.set===k}">${n}</button>`).join('')}</div>
+ <p class="sndnow" id="sndnow">Playing: ${credit(nowSong())}</p>
+ <p class="sndnow"><button type="button" class="alt" id="sndnext">Next song</button> <a href="${BAND.url}" target="_blank" rel="noopener">${BAND.name} on Spotify</a></p>
+ ${acts([['no','Done']])}`,'no');
  $('no').dataset.esc=1;on('no',back);
- const L=$('dlg').querySelectorAll('[data-snd]');
+ const L=$('dlg').querySelectorAll('[data-snd]'),A=$('dlg').querySelectorAll('[data-set]');
  L.forEach(b=>b.onclick=()=>{audio();const k=b.dataset.snd,v=b.dataset.v==='1';if(k==='all')setSound(v);else{SND[k]=v;keepSnd()}
-  L.forEach(q=>q.setAttribute('aria-pressed',+sndOn(q.dataset.snd)===+q.dataset.v));sndMix()})}
+  L.forEach(q=>q.setAttribute('aria-pressed',+sndOn(q.dataset.snd)===+q.dataset.v));sndMix()});
+ A.forEach(b=>b.onclick=()=>{audio();stopTheme();SND.set=b.dataset.set;SND.at=0;keepSnd();A.forEach(q=>q.setAttribute('aria-pressed',q===b));showSong();sndMix()});
+ on('sndnext',nextSong)}

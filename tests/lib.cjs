@@ -1,7 +1,7 @@
 // shared by the browser tests: serves the game over HTTP, as GitHub Pages does, and opens it as a returning player would
 const fs=require('fs'),path=require('path'),http=require('http');
 let pw;try{pw=require('playwright')}catch{pw=require('/opt/npm-tools/node_modules/playwright')}
-const ROOT=path.resolve(__dirname,'..'),TYPES={'.html':'text/html','.js':'text/javascript','.json':'application/json'};
+const ROOT=path.resolve(__dirname,'..'),TYPES={'.html':'text/html','.js':'text/javascript','.json':'application/json','.mp3':'audio/mpeg'};
 let server=null;
 const serve=()=>server||(server=new Promise(ok=>{const s=http.createServer((q,r)=>{const f=path.join(ROOT,path.normalize(decodeURIComponent(q.url.split('?')[0])).replace(/\/$/,'/index.html'));
  fs.readFile(f,(e,d)=>{r.writeHead(e?404:200,{'content-type':(TYPES[path.extname(f)]||'application/octet-stream')+';charset=utf-8','cache-control':'no-store'});r.end(e?'':d)})});
