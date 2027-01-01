@@ -75,7 +75,8 @@ const kindOf=()=>BD.tab==='all'||BD.tab==='jr'?BD.tab:'one';
 const winsOf=r=>Object.keys(CLASSES).reduce((a,id)=>a+(discOf(r,id)?.wins||0),0);
 const sortName=()=>SORTS[kindOf()].find(q=>q[0]===BD.sort[kindOf()])[1].toLowerCase();
 function bdRows(){
- const me=myRow(),rows=[...(me?[{...me,you:true,live:LIVE.on&&!!LIVE.uid&&LIVE.joined}]:[]),...liveRows()],name=(a,b)=>a.name.localeCompare(b.name);
+ // a retired career's last card stays on the board until its player starts another. It belongs to the Hall of Fame, not here
+ const me=myRow(),rows=[...(me?[{...me,you:true,live:LIVE.on&&!!LIVE.uid&&LIVE.joined}]:[]),...liveRows()].filter(r=>!r.lg),name=(a,b)=>a.name.localeCompare(b.name);
  if(BD.tab==='all'){const by={ovr:r=>r.ovr,medals:r=>r.g*1e6+r.s*1e3+r.b,wins:winsOf,titles:r=>r.titles,worlds:r=>r.worlds,cold:r=>r.cold,pt:r=>r.pt||0}[BD.sort.all];
   return rows.map(r=>({r,ranked:true})).sort((a,b)=>by(b.r)-by(a.r)||name(a.r,b.r))}
  if(BD.tab==='jr'){const by={best:h=>h[1],medals:h=>h[2]*1e6+h[3]*1e3+h[4],champ:h=>h[5]*1e6+h[2]*1e3+h[1]/10}[BD.sort.jr];
@@ -96,7 +97,7 @@ function bdStanding(L){
  const ranked=L.filter(q=>q.ranked),i=ranked.findIndex(q=>q.r.you);
  return i<0?'':ranked.length<2?'':`<p class="mine">You’re <b>${ordinal(i+1)} of ${ranked.length}</b> by ${sortName()}.</p>`}
 const BDHOW=`<details class="bdhow"><summary>How the leaderboard works</summary>
- <ul class="tips"><li><b>Who’s on it.</b> Every player with an account.</li>
+ <ul class="tips"><li><b>Who’s on it.</b> Every player with an account and a current career. Careers from before 2.0 are in the Hall of Fame.</li>
  <li><b>What’s shared.</b> Your shooter’s name, look and kit, age, level, proficiencies, trait, scores in each discipline, medals, titles, junior record and time played. Never your password.</li>
  <li><b>When it updates.</b> Your changes are sent within seconds, whenever you’re not shooting. An open board refreshes once a minute.</li>
  <li><b>Overall</b> is the average of your eight proficiencies. <b>Average</b> and <b>last ten</b> need ${RANKED} matches to take a place. Matches shot for you count like any other.</li>
