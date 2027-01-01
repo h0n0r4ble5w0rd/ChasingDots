@@ -133,11 +133,11 @@ const AIMS=[
  {id:'podium',need:()=>2,text:n=>`Finish top 3 in ${n} matches`,count:()=>sum(C.medals)},
  {id:'tens',need:()=>20+15*C.tier,text:n=>`Shoot ${n} tens or better in matches`,count:()=>tallied(C,'x')},
  {id:'clean',need:()=>15+10*C.tier,text:n=>`Break ${n} clean shots: breath held, between heartbeats`,count:()=>tallied(C,'k')},
- {id:'best',need:()=>1,when:()=>C.life.best[C.cls]>0,text:(n,q)=>`Set a new best average in ${CLASSES[q.cls].name}`,count:q=>(isRace(q.cls)?C.life.best[q.cls]<q.from:C.life.best[q.cls]>q.from)?1:0},
+ {id:'best',need:()=>1,when:()=>C.life.best[C.cls]>0,text:(n,q)=>`Set a new best average in ${CLASSES[q.cls].name}`,count:q=>q.from&&(isRace(q.cls)?C.life.best[q.cls]<q.from:C.life.best[q.cls]>q.from)?1:0},
  {id:'duel',need:()=>1,when:()=>!isLocked('rivals'),text:()=>'Win a 1v1, under People then Rivals',count:()=>C.duels.w},
  {id:'range',need:()=>1,when:()=>!isLocked('travel')&&stamps()<20,text:()=>'Shoot at a range you haven’t visited, under World',count:()=>stamps()},
  {id:'sponsor',need:()=>1,when:()=>!isLocked('sponsors')&&C.sponsors.length<sponsorSlots(),text:()=>'Sign a sponsor, under People',count:()=>C.life.signed}];
-const aimPay=()=>pays([60,150,400,1000][C.tier]);
+const aimPay=()=>pays(paid([60,150,400,1000][C.tier]));
 const aimDef=q=>AIMS.find(a=>a.id===q.id), aimGot=q=>clamp(q.id==='best'?aimDef(q).count(q):aimDef(q).count(q)-q.from,0,q.need);
 function newAims(){
  const L=shuffled(AIMS.filter(a=>!a.when||a.when()),seeded(worldSeed(),'aims',C.season)).slice(0,3);
@@ -146,6 +146,11 @@ function newAims(){
 function checkAims(){
  if(!C||C.kid!=null||C.jr||C.off||C.dd||C.versus)return;
  const A=C.aims;
+ // a new best is asked of the discipline you're shooting now: change discipline and the goal changes with you.
+ // With no average there yet, your first match sets the mark to beat
+ for(const q of A?.L||[])if(q.id==='best'&&!q.done){
+  if(q.cls!==C.cls){q.cls=C.cls;q.from=C.life.best[C.cls]||0}
+  else if(!q.from)q.from=C.life.best[q.cls]||0}
  if(A){for(const q of A.L)if(!q.done&&aimGot(q)>=q.need){q.done=1;const v=aimPay();C.money+=v;C.life.prize+=v;gainSoc('charm',.6);note(`Season goal met: ${aimDef(q).text(q.need,q)}. ${cash(v)}.`,0,'Goal')}
   if(!A.all&&A.L.length&&A.L.every(q=>q.done)){A.all=1;C.vouchers=Math.min(30,C.vouchers+1);note('All the season’s goals met. A shop voucher is yours.',0,'Goal')}}
  if(!A||A.s!==C.season)newAims();

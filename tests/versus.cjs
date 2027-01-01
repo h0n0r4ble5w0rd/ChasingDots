@@ -175,6 +175,22 @@ const career=d=>d.run(()=>{const q=JSON.parse(localStorage.getItem('innerten.car
  check((await named()).club===null&&/Join a team under Team/.test(await b.text()),'independent, there is nothing to shoot',await b.text());
  await b.run(t=>{C.team=t;saveC()},was);await look(b,'series');
  check((await named()).crew==='Quarry Lane Rifles','and back again');
+ // an old membership of a player club doesn't claim a career that's on another team
+ const bid=(await named()).me;
+ psql(`insert into public.club_members (club_id,user_id) select id,'${bid}' from public.clubs where name='Post Office';delete from public.versus_crews where user_id='${bid}';\n`);
+ await look(b,'series');
+ check((await named()).crew==='Quarry Lane Rifles'&&await b.run(()=>!VS.data.series.player&&!mpMine?.()?.never),'the board goes by the career, not the old membership',await b.text());
+ // a card set aside can be shot again, on the same device
+ psql(`with gone as (delete from public.versus_team_cards where user_id='${bid}' returning *) insert into public.versus_team_voided (round,user_id,was) select round,user_id,to_jsonb(gone) from gone;\n`);
+ await look(b,'series');
+ check(/set aside/.test(await b.text())&&/Shoot your team card/.test(await b.text()),'told to shoot again',await b.text());
+ check(/shoot your team card again/i.test(await inbox(b)),'and in the inbox',await inbox(b));
+ await look(b,'series');await b.page.screenshot({path:(process.env.SHOTS||'/tmp')+'/vs-reshoot.png'});
+ await b.page.click('[data-vsgo=team]');await b.wait(900);
+ await b.run(()=>shootCard());await b.wait(2000);
+ await b.page.click('#go');await b.wait(1500);
+ check(await b.run(()=>VS.data.series.shot&&VS.data.series.cards.length===4)&&!/set aside/.test(await b.text()),'shot again for their own team',await b.text());
+ psql(`delete from public.club_members where user_id='${bid}';\n`);
 
  // the 8th: the draw, and the tie is waiting
  at('2027-03-08 09:00+00');

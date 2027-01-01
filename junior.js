@@ -1,7 +1,7 @@
 // The junior years: ages 16 and 17, two short seasons of 14 weeks before the adult career. One thing a week,
 // four meets a season, pocket money instead of wages, and most of the club house still shut.
 const JR={weeks:14,meets:{4:'Autumn junior shoot',8:'Winter indoor meet',11:'County junior cup',14:'Junior championship'},
- field:[[9.1,9.3,9.5,9.7],[9.5,9.7,9.85,10.05]],shots:6,prize:[40,25,15], // a tidy junior shoots about 9.5, and now has to earn a win
+ field:[[9.1,9.3,9.5,9.7],[9.5,9.7,9.85,10.05]],shots:6,prize:paidAll([40,25,15]), // a tidy junior shoots about 9.5, and now has to earn a win
  // the first level of a few things, priced in credits
  kit:['ears','glasses','cap','pellets','sling','glove','mat','stand','boots','trigger','sights','jacket']};
 // the three meets before the championship go by a different name each year

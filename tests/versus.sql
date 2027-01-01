@@ -397,7 +397,6 @@ select pg_temp.career(31, 'North Gate Owls', 9.5, 0);
 select pg_temp.be(31);
 insert into public.club_members (club_id) values ('c0000000-0000-0000-0000-000000000001');
 select pg_temp.sure(pg_temp.row('North Gate Owls') is null and (pg_temp.series() ->> 'player')::boolean, 'gone at once');
-select pg_temp.sure(not public.versus_crew('North Gate Owls'), 'a club member has no career team');
 select pg_temp.sure((pg_temp.series() ->> 'shot')::boolean, 'one card a round, whichever team');
 select pg_temp.refused($q$select public.versus_team_start('device-00031')$q$, 'already_shot');
 select pg_temp.at('2027-07-08 00:05+00');
@@ -405,6 +404,30 @@ select pg_temp.card(31, 9.0);
 select pg_temp.at('2027-07-12 00:05+00');
 select pg_temp.be(31);
 select pg_temp.sure(pg_temp.row('North Gate Owls') is null and pg_temp.row('Club 1') is not null, 'the player club is listed instead');
+-- still in the club's member list, but the career has moved on to a generated team: the card goes with the career
+select pg_temp.sure(public.versus_side('North Gate Owls', false), 'on a generated team, member or not');
+select pg_temp.sure(not (pg_temp.series() ->> 'player')::boolean and pg_temp.series() ->> 'crew' = 'North Gate Owls'
+  and pg_temp.series() ->> 'club' = pg_temp.id(31)::text, 'not held to the club: ' || (pg_temp.series() - 'table')::text);
+select pg_temp.sure(pg_temp.row('North Gate Owls') is null, 'what was struck stays struck');
+select pg_temp.career(31, 'North Gate Owls', 9.5, 0);
+select pg_temp.sure(jsonb_array_length(pg_temp.series() -> 'cards') = 4, 'with computer teammates again');
+reset role;
+select pg_temp.sure((select club_id is null and jsonb_array_length(mates) = 3 from public.versus_team_cards
+  where user_id = pg_temp.id(31) and round = '2027-07-12'), 'a career card, not the club''s');
+set role authenticated;
+select pg_temp.be(31);
+select pg_temp.sure(not public.versus_side(null, false), 'alone');
+select pg_temp.sure(not (pg_temp.series() ->> 'player')::boolean and pg_temp.series() ->> 'crew' is null
+  and pg_temp.series() ->> 'club' is null, 'on no team, and the club does not claim them');
+select pg_temp.sure(public.versus_side(null, true), 'back on the club');
+select pg_temp.sure((pg_temp.series() ->> 'player')::boolean and pg_temp.series() ->> 'crew' is null, 'the club it is');
+select pg_temp.sure(not (pg_temp.series() ->> 'reshoot')::boolean, 'nothing set aside');
+reset role;
+insert into public.versus_team_voided (round, user_id, was) values (public.versus_team_round(), pg_temp.id(31), '{}');
+set role authenticated;
+select pg_temp.be(31);
+select pg_temp.sure((pg_temp.series() ->> 'reshoot')::boolean, 'told to shoot it again');
+select pg_temp.refused('select * from public.versus_team_voided', 'permission denied');
 -- and it stays gone if they leave the club and join a career team again
 reset role;
 delete from public.club_members where user_id = pg_temp.id(31);
@@ -433,7 +456,21 @@ select pg_temp.sure(public.versus_crew('Orchard Swifts'), 'back in October');
 reset role;
 select pg_temp.sure(not exists (select 1 from jsonb_array_elements(public.versus_team_table(202709)) x where x ->> 'name' = 'Orchard Swifts'), 'September is not rewritten');
 select pg_temp.sure(exists (select 1 from jsonb_array_elements(public.versus_team_table(202707)) x where x ->> 'name' = 'Mill Herons'), 'July is untouched');
+-- a membership the game has never spoken about stands, until it says otherwise
+insert into auth.users values (pg_temp.id(34), 'v34');
+insert into public.board (id, card) values (pg_temp.id(34), '{"name":"P34","ovr":200}');
 set role authenticated;
+select pg_temp.be(34);
+select pg_temp.refused($q$select public.versus_team_start('device-00034', '{"club":true}')$q$, 'no_team');
+select pg_temp.sure(not public.versus_side(null, true), 'no club to be on');
+insert into public.club_members (club_id) values ('c0000000-0000-0000-0000-000000000001');
+reset role;
+delete from public.versus_crews where user_id = pg_temp.id(34);
+set role authenticated;
+select pg_temp.be(34);
+select pg_temp.sure((pg_temp.series() ->> 'player')::boolean, 'membership stands');
+select pg_temp.sure(not public.versus_side(null, false), 'independent');
+select pg_temp.sure(not (pg_temp.series() ->> 'player')::boolean and pg_temp.series() ->> 'crew' is null, 'not claimed by the club');
 select pg_temp.refused('select * from public.versus_crews', 'permission denied');
 select pg_temp.refused('select public.versus_mate(''{}'', 9)', 'permission denied');
 reset role;

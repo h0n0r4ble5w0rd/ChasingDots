@@ -60,10 +60,11 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
   check(now.trait==='lungs'&&JSON.parse(now.stats).b===was.stats.b+6&&['c','s','e'].every(k=>JSON.parse(now.stats)[k]===was.stats[k]),'with the trait’s head start and nothing taken away',`${JSON.stringify(was.stats)} -> ${now.stats}`);
   // every leaderboard tab and every way of sorting it
   await page.evaluate(()=>{C.jh={n:4,best:9.6,m:[2,1,0],champ:1};saveC();shut();bdDlg()});await wait();
-  const tabs=await page.$$eval('#dlg [data-bt]',b=>b.map(x=>x.dataset.bt));
-  for(const t of tabs){await page.click(`#dlg [data-bt="${t}"]`);await wait(60);
-   const sorts=await page.$$eval('#dlg [data-sort]',b=>b.map(x=>x.dataset.sort));
-   for(const k of sorts){await page.click(`#dlg [data-sort="${k}"]`);await wait(60)}}
-  check(tabs.includes('jr')&&!errors.length,'every leaderboard view opens',errors.slice(0,2).join(' | '));
+  const tabs=await page.$$eval('#bdcat option',b=>b.map(x=>x.value));let odd='';
+  for(const t of tabs){await page.selectOption('#bdcat',t);await wait(60);
+   const sorts=await page.$$eval('#bdsort option',b=>b.map(x=>x.value));
+   for(const k of sorts){await page.selectOption('#bdsort',k);await wait(60);const said=await page.textContent('#bdlist');if(/undefined|NaN|null/.test(said))odd+=`${t}/${k}: ${said.slice(0,80)} `}}
+  check(!odd&&['all','prof','habits','jr','ar10','hall'].every(t=>tabs.includes(t)),'every figure reads properly',odd||tabs.join());
+  check(!errors.length,'every leaderboard view opens',errors.slice(0,2).join(' | '));
   check(!errors.length,'no errors for an existing career',errors.join(' | '));await context.close()}
  await browser.close();finish('opening and juniors')})().catch(e=>{console.log(e.message.slice(0,900));process.exit(1)});

@@ -78,7 +78,7 @@ const moveOn=news=>{C.news=news;saveC();catchUp(arrive)};
 const passDays=(n,news)=>{C.day+=n;moveOn(news)};
 
 /* ---------- Everything you can spend days on ---------- */
-const WAGE=()=>55+C.tier*15;
+const WAGE=()=>paid(55+C.tier*15);
 // an evening or a sheet of homework teaches less the more you already know, so neither can be crammed in one season
 const study=k=>1-C.skill[k]/110;
 const TIP={b:'Your breathing is where the points are leaking.',c:'Let’s quiet that front sight down.',s:'You tighten up when it matters. We work on that.',e:'You tire too fast. Economy first.',

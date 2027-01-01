@@ -56,6 +56,7 @@ const CIRCUIT=[
 const circuitOpen=i=>C.tier>=CIRCUIT[i].tier&&rating()>=CIRCUIT[i].need;
 const circuitPerks=i=>[`Club upgrades up to level ${i+1}`,i&&`${cash(CIRCUIT[i].grant)} a week from your club`,i&&`Chemistry builds ${10*i}% faster`,i&&`Team prizes ${25*i}% bigger`,i>1&&'One more sighter from the team analyst',i&&'Stronger opponents, with bigger prizes and buy-ins'].filter(Boolean);
 const grant=()=>onTeam()?CIRCUIT[C.scene].grant:0;
+for(const q of CIRCUIT)q.grant=paid(q.grant);
 const MOVE_COST=()=>[0,150,400,900][C.tier];
 const settled=()=>C.day===1&&!C.cal.some(e=>!optional(e)&&e.d in C.done); // nothing shot yet, so a move can happen at once
 function applyMove(){const m=C.move;if(!m)return'';C.move=null;const moved=m.reg!==C.reg||m.sub!==C.sub,was=C.scene;C.scene=m.scene;C.reg=m.reg;C.sub=m.sub;
@@ -86,7 +87,7 @@ function worldDlg(tab=worldTab){
  each('[data-sc]',b=>book({scene:+b.dataset.sc}));each('[data-rg]',b=>pickReg=+b.dataset.rg);each('[data-mv]',b=>{const [r,s]=b.dataset.mv.split(':').map(Number);book({reg:r,sub:s})})}
 
 /* ---------- Club upgrades: they stay with the club you buy them for ---------- */
-const BRANCH=['Squad','Money','Training','Depth'],PSHOP=[0,25,70,160,340,600,950],PLAN=[0,.6,1,1.2,1.5,1.8,2.1],TUPCOST=[400,1500,5000,15000,40000,90000],
+const BRANCH=['Squad','Money','Training','Depth'],PSHOP=paidAll([0,25,70,160,340,600,950]),PLAN=[0,.6,1,1.2,1.5,1.8,2.1],TUPCOST=[400,1500,5000,15000,40000,90000],
  // club points are earned by pitching in: each level past the first asks for some, as well as the money
  TUPPTS=[0,3,5,8,12,16],TUPMAX=6,TRAVELCUT=[0,.2,.4,.6,.8,.85,.9],PHYSIOCARE=[1,.8,.6,.4,.3,.2];
 const maxOf=u=>u.max||TUPMAX;
@@ -198,7 +199,7 @@ function endDefence(mine,exact,ins){
  const D=M.duel,b=D.belt,bia=isBia(),theirs=bia?D.theirs:D.o.v,whole=wholeCard(),back=((whole?ins-D.o.ins:0)||exact-D.o.x)<0,won=mine!=null&&(bia?mine<=theirs:mine>theirs||mine===theirs&&!back),before=snap(),team=BELTS[b.id].team;
  const dp=scoreDp(),show=(v,t)=>v==null?'conceded':bia?raceTime(v):v.toFixed(dp)+(whole&&t!=null?`-${t}`:'');
  C.cls=D.was.cls;C.hard=D.was.hard;C.extreme=D.was.extreme;C.fresh=clamp(C.fresh-tire(10),0,100);C.challenge=null;let after;
- if(won){b.def++;C.defences++;const v=pays([60,150,400,1000][C.tier]*(1+.2*Math.min(b.def-1,5)));C.money+=v;C.life.prize+=v;gainSoc('charm',2);if(team)bond(8);after=`The title stays with you, and the organisers pay ${cash(v)}.`}
+ if(won){b.def++;C.defences++;const v=pays([60,150,400,1000][C.tier]*PAYCUT*(1+.2*Math.min(b.def-1,5)));C.money+=v;C.life.prize+=v;gainSoc('charm',2);if(team)bond(8);after=`The title stays with you, and the organisers pay ${cash(v)}.`}
  else{C.belts=C.belts.filter(x=>x!==b);gainSoc('charm',.5);after=`${esc(D.name)} takes the title home. Win it again to get it back.`}
  saveC();M=null;
  openDlg(`<h2 id="dt">${won?'Title defended':'Title lost'}</h2><div class="res"><div><div class="big">${show(mine,ins)}</div><div>${esc(D.side)}</div></div><div><div class="big">${show(theirs,D.o.ins)}</div><div>${esc(D.name)}</div></div></div><p>${after}</p>${changesHTML(changes(before))}${acts([['go','Done']])}`,'go');on('go',()=>passDays(2,won?'You kept your title.':'You lost a title.'))}

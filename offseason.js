@@ -12,7 +12,7 @@ function rust(stats,skills=0){
  if(skills)for(const k of breakSkills())C.skill[k]=Math.max(1,C.skill[k]-skills)}
 // the break is planned in two halves, so each pick is worth a bit over half of a whole one
 const HALF=.6,HALFDAYS=[Math.floor(BREAKDAYS/2),Math.ceil(BREAKDAYS/2)];
-const coachWage=()=>round5(WAGE()*10*HALF),jobPay=()=>round5(WAGE()*25*HALF),campCost=()=>round5(CAMP[C.tier]*3*HALF),clubCost=()=>round5([60,150,350,700][C.tier]*HALF),showPay=()=>round5([80,200,500,1100][C.tier]*(.5+soc('charm')/100)*HALF),tripCost=()=>[50,110,280,600][C.tier];
+const coachWage=()=>round5(WAGE()*10*HALF),jobPay=()=>round5(WAGE()*25*HALF),campCost=()=>round5(CAMP[C.tier]*3*HALF),clubCost=()=>round5([60,150,350,700][C.tier]*HALF),showPay=()=>round5(paid([80,200,500,1100][C.tier])*(.5+soc('charm')/100)*HALF),tripCost=()=>[50,110,280,600][C.tier];
 const tiredOut=n=>C.fresh=clamp(C.fresh-n,0,100);
 // somewhere you haven't been, a different one each half. Until travel opens it stays in your own region
 function holidayPlace(n){

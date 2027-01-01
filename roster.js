@@ -141,5 +141,5 @@ const cupClubs=()=>shuffled(ALLLANDS().filter(l=>l!==homeLand()),seeded(worldSee
 
 // what a team result pays you. w is how much the day matters
 function teamPrize(place,w){if(!(place>=1&&place<=3))return 0;
- return Math.round([40,70,130,240][C.tier]*w*[1,.6,.35][place-1]*(1+.5*chemX())*(1+gearFx('prize')/100)*(1+.25*C.scene)*(1+.08*tu('desk')+.1*tu('foundation'))*payX()/5)*5}
+ return Math.round([40,70,130,240][C.tier]*PAYCUT*w*[1,.6,.35][place-1]*(1+.5*chemX())*(1+gearFx('prize')/100)*(1+.25*C.scene)*(1+.08*tu('desk')+.1*tu('foundation'))*payX()/5)*5}
 const TEAMWEIGHT=ev=>ev.kind==='team'?[1,3,4,5][ev.stage]:ev.kind==='league'?.5:ev.kind==='open'?.6:1;

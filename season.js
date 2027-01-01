@@ -136,7 +136,7 @@ function makeOffer(){ // a team a step up from where you are, even if you're a l
  if(C.tier>=2&&(!list.length||Math.random()<.35)){const F=up(clubsIn(anyOf(ALLLANDS().filter(x=>x!==homeLand()))));if(F.length){list=F;far=true}}
  if(!list.length)return false;
  const low=list.filter(t=>t.rank<3),t=low.length?anyOf(low):list[0];
- C.offer={id:t.id,bonus:Math.round([80,200,450,900][C.tier]*(far?1.5:1)),left:3};return true}
+ C.offer={id:t.id,bonus:paid([80,200,450,900][C.tier]*(far?1.5:1)),left:3};return true}
 function scoutNotice(place){if(!isLocked('teams')&&!C.offer&&Math.random()<[.55,.4,.3][place-1]&&makeOffer())note(`A scout from ${clubOf(C.offer.id).name} was watching.`,0,'Scout')}
 const offerHTML=()=>{if(!C.offer)return'';const t=clubOf(C.offer.id);return `<div class="offer">${crest(t.col)}<div><b>${esc(t.name)} want you</b><span>${clubAway(t)?`From ${subName(t.land)}, travel paid. `:''}${cash(C.offer.bonus)} to sign. ${duesText({...t,dues:t.dues-travelDues(t)})}. Open for ${plural(C.offer.left,'more week')}.</span></div><button class="go" id="osign">Sign</button><button class="alt" id="ono">Turn down</button></div>`};
 function bindOffer(){
@@ -158,7 +158,7 @@ const EVENTS=[ // w: how often, when: whether it can happen, make: the story and
  {id:'poach',w:5,when:()=>onTeam()&&C.team!=='mp',make(){const i=Math.random()<.5?0:1,m=C.squad[i];if(C.chem>=70-(soc('charm')-40)/4)return [`${m.n} turns down another club`,'A scout made them a good offer. They say they like it here too much.',[['Glad to hear it',()=>{bond(3);return ''}]]];
    const next=newMate(teamOf().mates[i]);return [`${m.n} is leaving`,`A bigger club scouted them after a run of good scores. ${next.n} takes the spot, and has to settle in.`,[['Wish them luck',()=>{C.squad[i]=next;C.chem=clamp(C.chem-12,0,100);return `${m.n} left, and your new teammate is ${next.n}`}]]]}},
  {id:'knock',w:5,when:()=>!perk('zero')&&!isBia(),make(){const cost=[25,50,100,180][C.tier];return ['Your rifle took a knock','The case slid off a bench. The sights may have shifted.',[[`Have it checked, ${cash(cost)}`,()=>{if(C.money<cost){C.bump=1;return 'You couldn’t pay for the check. Watch your sighters.'}C.money-=cost;return 'Checked and true.'}],['Chance it',()=>{C.bump=1;return 'Your next match starts with the sights a little off.'}]]]}},
- {id:'kid',w:5,make(){const cash_=[30,45,60,80][C.tier];return ['A junior wants a lesson','A kid from the club has been watching you, and their parents offer to pay.',[[`Teach them, +${cash(cash_)}`,()=>{C.money+=cash_;tired(9);bump('s',1.8);gainSoc('charm',2);return 'Explaining it steadied your own nerves.'}],['Not this week',()=>'']]]}},
+ {id:'kid',w:5,make(){const cash_=paid([30,45,60,80][C.tier]);return ['A junior wants a lesson','A kid from the club has been watching you, and their parents offer to pay.',[[`Teach them, +${cash(cash_)}`,()=>{C.money+=cash_;tired(9);bump('s',1.8);gainSoc('charm',2);return 'Explaining it steadied your own nerves.'}],['Not this week',()=>'']]]}},
  {id:'press',w:4,when:()=>C.medals.some(Boolean)&&!C.hype,make(){return ['You’re in the local paper','They ran a photo. More people will be watching your next match.',[['Frame it',()=>{C.hype=1;gainSoc('charm',2.5);if(onTeam())bond(2);return 'Expect extra pressure at your next match.'}]]]}},
  {id:'pellets',w:3,when:()=>C.gear.pellets<5,make(){return ['A dealer has a free sample','The pellet rep at the range lets you keep a better lot than you’d buy.',[['Thank you',()=>{C.gear.pellets++;return `You now shoot ${levelName(KIT.find(q=>q.id==='pellets'),C.gear.pellets).toLowerCase()}.`}]]]}},
  {id:'snow',w:6,when:()=>classOpen('bia'),make(){return ['Fresh tracks','Snow overnight, and the trails are fast.',[['Ski until dark',()=>{C.stats.move=clamp(C.stats.move+4*(1-C.stats.move/(statCap()+10)),0,statCap());tired(12);return 'Your movement came on.'}],['Save your legs',()=>'']]]}},
@@ -169,7 +169,7 @@ EVENTS.push(
  {id:'letter',w:4,make(){return ['A letter from a young shooter','They watched you shoot and want to know how you got started.',[['Write back properly',()=>{gainSoc('charm',2);tired(3);return 'You wrote two pages.'}],['Send a signed card',()=>{gainSoc('charm',.8);return ''}]]]}},
  {id:'heat',w:3,make(){return ['A heatwave','The range is an oven and your jacket is worse.',[['Train early, sleep late',()=>{bump('e',1.5);tired(5);return 'You beat the worst of it.'}],['Stay home',()=>{C.fresh=clamp(C.fresh+10,0,100);return 'A lazy, sensible week.'}]]]}},
  {id:'dream',w:3,make(){const k=anyOf(ORDER);return ['You dreamed about a shot','A perfect one. You can still feel how it went.',[['Chase it at the range',()=>{bump(k,2.2);tired(7);return `Some of it was real: your ${STAT[k].toLowerCase()} improved.`}],['Keep it as a dream',()=>{bump('s',1);return 'It left you calm all day.'}]]]}},
- {id:'found',w:3,make(){const n=anyOf([20,30,45,60]);return ['An envelope in your range bag',`${cash(n)} you’d forgotten about.`,[['Lovely',()=>{C.money+=n;return ''}]]]}},
+ {id:'found',w:3,make(){const n=paid(anyOf([20,30,45,60]));return ['An envelope in your range bag',`${cash(n)} you’d forgotten about.`,[['Lovely',()=>{C.money+=n;return ''}]]]}},
  {id:'noise',w:3,make(){return ['Building works next door','Hammering all week, right through your dry-firing.',[['Practice through it',()=>{bump('s',2.4);tired(8);return 'If you can hold through that, a final is easy.'}],['Wait for quiet',()=>'']]]}},
  {id:'stiff',w:4,make(){return ['A stiff neck','You slept badly on it.',[['Stretch it out',()=>{tired(5);return 'It eased by the weekend.'}],['Ignore it',()=>{tired(16);return 'It hung around all week.'}]]]}},
  {id:'book_',w:4,make(){return ['A retired champion’s notebook','Somebody’s handwriting, forty years old, mostly about feet.',[['Copy out the good parts',()=>{gainSoc('intel',3);bump('b',1);return 'Feet, it turns out, matter a great deal.'}],['Give it back',()=>{gainSoc('charm',1);return ''}]]]}},
@@ -270,7 +270,7 @@ function statsDlg(tab=statTab){
 /* ---------- The end of a season ---------- */
 function seasonWrap(){
  const t=tourTable(),c=clubTable(),tp=posOf(t),cp=onTeam()?posOf(c):0,m=[1,3,7,15][C.tier];let out='';
- const pay=(p,base)=>{const v=pays((base[p-1]||0)*m);C.money+=v;C.life.prize+=v;return v};
+ const pay=(p,base)=>{const v=pays((base[p-1]||0)*m*PAYCUT);C.money+=v;C.life.prize+=v;return v};
  if(tp){const v=pay(tp,[120,60,30]);if(tp===1){C.tourTitles++;award('tour')}out+=`<p>${tp===1?'You won the season tour':`You finished ${ordinal(tp)} on the season tour`}${v?`, worth ${cash(v)}`:''}.</p>`}
  if(cp){const v=pay(cp,[80,40,20]);if(cp===1){C.clubTitles++;award('club')}out+=`<p>${esc(C.club)} ${cp===1?'won the club league':`finished ${ordinal(cp)} in the club league`}${v?`, and your share is ${cash(v)}`:''}.</p>`}
  out+=seriesWrap();

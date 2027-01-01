@@ -46,6 +46,7 @@ const PASSPORT=[
  {id:'v20',need:20,of:stamps,text:'Visit all 20 ranges',cash:5000,adp:12},
  {id:'p5',need:5,of:medalsAway,text:'Reach the podium at 5 ranges',cash:1200,adp:6},
  {id:'p12',need:12,of:medalsAway,text:'Reach the podium at 12 ranges',cash:6000,adp:10}];
+for(const m of PASSPORT)m.cash=paid(m.cash);
 function stampPassport(ev,place){const was=C.pass[ev.place];C.pass[ev.place]=was&&was<place?was:place;const out=[];
  for(const m of PASSPORT)if(!C.claimed.includes(m.id)&&m.of()>=m.need){C.claimed.push(m.id);C.money+=pays(m.cash);trainSkill('adp',m.adp);out.push(`Passport: ${m.text.toLowerCase()}. ${cash(pays(m.cash))} and Adaptability up.`)}
  return `<p><b>${was?'Passport updated':'New stamp in your passport'}.</b> ${plural(stamps(),'range')} of 20 visited.${out.length?' '+out.join(' '):''}</p>`}

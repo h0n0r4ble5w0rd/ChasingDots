@@ -139,17 +139,18 @@ const liveCount=()=>new Set(Object.values(LIVE.online).flat().filter(p=>p?.u&&p.
 
 /* ---------- On the Leaderboard screen ---------- */
 const PROFILE='your shooter’s name, look, home, club, stats, trait, records and what you’re shooting';
+// nothing to read for someone who's on it, beyond how many are here. Anyone else is told how to get on
 function livePanelHTML(){
  if(!liveSet())return '';
- const who=accountHere();
- const body=LIVE.on&&LIVE.uid?`<p>You’re on it as ${esc(who)}${career()?'. Your score keeps itself up to date':'. Start a career to put a score up'}.</p>`
-  :who&&CLOUD.on?`<p>Your score goes up as soon as the board can be reached.</p>`
-  :`<p>Every player with an account is on the leaderboard. Everyone who plays can see ${PROFILE}.</p><button type="button" class="go" id="lvsign">${who?'Sign in':'Create an account or sign in'}</button>`;
- return `<section class="joinbox"><h3>Online leaderboard</h3>${body}<p class="mpfine" id="lvnote" role="status">${liveNote()}</p></section>`}
+ const who=accountHere(),note=`<p class="mpfine" id="lvnote" role="status">${liveNote()}</p>`;
+ if(LIVE.on&&LIVE.uid)return `<p class="mpfine">${career()?`You’re on it as ${esc(who)}.`:'Start a career to put a score up.'} <span id="lvnote" role="status">${liveNote()}</span></p>`;
+ if(who&&CLOUD.on)return `<p>Your score goes up as soon as the board can be reached.</p>${note}`;
+ return `<section class="joinbox"><p>Sign in to put your score up. Everyone who plays can see ${PROFILE}.</p><button type="button" class="go" id="lvsign">${who?'Sign in':'Create an account or sign in'}</button>${note}</section>`}
 function liveNote(){return LIVE.error?esc(LIVE.error):LIVE.state==='connecting'?'Connecting.':LIVE.state==='ready'?`${plural(liveCount(),'other player')} connected now.`:''}
 function liveBind(){on('lvsign',()=>cloudDlg(!accountHere()))}
 const liveOpen=()=>!$('veil').hidden&&!!$('bdlist');
-function liveRedraw(){if(liveOpen())keepScroll(bdDlg);liveBadge()}
+// rebuilding the screen would shut a picker that's open, so while one has the focus only the list is redrawn
+function liveRedraw(){if(liveOpen()&&document.activeElement?.tagName==='SELECT')return livePaint();if(liveOpen())keepScroll(bdDlg);liveBadge()}
 function livePaint(){liveBadge();if(!liveOpen())return;const n=$('lvnote');if(n)n.innerHTML=liveNote();bdPaint()}
 // how many others are on, shown on the World button, where the leaderboard lives
 function liveBadge(){const e=document.querySelector('#hbar em.on');if(!e)return;const n=LIVE.on?liveCount():0;e.hidden=!n;

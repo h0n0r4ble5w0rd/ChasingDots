@@ -327,6 +327,7 @@ function kidHub(){
 /* ---------- The season ---------- */
 const tier=()=>LADDER[stageOf()],ordinal=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 const inShort=n=>n.toLocaleString('en-US',{notation:'compact',maximumFractionDigits:2}),cash=n=>'$'+(Math.abs(n)<1e9?n.toLocaleString('en-US'):inShort(n)),priceTimes=v=>v<1000?v.toFixed(2):inShort(v),share=x=>Math.max(5,Math.round(tier().ev[6].prize[0]*x/5)*5),defOf=g=>LEAGUES.find(d=>d.id===g.id);
+for(const t of LADDER){t.pay=paid(t.pay);for(const e of Object.values(t.ev))e.prize=paidAll(e.prize)}
 const homeSub=()=>C.reg==null?null:REGIONS[C.reg].subs[C.sub],coachNow=()=>COACHES.find(q=>q.id===C.coach);
 const staffOf=(q=C)=>COACHES.filter(x=>x.id===q.coach||q.staff?.includes(x.id)); // coaches kept for good, plus the one on hire
 const coachFee=q=>C.staff.includes(q.id)?Math.round(q.pay/2):q.pay,coachPay=()=>staffOf().reduce((a,q)=>a+coachFee(q),0),leadCoach=()=>coachNow()||staffOf().at(-1);
@@ -490,7 +491,7 @@ function newUnlocks(){const out=[],chk=(f,c,m)=>{if(c&&!C.seen[f]){C.seen[f]=tru
  return out}
 /* ---------- Cold bore, the mini game ---------- */
 let cbCareer=false,freeD=300,freeW='light';
-const NEED=[0,0,1,1,2,2,0],PAYOUT=[0,40,70,120],AGAIN=[0,15,30,50],CBSTAT={breathe:'b',dial:'c',flags:'e',steel:'s',cold:'s',match:'c'};
+const NEED=[0,0,1,1,2,2,0],PAYOUT=paidAll([0,40,70,120]),AGAIN=paidAll([0,15,30,50]),CBSTAT={breathe:'b',dial:'c',flags:'e',steel:'s',cold:'s',match:'c'};
 const openTo=i=>!cbCareer||C.tier>=NEED[i];
 function menu(){
  shut();stage=null;run=null;mood=cbCareer?tier().mood:'morning';go('menu');

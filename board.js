@@ -1,6 +1,6 @@
 // The leaderboard screen, on the season menu: what you share about yourself and the ranked list.
 // The players in it come from the online board, see live.js.
-const BD={tab:null,sort:{all:'ovr',jr:'best',one:'avg'}};
+const BD={tab:null,sort:{all:'ovr',prof:'b',habits:'ins',jr:'best',one:'avg'}};
 const RANKED=3; // matches before an average counts for a place
 const career=()=>typeof C!=='undefined'&&C&&C.kid==null&&!C.versus?C:null;
 
@@ -68,65 +68,105 @@ function styleOf(r){const L=[],H=r.hb,D=Object.keys(CLASSES).map(id=>[id,discOf(
  return L}
 
 /* ---------- The board ---------- */
-const SORTS={all:[['ovr','Overall rating'],['medals','Medals'],['wins','Match wins'],['titles','Titles held'],['worlds','World titles'],['cold','Mountain medals'],['pt','Time played']],
- jr:[['best','Best meet'],['medals','Medals'],['champ','Championships']],
- one:[['avg','Average'],['best','Best match'],['form','Last ten'],['wins','Match wins']]};
-const kindOf=()=>BD.tab==='all'||BD.tab==='jr'?BD.tab:'one';
+// Two pickers, a category and what to rank it by, then the list. Each way of ranking is
+// [id, name, the figure to sort by (higher first, null if there's none), how it reads, a line about it]
+const bdKind=t=>['all','prof','habits','jr','hall'].includes(t)?t:'one';
 const winsOf=r=>Object.keys(CLASSES).reduce((a,id)=>a+(discOf(r,id)?.wins||0),0);
-const sortName=()=>SORTS[kindOf()].find(q=>q[0]===BD.sort[kindOf()])[1].toLowerCase();
+const matchesOf=r=>Object.keys(CLASSES).reduce((a,id)=>a+(discOf(r,id)?.n||0),0);
+const medalKey=(g,s,b)=>g*1e6+s*1e3+b;
+const HARDEST=['','World title','Hardened','Extreme'],hardest=f=>f&4?3:f&2?2:f&1?1:0;
+const SHOTS=100,STEADY=5; // match shots before a share takes a place, and matches before a swing does
+function bdStats(tab){
+ const kind=bdKind(tab),count=get=>[get,get];
+ if(kind==='all')return [
+  ['ovr','Overall rating',...count(r=>r.ovr),'The average of the eight proficiencies.'],
+  ['mx','Mastery stars',...count(r=>r.mx),'Stars for match wins, across every discipline.'],
+  ['medals','Medals',r=>medalKey(r.g,r.s,r.b),r=>`${r.g}-${r.s}-${r.b}`,'Gold, silver, then bronze.'],
+  ['wins','Match wins',...count(winsOf)],
+  ['shot','Matches shot',...count(matchesOf)],
+  ['titles','Titles held',...count(r=>r.titles)],
+  ['worlds','World titles',...count(r=>r.worlds)],
+  ['cold','Mountain medals',...count(r=>r.cold)],
+  ['sp','Sponsors',...count(r=>r.sp)],
+  ['pt','Time played',r=>r.pt,r=>playTime(r.pt)]];
+ if(kind==='prof')return ORDER.map((k,i)=>[k,STAT[k],...count(r=>r.st?r.st[i]:null)]);
+ if(kind==='habits'){const pc=(id,name,get,note)=>[id,name,r=>r.hb?.[0]?get(r.hb):null,r=>`${get(r.hb)}%`,`${note} A place takes ${SHOTS} shots.`];
+  return [pc('ins','Tens or better',h=>h[1],'Share of match shots scoring a ten or better.'),
+   pc('clean','Clean breaks',h=>h[2],'Share of match shots broken cleanly.'),
+   pc('beat','Off the heartbeat',h=>100-h[3],'Share of match shots fired between heartbeats.'),
+   ['shots','Shots fired',r=>r.hb?.[0]||null,r=>r.hb[0].toLocaleString('en-US'),'In matches.']]}
+ if(kind==='jr')return [
+  ['best','Best meet',r=>r.jh[1],r=>(r.jh[1]/100).toFixed(2),'Points a shot.'],
+  ['medals','Medals',r=>medalKey(r.jh[2],r.jh[3],r.jh[4]),r=>`${r.jh[2]}-${r.jh[3]}-${r.jh[4]}`,'Gold, silver, then bronze.'],
+  ['champ','Championships',r=>r.jh[5]*1e6+r.jh[2]*1e3+r.jh[1]/10,r=>r.jh[5]],
+  ['meets','Meets shot',...count(r=>r.jh[0])]];
+ // one discipline, read off the record d. In a race the lower time is the better one
+ const race=isRace(tab),way=race?-1:1,unit=race?'Lower is better.':'Points a shot.';
+ const score=(id,name,k,note)=>[id,name,(r,d)=>d[k]?way*d[k]:null,(r,d)=>scoreOf(tab,d[k]),note];
+ return [
+  score('avg','Average','avg',`${unit} A place takes ${RANKED} matches.`),
+  score('best','Best match','best',unit),
+  score('form','Last ten','form',`${unit} A place takes ${RANKED} matches.`),
+  ['steady','Steadiest',(r,d)=>d.n>1?-d.sd:null,(r,d)=>`±${race?`${d.sd.toFixed(1)} s`:d.sd.toFixed(2)}`,`How far recent matches swing. Smaller is steadier. A place takes ${STEADY} matches.`],
+  ['wins','Match wins',...count((r,d)=>d.wins)],
+  ['n','Matches shot',...count((r,d)=>d.n)],
+  ['stars','Mastery stars',...count((r,d)=>d.stars),'Up to 15: match wins, best match and recent form.'],
+  ['flags','Hardest win',(r,d)=>hardest(d.flags)||null,(r,d)=>HARDEST[hardest(d.flags)],'The hardest version of it they’ve won.']]}
+const bdStat=()=>{const L=bdStats(BD.tab),k=BD.sort[bdKind(BD.tab)];return L.find(q=>q[0]===k)||L[0]};
+// what's still missing before a figure takes a place, if anything
+function bdShort(r,d){const k=bdStat()[0],kind=bdKind(BD.tab);
+ if(kind==='habits'&&k!=='shots'&&r.hb?.[0]&&r.hb[0]<SHOTS)return `${r.hb[0]} of ${SHOTS} shots`;
+ const need=kind!=='one'?0:k==='avg'||k==='form'?RANKED:k==='steady'?STEADY:0;
+ return need&&d.n<need&&!d.old?`${d.n} of ${need} matches`:''}
 function bdRows(){
  // a retired career's last card stays on the board until its player starts another. It belongs to the Hall of Fame, not here
  const me=myRow(),rows=[...(me?[{...me,you:true,live:LIVE.on&&!!LIVE.uid&&LIVE.joined}]:[]),...liveRows()].filter(r=>!r.lg),name=(a,b)=>a.name.localeCompare(b.name);
- if(BD.tab==='all'){const by={ovr:r=>r.ovr,medals:r=>r.g*1e6+r.s*1e3+r.b,wins:winsOf,titles:r=>r.titles,worlds:r=>r.worlds,cold:r=>r.cold,pt:r=>r.pt||0}[BD.sort.all];
-  return rows.map(r=>({r,ranked:true})).sort((a,b)=>by(b.r)-by(a.r)||name(a.r,b.r))}
- if(BD.tab==='jr'){const by={best:h=>h[1],medals:h=>h[2]*1e6+h[3]*1e3+h[4],champ:h=>h[5]*1e6+h[2]*1e3+h[1]/10}[BD.sort.jr];
-  return rows.filter(r=>r.jh).map(r=>({r,ranked:true})).sort((a,b)=>by(b.r.jh)-by(a.r.jh)||name(a.r,b.r))}
- const id=BD.tab,k=BD.sort.one,low=isRace(id)&&k!=='wins';
- const none={n:0,avg:0,best:0,form:0,wins:0,stars:0,flags:0,sd:0};
- return rows.map(r=>{const d=discOf(r,id)||(r.you&&!r.jr?none:null);if(!d)return null;const v=d[k],ranked=k==='wins'||(!!v&&(k==='best'||d.n>=RANKED));return {r,d,v,ranked}}).filter(Boolean)
-  .sort((a,b)=>b.ranked-a.ranked||(!a.v-!b.v)||(low?a.v-b.v:b.v-a.v)||b.d.n-a.d.n||name(a.r,b.r))}
-const bdScore=({r,d,v})=>{const k=BD.sort[kindOf()];
- if(BD.tab==='all')return k==='ovr'?r.ovr:k==='wins'?winsOf(r):k==='titles'?r.titles:k==='cold'?plural(r.cold,'medal'):k==='worlds'?r.worlds:k==='pt'?r.pt==null?'Unknown':playTime(r.pt):`${r.g}-${r.s}-${r.b}`;
- if(BD.tab==='jr'){const h=r.jh;return k==='best'?(h[1]/100).toFixed(2):k==='champ'?h[5]:`${h[2]}-${h[3]}-${h[4]}`}
- return k==='wins'?v:scoreOf(BD.tab,v)};
-const bdSample=({d,ranked})=>!d?'':d.old?'Older version of the game':!ranked&&d.n<RANKED&&BD.sort.one!=='best'?`Provisional, ${d.n} of ${RANKED} matches`:`${d.n} ${d.n===1?'match':'matches'}`;
+ const kind=bdKind(BD.tab),figure_=bdStat()[2],none={n:0,avg:0,best:0,form:0,wins:0,stars:0,flags:0,sd:0};
+ return rows.filter(r=>kind!=='jr'||r.jh).map(r=>{const d=kind==='one'?discOf(r,BD.tab)||(r.you&&!r.jr?none:null):null;if(kind==='one'&&!d)return null;
+   const v=figure_(r,d)??null,short=bdShort(r,d);return {r,d,v,short,ranked:v!=null&&!short}}).filter(Boolean)
+  .sort((a,b)=>b.ranked-a.ranked||(a.v==null)-(b.v==null)||b.v-a.v||(b.d?.n||0)-(a.d?.n||0)||name(a.r,b.r))}
+const bdScore=({r,d,v})=>v==null?['one','habits'].includes(bdKind(BD.tab))?'None yet':'Unknown':bdStat()[3](r,d);
+// the small print under a figure: what it rests on
+function bdSample({r,d,short}){const k=bdStat()[0],kind=bdKind(BD.tab);
+ if(short)return short;
+ if(kind==='habits')return k==='shots'||!r.hb?.[0]?'':plural(r.hb[0],'shot');
+ return !d||k==='n'?'':d.old?'Older version of the game':`${d.n} ${d.n===1?'match':'matches'}`}
 const levelName_=r=>r.jr?'Junior':LADDER[r.sg??[0,2,3,5][r.tier]].name;
-const bdAbout=r=>`${r.ti?`${titleName(r.ti)}, `:''}${levelName_(r)}, age ${r.age}${r.jr?`, junior season ${r.jr}`:`, season ${r.season}`}${r.worlds?`, ${plural(r.worlds,'world title')}`:''}${r.titles?`, holds ${plural(r.titles,'title')}`:''}`;
+const bdAbout=r=>bdKind(BD.tab)==='jr'?`Age ${r.age}, ${plural(r.jh[0],'meet')}`:levelName_(r); // the season and the rest are on the profile
 // where you stand in the list being shown
 function bdStanding(L){
  const ranked=L.filter(q=>q.ranked),i=ranked.findIndex(q=>q.r.you);
- return i<0?'':ranked.length<2?'':`<p class="mine">You’re <b>${ordinal(i+1)} of ${ranked.length}</b> by ${sortName()}.</p>`}
+ return i<0?'':ranked.length<2?'':`<p class="mine">You’re <b>${ordinal(i+1)} of ${ranked.length}</b> by ${bdStat()[1].toLowerCase()}.</p>`}
 const BDHOW=`<details class="bdhow"><summary>How the leaderboard works</summary>
  <ul class="tips"><li><b>Who’s on it.</b> Every player with an account and a current career. Careers from before 2.0 are in the Hall of Fame.</li>
  <li><b>What’s shared.</b> Your shooter’s name, look and kit, age, level, proficiencies, trait, scores in each discipline, medals, titles, junior record and time played. Never your password.</li>
  <li><b>When it updates.</b> Your changes are sent within seconds, whenever you’re not shooting. An open board refreshes once a minute.</li>
- <li><b>Overall</b> is the average of your eight proficiencies. <b>Average</b> and <b>last ten</b> need ${RANKED} matches to take a place. Matches shot for you count like any other.</li>
+ <li><b>Reading it.</b> Choose a name to see their profile. A green dot means they’re here now. Matches shot for you count like any other.</li>
  <li><b>Fair play.</b> The database turns away numbers the game can’t produce, but each score comes from that player’s own game, so treat it as a friendly board.</li></ul></details>`;
-const bdWhere=r=>r.you?(r.live?'On the online leaderboard':'Only you can see this until you make an account'):r.live?liveStatus(r.act):liveSeen(r.seen);
+const bdCats=()=>[['Careers',[['all','Overall'],['prof','Proficiencies'],['habits','Shooting'],['jr','Juniors']]],
+ ['Disciplines',Object.entries(CLASSES).map(([id,c])=>[id,c.name])],['Before 2.0',[['hall','Hall of Fame']]]];
+const bdCatName=()=>bdCats().flatMap(q=>q[1]).find(q=>q[0]===BD.tab)[1];
 function bdListHTML(){
  if(BD.tab==='hall')return hallHTML(); // careers from before 2.0, see legacy.js
- const L=bdRows(),one=kindOf()==='one';
- if(!L.length)return one?`<p>Nobody on the board has shot ${CLASSES[BD.tab].name.toLowerCase()} yet.</p>`:BD.tab==='jr'?'<p>No junior meets on the board yet. They appear once someone shoots one.</p>':'<p>Nobody is on the board yet.</p>';
+ const L=bdRows(),kind=bdKind(BD.tab),note=bdStat()[4];
+ if(!L.length)return kind==='one'?`<p>Nobody on the board has shot ${CLASSES[BD.tab].name.toLowerCase()} yet.</p>`:kind==='jr'?'<p>No junior meets on the board yet. They appear once someone shoots one.</p>':'<p>Nobody is on the board yet.</p>';
  let place=0;
- return `${bdStanding(L)}<ol class="board">${L.map(q=>{const r=q.r,won=q.d&&beaten(q.d.flags);return `<li class="${r.you?'you':''}${r.live?' live':''}"><i>${q.ranked?++place:'–'}</i>${rowFace(r)}<div><b><button type="button" class="link" data-p="${r.you?'me':esc(r.key)}">${esc(r.name)}${r.you?' (you)':''}</button>${r.lg?' <em class="legend">Legend</em>':''}</b><span>${esc(one?[levelName_(r),won].filter(Boolean).join(', '):bdAbout(r))}</span><span${r.live?' class="now"':''}>${esc(bdWhere(r))}</span></div><strong>${esc(bdScore(q))}${one?`<small>${esc(bdSample(q))}</small>`:''}</strong></li>`}).join('')}</ol>${L.length>1?'':'<p>Only you so far.</p>'}${!one&&BD.sort[kindOf()]==='medals'?'<p class="mpfine">Medals are gold, silver, then bronze.</p>':''}${one?`<p class="mpfine">${isRace(BD.tab)?'Lower is better.':'Points a shot.'} An average needs ${RANKED} matches.</p>`:''}`}
+ return `${bdStanding(L)}<ol class="board">${L.map(q=>{const r=q.r;return `<li class="${r.you?'you':''}${r.live?' live':''}"><i>${q.ranked?++place:'–'}</i>${rowFace(r)}<div><b><button type="button" class="link" data-p="${r.you?'me':esc(r.key)}">${esc(r.name)}${r.you?' (you)':''}</button>${r.live&&!r.you?'<em class="dot" role="img" aria-label="here now"></em>':''}</b><span>${esc(bdAbout(r))}</span></div><strong>${esc(bdScore(q))}<small>${esc(bdSample(q))}</small></strong></li>`}).join('')}</ol>${L.length>1?'':'<p>Only you so far.</p>'}${note?`<p class="mpfine">${note}</p>`:''}`}
 function bdPaint(){const L=$('bdlist'),html=bdListHTML();if(L.dataset.html===html)return;L.dataset.html=html;L.innerHTML=html}
 
 function bdDlg(){
  liveConnect().then(ok=>{if(ok&&Date.now()-LIVE.read>30000)liveRead()});
  BD.tab=BD.tab||career()?.cls||'all';
- const pick=(attr,L,now)=>L.map(([k,n])=>`<button type="button" class="word" ${attr}="${k}" aria-pressed="${now===k}">${n}</button>`).join('');
+ const hall=BD.tab==='hall',opt=(v,n,now)=>`<option value="${v}"${v===now?' selected':''}>${n}</option>`;
  openDlg(`<h2 id="dt">Leaderboard</h2>${liveSet()?livePanelHTML():'<p>The online leaderboard isn’t set up for this copy of the game.</p>'}
- <fieldset class="bdtabs" aria-label="Discipline">${pick('data-bt',[['all','Overall'],['jr','Juniors'],...Object.entries(CLASSES).map(([id,c])=>[id,c.short==='3P'?'3 positions':c.short]),['hall','Hall of Fame']],BD.tab)}</fieldset>
- ${BD.tab==='hall'?'<p>Every Legend career, as it finished before 2.0.</p><div id="bdlist"></div>':`<fieldset aria-label="Rank by">${pick('data-sort',SORTS[kindOf()],BD.sort[kindOf()])}</fieldset><div id="bdlist"></div>
- <p class="mpfine">Choose a name to see their profile.</p>`}${BDHOW}${acts([['no','Back to the season'],BD.tab!=='hall'&&['tlboard','Share card']])}`,'no',true);
+ <div class="bdpick"><label for="bdcat">Category<select id="bdcat">${bdCats().map(([g,L])=>`<optgroup label="${g}">${L.map(([v,n])=>opt(v,n,BD.tab)).join('')}</optgroup>`).join('')}</select></label>
+ ${hall?'':`<label for="bdsort">Rank by<select id="bdsort">${bdStats(BD.tab).map(q=>opt(q[0],q[1],bdStat()[0])).join('')}</select></label>`}</div>
+ ${hall?'<p>Every Legend career, as it finished before 2.0.</p>':''}<div id="bdlist"></div>${BDHOW}${acts([['no','Back to the season'],!hall&&['tlboard','Share card']])}`,'no',true);
  on('tlboard',()=>{const L=bdRows().filter(q=>q.ranked).slice(0,8);if(!L.length){const b=$('tlboard');b.disabled=true;b.textContent='Nobody has a place yet';return}
-  const what=BD.tab==='all'?'All disciplines':BD.tab==='jr'?'Juniors':CLASSES[BD.tab].name;
-  tlShow({head:'LEADERBOARD',head2:what,sub:`By ${sortName()}`,medals:true,rows:L.map((q,i)=>[`${i<3?'':`${i+1}. `}${q.r.name}`,String(bdScore(q)),!!q.r.you])},'chasing-dots-leaderboard')});
+  tlShow({head:'LEADERBOARD',head2:bdCatName(),sub:`By ${bdStat()[1].toLowerCase()}`,medals:true,rows:L.map((q,i)=>[`${i<3?'':`${i+1}. `}${q.r.name}`,String(bdScore(q)),!!q.r.you])},'chasing-dots-leaderboard')});
  liveBind();$('no').dataset.esc=1;secBar('board');on('no',hub);bdPaint();
- const tabs=$('dlg').querySelector('.bdtabs'),lit=tabs?.querySelector('[aria-pressed=true]');if(lit)tabs.scrollLeft+=lit.getBoundingClientRect().left-tabs.getBoundingClientRect().left-(tabs.clientWidth-lit.offsetWidth)/2;
- if(BD.tab==='hall')hallRead().then(()=>{if($('bdlist')&&BD.tab==='hall')bdPaint()});
+ if(hall)hallRead().then(()=>{if($('bdlist')&&BD.tab==='hall')bdPaint()});
  $('bdlist').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;audio();const me=b.dataset.p==='me';profileDlg(me?myRow():liveRows().find(r=>r.key===b.dataset.p),bdDlg,me)};
- const again=attr=>()=>{const now=document.activeElement?.dataset[attr];keepScroll(bdDlg);$('dlg').querySelector(`[data-${attr}="${now}"]`)?.focus({preventScroll:true})};
- $('dlg').querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{audio();b.focus();BD.tab=b.dataset.bt;playSound('click');again('bt')()});
- $('dlg').querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{audio();b.focus();BD.sort[kindOf()]=b.dataset.sort;playSound('click');again('sort')()})}
+ const pick=(id,set)=>{const e=$(id);if(e)e.onchange=()=>{audio();set(e.value);playSound('click');keepScroll(bdDlg);$(id)?.focus({preventScroll:true})}};
+ pick('bdcat',v=>BD.tab=v);pick('bdsort',v=>BD.sort[bdKind(BD.tab)]=v)}
 ICON.board='M3 21h18M9 21V6h6v15M3 21v-9h6M15 21v-6h6v6';

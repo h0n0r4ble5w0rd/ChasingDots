@@ -194,7 +194,7 @@ const classRivals=(id=C.cls)=>isLocked('rivals')?[]:rivalsFor(id).filter(r=>!(C.
 const turnsUp=r=>(r.i*37+weekKey()*31)%100<82; // they follow most of the matches you do
 const rivalsHere=()=>classRivals().filter(r=>turnsUp(r)&&!(C.sabWeek?.k===weekKey()&&C.sabWeek.out===r.i));
 const driftRivals=()=>allRivals().forEach(r=>{feelUp(r,(relTarget(r.kind)-r.f)*.08);r.heat=Math.max(0,r.heat-1)});
-const NEMPAY=[30,70,160,400],SERIESPAY=[60,150,350,900];
+const NEMPAY=paidAll([30,70,160,400]),SERIESPAY=paidAll([60,150,350,900]);
 const nemesis=(id=C.cls)=>rivalsFor(id).filter(r=>r.heat>=50).sort((a,b)=>b.heat-a.heat)[0];
 const nemesisHere=()=>{const n=nemesis();return !!n&&rivalsHere().includes(n)};
 const rivalEdge=i=>.025*(classRivals().find(r=>r.i===i)?.lv|0); // the ones who keep at it get better

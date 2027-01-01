@@ -23,15 +23,18 @@ function vsStore(set){
  try{localStorage.setItem(VSKEY,JSON.stringify(s))}catch{}
  return s}
 
-/* ---------- A career team in the series ---------- */
-// the team this career shoots for, when it isn't a player club
+/* ---------- A career's team in the series ---------- */
+// what this career shoots for: its player club, or a generated team by name, or nothing
+const vsClub=()=>!!C&&!C.versus&&C.kid==null&&onTeam()&&C.team==='mp';
 const vsCrew=()=>C&&!C.versus&&C.kid==null&&onTeam()&&C.team!=='mp'?C.club.trim().slice(0,40).trim()||null:null;
 // who lines up beside you, and how much better or worse than you each of them is, in rings a shot
 const vsMates=()=>teamLineup('ar10').map(m=>({n:m.n,e:r3(clamp((m.e-rating())*.026,-.25,.25))}));
-// the database goes by the team's name: a move renames it, and leaving takes it off the table. True if it changed
+// the database is told whenever that differs from what it has: a move between generated teams renames the entry,
+// leaving takes it off the table, and an old club membership doesn't count for a career that has moved on.
+// True if it was told
 async function vsCrewSync(S){
- if(!S||!('crew' in S)||S.player||!C||C.versus||C.kid!=null||S.crew===vsCrew())return false;
- return !(await vsCall('versus_crew',{p_name:vsCrew()})).error}
+ if(!S||!('reshoot' in S)||!C||C.versus||C.kid!=null||(vsClub()?S.player:!S.player&&S.crew===vsCrew()))return false;
+ return !(await vsCall('versus_side',{p_name:vsCrew(),p_club:vsClub()})).error}
 
 /* ---------- The career that shoots a postal match ----------
    It's a stand-in, swapped in for the length of the match and never saved. A kit match is the kit and nothing else.
@@ -126,7 +129,7 @@ async function vsDo(f){ // one thing at a time, then read it back
  const r=await f();if(r?.error)VS.msg=vsWhy(r.error);
  await VS.busy;await vsRead();vsPaint(true);return r}
 async function vsGo(id){
- const r=await (id==='team'?vsCall('versus_team_start',{p_device:vsStore().device,...(!VS.data.series.player&&{p_team:{name:vsCrew(),mates:vsMates()}})}):vsCall('versus_start',{p_match:id,p_device:vsStore().device}));
+ const r=await (id==='team'?vsCall('versus_team_start',{p_device:vsStore().device,p_team:vsClub()?{club:true}:{name:vsCrew(),mates:vsMates()}}):vsCall('versus_start',{p_match:id,p_device:vsStore().device}));
  if(r.error){VS.msg=vsWhy(r.error);await vsRead();vsPaint(true);return}
  firstMatch(r.data.class,()=>vsShoot(r.data))}
 
@@ -139,6 +142,7 @@ function vsNews(){
  const say=(key,text)=>{if(told.has(key))return;told.add(key);post('Multiplayer',text);news=true};
  vsWaiting().forEach(m=>say(m.id,m.cup?`Your ${m.bracket?'catch-up bracket':'Tempest League'} tie is ready: ${vsRound(m.size,m.round).toLowerCase()}. See Multiplayer.`
   :`Your lobby filled: ${vsName(m).toLowerCase()}.${m.kit?` The draw gave the ${VKITS[m.kit].name.toLowerCase()}.`:''} Shoot your card within two days, under Multiplayer.`));
+ if(D.series?.reshoot&&!D.series.shot)say('reshoot:'+D.series.round,'The team series now goes by the team your career is on, so this round’s cards were set aside. Shoot your team card again under Multiplayer before the round closes.');
  D.matches.filter(m=>m.done&&open.has(m.id)).forEach(m=>{const e=vsMine(m);
   say('r:'+m.id,m.void||!e?`No result for your ${vsName(m).toLowerCase()} match: not enough cards came in.`:`${vsName(m)}: you placed ${ordinal(e.place)} of ${m.entries.length}. Rating ${e.became} (${vsSwing(e)}).`)});
  (D.cup?.late||[]).filter(l=>l.done&&l.winner?.id===D.me.id).forEach(l=>say(`late:${l.month}:${l.bracket}`,`You won a catch-up bracket. It counts for your rating; the world title is decided in the first bracket.`));
@@ -226,7 +230,8 @@ function vsSeriesHTML(D){
  ${S.holder&&S.holder.club===S.club?'<div class="acts"><button type="button" class="alt" data-tlcard="teamchamps">Share your champions card</button></div>':''}
  <p>This round ${vsCloses(S.closes).replace(/^C/,'c')}. The draw gave the <b>${VKITS[S.kit].name.toLowerCase()}</b>.</p>
  ${!S.player&&!crew?'<p>Join a team under Team to shoot in the series.</p>'
-  :`${crew?`<p>You shoot for <b>${esc(crew)}</b>. Your teammates shoot their cards when yours goes in.</p>`:''}
+  :`${S.reshoot&&!done?'<p class="lock">Your card for this round was set aside when the series changed to go by your career’s team. Shoot it again before the round closes.</p>':''}
+  ${crew?`<p>You shoot for <b>${esc(crew)}</b>. Your teammates shoot their cards when yours goes in.</p>`:''}
   ${done?(mine?.posted?'':'<p class="nums">Your card for this round is already in.</p>'):`<div class="acts"><button type="button" class="go" data-vsgo="team">${kept||mine?'Finish your team card':'Shoot your team card'}</button></div>`}
   ${S.cards.some(q=>q.posted)?sheet(['Your team this round','Card'],S.cards.filter(q=>q.posted).map((q,i)=>[esc(q.name)+(q.id===me?' (you)':''),`${Number(q.score).toFixed(3)}${i>2?' (not counted)':''}`])):'<p class="nums">Nobody in your team has shot this round yet.</p>'}`}
  <h4>The table</h4>

@@ -256,6 +256,8 @@ const diffX=(q=C)=>{if(q.versus)return 1;const e=ecoOf(q);return +Math.max(1,pay
 const worth=(q=C)=>+clamp(1/(1+.22*(diffX(q)-1)),.6,1).toFixed(3); // the share of your stats that counts on the line
 const edge=(q=C)=>Math.min(2.2,1+.35*(diffX(q)-1));             // how much timing matters
 const lineStat=(k,q=C)=>effStat(k,q)*worth(q);
+// 2.0.0.5: everything earned was cut by a tenth. Prices, fees and wagers are unchanged
+const PAYCUT=.9,paid=v=>Math.round(v*PAYCUT),paidAll=L=>L.map(paid);
 const STAKE=[10,20,60,150],round5=v=>Math.round(v/5)*5,pays=v=>round5(v*payX()*(1+.08*tu('desk')+.1*tu('foundation')));
 const buyIn=v=>{const f=payX()>1?Math.max(5,round5(v*payX()+STAKE[C.tier]*(payX()-1))):v,t=tu('travel');return f&&t?round5(f*(1-TRAVELCUT[t])):f};
 // what a stat above 100 is worth: less of a bad thing, or more of a good one

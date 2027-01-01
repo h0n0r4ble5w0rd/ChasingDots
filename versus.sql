@@ -454,6 +454,19 @@ create table if not exists public.versus_crews (
   left_at timestamptz                  -- empty while they're on it
 );
 
+-- A career can be in a player club's member list and no longer on that team (it changed teams, or started over), so
+-- the game says which team it's on (versus_side) and membership alone doesn't decide who a card counts for
+alter table public.versus_crews add column if not exists on_club boolean not null default false;
+
+-- cards taken back so they could be shot again. Kept as they were; nothing counts them
+create table if not exists public.versus_team_voided (
+  round date not null,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  was jsonb not null,
+  voided_at timestamptz not null default now(),
+  primary key (round, user_id)
+);
+
 -- cards are scored to a thousandth; this widens the columns where an earlier run of this file made them narrower
 alter table public.versus_entries alter column score type numeric(7, 3);
 alter table public.versus_team_cards alter column score type numeric(7, 3);
@@ -464,8 +477,9 @@ alter table public.versus_cup_waiting enable row level security;
 alter table public.versus_ties enable row level security;
 alter table public.versus_team_cards enable row level security;
 alter table public.versus_crews enable row level security;
+alter table public.versus_team_voided enable row level security;
 revoke all on public.versus_cups, public.versus_cup_entries, public.versus_cup_waiting, public.versus_ties, public.versus_team_cards,
-  public.versus_crews from public, anon, authenticated;
+  public.versus_crews, public.versus_team_voided from public, anon, authenticated;
 
 create or replace function public.versus_month_start(m integer) returns timestamptz
 language sql stable set search_path = '' as $$ select make_timestamptz(m / 100, m % 100, 1, 0, 0, 0, 'UTC') $$;
@@ -784,14 +798,31 @@ language sql stable security definer set search_path = '' as $$
    where c.id is not null or w.user_id is not null
 $$;
 
--- the career's team by its current name, or nothing if they shoot alone. A player club's member has no career team
-create or replace function public.versus_crew(p_name text) returns boolean
+-- Which team the career shoots for, told by the game whenever it changes: a generated team by its current name,
+-- its player club (p_club), or neither. True if the career now has a team
+create or replace function public.versus_side(p_name text, p_club boolean) returns boolean
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := public.versus_player(); called text := nullif(btrim(left(btrim(coalesce(p_name, '')), 40)), '');
+        club text;
 begin
-  if exists (select 1 from public.club_members where user_id = me) then return false; end if;
+  select coalesce(nullif(btrim(left(c.name, 40)), ''), 'Club') into club
+    from public.club_members m join public.clubs c on c.id = m.club_id where m.user_id = me;
+  if p_club then
+    if club is null then return false; end if;
+    -- as on joining: a career team's cards from this month go. The team keeps its name for finished months
+    update public.versus_team_cards set gone = true
+     where user_id = me and club_id is null and to_char(round, 'YYYYMM')::integer >= public.versus_month();
+    insert into public.versus_crews (user_id, name, on_club) values (me, club, true)
+      on conflict (user_id) do update set on_club = true, left_at = null;
+    return true;
+  end if;
   if called is null then
-    update public.versus_crews set left_at = coalesce(left_at, public.versus_now()) where user_id = me;
+    -- no team. An account that's still in a club needs that written down, or the club would claim its cards
+    if club is not null then
+      insert into public.versus_crews (user_id, name, left_at) values (me, club, public.versus_now())
+        on conflict (user_id) do nothing;
+    end if;
+    update public.versus_crews set left_at = coalesce(left_at, public.versus_now()), on_club = false where user_id = me;
     return false;
   end if;
   -- back after a month they weren't there to finish: that month's table stays as it ended, without them
@@ -799,15 +830,19 @@ begin
    where w.user_id = me and t.user_id = me and t.club_id is null and public.versus_month(w.left_at) < public.versus_month()
      and to_char(t.round, 'YYYYMM')::integer = public.versus_month(w.left_at) and w.left_at is not null;
   insert into public.versus_crews (user_id, name) values (me, called)
-    on conflict (user_id) do update set name = excluded.name, left_at = null;
+    on conflict (user_id) do update set name = excluded.name, left_at = null, on_club = false;
   return true;
 end $$;
 
--- joining a player club takes the career team off the table at once
+-- what pages from before 2.0.0.5 call
+create or replace function public.versus_crew(p_name text) returns boolean
+language sql security definer set search_path = '' as $$ select public.versus_side(p_name, false) $$;
+
+-- joining a player club takes the career team off the table at once, and puts the career on the club
 create or replace function public.versus_crew_left() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  update public.versus_crews set left_at = coalesce(left_at, public.versus_now()) where user_id = new.user_id;
+  update public.versus_crews set on_club = true, left_at = null where user_id = new.user_id;
   update public.versus_team_cards set gone = true
    where user_id = new.user_id and club_id is null and to_char(round, 'YYYYMM')::integer >= public.versus_month();
   return new;
@@ -834,7 +869,9 @@ begin
   return p_mate || jsonb_build_object('score', total, 'inners', tens);
 end $$;
 
--- p_team is for a career team: {"name": ..., "mates": [{"n": name, "e": how much better than you, in rings a shot}]}
+-- p_team says which side the career is on: {"club": true} for its player club, or for a generated team
+-- {"name": ..., "mates": [{"n": name, "e": how much better than you, in rings a shot}]}. Pages from before 2.0.0.5
+-- say nothing when they take the account to be on its club
 drop function if exists public.versus_team_start(text);
 create or replace function public.versus_team_start(p_device text, p_team jsonb default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -843,8 +880,12 @@ declare me uuid := public.versus_player(); club uuid; r date := public.versus_te
 begin
   select club_id into club from public.club_members where user_id = me;
   if coalesce(char_length(p_device), 0) not between 8 and 64 then raise exception 'bad_device'; end if;
-  if club is null then
-    if not public.versus_crew(p_team ->> 'name') then raise exception 'no_team'; end if;
+  if p_team is null or coalesce(p_team -> 'club' = 'true'::jsonb, false) then
+    if club is null then raise exception 'no_team'; end if;
+    if p_team is not null then perform public.versus_side(null, true); end if;
+  else
+    if not public.versus_side(p_team ->> 'name', false) then raise exception 'no_team'; end if;
+    club := null;
     -- three line up beside you, none more than a quarter of a ring a shot better or worse
     select coalesce(jsonb_agg(jsonb_build_object('n', coalesce(nullif(btrim(left(q.x ->> 'n', 28)), ''), 'Teammate'),
              'e', greatest(-.25, least(.25, case when jsonb_typeof(q.x -> 'e') = 'number' then (q.x ->> 'e')::numeric else 0 end)))
@@ -893,10 +934,16 @@ language sql immutable set search_path = '' as $$ select 1 + abs(hashtext('kit:'
 
 create or replace function public.versus_series_view(me uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
-  with now as (
+  with mine as (
+    select (select club_id from public.club_members where user_id = me) as member,
+           w.user_id is not null as told, w.name, w.on_club, w.left_at
+      from (select 1) as one left join public.versus_crews w on w.user_id = me
+  ), now as (
     select public.versus_team_round() as round, public.versus_month() as month,
-           (select club_id from public.club_members where user_id = me) as club,
-           (select name from public.versus_crews where user_id = me and left_at is null) as crew
+           -- the player club if the career is on it; until the game has said, membership stands
+           case when not told or on_club and left_at is null then member end as club,
+           case when told and not on_club and left_at is null then name end as crew
+      from mine
   ), before as (
     select public.versus_month_before(n.month) as month from now n
   )
@@ -906,6 +953,8 @@ language sql stable security definer set search_path = '' as $$
     'player', n.club is not null, 'crew', case when n.club is null then n.crew end,
     'club', coalesce(n.club, case when n.crew is not null then me end),
     'shot', exists (select 1 from public.versus_team_cards t where t.round = n.round and t.user_id = me and t.posted_at is not null),
+    -- this round's card was set aside, to be shot again
+    'reshoot', exists (select 1 from public.versus_team_voided v where v.round = n.round and v.user_id = me),
     'cards', coalesce((
       select jsonb_agg(q.x order by q.score desc nulls last, q.name) from (
         select t.score, p.name, jsonb_build_object('id', t.user_id, 'name', p.name, 'posted', t.posted_at is not null, 'score', t.score) as x
@@ -935,7 +984,7 @@ revoke all on function
   public.versus_cup_turn(), public.versus_cup_join(boolean), public.versus_who(uuid), public.versus_cup_view(uuid),
   public.versus_team_round(timestamptz), public.versus_team_ends(date), public.versus_team_table(integer),
   public.versus_team_start(text, jsonb), public.versus_team_post(date, text, jsonb), public.versus_series_view(uuid), public.versus_team_kit(date),
-  public.versus_crew(text), public.versus_crew_left(), public.versus_gauss(), public.versus_mate(jsonb, numeric),
+  public.versus_side(text, boolean), public.versus_crew(text), public.versus_crew_left(), public.versus_gauss(), public.versus_mate(jsonb, numeric),
   public.versus_now(), public.versus_month(timestamptz), public.versus_decayed(integer, integer), public.versus_turn(),
   public.versus_settle(uuid), public.versus_player(),
   public.versus_class(), public.versus_class_ends(), public.versus_begin(uuid), public.versus_sweep(), public.versus_queue(text, text),
@@ -946,5 +995,5 @@ grant execute on function
   public.versus_queue(text, text),
   public.versus_leave(uuid), public.versus_start(uuid, text), public.versus_post(uuid, text, jsonb), public.versus_list(),
   public.versus_cup_wait(boolean), public.versus_cup_join(boolean), public.versus_team_start(text, jsonb), public.versus_team_post(date, text, jsonb),
-  public.versus_crew(text)
+  public.versus_side(text, boolean), public.versus_crew(text)
   to authenticated;

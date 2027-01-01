@@ -17,7 +17,7 @@ function makeDeal(){
  if(!open.length||C.deals.length>=MAXDEALS)return null;
  // the best you can attract turns up most often
  const lv=Math.random()<.5?open.at(-1):anyOf(open),n=anyOf(BRANDS[lv].filter(n=>!taken.has(n)));
- const base=SPONSORLEVEL[lv].pay*[1,1.6,2.6,3.6][C.tier]*(1+Math.max(0,c-30)/150),kind=anyOf(['steady','steady','results','signing']);
+ const base=SPONSORLEVEL[lv].pay*PAYCUT*[1,1.6,2.6,3.6][C.tier]*(1+Math.max(0,c-30)/150),kind=anyOf(['steady','steady','results','signing']);
  const d={n,lv,kind,left:8+Math.floor(Math.random()*13),open:4,pay:round5(base*{steady:1,results:.6,signing:.5}[kind]),sign:round5(kind==='signing'?base*7:base),bonus:kind==='results'?round5(base*5):0};
  C.deals.push(d);return d}
 const findDeals=k=>{let n=0;while(n<k&&makeDeal())n++;return n};

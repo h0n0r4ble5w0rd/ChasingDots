@@ -31,7 +31,7 @@ const todayFix=()=>C.off?null:C.cal.find(e=>optional(e)&&!(e.d in C.done)&&e.d==
 /* What each one is */
 function fixEv(x){
  if(x.k===OPEN){const t=C.tier,e=tier().ev[3],s=[30,60,140,300][t],i=C.cal.filter(q=>q.k===OPEN&&q.d<x.d).length;
-  return {kind:'open',name:OPENNAMES[(i+C.season)%OPENNAMES.length],n:e.n,bouts:2,field:9,fee:[5,10,25,50][t],prize:[s,Math.round(s*.6),Math.round(s*.35)],press:tier().ev[6].press*.8,venue:e.venue,avg:e.avg-.05}}
+  return {kind:'open',name:OPENNAMES[(i+C.season)%OPENNAMES.length],n:e.n,bouts:2,field:9,fee:[5,10,25,50][t],prize:paidAll([s,Math.round(s*.6),Math.round(s*.35)]),press:tier().ev[6].press*.8,venue:e.venue,avg:e.avg-.05}}
  const F=FIX[x.k];return F&&{kind:'fix',k:x.k,name:x.k===39&&isLocked('sponsors')?'Range open day':F[0],icon:F[1],days:F[2],fee:0,prize:[],venue:tier().ev[3].venue}}
 
 const DUTYPAY=()=>Math.round(WAGE()*.4/5)*5,CAMPW=()=>Math.round(CAMP[C.tier]*.4/5)*5,SHOOTOFF=()=>[40,80,180,380][C.tier];
@@ -49,8 +49,8 @@ function fixPlan(ev){
   ways:[['Host the stand',end=>evening(q=>{gainSoc('charm',.6+2.2*q);const pay=DUTYPAY();C.money+=pay;end(`The visitors liked you, and the club paid ${cash(pay)}.`)})],['Show your face',end=>{gainSoc('charm',.8);end('You made an appearance.')}]]};
  if(k===35)return {text:'Strip, clean and rezero everything. Your next match starts with a tighter rifle and a cleaner break.',
   ways:[['Go over the kit',end=>{C.prep=1;C.bump=0;gainSoc('intel',.8);end('Everything is clean and tight for your next match.')}]]};
- if(k===37)return {text:`Head to head on steel after dark, with a crowd. A good night wins up to ${cash(SHOOTOFF())}. Entry is ${cash(Math.round(SHOOTOFF()/8))}.`,cost:Math.round(SHOOTOFF()/8),
-  ways:[['Step up',end=>fixDrill('s',q=>{const win=q>=.45?Math.round(SHOOTOFF()*q/5)*5:0;C.money+=win;C.life.prize+=win;boost(['s'],q,.5);end(win?`You took home ${cash(win)}.`:'No prize tonight, but your nerve got a workout.')})]]};
+ if(k===37)return {text:`Head to head on steel after dark, with a crowd. A good night wins up to ${cash(paid(SHOOTOFF()))}. Entry is ${cash(Math.round(SHOOTOFF()/8))}.`,cost:Math.round(SHOOTOFF()/8),
+  ways:[['Step up',end=>fixDrill('s',q=>{const win=q>=.45?paid(Math.round(SHOOTOFF()*q/5)*5):0;C.money+=win;C.life.prize+=win;boost(['s'],q,.5);end(win?`You took home ${cash(win)}.`:'No prize tonight, but your nerve got a workout.')})]]};
  if(k===38)return {text:`Two days under canvas: a bit of every proficiency and your two weakest skills. It costs ${cash(CAMPW())}.`,cost:CAMPW(),
   ways:[['Go along',end=>{boost(ORDER,.8,.15);for(const s of CRAFT.slice().sort((a,b)=>C.skill[a]-C.skill[b]).slice(0,2))trainSkill(s,gainSkill(s,.8)*.18);end('A good weekend’s work.')}]]};
  if(k===39){const seen=!isLocked('sponsors');return {text:seen?'Sponsors walk the line to see who they want to back.':'Visitors walk the line and stop to ask about the sport.',
@@ -71,8 +71,8 @@ function moreFix(k){
   ways:[go('Sit in',end=>{boost(['s'],1.3,.5);trainSkill('foc',gainSkill('foc',.7)*.2);end('You took notes.')})]};
  if(k===47)return {text:'A hall full of first-timers who keep asking how you hold so still.',
   ways:[go('Run a lane',end=>{gainSoc('charm',2);boost(['c'],.5,.4);end('Showing it slowly taught you something too.')})]};
- if(k===48)return {text:`Two evenings of relay shooting under strip lights, with ${cash(cost(.5))} for a good leg.`,
-  ways:[go('Shoot your leg',end=>fixDrill('b',q=>{const pay=q>=.5?cost(.5):0;C.money+=pay;boost(['b'],q,.6);if(onTeam())bond(3);end(pay?`A strong leg. ${cash(pay)}.`:'Not your best leg, but you finished it.')}))]};
+ if(k===48)return {text:`Two evenings of relay shooting under strip lights, with ${cash(paid(cost(.5)))} for a good leg.`,
+  ways:[go('Shoot your leg',end=>fixDrill('b',q=>{const pay=q>=.5?paid(cost(.5)):0;C.money+=pay;boost(['b'],q,.6);if(onTeam())bond(3);end(pay?`A strong leg. ${cash(pay)}.`:'Not your best leg, but you finished it.')}))]};
  if(k===49)return {text:'Old jackets, odd spanners and boxes of sights. You always have something to sell.',
   ways:[go('Run a table',end=>{C.money+=W;gainSoc('charm',1);end(`You cleared out the cupboard for ${cash(W)}.`)}),go('Browse for ideas',end=>{gainSoc('intel',2);end('You picked up more from the talk than the tables.')})]};
  if(k===50)return {text:'Wheels on tarmac, up the same hill until it stops being funny.',
@@ -80,9 +80,9 @@ function moreFix(k){
  if(k===51)return {text:`A physio works on your shoulders and lower back for ${cash(cost(.3))}.`,cost:cost(.3),
   ways:[go('Get on the table',end=>{C.fresh=clamp(C.fresh+28,0,100);boost(['e'],.4,.4);end('You feel a size taller.')})]};
  if(k===52)return {text:'A local channel wants two days of you looking thoughtful beside a target.',
-  ways:[go('Let them film',end=>{const pay=cost(.6);C.money+=pay;gainSoc('charm',2.5);C.hype=1;end(`They paid ${cash(pay)}. More people will watch your next match.`)}),go('Point them at a teammate',end=>{if(onTeam())bond(4);else gainSoc('charm',.5);end('Someone else got the fame.')})]};
- if(k===53)return {text:`Tin ducks and a crooked rifle. Hit them well and the stallholder pays up to ${cash(cost(.5))}.`,
-  ways:[go('Have a go',end=>fixDrill('c',q=>{const pay=q>=.4?Math.round(cost(.5)*q/5)*5:0;C.money+=pay;boost(['c'],q,.4);end(pay?`You walked off with ${cash(pay)} and a stuffed otter.`:'The crooked rifle won.')}))]};
+  ways:[go('Let them film',end=>{const pay=paid(cost(.6));C.money+=pay;gainSoc('charm',2.5);C.hype=1;end(`They paid ${cash(pay)}. More people will watch your next match.`)}),go('Point them at a teammate',end=>{if(onTeam())bond(4);else gainSoc('charm',.5);end('Someone else got the fame.')})]};
+ if(k===53)return {text:`Tin ducks and a crooked rifle. Hit them well and the stallholder pays up to ${cash(paid(cost(.5)))}.`,
+  ways:[go('Have a go',end=>fixDrill('c',q=>{const pay=q>=.4?paid(Math.round(cost(.5)*q/5)*5):0;C.money+=pay;boost(['c'],q,.4);end(pay?`You walked off with ${cash(pay)} and a stuffed otter.`:'The crooked rifle won.')}))]};
  if(k===54)return {text:'Watch your own hold in slow motion with someone who knows what to look for.',
   ways:[go('Watch the tape',end=>{gainSoc('intel',2);boost([weakest(1)[0]],.9,.5);end('There it was: the habit you couldn’t feel.')})]};
  return null}
