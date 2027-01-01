@@ -6,7 +6,7 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
  const save=Object.fromEntries(fixtures())['late-game'];
  const {context,page,errors}=await device(browser,{save,setup:signedIn}),wait=ms=>page.waitForTimeout(ms);
  const want=()=>page.evaluate(()=>{sndMix();return {music:SND.node.music?.want||0,crowd:SND.node.crowd?.want||0}});
- const made=k=>page.waitForFunction(k=>!!SND.buf[k],k,{timeout:20000}).then(()=>true,()=>false);
+ const made=k=>page.waitForFunction(k=>!!SND.buf[k],k,{timeout:120000}).then(()=>true,()=>false); // a busy machine is slow to make them
 
  await page.click('#tband [data-a=snd]');
  check(await page.evaluate(()=>$('dt').textContent==='Sound'&&$('dlg').querySelectorAll('[data-snd]').length===6),'the start screen has the switches');

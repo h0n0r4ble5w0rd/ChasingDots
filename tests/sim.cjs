@@ -6,7 +6,8 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
  const open=async(save,size={})=>{const d=await device(browser,{save,setup:signedIn,...size});
   await d.page.click('#tband [data-a=cont]').catch(()=>{});await d.page.waitForTimeout(400);return d};
  // the start of a season in the adult game, with the tutorial behind you
- const toStart=(page,stage)=>page.evaluate(stage=>{if(guided)tourDrop();shut();C.off=null;C.jr=null;C.kid=null;C.dd=null;C.trait||='hands';C.story||='t3';C.reg??=2;C.sub??=1;[C.tier,C.step]=STAGEAT[stage];
+ // no title challenge turns up by chance (one would rightly pause the sim): the pause is tested on its own below
+ const toStart=(page,stage)=>page.evaluate(stage=>{if(guided)tourDrop();shut();challengeTick=()=>'';C.off=null;C.jr=null;C.kid=null;C.dd=null;C.trait||='hands';C.story||='t3';C.reg??=2;C.sub??=1;[C.tier,C.step]=STAGEAT[stage];
   C.brk=false;C.money=20000;C.season=Math.max(C.season,5);C.picked=C.season;C.fresh=100;C.cls='ar10';C.day=1;C.week=1;C.done={};C.challenge=null;C.offer=null;C.ail=null;C.belts=[];
   C.intro=Object.fromEntries([...Object.keys(LOCKS),...pieces().map(p=>p.id),'_p'].map(k=>[k,1]));C.tut={on:0,hub:1,range:1,ref:1,six:1,first:1};
   if(!onTeam())joinTeam(clubOf('home'));C.cal=baseCal(C.season,worldSeed());saveC();hub()},stage);
