@@ -7,34 +7,37 @@ const trophy=()=>`<svg class="trophy" viewBox="0 0 48 56" aria-hidden="true"><pa
 const shooterFace=i=>portrait([i%5,(i*3)%5,(i*7)%6,i%4]);
 const versus=(a,b,team)=>`<div class="versus"><div>${team?crest(teamOf().col):myFace()}<b>${esc(a)}</b></div><em>v</em><div>${team?crest(['#2b3852','#8896ad']):shooterFace(Math.max(0,NAMES.indexOf(b)))}<b>${esc(b)}</b></div></div>`;
 
-/* ---------- The wheels: the six that make a shooter, and the skills beside them ---------- */
-function wheel(A,label){ // [name, value, what full is]
+/* ---------- The wheels: eight proficiencies, core and position by turns, and the seven skills beside them ---------- */
+function wheel(A,label){ // [name, value, what full is, a class for its name]
  const n=A.length,at=(i,f)=>{const a=-Math.PI/2+i*TAU/n;return [(130+Math.cos(a)*72*f).toFixed(1),(100+Math.sin(a)*72*f).toFixed(1)]},ring=f=>A.map((_,i)=>at(i,f).join(',')).join(' ');
  const f=([,v,full],i)=>clamp(v/full,.03,1);
- return `<svg class="radar" viewBox="0 0 260 200" role="img" aria-label="${label}: ${A.map(([n,v])=>`${n} ${Math.round(v)}`).join(', ')}">
+ return `<svg class="radar" viewBox="-44 0 348 200" role="img" aria-label="${label}: ${A.map(([n,v])=>`${n} ${Math.round(v)}`).join(', ')}">
  ${[1,.75,.5,.25].map((r,i)=>`<polygon points="${ring(r)}" fill="${i%2?'#3a100033':'#3a100059'}" stroke="#ffe2c655"/>`).join('')}${A.map((_,i)=>`<path d="M130 100L${at(i,1).join(' ')}" stroke="#ffe2c640"/>`).join('')}
  <polygon points="${A.map((a,i)=>at(i,f(a,i)).join(',')).join(' ')}" fill="#ffc84566" stroke="#ffd45e" stroke-width="2" stroke-linejoin="round"/>
  ${A.map((a,i)=>`<circle cx="${at(i,f(a,i))[0]}" cy="${at(i,f(a,i))[1]}" r="3.6" fill="#fff4e8" stroke="#14213d" stroke-width="1.5"/>`).join('')}
- ${A.map(([n,v],i)=>{const [x,y]=at(i,1.24),c=Math.cos(-Math.PI/2+i*TAU/A.length),s=Math.abs(c)<.2?'middle':c>0?'start':'end';return `<text x="${x}" y="${y}" text-anchor="${s}" dominant-baseline="middle"><tspan>${n}</tspan> <tspan font-weight="900">${Math.round(v)}</tspan></text>`}).join('')}</svg>`}
+ ${A.map(([n,v,,k],i)=>{const [x,y]=at(i,1.22),c=Math.cos(-Math.PI/2+i*TAU/A.length),s=Math.abs(c)<.2?'middle':c>0?'start':'end';return `<text${k?` class="${k}"`:''} x="${x}" y="${y}" text-anchor="${s}" dominant-baseline="middle"><tspan>${n}</tspan> <tspan font-weight="900">${Math.round(v)}</tspan></text>`}).join('')}</svg>`}
 function radar(){
- const scale=Math.max(100,...ORDER.map(k=>effStat(k)));
- return wheel([...ORDER.map((k,i)=>[['Breathing','Control','Stress','Efficiency'][i],effStat(k),scale]),['Intel',soc('intel'),100],['Charm',soc('charm'),100]],'Proficiencies')}
+ const scale=Math.max(BASECAP,...ORDER.map(k=>effStat(k)));
+ return wheel(pairs().map(k=>[k==='s'?'Stress':STAT[k],effStat(k),scale,POS.includes(k)?'pos':'']),'Proficiencies')}
 function skillWheel(){
- const K=['adp','trg','foc','vis','bal'],scale=Math.max(100,...K.map(k=>effStat(k))); // the long name goes on top, where there's room
+ const K=['adp','trg','foc','vis','bal','intel','charm'],scale=Math.max(100,...K.map(k=>effStat(k))); // the long name goes on top, where there's room
  return wheel(K.map(k=>[SKILL[k],effStat(k),scale]),'Skills')}
 
 /* ---------- On the line: every shot for score is a dot ---------- */
 const dotTone=v=>v>=10.3?'gold':v>=9.3?'good':v>=8?'mid':'poor';
 function shotStrip(){
- const el=$('strip');if(!stage||!run||knock()||stage.track){el.hidden=true;return}
- const L=run.shots.filter(s=>!s.sighter),done=L.filter(s=>s.landed),n=Number.isFinite(stage.n)?stage.n:10,first=Math.max(0,L.length-(n>12?12:n)),show=Math.min(n,12);
+ const el=$('strip');if(!stage||!run||knock()||stage.track||stage.lesson){el.hidden=true;return}
+ // a long match is shown a series at a time: tens, or one position each in three positions
+ const L=run.shots.filter(s=>!s.sighter),done=L.filter(s=>s.landed),n=Number.isFinite(stage.n)?stage.n:10,size=stage.series||(n>12?10:Math.min(n,12)),part=Number.isFinite(stage.n)?Math.floor(Math.max(0,L.length-1)/size):0,first=Number.isFinite(stage.n)?part*size:Math.max(0,L.length-n),show=Math.min(size,n-first);
+ const sums=[];if(Number.isFinite(stage.n)&&n>size)for(let i=0;(i+1)*size<=done.length;i++)sums.push(done.slice(i*size,(i+1)*size).reduce((a,s)=>a+s.score,0));
  el.hidden=false;
  const tot=done.reduce((a,s)=>a+s.score,0),avg=done.length?tot/done.length:0;
- const last=done.at(-1),html=`<ol>${Array.from({length:show},(_,k)=>{const s=L[first+k];return s&&s.landed?`<li class="${dotTone(s.score)}${s===last?' new':''}">${s.score.toFixed(1)}</li>`:`<li class="${s?'flying':''}"></li>`}).join('')}</ol>
- ${done.length?`<p>Average <b>${avg.toFixed(2)}</b>${Number.isFinite(stage.n)&&done.length<stage.n?`, on pace for <b>${(avg*stage.n).toFixed(1)}</b>`:''}</p>`:''}`;
+ const dp=shotDp(),whole=dp===0,tally=(L,v)=>v.toFixed(dp)+(whole?`-${insOf(L.map(exactOf))}`:''),last=done.at(-1),html=`<ol class="dp${dp}">${Array.from({length:show},(_,k)=>{const s=L[first+k];return s&&s.landed?`<li class="${s.score===11?'gold perfect':dotTone(exactOf(s))}${s===last?' new':''}">${s.score.toFixed(s.dp??dp)}</li>`:`<li class="${s?'flying':''}"></li>`}).join('')}</ol>
+ ${done.length?`<p><span class="tot">Total <b>${tally(done,tot)}</b>. </span>${sums.map((v,i)=>`${stage.series?P3NAME[P3ORDER[i]]:`Series ${i+1}`} <b>${tally(done.slice(i*size,(i+1)*size),v)}</b>, `).join('')}${sums.length?'average':'Average'} <b>${avg.toFixed(Math.max(2,dp))}</b>${Number.isFinite(stage.n)&&done.length<stage.n?`, on pace for <b>${(avg*stage.n).toFixed(dp)}</b>`:''}</p>`:''}`;
+
  if(el.drawn!==html)el.innerHTML=el.drawn=html} // only when it changes, so the dots don't keep popping
 function impact(s){ // remembered in target space, so the ripple stays with the card as you move
- if(!carded()||s.miss)return;run.fx={t:now,x:s.to.x,y:s.to.y,v:s.score,sighter:s.sighter}}
+ if(!carded()||s.miss)return;run.fx={t:now,x:s.to.x,y:s.to.y,v:exactOf(s),text:s.score.toFixed(s.dp??1),sighter:s.sighter}}
 function drawImpact(c,sx,sy){
  const f=run.fx;if(!f)return;const q=(now-f.t)/1.1;if(q>=1){run.fx=null;return}
  const x=sx(f.x),y=sy(f.y),R=scope.r,gold=f.v>=10.3&&!f.sighter,col=f.sighter?'#8fa3b8':gold?'#ffb81c':f.v>=9.3?'#1c74b0':'#cf1f2b';
@@ -45,7 +48,7 @@ function drawImpact(c,sx,sy){
 function drawScore(c){ // the number rises off the top of the scope
  const f=run.fx;if(!f||!f.v)return;const q=(now-f.t)/1.1,S=scope,R=S.r,size=Math.max(26,R*.2),y=S.y-R*.58-(calm.matches?0:q*R*.12);
  c.save();c.globalAlpha=clamp((1-q)*2.2,0,1);c.font=`900 ${size}px Archivo,Arial`;c.textAlign='center';c.textBaseline='middle';
- const t=f.v.toFixed(1),w=c.measureText(t).width+size*.8;c.fillStyle=f.sighter?'#4b5876':f.v>=10.3?'#f2b824':f.v>=9.3?'#14213d':'#cf1f2b';c.beginPath();c.roundRect(S.x-w/2,y-size*.66,w,size*1.32,size*.66);c.fill();
+ const t=f.text,w=c.measureText(t).width+size*.8;c.fillStyle=f.sighter?'#4b5876':f.v>=10.3?'#f2b824':f.v>=9.3?'#14213d':'#cf1f2b';c.beginPath();c.roundRect(S.x-w/2,y-size*.66,w,size*1.32,size*.66);c.fill();
  c.fillStyle=f.v>=10.3&&!f.sighter?'#14213d':'#fbfaf4';c.fillText(t,S.x,y+1);c.restore()}
 function drawBezel(c){ // an anodized orange sight housing, its click marks, and the clock for this shot
  const S=scope,R=S.r,ring=(q,w,col,a0=0,a1=TAU)=>{c.lineWidth=R*w;c.strokeStyle=col;c.beginPath();c.arc(S.x,S.y,R*q,a0,a1);c.stroke()};
@@ -78,7 +81,7 @@ function lineup(ev){
  return `<div class="lineup" aria-label="The ones to watch">${top.map(o=>`<figure class="${o.n===nem?'nem':''}">${faceFor(o)}<b>${esc(o.n)}</b><span>${o.n===nem?'Nemesis':o===top[0]?'Favorite':'To watch'}</span></figure>`).join('')}<figure class="me">${faceFor({me:1})}<b>${esc(C.name)}</b><span>You</span></figure></div>`}
 function podiumHTML(L){
  if(!L||L.length<3)return'';
- return `<div class="podium">${[1,0,2].map(i=>{const q=L[i];return `<figure class="p${i+1}${q.me?' me':''}">${faceFor(q)}<b>${esc(q.n)}</b><span>${fmt(q.v)}</span><i>${i+1}</i></figure>`}).join('')}</div>`}
+ return `<div class="podium">${[1,0,2].map(i=>{const q=L[i];return `<figure class="p${i+1}${q.me?' me':''}">${faceFor(q)}<b>${esc(q.n)}</b><span>${fmt(q.v,q.ins)}</span><i>${i+1}</i></figure>`}).join('')}</div>`}
 
 /* ---------- Depth for the places you shoot ---------- */
 function clouds(c,p,W,hy,s){const r=rng(23);c.fillStyle=p.snow[0];

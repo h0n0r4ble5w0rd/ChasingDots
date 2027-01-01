@@ -42,6 +42,14 @@ Every upload is kept as a new version, so a player can go back to an earlier one
 
 Every account is on the leaderboard. This needs the end of `setup.sql`, which also moves a visitor entry and club from before accounts to the player's account.
 
+## Turn on multiplayer
+
+Postal matches and ratings need accounts, the leaderboard tables from `setup.sql`, and then `versus.sql`: paste all of it into the SQL editor and run it. Running it again is safe. Until then the Multiplayer page says it isn't switched on.
+
+The month also has a World Championship (a knock-out: entry from the 1st, three days a round from the 8th) and a series between player teams (two rounds a week). Both follow UTC.
+
+Matches, rounds, champions and the monthly rating reset are all worked out the first time anyone looks after they're due, so nothing needs to run on a timer. If nobody opens the game for a whole championship round, that round passes unshot.
+
 ## Things to know
 
 - Scores are sent by each player's own browser, so someone who edits their game can post a false score. You can delete rows in the Supabase table editor.

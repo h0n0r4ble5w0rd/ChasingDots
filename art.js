@@ -14,8 +14,8 @@ function peak(c,x,top,hw,base,rock,snow,cap,r){ // sun on the left: lit face, sh
 }
 function fir(c,x,y,h,col){for(let i=0;i<3;i++){const b=y-h*.26*i,t=b-h*(.5-.02*i),w=h*(.25-.055*i);poly(c,[[x,t],[x-w,b],[x,b]],col[0]);poly(c,[[x,t],[x+w,b],[x,b]],col[1])}}
 function makePan(){
- lineUp=[];frontRow=null;
- if(scr==='play'&&stage.venue&&VENUE[stage.venue])return makeHall(VENUE[stage.venue]);
+ frontRow=null;idle=null;
+ if(scr==='play'&&stage.venue&&VENUE[stage.venue])return makeHall(setOf(stage));
  const garden=scr==='make'||scr==='play'&&stage.venue==='garden';
  const p=PAL[stage?.pal||mood],cv=pan||document.createElement('canvas'),c=cv.getContext('2d'),r=rng(7);
  cv.width=W*D;cv.height=H*D;c.setTransform(D,0,0,D,0,0);
@@ -24,7 +24,7 @@ function makePan(){
  scenery(c,id,p,W,H,hy,s,r,winter);
  weatherNow='clear';
  if(garden){backyard(c,p,hy,s,r);if(scr!=='play')dusk(c,W,H);else vignette(c,W,H);pan=cv;return}
- if(scr!=='play'){dressOutdoor(c,{id,W,H,hy,s,winter});dusk(c,W,H);pan=cv;return}
+ if(scr!=='play'){dressOutdoor(c,{id,W,H,hy,s,winter});dusk(c,W,H);pan=cv;makeNear(W,H);return}
  for(let i=-2;i<3;i++){c.fillStyle=p.snow[0];c.fillRect(cx+i*20-5,hy+5,10,10);c.fillStyle='#14213d';c.beginPath();c.arc(cx+i*20,hy+10,3,0,TAU);c.fill()}
  // range hut, in the host's colors
  const [ha,hb]=match?(LANDS[id]||LANDS.alps).accent:['#a9592a','#6e331b'];
@@ -35,8 +35,26 @@ function makePan(){
  frameTrees(c,id,p,W,H,hy,s,r,winter);
  if(match)dressOutdoor(c,{id,W,H,hy,s,winter,match,final:/final|championship|Cup/i.test(stage.name||'')});
  if(match&&warmth[stage.pal]){c.fillStyle=warmth[stage.pal];c.fillRect(0,0,W,H)}
- vignette(c,W,H);pan=cv;
+ vignette(c,W,H);
+ if(match)meetBanner(c,{trim:(LANDS[id]||LANDS.alps).accent[0],name:stage.venue==='snow'||stage.venue==='meadow'?'race range':'outdoor range'},stage.land||homeLand());
+ pan=cv;
 }
+/* behind the menus the view is in two layers: the far one sits back, and a near stand of trees moves further than it does */
+let near=null;
+function makeNear(W,H){
+ const cv=near||document.createElement('canvas'),c=cv.getContext('2d'),r=rng(11);
+ cv.width=W*D;cv.height=H*D;c.setTransform(D,0,0,D,0,0);
+ for(const side of [0,1])for(let i=0;i<7;i++){const x=side?W-r()*W*.11:r()*W*.11,h=H*(.16+r()*.3);
+  c.globalAlpha=.9;fir(c,x,H*(.99+r()*.08),h,i<3?['#5a2405','#4a1c04']:['#2c1002','#210b01'])}
+ c.globalAlpha=1;near=cv}
+const sway={x:0,y:0,px:0,py:0};
+function depthAt(){
+ if(calm.matches){sway.x=sway.y=0;return sway}
+ const h=$('hub'),down=scr==='hub'&&h?Math.min(h.scrollTop,500):0;
+ sway.x+=(sway.px*-9-sway.x)*.08;sway.y+=(sway.py*-5-down*.018-sway.y)*.08;return sway}
+addEventListener('pointermove',e=>{
+ sway.px=e.clientX/innerWidth-.5;sway.py=e.clientY/innerHeight-.5;
+ if(scr==='title'&&!calm.matches){const t=$('title');t.style.setProperty('--px',sway.px.toFixed(3));t.style.setProperty('--py',sway.py.toFixed(3))}});
 // the eye goes to the middle: corners fall away a little
 function vignette(c,W,H){const g=c.createRadialGradient(W/2,H*.48,Math.min(W,H)*.34,W/2,H*.48,Math.hypot(W,H)*.6);g.addColorStop(0,'#1a080000');g.addColorStop(1,'#1a080070');c.fillStyle=g;c.fillRect(0,0,W,H)}
 // behind the menus the day is always ending, so the view goes over to the same orange as the panels
@@ -90,10 +108,46 @@ function target(c,x,y,h,holes,small){ // h: half-width in px of ring 1
 
 /* ---------- Venues for 10 m ---------- */
 const VENUE={
- hall:{back:'#d9a066',side:['#b97a45','#96603a'],floor:['#8a5733','#6d4127'],roof:'#5a3423',beam:'#40241a',box:'#fff1c9',trim:'#cf1f2b',win:1,bunting:1,name:'village hall'},
- club:{back:'#f1ead8',side:['#3b8cc4','#2a6f9f'],floor:['#c9d3d0','#a3b2b3'],roof:'#dbe6e8',beam:'#9fb4bd',box:'#ffffff',trim:'#14213d',banner:1,name:'club range'},
- arena:{back:'#24427f',side:['#1b3265','#142650'],floor:['#3a64a8','#284a84'],roof:'#0e1a38',beam:'#2d4a86',box:'#ffffff',trim:'#ffd45e',banner:1,crowd:1,screen:1,name:'arena'},
- world:{back:'#b51d30',side:['#8b1325','#6d0e1d'],floor:['#d24a47','#a92b35'],roof:'#30091a',beam:'#8b1325',box:'#ffffff',trim:'#ffd45e',banner:1,crowd:1,screen:1,name:'world stage'}};
+ hall:{kind:'hall',back:'#d9a066',side:['#b97a45','#96603a'],floor:['#8a5733','#6d4127'],roof:'#5a3423',beam:'#40241a',box:'#fff1c9',trim:'#cf1f2b',win:1,bunting:1,name:'village hall'},
+ club:{kind:'club',back:'#f1ead8',side:['#3b8cc4','#2a6f9f'],floor:['#c9d3d0','#a3b2b3'],roof:'#dbe6e8',beam:'#9fb4bd',box:'#ffffff',trim:'#14213d',banner:1,name:'club range'},
+ arena:{kind:'arena',back:'#24427f',side:['#1b3265','#142650'],floor:['#3a64a8','#284a84'],roof:'#0e1a38',beam:'#2d4a86',box:'#ffffff',trim:'#ffd45e',banner:1,crowd:1,screen:1,name:'arena'},
+ world:{kind:'world',back:'#b51d30',side:['#8b1325','#6d0e1d'],floor:['#d24a47','#a92b35'],roof:'#30091a',beam:'#8b1325',box:'#ffffff',trim:'#ffd45e',banner:1,crowd:1,screen:1,name:'world stage'}};
+// each kind of venue comes as several different rooms
+const SETS={
+ hall:[VENUE.hall,
+  {...VENUE.hall,name:'school gym',back:'#cfd9c4',side:['#86a591','#6b8976'],floor:['#c98f52','#a56f3b'],roof:'#4b5a52',beam:'#33443c',trim:'#1c74b0',bunting:0,work:'bars'},
+  {...VENUE.hall,name:'drill hall',back:'#b5634a',side:['#9a4c38','#7f3d2d'],floor:['#77726d','#59544f'],roof:'#39231d',beam:'#241510',bunting:0,work:'brick'},
+  {...VENUE.hall,name:'barn',back:'#a57449',side:['#86583a','#6d452c'],floor:['#b89058','#8f6c3e'],roof:'#4a2c1a',beam:'#2e1a0f',win:0,work:'timber'}],
+ club:[VENUE.club,
+  {...VENUE.club,name:'clubhouse',back:'#e8d8b8',side:['#8a4638','#713a2e'],floor:['#5f7a68','#47604f'],roof:'#d9cbb0',beam:'#8a6a4a',trim:'#7c2320',work:'boards'},
+  {...VENUE.club,name:'sports center',back:'#f4f4f0',side:['#d0752c','#b0601c'],floor:['#8fa9c0','#6f8aa3'],roof:'#e4e9ec',beam:'#b6c0c8',trim:'#c4671c',work:'bars'}],
+ arena:[VENUE.arena,
+  {...VENUE.arena,name:'dome',back:'#12606f',side:['#0d4754','#0a3842'],floor:['#1c7f8c','#135f6a'],roof:'#05202a',beam:'#176675'},
+  {...VENUE.arena,name:'exhibition hall',back:'#453080',side:['#342262','#281a4d'],floor:['#6a52a8','#4f3b86'],roof:'#160c33',beam:'#4b3590',work:'timber'}],
+ world:[VENUE.world,
+  {...VENUE.world,name:'night session',back:'#1b2a58',side:['#132044','#0e1834'],floor:['#35589e','#26427c'],roof:'#070d20',beam:'#213466'},
+  {...VENUE.world,name:'garden stage',back:'#0f6247',side:['#0b4a36','#083a2a'],floor:['#239069','#196c4f'],roof:'#052318',beam:'#10523c'}]};
+const setOf=st=>{const L=SETS[st.venue];return L[typeof C!=='undefined'&&C?Math.floor(seeded(worldSeed(),'set',C.season,st.venue,st.hall||st.name)()*L.length):0]};
+// what's on the side walls, drawn in their own perspective: f runs from the far corner (0) to beside you (1)
+function wallWork(c,v,at,H){
+ const line=(a,b,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()};
+ for(const X of [0,W]){
+  if(v.work==='brick'){for(let i=1;i<22;i++){const y=H*i/22;line(at(0,X,y),at(1,X,y),'#2a0f0a44',1.5);for(let f=(i%2)*.045+.02;f<1;f+=.09)line(at(f,X,y),at(f,X,y+H/22),'#2a0f0a44',1.5)}}
+  if(v.work==='bars'){for(const f of [.26,.4,.56,.76,1]){line(at(f,X,H*.06),at(f,X,H*.82),'#8a5a32',3+f*7)}for(let i=1;i<10;i++){const y=H*(.06+i*.076);line(at(.26,X,y),at(1,X,y),'#a9713f',2.5)}}
+  if(v.work==='timber'){for(const f of [.08,.34,.66,1]){line(at(f,X,0),at(f,X,H),'#2e1a0f',4+f*16)}for(const [a,b] of [[.08,.34],[.34,.66],[.66,1]]){line(at(a,X,H*.08),at(b,X,H*.34),'#2e1a0fcc',3+b*7);line(at(b,X,H*.08),at(a,X,H*.34),'#2e1a0fcc',3+b*7)}}
+  if(v.work==='boards'){for(const [f0,f1] of [[.3,.52],[.62,.94]]){poly(c,[at(f0,X,H*.08),at(f1,X,H*.08),at(f1,X,H*.2),at(f0,X,H*.2)],'#5a3420');for(let i=1;i<5;i++){const y=H*(.08+i*.024);line(at(f0+.03,X,y),at(f1-.04,X,y),'#ffd45ecc',2)}}}}}
+// whose town this is and what kind of room, hung where the eye falls between shots. The board over the targets has the meet's name
+function meetBanner(c,v,land){
+ const room=scope.x-scope.r;if(room<170||typeof C==='undefined'||!C)return;
+ const range=rangeName(land,VENUE[stage.venue]?stage.venue:stage.venue==='snow'||stage.venue==='meadow'?'race':'open'),
+  title=stage.final?'The final':range,sub=stage.final?range:`${venueTown(land,range)}, ${v.name}`;
+ const w=Math.min(230,room-26),x=12,y=112,words=title.split(' ');let fs=Math.min(19,w/9);c.font=`800 ${fs}px Archivo,Arial`;
+ const lines=[''];for(const q of words){const t=lines.at(-1)?`${lines.at(-1)} ${q}`:q;if(c.measureText(t).width<=w-22||!lines.at(-1))lines[lines.length-1]=t;else lines.push(q)}
+ const h=16+lines.length*fs*1.15+fs*1.05;
+ c.strokeStyle='#14213d';c.lineWidth=2;for(const q of [x+14,x+w-14]){c.beginPath();c.moveTo(q,y-26);c.lineTo(q,y);c.stroke()}
+ c.fillStyle='#fbfaf4';c.fillRect(x,y,w,h);c.fillStyle=v.trim;c.fillRect(x,y,w,6);c.fillRect(x,y+h-4,w,4);c.strokeStyle='#14213d';c.lineWidth=2;c.strokeRect(x,y,w,h);
+ c.fillStyle='#14213d';c.textAlign='center';c.textBaseline='middle';lines.forEach((s,i)=>c.fillText(s,x+w/2,y+11+fs*.55+i*fs*1.15,w-16));
+ c.font=`600 ${fs*.66}px Archivo,Arial`;c.fillText(sub,x+w/2,y+11+lines.length*fs*1.15+fs*.4,w-16)}
 function makeHall(v){
  const cv=pan||document.createElement('canvas'),c=cv.getContext('2d'),r=rng(11);cv.width=W*D;cv.height=H*D;c.setTransform(D,0,0,D,0,0);
  const cx=W/2,cy=H*.5,bw=Math.max(150,W*.2),bh=H*.17,T=cy-bh*1.15,B=cy+bh; // back wall
@@ -103,8 +157,10 @@ function makeHall(v){
  c.fillStyle=grad(c,B,H,v.floor[0],v.floor[1]);c.beginPath();c.moveTo(0,H);c.lineTo(L,B);c.lineTo(R,B);c.lineTo(W,H);c.fill();
  for(const f of [.12,.32,.62,1]){const a=at(f,0,0),b=at(f,W,0),k=4+f*26;poly(c,[a,b,[b[0],b[1]+k],[a[0],a[1]+k]],v.beam);if(!v.win){const m=(b[0]-a[0])*.16,l=(b[0]-a[0])*.2;for(const q of [-1,1])poly(c,[[cx+q*m,a[1]+k],[cx+q*(m+l),a[1]+k],[cx+q*(m+l),a[1]+k*1.4],[cx+q*m,a[1]+k*1.4]],'#fffbe6')}}
  for(const s of [0,1])for(const [f0,f1] of [[.1,.24],[.32,.52],[.62,.94]]){const X=s?W:0,a=at(f0,X,H*.2),b=at(f1,X,H*.2),d=at(f1,X,H*.62),e=at(f0,X,H*.62);
-  if(v.win||v===VENUE.club&&f0>.2)viewWindow(c,[a,b,d,e],land,v.win?v.beam:'#fbfaf4',hour);
+  if(v.work&&v.work!=='boards'&&v.kind!=='arena')continue; // the wall has its own features
+  if(v.win||v.kind==='club'&&f0>.2)viewWindow(c,[a,b,d,e],land,v.win?v.beam:'#fbfaf4',hour);
   else if(v.banner){const g=[(d[0]+e[0])/2,(d[1]+e[1])/2-(d[1]-b[1])*.12];poly(c,[a,b,d,g,e],f0>.5?v.trim:v.crowd?'#fbfaf4':'#cf1f2b');poly(c,[a,b,[b[0],b[1]+(d[1]-b[1])*.16],[a[0],a[1]+(e[1]-a[1])*.16]],'#0003')}}
+ if(v.work)wallWork(c,v,at,H);
  c.fillStyle=v.back;c.fillRect(L,T,bw*2,B-T);c.fillStyle='#0002';c.fillRect(L,B-bh*.34,bw*2,bh*.34);
  const n=7,g=bw*2/n,y=cy-bh*.12;for(let i=0;i<n;i++){const x=L+g*(i+.5),q=Math.min(g*.36,bh*.42);c.fillStyle='#14213d';c.fillRect(x-q,y-q,q*2,q*2);c.fillStyle=v.box;c.fillRect(x-q*.8,y-q*.8,q*1.6,q*1.6);c.fillStyle='#14213d';c.beginPath();c.arc(x,y,q*.42,0,TAU);c.fill();c.fillStyle=i===3?v.trim:'#fbfaf4';c.fillRect(x-q*.5,y-q*1.62,q,q*.42)}
  for(let i=0;i<=n;i++){const x=L+g*i;c.strokeStyle='#ffffff2e';c.lineWidth=2;c.beginPath();c.moveTo(x,B);c.lineTo(cx+(x-cx)*W/bw*.62,H);c.stroke()}
@@ -112,11 +168,14 @@ function makeHall(v){
  hallTouches(c,land,{cx,T,B,L,R,W,H,bh});
  hallLight(c,v,{cx,T,B,L,R,W,H,bh,bw});
  const seed=sceneSeed();weatherNow='clear';dressHall(c,v,{cx,T,B,L,R,W,H,bh},land,seed);
- sideShooters(c,{cx,cy,bw,bh,W,H},rng(seed%9973+1));
  if(v.screen){const q=bw*.62;c.fillStyle='#0a1020';c.fillRect(cx-q,T+6,q*2,bh*.44);for(let i=0;i<4;i++){c.fillStyle=i?'#8fa3c8':v.trim;c.fillRect(cx-q+10,T+13+i*bh*.095,q*(1.6-i*.22),bh*.05)}}
  if(v.bunting)for(const f of [.2,.55]){const a=at(f,0,H*.1),b=at(f,W,H*.1),m=16;for(let i=0;i<m;i++){const u=(i+.5)/m,x=lerp(a[0],b[0],u),yy=a[1]+Math.sin(u*Math.PI)*H*.05*(1+f),w=(b[0]-a[0])/m*.36;poly(c,[[x-w,yy],[x+w,yy],[x,yy+w*2]],['#cf1f2b','#fbfaf4','#ffd45e','#1c74b0'][i%4])}}
  if(v.crowd){const f=frontRow=document.createElement('canvas'),g=f.getContext('2d');f.top=Math.floor(H-74);f.width=cv.width;f.height=Math.ceil((H-f.top)*D);g.setTransform(D,0,0,D,0,-f.top*D); // in front of the line, only as tall as the heads
   for(let k=0;k<3;k++)for(let x=-10+k*9;x<W+20;x+=30+k*5){if(Math.abs(x-cx)<W*.12*(3-k)*.7)continue;const q=11+k*3+r()*4,Y=H-54+k*24+r()*6;g.fillStyle=[v.side[1],v.roof,'#0a1020'][k];g.beginPath();g.arc(x,Y,q,0,TAU);g.fill();g.beginPath();g.ellipse(x,Y+q*2.1,q*1.7,q*1.5,0,0,TAU);g.fill()}}
+ // a final turns the lights down and puts one on each firer
+ if(stage.final){c.fillStyle='#07040f66';c.fillRect(0,0,W,H);c.save();c.globalCompositeOperation='screen';
+  for(const f of [-.42,-.3,-.18,.18,.3,.42]){const x=cx+f*W;poly(c,[[x-7,0],[x+7,0],[x+W*.055,H*.76],[x-W*.055,H*.76]],grad(c,0,H*.76,'#ffe9c24a','#ffe9c200'))}c.restore()}
+ meetBanner(c,v,land);
  vignette(c,W,H);pan=cv;
 }
 // what makes a room read as deep: shade where walls meet, light from above and its shine on a polished floor
@@ -194,11 +253,14 @@ function peepSight(c,S,dy,u,lvl){const x=S.x,y=S.y+dy,R=S.r,T=R*.7,e=2.02*u,w=[.
 
 /* ---------- The shooter: grows up, and wears what you buy ---------- */
 const SKIN=[['#f6d3b3','#dfae8a'],['#e8b88c','#c9926a'],['#c68a5b','#a56d43'],['#8f5a37','#734527'],['#5f3a25','#472a1a'],['#fbe3d0','#e8c1a5'],['#d9a066','#ba814c'],['#3f261a','#2c1a11']];
-const HAIR=['#1d1a22','#5a3420','#b9652f','#e2b04a','#b8bcc4','#8a2f1c','#efe0b0','#1c74b0','#c9467f','#6b4a9c'],TOP=[['#cf1f2b','#a3172a'],['#1c74b0','#14598a'],['#2f7550','#225a3d'],['#e8a21c','#c17f10'],['#6b4a9c','#523779'],['#2b3852','#1b2438'],['#17808c','#0f5f68'],['#c9467f','#9c3060'],['#e8731c','#b4540d'],['#7a8089','#5d6470'],['#8a5530','#683f22'],['#63b4e0','#4292bd']],CUT=['Short','Ponytail','Curly','Buzz','Long','Bun','Braids','Swept','Shaved'],EXTRA=['None','Glasses','Freckles','Headband','Earring','Head wrap'];
+const HAIR=['#1d1a22','#5a3420','#b9652f','#e2b04a','#b8bcc4','#8a2f1c','#efe0b0','#1c74b0','#c9467f','#6b4a9c'],TOP=[['#cf1f2b','#a3172a'],['#1c74b0','#14598a'],['#2f7550','#225a3d'],['#e8a21c','#c17f10'],['#6b4a9c','#523779'],['#2b3852','#1b2438'],['#17808c','#0f5f68'],['#c9467f','#9c3060'],['#e8731c','#b4540d'],['#7a8089','#5d6470'],['#8a5530','#683f22'],['#63b4e0','#4292bd'],['#8fc23a','#6a9422'],['#2a2d36','#16181e'],['#eef1f3','#c4ccd4'],['#7a1f33','#561423']],CUT=['Short','Ponytail','Curly','Buzz','Long','Bun','Braids','Swept','Shaved','Mohawk','Afro','Side part','Locs'],EXTRA=['None','Glasses','Freckles','Headband','Earring','Head wrap'];
 /* ---------- Line icons and club crests; the people are drawn in shooter.js ---------- */
 const ICON={
+ mail:'M3 6h18v12H3zM3 7l9 7 9-7',
  world:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3q5 4 5 9t-5 9q-5-4-5-9t5-9',
  bench:'M4 7h16M4 17h16M8 4v6M15 14v6',vs:'M4 4l7 8-7 8M20 4l-7 8 7 8',intel:'M12 3a6 6 0 0 0-3 11v3h6v-3a6 6 0 0 0-3-11M9 20h6',charm:'M12 20C5 15 3 12 3 9a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 3-2 6-9 11z',
+ p_prone:'M15 11a2 2 0 1 0 .1 0M13 16l-10 2M13 16h9M13 16l2 3h4M2 21h20',p_kneel:'M9 4a2 2 0 1 0 .1 0M9 8v7h6v6M9 15l-4 5H2M9 11h12',
+ p_stand:'M9 3a2 2 0 1 0 .1 0M9 7v8l-3 7M9 15l3 7M9 10h12',p_move:'M15 3a2 2 0 1 0 .1 0M13 8l-3 6 4 3v5M10 14l-4 5M13 8l4 4 3-1M13 8l-5 2-1 3',
  rifle:'M2 14h5l2-3h6v2h7M9 14l-2 5M15 11V8h3',trigger:'M5 6h14M9 6v4q0 6 6 8M9 12q4 0 5-4',stock:'M3 7h8l10 4v3H10l-4 6H3z',
  sights:'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4M12 1v4M12 19v4M1 12h4M19 12h4',pellets:'M7 4h10l-2 6 3 10H6l3-10zM9 10h6',
  ears:'M4 15v-3a8 8 0 0 1 16 0v3M3 14h4v7H3zM17 14h4v7h-4z',jacket:'M8 3l4 3 4-3 5 4-2 5-2-1v10H7V11l-2 1-2-5z',trousers:'M7 3h10l2 18h-5l-2-11-2 11H5z',

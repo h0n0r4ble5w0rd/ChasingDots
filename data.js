@@ -52,12 +52,18 @@ const audio=()=>{if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});retu
  try{ac=new (window.AudioContext||window.webkitAudioContext)();noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}catch{ac=null}};
 const hiss=(at,len,f0,f1,vol,type='lowpass')=>{const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;f.type=type;f.frequency.setValueAtTime(f0,at);f.frequency.exponentialRampToValueAtTime(f1,at+len);g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.0005,at+len);s.connect(f).connect(g).connect(ac.destination);s.start(at,Math.random());s.stop(at+len)};
 const tone=(at,len,f0,f1,vol,type='sine')=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,at);o.frequency.exponentialRampToValueAtTime(f1,at+len);g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.0005,at+len);o.connect(g).connect(ac.destination);o.start(at);o.stop(at+len)};
+let uiAt=-1; // when a button last went off, so its own handler's tick doesn't double it
 const playSound=k=>{if(!sound||!ac)return;const t=ac.currentTime+.005;
+ if(k==='click'&&t-uiAt<.09)return;
+ // a button: a small air rifle. It starts at a fixed point in the noise, so it never touches the game's luck
+ if(k==='ui'){uiAt=t;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;f.type='lowpass';f.frequency.setValueAtTime(6200,t);f.frequency.exponentialRampToValueAtTime(700,t+.08);
+  g.gain.setValueAtTime(.17,t);g.gain.exponentialRampToValueAtTime(.0005,t+.08);s.connect(f).connect(g).connect(ac.destination);s.start(t,.1);s.stop(t+.09);tone(t,.07,230,75,.17);tone(t+.055,.02,2300,1700,.03,'triangle')}
  if(k==='shot'){hiss(t,.35,7000,300,.5);tone(t,.25,150,38,.5);hiss(t+.42,.7,900,200,.1);hiss(t+.85,1,600,150,.05)}
  if(k==='bolt'){hiss(t,.05,2600,1800,.12,'bandpass');hiss(t+.16,.06,1700,1200,.12,'bandpass');hiss(t+.42,.05,2300,1500,.14,'bandpass')}
  if(k==='click')hiss(t,.022,4200,3000,.12,'bandpass');
  if(k==='steel'){tone(t,.9,2140,2110,.14);tone(t,.6,3370,3340,.07);tone(t,.12,820,600,.12)}
  if(k==='air'){hiss(t,.09,5200,900,.22);tone(t,.07,260,90,.25);hiss(t+.11,.03,1900,900,.16,'bandpass')}
+ if(k==='far'){hiss(t,.08,2600,600,.05);tone(t,.05,300,120,.05)} // somebody else’s shot, along the line
  if(k==='bb'){hiss(t,.05,3800,1200,.18);tone(t,.04,420,200,.1)}
  if(k==='tin'){tone(t,.22,1150,640,.16,'triangle');tone(t,.12,2300,1500,.07,'triangle');tone(t+.16,.14,820,500,.06,'triangle')}
  if(k==='pop'){hiss(t,.16,6000,500,.45);tone(t,.09,500,90,.3)}

@@ -166,34 +166,3 @@ function hallTouches(c,id,{cx,T,B,L,R,W,H,bh}){
  const by=B-bh*.42;band(L,by,R,by,bh*.07,bh*.07);band(0,H*.705,L,by,bh*.16,bh*.07);band(R,by,W,H*.705,bh*.07,bh*.16);
  if(G.win==='round')for(let i=0;i<6;i++){const q=i<3?i:5-i,s=i<3?-1:1,x=cx+s*(R-cx)*(1.25+(2-q)*.55),y=T*.55+(2-q)*H*.02,u=H*.016*(1+(2-q)*.35);c.strokeStyle='#14213d88';c.lineWidth=1.5;c.beginPath();c.moveTo(x,0);c.lineTo(x,y-u);c.stroke();oval(c,x,y,u*1.25,u,'#cf1f2b');box(c,x-u*.6,y-u*1.1,u*1.2,u*.25,'#14213d');box(c,x-u*.6,y+u*.85,u*1.2,u*.25,'#14213d');box(c,x-u*.08,y+u,u*.16,u*.9,'#f2b824');disk(c,x,y,u*2.4,'#ffd45e1c')}
 }
-// their top halves are kept apart from the painting, so they can breathe and take their own shots
-let lineUp=[],frontRow=null;
-function sideShooters(c,{cx,cy,bw,bh,W,H},r){ // the line carries on either side of you
- for(const s of [-1,1])for(let i=1;i>=0;i--){const x=cx+s*(bw*1.25+i*Math.min(W*.13,170)),y=cy+bh*(2.05-i*.6),k=H*(.00105-i*.00027);if(Math.abs(x-cx)>W*.52)continue;
-  // they face the middle of the hall, hips toward the target, support elbow on the hip
-  let g=c;
-  const P=(L,f,edge=true)=>{g.beginPath();L.forEach(([a,b],n)=>g[n?'lineTo':'moveTo'](x+a*k*s,y+b*k));g.closePath();g.fillStyle=f;g.fill();if(edge){g.strokeStyle='#1c2334';g.lineWidth=Math.max(1,k*1.8);g.lineJoin='round';g.stroke()}};
-  const limb=(L,w,f)=>{g.lineCap=g.lineJoin='round';for(const [col,q] of [['#1c2334',w+3],[f,w]]){g.beginPath();L.forEach(([a,b],n)=>g[n?'lineTo':'moveTo'](x+a*k*s,y+b*k));g.strokeStyle=col;g.lineWidth=q*k;g.stroke()}};
-  const top=['#a4343c','#336c9e','#48704f','#cfa43a','#5c4a7a'][Math.floor(r()*5)],skin=['#f6d3b3','#c68a5b','#8f5a37','#e8b88c'][Math.floor(r()*4)],hair=['#1d1a22','#5a3420','#b9652f'][Math.floor(r()*3)],legs=['#2c4670','#2a303a','#877250'][Math.floor(r()*3)];
-  oval(c,x,y+129*k,44*k,6*k,'#00000030');
-  P([[-12,34],[6,34],[0,86],[-10,124],[-23,124],[-19,80]],legs);P([[2,34],[22,34],[25,80],[31,124],[18,124],[9,82]],legs);
-  P([[-26,121],[-9,121],[-7,130],[-32,130]],'#2a303a');P([[17,121],[32,121],[32,130],[10,130]],'#2a303a');
-  // the sprite runs from the muzzle to the back of the near arm
-  const ox=x+(s>0?-112:-58)*k,oy=y-100*k,w=170*k,h=146*k,sp=document.createElement('canvas');sp.width=Math.ceil(w*D);sp.height=Math.ceil(h*D);
-  g=sp.getContext('2d');g.setTransform(D,0,0,D,-ox*D,-oy*D);
-  limb([[14,-44],[46,-20],[10,-38]],11,top);
-  P([[-16,-52],[14,-54],[24,-40],[21,0],[24,36],[-13,36],[-10,4],[-19,-26]],top);P([[11,-48],[24,-40],[21,0],[24,36],[12,36],[14,0]],'#00000030',false);
-  P([[-8,-68],[-14,-78],[-11,-88],[0,-90],[8,-84],[9,-70],[1,-62],[-7,-62]],skin);
-  P([[-12,-75],[-14,-86],[-4,-94],[8,-91],[12,-78],[7,-74],[5,-83],[-6,-82]],hair);
-  // rifle: butt at the shoulder, barrel toward the middle of the hall
-  P([[16,-62],[13,-44],[-14,-52],[-22,-56],[-44,-58],[-44,-66],[-12,-69],[0,-66]],'#7d4f32');P([[-22,-69],[-50,-69],[-50,-58],[-22,-57]],'#4a525e');P([[-50,-67],[-106,-67],[-106,-63],[-50,-63]],'#2a303a');P([[-48,-58],[-82,-58],[-82,-52],[-48,-52]],'#a9b1b9');
-  limb([[-11,-44],[-22,-6],[-42,-52]],13,top);P([[-49,-55],[-38,-57],[-37,-47],[-47,-46]],skin);
-  lineUp.push({sp,x:ox,y:oy,w,h,k,s,mx:x-108*k*s,my:y-65*k,ph:lineUp.length*2.3,every:6.5+lineUp.length*1.7})}
-}
-// each breathes at their own pace, and now and then lets one go
-function drawLine(c,t){
- drawWeather(c,t);
- for(const q of lineUp){const still=calm.matches,since=still?9:(t+q.ph*3)%q.every,kick=since<.25?1-since/.25:0,br=still||since>q.every-1.6?0:Math.sin(t*1.5+q.ph)*1.6*q.k;
-  c.drawImage(q.sp,q.x+kick*3*q.k*q.s,q.y+br,q.w,q.h);
-  if(since<.6){const f=since/.6;c.fillStyle=`rgba(251,250,244,${.55*(1-f)})`;for(let i=0;i<3;i++){c.beginPath();c.arc(q.mx-q.s*(f*26+i*7)*q.k,q.my+(i-1)*3*q.k-f*6*q.k,(3+f*7-i)*q.k,0,TAU);c.fill()}}}
- if(frontRow)c.drawImage(frontRow,0,frontRow.top,W,frontRow.height/D)}

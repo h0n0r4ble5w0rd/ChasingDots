@@ -57,7 +57,7 @@ begin
     raise exception 'bad_card: name';
   end if;
   if exists (
-    select 1 from (values ('tier', 3), ('age', 99), ('season', 99), ('ovr', 999), ('avg', 10.9), ('g', 999), ('s', 999), ('b', 999),
+    select 1 from (values ('tier', 3), ('age', 99), ('season', 99), ('ovr', 999), ('avg', 11), ('g', 999), ('s', 999), ('b', 999),
       ('worlds', 99), ('titles', 20), ('cold', 18), ('pt', 10000000), ('mx', 35), ('sp', 10), ('jr', 2)) as r (key, top)
     where jsonb_typeof(c -> r.key) <> 'null'
       and case when jsonb_typeof(c -> r.key) <> 'number' then true else (c ->> r.key)::numeric not between 0 and r.top end
@@ -72,7 +72,7 @@ begin
   -- rifle averages, bests and form are in hundredths of a point a shot (both biathlons are times)
   if jsonb_typeof(c -> 'd') = 'object' and exists (
     select 1 from jsonb_each(c -> 'd') as e, (values (1), (2), (3)) as i (n)
-    where e.key not in ('bia', 'sb') and jsonb_typeof(e.value -> i.n) = 'number' and (e.value ->> i.n)::numeric not between 0 and 1090
+    where e.key not in ('bia', 'sb') and jsonb_typeof(e.value -> i.n) = 'number' and (e.value ->> i.n)::numeric not between 0 and 1100
   ) then
     raise exception 'bad_card: score';
   end if;
@@ -401,7 +401,7 @@ create table if not exists public.versus_entries (
   accepted boolean not null default false,
   device text,                       -- where the card was started, so it isn't shot twice
   posted_at timestamptz,
-  score numeric(5, 1),
+  score numeric(7, 3),
   inners smallint,
   card jsonb,
   place smallint,
@@ -521,7 +521,7 @@ begin
   return me;
 end $$;
 
--- a card has the right number of shots, each a ring value to one place
+-- a card has the right number of shots, each a ring value to three places, or 11 for the pinpoint
 create or replace function public.versus_card(p_card jsonb, p_length integer, out total numeric, out tens integer)
 language plpgsql immutable set search_path = '' as $$
 begin
@@ -531,7 +531,7 @@ begin
     raise exception 'bad_card';
   end if;
   if exists (select 1 from jsonb_array_elements_text(p_card) as t (v)
-             where v::numeric not between 0 and 10.9 or v::numeric <> round(v::numeric, 1)) then
+             where v::numeric <> 11 and (v::numeric not between 0 and 10.999 or v::numeric <> round(v::numeric, 3))) then
     raise exception 'bad_card';
   end if;
   select sum(v::numeric), count(*) filter (where v::numeric >= 10.4) into total, tens
@@ -759,11 +759,15 @@ create table if not exists public.versus_team_cards (
   club_id uuid not null references public.clubs (id) on delete cascade,
   device text not null,
   posted_at timestamptz,
-  score numeric(5, 1),
+  score numeric(7, 3),
   inners smallint,
   card jsonb,
   primary key (round, user_id)
 );
+
+-- cards are scored to a thousandth; this widens the columns where an earlier run of this file made them narrower
+alter table public.versus_entries alter column score type numeric(7, 3);
+alter table public.versus_team_cards alter column score type numeric(7, 3);
 
 alter table public.versus_cups enable row level security;
 alter table public.versus_cup_entries enable row level security;
@@ -1040,7 +1044,7 @@ language sql stable security definer set search_path = '' as $$
     select club_id, avg(score) / 10 as av from cards group by club_id
   )
   select coalesce(jsonb_agg(jsonb_build_object('club', c.id, 'name', c.name, 'points', p.points, 'rounds', p.rounds,
-           'avg', round(t.av, 2), 'low', round(k.low, 2), 'high', round(k.high, 2))
+           'avg', round(t.av, 3), 'low', round(k.low, 3), 'high', round(k.high, 3))
          order by p.points desc, t.av desc, k.low desc, k.high desc, c.name), '[]')
     from points p join team t using (club_id) join marks k using (club_id) join public.clubs c on c.id = p.club_id
 $$;
