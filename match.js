@@ -118,7 +118,7 @@ function baseFeel(){const f=feel();
  if(C.cls==='p3')return {...f,wobble:f.wobble*1.05};
  return trim(posRel(2),posRel(2))}
 function lineStage(o){
- const base={...A10,venue:venueFor(),ring:ringNow(),advice:advNow(),sightHelp:stageOf()<2,autosight:rigOn()&&autoRig(sighterCount(M?.ev.sight??sightBase())),career:1,land:M?.ev.land||homeLand(),autofocus:modOn('focus'),release:modOn('release')&&hardLv()<2?releaseTol():0,hard:C.hard,...o};
+ const base={...A10,crowd:1,venue:venueFor(),ring:ringNow(),advice:advNow(),sightHelp:stageOf()<2,autosight:rigOn()&&autoRig(sighterCount(M?.ev.sight??sightBase())),career:1,land:M?.ev.land||homeLand(),autofocus:modOn('focus'),release:modOn('release')&&hardLv()<2?releaseTol():0,hard:C.hard,...o};
  const lv=hardLv(),far=lv===2&&XRANGE[C.cls];
  if(isOut()){const d=cls();return {...base,venue:undefined,sights:undefined,air:0,click:.1,field:7,span:[5,4.2],d:(far||d).d,rs:(far||d).rs,wind:[d.wind,[d.wind[0]+1,d.wind[1]+1,d.wind[2]*2.5],[d.wind[0]+1.5,d.wind[1]+2,d.wind[2]*3]][lv].map(x=>x*(1+.1*heat())),called:!C.hard&&onTeam()&&C.chem>=60?1:0,pal:C.tier>1?'evening':'noon',...(d.kind==='field'&&fieldStage(lv,d.ranges)),
    ...(d.stance!=null&&{stance:()=>STANCE[d.stance],sway:()=>p3Sway(d.stance)}),...(d.per&&{per:d.per[lv]})}}
@@ -238,7 +238,7 @@ function biaArrive(t,push){const B=M.bia,pos=B.bout%2?'standing':'prone';
  openDlg(`<h2 id="dt">At the range</h2><p>That loop took ${raceTime(t)}. Bout ${B.bout+1} of ${M.ev.bouts} is ${pos}: five targets, five rounds, one minute.</p>${biaStandings()}${acts([['go','Get down and shoot']])}`,'go');
  on('go',()=>shootBout(push))}
 function shootBout(push){const ev=M.ev,B=M.bia,prone=!(B.bout%2);
- const st={...A10,venue:cls().foot?'meadow':'snow',pal:cls().foot?'noon':'winter',air:0,field:7,name:`${prone?'Prone':'Standing'}, bout ${B.bout+1} of ${ev.bouts}`,tins:'disc',unit:'round',n:5,time:hardLv()<2?60:40,disc:hardLv()<2?1:.78,at:BIA_AT,span:[6,4],ring:ringNow(),career:1,land:ev.land||homeLand(),autofocus:modOn('focus'),sway:()=>prone?.45*posRel(0):p3Sway(2),
+ const st={...A10,crowd:1,venue:cls().foot?'meadow':'snow',pal:cls().foot?'noon':'winter',air:0,field:7,name:`${prone?'Prone':'Standing'}, bout ${B.bout+1} of ${ev.bouts}`,tins:'disc',unit:'round',n:5,time:hardLv()<2?60:40,disc:hardLv()<2?1:.78,at:BIA_AT,span:[6,4],ring:ringNow(),career:1,land:ev.land||homeLand(),autofocus:modOn('focus'),sway:()=>prone?.45*posRel(0):p3Sway(2),
   quit:()=>{shut();finishEvent(null)},quitText:'Retire from the race',done:r=>{const h=r.plates.filter(q=>q.down).length;if(h===5)M.clean=true;(M.bshots=M.bshots||[]).push(...r.shots);B.mine.push(60-r.clock+(5-h)*pen());M.hits+=h;B.arms=r.arms;B.bout++;biaLoop(`<p><b>${h===5?'Clean. Five from five.':`${h} of 5. That’s ${(5-h)*pen()} seconds of penalty.`}</b></p>`)}};
  st.opt={F:sabFeel(classFeel()),pressure:matchPressure(ev),arms:B.arms,puff:clamp(.55-effStat('move')/300+(push?.22:0)+[0,.18,.28][hardLv()],.12,.85)};begin(st,st.opt);shut()}
 

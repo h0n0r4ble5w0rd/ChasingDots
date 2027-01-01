@@ -290,7 +290,7 @@ function duelBia(){
  const D=M.duel,base=loopTime(effStat('move'))*(C.fresh<50?1.05:1);D.theirs=r1(D.o.q[0]+D.o.q[1]);
  openDlg(`<h2 id="dt">${esc(D.title||`1v1 with ${D.name}`)}</h2>${versus(D.side||C.name,D.name,!!D.ally)}<p>One ski loop, then five targets prone. Every miss adds ${pen()} seconds. About ${raceTime(base)} for the loop.</p>${acts([['go','Ski in and shoot'],['no','Concede']])}`,'go');
  on('no',()=>endDuel(null));on('go',()=>{const t=base*(1+gauss()*.008);
-  const st={...A10,venue:CLASSES[D.cls]?.foot?'meadow':'snow',pal:CLASSES[D.cls]?.foot?'noon':'winter',air:0,field:7,name:D.title||`1v1 with ${D.name}`,tins:'disc',unit:'round',n:5,time:60,at:BIA_AT,span:[6,4],ring:ringNow(),career:1,sway:()=>.45,quit:()=>{shut();endDuel(null)},quitText:'Concede',
+  const st={...A10,crowd:1,venue:CLASSES[D.cls]?.foot?'meadow':'snow',pal:CLASSES[D.cls]?.foot?'noon':'winter',air:0,field:7,name:D.title||`1v1 with ${D.name}`,tins:'disc',unit:'round',n:5,time:60,at:BIA_AT,span:[6,4],ring:ringNow(),career:1,sway:()=>.45,quit:()=>{shut();endDuel(null)},quitText:'Concede',
    done:r=>endDuel(r1(t+60-r.clock+(5-r.plates.filter(q=>q.down).length)*pen()))};
   st.opt={F:classFeel(),pressure:M.ev.press,arms:startArms(),puff:.4};begin(st,st.opt);shut()})}
 function endDuel(mine,exact,ins){
