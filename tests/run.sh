@@ -21,8 +21,33 @@ psql -X -q -t -v ON_ERROR_STOP=1 -f tests/cloud.sql | grep -v '^\s*$'
 sql -f setup.sql
 sql -f setup.sql
 psql -X -q -t -v ON_ERROR_STOP=1 -f tests/board.sql | grep -v '^\s*$'
+sql -f legacy.sql
+sql -f legacy.sql
+sql -f versus.sql
+sql -f versus.sql
+psql -X -q -t -v ON_ERROR_STOP=1 -f tests/versus.sql | grep -v '^\s*$'
 node tests/load.cjs
+node tests/scoring.cjs
+node tests/switching.cjs
 node tests/maintenance.cjs
 node tests/juniors.cjs
+node tests/tutorials.cjs
+node tests/unlocks.cjs
+node tests/endgame.cjs
+node tests/tempest.cjs
+node tests/reports.cjs
+node tests/keys.cjs
+node tests/look.cjs
+node tests/aims.cjs
 node tests/rig.cjs
+node tests/coaches.cjs
+node tests/sighting.cjs
+node tests/paths.cjs
+node tests/finals.cjs
+node tests/sound.cjs
 node tests/cloud.cjs
+node tests/legacy.cjs
+node tests/teams.cjs
+node tests/doubleduty.cjs
+node tests/sim.cjs
+node tests/versus.cjs

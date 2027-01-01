@@ -69,7 +69,11 @@ function hair(cut,hr,tp){
   O(162,82,19,hr)+P(cap,hr)+S('M172 88q6 4 6 12',tp,6),
   P(cap,hr)+[[174,130],[170,145],[167,160],[165,174],[163,188]].map(([x,y],i)=>E(x,y,10-i*.9,9,hr,1.8)).join('')+O(162,200,5,tp,1.8),
   P('M170 120q-22-46 20-62 40-16 54 14 4 12-4 22-14-16-40-10-6 14-20 16-2 14-10 20z',hr),
-  `<g opacity=".3">${P('M170 108q-4-38 34-39 30 1 31 26-18-12-36-8-12 4-29 21z',hr,1)}</g>`][cut]||P(cap,hr)}
+  `<g opacity=".3">${P('M170 108q-4-38 34-39 30 1 31 26-18-12-36-8-12 4-29 21z',hr,1)}</g>`,
+  `<g opacity=".3">${P('M170 108q-4-38 34-39 30 1 31 26-18-12-36-8-12 4-29 21z',hr,1)}</g>`+P('M170 104q-10-30 8-32l-4-14 14 9 2-17 12 14 10-14 4 16 15-7-5 17q10 4 7 12-30-12-63 16z',hr,2),
+  [[178,112,22],[170,86,24],[187,68,24],[211,63,22],[230,73,14],[168,130,13]].map(([x,y,r])=>O(x,y,r,hr,2)).join('')+P(cap,hr,0)+S('M196 62q8-6 16-2M164 90q4-8 12-9M176 116q-6 2-8 8','#ffffff30',2),
+  P('M170 122q-14-24-2-40 12-20 40-18 30 2 30 30-24-20-48-9-4 14-6 19-12 3-14 18z',hr)+S('M188 74q-8 10-22 17','#00000066',2)+S('M196 70q20-4 34 12','#ffffff40',2),
+  P(cap,hr)+['M180 76q-22 18-22 92','M192 72q-20 26-14 78','M174 90q-18 24-12 92','M206 70q-24 8-30 40l-2 70'].map(d=>S(d,IK,10)+S(d,hr,6.5)+S(d,'#00000038',2,'2 7')).join('')][cut]||P(cap,hr)}
 
 function head(k,g,kid,sk,hr,tp,worn){
  const eye=(EYES[k.eyes]||EYES[0])[0],scarf=(k.extra|0)===5,beard=k.beard|0;
@@ -80,6 +84,8 @@ function head(k,g,kid,sk,hr,tp,worn){
  if(!kid&&beard===1)o+=N('M194 128q12 10 40 6l-4 9q-6 7-19 2-12-5-17-17z','#00000030');
  if(!kid&&beard===2)o+=P('M192 122q8 12 28 11l16 1-2 8 1 4q-6 10-22 5-22-7-23-24z',hr,2)+S('M232 132h-9','#7a3a36',2);
  if(!kid&&beard===3)o+=S('M222 128q8-5 14 0',hr,4)+P('M218 137q8 2 14 0l-3 8q-8 2-11-2z',hr,1.4);
+ if(!kid&&beard===4)o+=S('M224 128q7-4 12 0',hr,3)+P('M222 136q7 4 13 0l-2 12q-6 7-11 0z',hr,1.6);
+ if(!kid&&beard===5)o+=P('M192 122q8 12 28 11l16 1-2 8q5 22-11 37-17 6-23-13-10-20-8-44z',hr,2)+S('M232 132h-9','#7a3a36',2)+S('M208 150q2 12 10 20M222 148q0 12 4 18','#00000040',1.6);
  o+=scarf?P('M164 122q-20-58 42-60 40 4 30 34-22-12-40-4-12 14-8 42l8 30q-22 12-42-2 12-18 10-40z',tp[0])+S('M178 92q22-20 54-8',tp[1],3):hair(k.cut,hr,tp[0]);
  o+=P('M190 104q11-3 11 10t-9 12q-7 0-8-10t6-12z',sk[0],1.8)+S('M190 110q5 2 1 9',sk[1],2);
  if((k.extra|0)===2)o+=[[212,118],[218,121],[224,117],[215,125]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.5" fill="#8a4a2a"/>`).join('');
@@ -88,7 +94,7 @@ function head(k,g,kid,sk,hr,tp,worn){
  const lens=(f,op='.45')=>`<circle cx="229" cy="108" r="10" fill="${f}" fill-opacity="${op}" stroke="${IK}" stroke-width="2.4"/>`;
  if((k.extra|0)===1)o+=lens('#b9d4e4','.3')+S('M219 106L194 110',IK,2.4);
  if(kid)return o+P('M196 99h38q6 0 5 10-3 9-12 9h-20q-8 0-11-9z','#b9d4e477')+S('M171 102l26 1','#cf7330',5);
- const G=g.glasses|0,C=g.cap|0,V=g.visor|0,ear=g.ears|0;
+ const hat=scarf?0:k.hat|0,G=g.glasses|0,C=hat?0:g.cap|0,V=hat?0:g.visor|0,ear=g.ears|0;
  if(G&&(k.extra|0)!==1)o+=[
   '',P('M206 101q16-5 34 1l-2 9q-10 8-18-1l-12-2z','#d6ecf5aa',1.8)+S('M208 104l-16 5',IK,2.4),
   lens('#d6ecf5')+S('M219 106l-26 4',IK,2.4)+S('M229 98v-7h-10',IK,2),
@@ -104,6 +110,11 @@ function head(k,g,kid,sk,hr,tp,worn){
   P('M168 94q2-30 37-30 28 2 31 27z','#a4343c')+P('M230 84q20 0 28 10h-22z','#2a303a',2)+P('M204 92h14v34q-7 5-14 0z','#f4f2ecd0',1.8),
   S('M168 94q32-14 66-2',IK,10)+S('M168 94q32-14 66-2','#2a303a',7)+S('M182 86q8-28 40-20',IK,8)+S('M182 86q8-28 40-20','#4a525e',5)+O(196,88,6,'#d3d8dc',1.8)+B(232,94,12,20,'#e9e7e0',2,1.8),
   P('M168 94q2-30 37-30 28 2 31 27z','#e9e7e0')+P('M230 84q20 0 28 10h-22z','#cfa43a',2)+P('M168 87h67l1 7h-68z','#cfa43a',1.6)+[0,1,2,3].map(i=>E(182+i*7,80-i*4,5,2.6,'#cfa43a',1)).join('')][C];
+ if(hat>1){const c=kitColor(k,'hat')||tp;o+=[
+  P('M166 98q-2-40 40-40 36 2 34 36l-2 6q-34-14-72-2z',c[0])+P('M166 96q36-14 72-2l-2 11q-32-12-68 0z',c[1],1.8)+O(205,55,8,c[1],1.8),
+  P('M174 86q4-30 32-30t30 30z',c[0])+P('M158 100q14-18 46-18t46 18q-22-6-46-5t-46 5z',c[0])+S('M175 84q30-9 60 0',c[1],5),
+  P('M168 96q2-32 37-32 28 2 31 29z',c[0])+P('M171 84q-18 0-30 15h29z',c[1],2)+S('M172 92q28-10 62-3',c[1],4)+O(205,63,3,c[1],1.2),
+  P('M166 96q14-31 41-31 26 2 30 30-34-12-71 1z',c[0])+P('M167 96l-19 22 12 0zM170 100l-5 24 12-8z',c[1],1.6)+O(166,95,6,c[1],1.8)+[[190,79],[205,75],[220,80],[198,86]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.4" fill="#f4f2ec"/>`).join('')][hat-2]||''}
  if(ear===1)o+=B(186,108,11,14,'#cf7330',4,1.8)+S('M192 122q-4 24-18 34','#336c9e',2);
  else if(ear===4)o+=P('M186 104q14-4 13 10t-11 12q-9-8-2-22z','#8fc0d8',1.8)+O(192,113,3,'#f4f2ec',1);
  else if(ear){const M={2:['#a4343c','#2a303a',24,32,11],3:['#48704f','#2a303a',24,32,4],5:['#d3d8dc','#2a303a',24,36,12],6:['#cfa43a','#80502f',27,37,12]}[ear];
@@ -113,29 +124,32 @@ function head(k,g,kid,sk,hr,tp,worn){
 
 function airsoft(){return P('M130 152l76-10 22 6 72-2v16l-46 4-6 26-18-2-2-22-28 2-62 26q-8 0-8-10z','#2c4670')+N('M130 184l62-24 28-2v10l-28 2-62 26z')+B(226,134,92,13,'#2a303a',2)+B(318,136,34,8,'#4a525e',1)+B(350,134,16,12,'#cf7330',2)+B(250,116,9,18,'#2a303a',1)+B(334,122,7,13,'#2a303a',1)+P('M262 167h19l4 30h-19z','#2a303a')}
 
-function figure(k,g={},kid=false){
+function figure(k,g={},kid=false,off=false){ // off: off the line, with the rifle put down
  const sk=SKIN[k.skin]||SKIN[1],hr=HAIR[k.hair]||HAIR[0],tp=TOP[k.top]||TOP[0],L=(id,n)=>kid?0:Math.min(n,g[id]|0);
  const own=id=>!kid&&kitColor(k,id),J=L('jacket',5),Pn=L('trousers',5),Bt=L('boots',4),Gl=L('glove',4),Sl=L('sling',4);
  const jk=own('jacket')?[own('jacket')[0],own('jacket')[1],J===5?'#e9e7e0':'#2a303a']:J?JACKET[J]:[tp[0],tp[1],tp[1]];
  const tr=own('trousers')?[own('trousers')[0],TROUSER[Pn][1]]:TROUSER[Pn],shoe=own('boots')?[own('boots')[0],SHOE[Bt][1]]:SHOE[Bt];
  const arm=J===3?jk[1]:jk[0],glove=own('glove')?own('glove')[0]:GLOVE[Gl],hand=glove||sk[0];
  const worn=id=>kitColor(k,id==='cap'||id==='visor'||id==='ears'?'hat':id);
+ const st=!kid&&k.stripe?KITCOL[k.stripe-1]?.[0]:null,stripe=(d,w=5)=>st?S(d,st,w):'';
+ // a start number pinned to the back leg. Turned back round for a left hander, so it still reads
+ const bib=!kid&&k.num?`<g${k.hand?' transform="translate(342 0) scale(-1 1)"':''}>${B(154,384,34,28,'#f4f2ec',3,2)}<text x="171" y="405" font-family="Archivo,Arial" font-size="19" font-weight="900" text-anchor="middle" fill="${IK}">${k.num|0}</text></g>`:'';
  const lower=kid?P('M146 330h101l6 112h-44l-8-58-10 58h-50z','#4a648a')+N('M224 332h23l6 110h-18z')+P('M152 440h38l-4 130h-26z',sk[0])+P('M210 440h36l4 130h-26z',sk[0])
-   :legs(Pn,tr,tp);
+   :legs(Pn,tr,tp)+stripe('M154 346l-4 118-4 96M246 346l12 118 8 96');
  const feet=boot(142,kid?0:Bt,kid?SHOE[0]:shoe)+boot(230,kid?0:Bt,kid?SHOE[0]:shoe);
- const farArm=limb('M158 184L98 248',31,arm,5)+limb('M98 248L228 176',25,arm,4);
+ const farArm=limb('M158 184L98 248',31,arm,5)+limb('M98 248L228 176',25,arm,4)+stripe('M158 184L98 248L228 176',4);
  const badge=kid||!k.emblem?'':`<g transform="translate(220 214)">${O(0,0,12,'#f4f2ec',2)}${['',
   '<circle r="8" fill="#1c2334"/><circle r="3.5" fill="#a4343c"/>','<path d="M0-9l2.6 6 6.4.6-5 4.2 1.6 6.2L0 4.6-5.6 8l1.6-6.2-5-4.2 6.4-.6z" fill="#cfa43a"/>',
   '<path d="M-10 7L-2-7l4 7 3-4 6 11z" fill="#336c9e"/>','<path d="M2-10l-8 12h5l-2 8 9-12h-5z" fill="#cf7330"/>','<path d="M0 8c-6-4-9-7-9-11a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 4-3 7-9 11z" fill="#a4343c"/>'][k.emblem]}</g>`;
  const neck=P('M177 156l1-30h28v26q-12 10-29 4z',sk[0])+N('M178 134q14 14 28 6v-8h-28z',sk[1]);
  const face=`<g transform="translate(0 ${kid?0:3}) rotate(5 195 140)">${head(k,g,kid,sk,hr,tp,worn)}</g>`;
- const gun=kid?airsoft():`<g transform="translate(137 87) scale(.82)">${rifleArt({...g,sling:0},own('rifle'),true)}</g>`;
+ const gun=kid?airsoft():`<g transform="translate(137 87) scale(.82)">${rifleArt({...g,sling:0},rifleFinish(k,g),true)}</g>`;
  const trigger=`<g transform="translate(0 ${kid?0:5})">${P('M250 165q4-10 18-9l12 8q2 14-6 22l-20 2q-10-8-4-23z',hand)+S('M266 164q10 2 12 9M262 173q8 1 10 8',IK,1.6)+(glove&&!kid?B(246,160,12,24,'#2a303a',3,1.8):'')}</g>`;
  const sling=!kid&&Sl?S('M334 156Q300 250 250 262',IK,11)+S('M334 156Q300 250 250 262',SLINGC[Sl],7)+(Sl===4?S('M334 156Q300 250 250 262','#cfa43a',1.6,'6 5'):''):'';
- const near=limb('M228 188L262 298',34,arm)+limb('M262 298L326 176',27,arm)+(!kid&&J===1?O(262,296,14,'#80502f'):!kid&&J>1?O(262,296,14,J===5?'#cfa43a':'#2a303a'):'')+S('M238 236q14 8 28 0M254 282q12 10 26 2',IK,1.6)
+ const near=limb('M228 188L262 298',34,arm)+limb('M262 298L326 176',27,arm)+stripe('M228 188L262 298L326 176')+(!kid&&J===1?O(262,296,14,'#80502f'):!kid&&J>1?O(262,296,14,J===5?'#cfa43a':'#2a303a'):'')+S('M238 236q14 8 28 0M254 282q12 10 26 2',IK,1.6)
    +(!kid&&J>=3?S('M224 188l32 100',J===5?'#cfa43a':'#e9e7e0',3):'');
  const support=`<g transform="translate(0 ${kid?0:5})">${P('M312 160q2-10 14-10h22q10 6 3 17l-9 14q-14 9-25-4z',hand)+S('M346 158q6 4 1 10M340 168q6 3 2 9M332 176q5 3 3 7',IK,1.6)+(glove&&!kid?P('M310 176l22 8-7 14-20-9z','#2a303a',1.8):'')+(Gl===4&&!kid?S('M316 154h28','#cfa43a',3):'')}</g>`;
- const body=`${lower}${feet}${farArm}${torso(J,jk,tp,kid)}${badge}${kid?`<g transform="translate(204 152) scale(1.28) translate(-204 -152)">${neck}${face}</g>`:neck+face}${gun}${trigger}${sling}${near}${support}`;
+ const body=`${lower}${feet}${bib}${farArm}${torso(J,jk,tp,kid)}${badge}${kid?`<g transform="translate(204 152) scale(1.28) translate(-204 -152)">${neck}${face}</g>`:neck+face}${off?'':gun+trigger+sling+near+support}`;
  return `<svg viewBox="${kid?'56 150 316 446':'56 42 404 556'}" role="img" aria-label="${kid?'A child in safety glasses aiming an airsoft rifle':'Your shooter standing at the line'}"><ellipse cx="208" cy="590" rx="110" ry="6" fill="#14213d30"/><g transform="${k.hand?`translate(${kid?428:516} 0) scale(-1 1) `:''}translate(0 589) scale(1 ${[1,1.03,.95][k.height|0]||1}) translate(0 -589)"><g${kid?' transform="translate(68 206) scale(.655)"':''}>${body}</g></g></svg>`}
 
 /* a face for a podium, a coach card or a rival */
@@ -149,6 +163,6 @@ function portrait([skin,hairC,top,style]){
   S('M24 26q3-1.6 6 0M34 26q3-1.6 6 0',hr,1.8)}${S('M25 30h4M35 30h4',IK,1.8)}${S('M32 30v5l-2 1',sk[1],1.3)}${S('M28 39q4 1.4 8 0','#7a3a36',1.5)}</svg>`}
 /* head and shoulders cut from the full figure, so a face matches what its owner wears */
 function bust(k,g={}){const s=[1,1.03,.95][k.height|0]||1;
- return figure(k,g).replace(/^<svg viewBox="[^"]*" role="img" aria-label="[^"]*">/,`<svg class="face" viewBox="${k.hand?244:142} ${Math.round(589-(589-54)*s)} 130 130" aria-hidden="true"><rect x="0" y="0" width="600" height="600" fill="#aec6d6"/>`)}
+ return figure(k,g,false,true).replace(/^<svg viewBox="[^"]*" role="img" aria-label="[^"]*">/,`<svg class="face" viewBox="${k.hand?244:142} ${Math.round(589-(589-54)*s)} 130 130" aria-hidden="true"><rect x="0" y="0" width="600" height="600" fill="#aec6d6"/>`)}
 
 return {figure,portrait,bust}})();

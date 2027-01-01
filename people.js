@@ -1,18 +1,17 @@
 // People and know-how: Intel, Charm, the setup bench, auto sight-in, rivals, 1v1s and sabotage
-const SOC={intel:'Intel',charm:'Charm'},SOCNOTE={intel:'reads your sights, fine-tunes the kit',charm:'sponsors, squad and rivals'};
 const soc=k=>effStat(k);
-const gainSoc=(k,n)=>{const v=C.soc[k],g=n*(1-v/110)*offBoost()*traitTrain(k);C.soc[k]=clamp(v+g,0,100);return g};
+const gainSoc=(k,n)=>{const v=C.skill[k],g=n*(1-v/(socCap()+10))*offBoost()*traitTrain(k);C.skill[k]=clamp(v+g,0,socCap());return g};
 const charmX=()=>clamp(1+(soc('charm')-40)/150,.75,1.4); // team chemistry rises faster and falls slower
 const weekKey=()=>C.season*100+C.week;
-const socBars=gain=>`<div class="stats soc">${Object.keys(SOC).map(k=>`<div data-k="${k}"><b>${ic(k)}${SOC[k]}</b><i>${Math.floor(soc(k))}${gain?.[k]>.05?` <em>+${gain[k].toFixed(1)}</em>`:''}</i><span><u style="width:${soc(k)}%"></u></span><small>${SOCNOTE[k]}</small></div>`).join('')}</div>`;
+
 
 /* ---------- What just changed, up and down ---------- */
-const snap=()=>({stats:{...C.stats},skill:{...C.skill},adv:{...C.adv},soc:{...C.soc},fresh:C.fresh,chem:C.chem,money:C.money,feel:Object.fromEntries(allRivals().map(r=>[r.i,r.f])),mates:Object.fromEntries((C.squad||[]).map(m=>[m.n,m.k]))});
+const snap=()=>({stats:{...C.stats},skill:{...C.skill},fresh:C.fresh,conf:C.conf,chem:C.chem,money:C.money,feel:Object.fromEntries(allRivals().map(r=>[r.i,r.f])),mates:Object.fromEntries((C.squad||[]).map(m=>[m.n,m.k]))});
 function changes(was,skip={}){
  const L=[],add=(name,d,money)=>{if(Math.abs(d)>=.05)L.push([name,d,money])};
- if(!skip.train){for(const k of ORDER)add(STAT[k],C.stats[k]-was.stats[k]);for(const k in SKILL)add(SKILL[k],C.skill[k]-was.skill[k]);for(const k in ADV)add(ADV[k],C.adv[k]-was.adv[k])}
- if(!skip.soc)for(const k in SOC)add(SOC[k],C.soc[k]-was.soc[k]);
- add('Freshness',C.fresh-was.fresh);if(onTeam())add('Team chemistry',C.chem-was.chem);add('Money',C.money-was.money,1);
+ if(!skip.train){for(const k of ORDER)add(STAT[k],C.stats[k]-was.stats[k]);for(const k of CRAFT)add(SKILL[k],C.skill[k]-was.skill[k])}
+ if(!skip.soc)for(const k in SOCIAL)add(SKILL[k],C.skill[k]-was.skill[k]);
+ add('Freshness',C.fresh-was.fresh);add('Confidence',C.conf-was.conf);if(onTeam())add('Team chemistry',C.chem-was.chem);add('Money',C.money-was.money,1);
  for(const r of allRivals())if(r.i in was.feel)add(`${NAMES[r.i]}’s regard for you`,r.f-was.feel[r.i]);
  for(const m of C.squad||[])if(m.n in was.mates)add(`${m.n}’s level`,m.k-was.mates[m.n]);
  return L}
@@ -89,7 +88,7 @@ function talkPlan(ev){
  const r=seeded(worldSeed(),'talk',C.season,ev.day,ev.name),v=r(),base=[.15,.37,.59,.75,.87,.95,1].findIndex(c=>v<c),big=ev.final||ev.kind==='team';
  const total=Math.min(6,base+(big&&r()<.45?1:0)),before=Math.round(r()*total);return {before,after:total-before}}
 function pickTalk(set,n){
- const mates=C.squad||[],foes=classRivals(),who={mate:onTeam()&&mates.length?anyOf(mates).n:null,rival:foes.length?NAMES[anyOf(foes).i]:null};
+ const mates=C.squad||[],foes=classRivals(),who={mate:squadHere()&&mates.length?anyOf(mates).n:null,rival:foes.length?NAMES[anyOf(foes).i]:null};
  const fits=TALK[set].map((q,i)=>({q,id:set[0]+i})).filter(x=>Object.keys(who).every(k=>who[k]||!x.q[0].includes(`{${k}}`)));
  // ones you haven't had lately come first
  const mix=fits.sort(()=>Math.random()-.5),fresh=[...mix.filter(x=>!C.heard.includes(x.id)),...mix.filter(x=>C.heard.includes(x.id))].slice(0,n);
@@ -112,8 +111,9 @@ const knockEase=()=>1-Math.min(.6,soc('intel')/150);
 const opticNow=(q=C)=>q.optic!=null&&effStat('intel',q)>=OPTIC_AT?Math.min(q.optic,q.gear.sights):q.gear.sights;
 const shown=()=>({...C.gear,sights:opticNow()}); // what you look through. Effects always use the best you own
 
-const AUTOREQ=[['Shop upgrades owned',()=>ownedOf(KIT)[0],90],['Sights level',()=>C.gear.sights,4],['Proficiency average',()=>Math.floor(rating()),75],['Intel',()=>Math.floor(soc('intel')),70]];
-const autoOpen=()=>AUTOREQ.every(([,have,need])=>have()>=need),autoOn=()=>C.auto&&autoOpen();
+// the rig takes over late on: until the continental circuit, you sight in yourself
+const AUTOREQ=[['Career stage (continental circuit)',()=>stageOf(),4],['Shop upgrades owned',()=>ownedOf(KIT)[0],90],['Sights level',()=>C.gear.sights,4],['Intel',()=>Math.floor(soc('intel')),70]];
+const autoOpen=()=>AUTOREQ.every(([,have,need])=>have()>=need),autoOn=()=>C.auto&&!C.versus&&autoOpen(); // nothing in multiplayer is ever automated
 
 /* ---------- Fine tuning: each dial is a trade, and more Intel shrinks the price ---------- */
 const TUNE=[
@@ -125,17 +125,54 @@ const TUNE=[
 function applyFx(f,m){const o={...f};for(const k in m){if(k==='sway'){o.wobble*=m[k];o.held*=m[k]}else if(k==='squeeze')o.squeeze=o.squeeze.map(x=>x*m[k]);else o[k]*=m[k]}return o}
 function tuned(f,q=C){const intel=effStat('intel',q);return TUNE.reduce((o,t)=>{const v=q.tune?.[t.id]|0;return v&&intel>=t.need?applyFx(o,t.fx(v,clamp(1-(intel-t.need)/100,.35,1))):o},f)}
 
+/* ---------- Extremes: the rifle is set for the day, before every match ----------
+ The day upsets three of the dials and says how it feels. Answer one and you get its good side for free;
+ miss it and the hold is shakier. Intel has one or two of them written down already */
+const DAYSAY={ // [needs the first option, needs the last]. Each line points at one dial: finger, head, arm, muzzle, eye
+ trig:[['The hall is cold and your finger has to haul at the trigger.','The trigger feels stiff and slow to give.'],['You’re jumpy today and keep flinching as the trigger goes.','Two dry shots went off before your finger meant them to.']],
+ cheek:[['You’re craning your neck down to get behind the sights.','Your cheek has to hunt down for the stock.'],['Your head is loose on the stock and wanders.','Nothing is holding your cheek still today.']],
+ sling:[['Your support arm is going numb under the sling.','Your arm is still sore from the week.'],['The rifle keeps sliding about on your arm.','The sling hangs slack and your arm carries the rifle badly.']],
+ bal:[['The muzzle feels like lead every time you lift it.','The front of the rifle is dragging you down.'],['The muzzle bobs about between breaths.','The front of the rifle feels light and skittish.']],
+ eye:[['The sight picture fades before you’re ready to fire.','Your eye can’t hold the picture as long as you’d like.'],['The rearsight fogs when your eye comes close.','Your eye takes an age to find the rings.']]};
+function dayTune(){
+ const R=seeded(worldSeed(),'tune',C.season,C.day,M.ev.name),L=shuffled(TUNE,R).slice(0,3),known=L.slice(0,intelAdvice()).map(t=>t.id);
+ const call=Object.fromEntries(L.map(t=>[t.id,R()<.5?-1:1]));
+ return {call,known,set:Object.fromEntries(known.map(id=>[id,call[id]])),say:L.map(t=>DAYSAY[t.id][call[t.id]<0?0:1][R()<.5?0:1])}}
+function dayTuned(f,d){const intel=effStat('intel');return TUNE.reduce((o,t)=>{const v=d.set[t.id]|0,want=d.call[t.id];
+  if(want)return v===want?applyFx(o,t.fx(v,0)):applyFx(o,{sway:1.05});
+  return v?applyFx(o,t.fx(v,clamp(1-(intel-t.need)/100,.35,1))):o},f)}
+// your shot as it will be on the line: at extreme, the day's dials in place of the bench's
+function matchFeel(){const d=M?.tuneDay;if(!d)return classFeel();const keep=C.tune;C.tune={};try{return dayTuned(classFeel(),d)}finally{C.tune=keep}}
+// shows the dials and returns true when the match has to wait for them
+function tuneFirst(next){
+ if(!atX()||isBia()||M.tuned)return false;
+ const d=M.tuneDay=M.tuneDay||dayTune();
+ const draw=()=>{openDlg(`<h2 id="dt">Set up for today</h2><p>At extreme you set the rifle before every match, then sight in with ${plural(M.sg??XSIGHT,'sighter')}. See how the day feels and answer it on the dials.</p><ul class="fxlist">${d.say.map(s=>`<li>${s}</li>`).join('')}</ul>
+  ${TUNE.map(t=>{const v=d.set[t.id]|0;return `<fieldset><legend>${t.name}${d.known.includes(t.id)?', from your notes':''}</legend>${t.opts.map((o,i)=>`<button type="button" class="word" data-day="${t.id}" data-v="${i-1}" aria-pressed="${v===i-1}">${o}</button>`).join('')}</fieldset><p class="nums">${v?`${t.about[v<0?0:1]}.`:'Standard setting.'}</p>`}).join('')}${acts([['go','Walk out']])}`,'go');
+  $('dlg').querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{audio();d.set[b.dataset.day]=+b.dataset.v;playSound('click');keepScroll(draw)});
+  on('go',()=>{M.tuned=1;
+   // moving the dials moves the zero, which is what the sighters are for
+   const by=(perk('zero')?2:4)*knockEase(),j=()=>Math.round((Math.random()*2-1)*by);M.off={x:M.off.x+j(),y:M.off.y+j()};next()})};
+ draw();return true}
+
+// one line: the next thing Intel (and then the rig) will open on the bench
+function setupNext(){
+ const intel=Math.floor(soc('intel')),L=[...TUNE.map(t=>[t.need,t.name]),[OPTIC_AT,'Optic choice'],...SIGHTREADS.map(([n,name])=>[n,name])].filter(([n])=>n>intel);
+ if(L.length){const at=Math.min(...L.map(q=>q[0]));return `Next: ${andList(L.filter(q=>q[0]===at).map(q=>q[1].toLowerCase()))} at Intel ${at}.`}
+ const left=need=>need.filter(([,have,n])=>have()<n).map(([n,have,x])=>`${n.toLowerCase()} ${have()} of ${x}`).join(', ');
+ if(!autoOpen())return `Next: auto sight-in. Still needed: ${left(AUTOREQ)}.`;
+ const m=MODS.find(m=>!modOpen(m.id));return m?`Next: ${m.name.toLowerCase()}. Still needed: ${left(m.need)}.`:''}
 function setupDlg(){
- const intel=Math.floor(soc('intel')),open=autoOpen(),sel=(attr,v,on,label,off)=>`<button type="button" class="word" ${attr} data-v="${v}" aria-pressed="${on}"${off?' disabled':''}>${label}</button>`;
- const sights=KIT.find(q=>q.id==='sights'),now=opticNow();
- openDlg(`<h2 id="dt">Setup bench</h2><p>Your Intel is ${intel}. It opens more adjustments, helps you read your sights, and is one of the keys to auto sight-in. Raise it with Range homework on your home screen, or by dialing your sights in by hand when they’re off.</p>
- <h3>Auto sight-in${open?'':', locked'}</h3><p>Your rig sets the sights before you start and corrects them after every shot. You skip the sighting stage and go straight to shots for score. It learns from the sighters you would have fired, so coaches, chemistry, Intel and club perks that add sighters make it sharper.</p>
- <ul class="fxlist">${AUTOREQ.map(([n,have,need])=>`<li class="${have()>=need?'':'off'}">${n}: <b>${have()} of ${need}</b></li>`).join('')}</ul>
- ${open?`<fieldset aria-label="Auto sight-in">${sel('data-au','1',C.auto,'On')}${sel('data-au','0',!C.auto,'Off')}</fieldset>`:''}
+ const intel=Math.floor(soc('intel')),open=autoOpen(),sel=(attr,v,on,label)=>`<button type="button" class="word" ${attr} data-v="${v}" aria-pressed="${on}">${label}</button>`;
+ const sights=KIT.find(q=>q.id==='sights'),now=opticNow(),tunes=TUNE.filter(t=>intel>=t.need),reads=SIGHTREADS.filter(([n])=>intel>=n),next=setupNext();
+ openDlg(`<h2 id="dt">Setup bench</h2><p>Your Intel is ${intel}. Raise it for more adjustments.</p>${next?`<p class="nextlock">${next}</p>`:''}
+ ${open?`<div data-piece="auto"><h3>Auto sight-in</h3><p>Your rig sets and corrects the sights for you, and you skip sighting. Extreme turns it off in a discipline until you have every mastery there and a title won at extreme.</p><fieldset aria-label="Auto sight-in">${sel('data-au','1',C.auto,'On')}${sel('data-au','0',!C.auto,'Off')}</fieldset></div>`:''}
  ${modsHTML()}
- <h3>Optic on the rifle</h3>${intel<OPTIC_AT?`<p>Choosing which of your optics you look through opens at Intel ${OPTIC_AT}.</p>`:!C.gear.sights?'<p>You only have the plain ring. Buy sights in the shop to have a choice.</p>':`<p>Pick the sight picture and color you like. You keep the effects of your best optic.</p><div class="swap">${gearPic('sights',now,C.gear)}</div><fieldset aria-label="Optic">${Array.from({length:C.gear.sights+1},(_,i)=>sel('data-op',i,i===now,levelName(sights,i))).join('')}</fieldset>`}
- <h3>Fine tuning</h3>${TUNE.map(t=>{const locked=intel<t.need,v=locked?0:C.tune[t.id]|0;return `<fieldset><legend>${t.name}</legend>${t.opts.map((o,i)=>sel(`data-tu="${t.id}"`,i-1,v===i-1,o,locked&&i!==1)).join('')}</fieldset><p class="nums">${locked?`Opens at Intel ${t.need}.`:v?`${t.about[v<0?0:1]}.`:'Standard setting.'}</p>`}).join('')}
- <h3>Reading your sights</h3><ul class="fxlist">${[[40,'After each shot you’re told which way your sights are off'],[55,'One more sighter, once you have sighters at all'],[70,'You’re told the exact clicks']].map(([n,t])=>`<li class="${intel>=n?'':'off'}">${t}${intel>=n?'':` <b>at Intel ${n}</b>`}</li>`).join('')}<li>Knocks to your rifle are ${Math.round((1-knockEase())*100)}% smaller</li></ul>${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('setup');on('no',hub);
+ ${intel>=OPTIC_AT&&C.gear.sights?`<div data-piece="optic"><h3>Optic on the rifle</h3><p>Looks only. You keep your best optic’s effects.</p><div class="swap">${gearPic('sights',now,C.gear)}</div><fieldset aria-label="Optic">${Array.from({length:C.gear.sights+1},(_,i)=>sel('data-op',i,i===now,levelName(sights,i))).join('')}</fieldset></div>`:''}
+ ${tunes.length?`<h3>Fine tuning</h3><p>Your usual settings. At extreme you set the rifle afresh before each match.</p>${tunes.map(t=>{const v=C.tune[t.id]|0;return `<div data-piece="tu_${t.id}"><fieldset><legend>${t.name}</legend>${t.opts.map((o,i)=>sel(`data-tu="${t.id}"`,i-1,v===i-1,o)).join('')}</fieldset><p class="nums">${v?`${t.about[v<0?0:1]}.`:'Standard setting.'}</p></div>`}).join('')}`:''}
+ ${reads.length?`<div data-piece="read"><h3>Reading your sights</h3><ul class="fxlist">${reads.map(([,,what])=>`<li>${what}</li>`).join('')}<li>Knocks to your rifle are ${Math.round((1-knockEase())*100)}% smaller</li></ul></div>`:''}
+ ${acts([['no','Back to the season']])}`,'no',true);
+ $('no').dataset.esc=1;secBar('setup');on('no',hub);
  const set=f=>b=>b.onclick=()=>{audio();f(b);playSound('click');saveC();keepScroll(setupDlg)};
  bindMods();
  $('dlg').querySelectorAll('[data-au]').forEach(set(b=>C.auto=b.dataset.v==='1'));
@@ -177,11 +214,11 @@ function afterRivals(list,order0,place){ // who beat whom, and how they took it
 
 /* ---------- Sabotage ---------- */
 const SAB={
- sights:{for:['ar10','r50','r300','p3','ft','rt'],t:'Your sights had been knocked out of true.',near:'bent over your rear sight'},
- air:{for:['ar10','p3','ft','rt'],fx:{spread:1.7,flinch:1.6},t:'Your air cylinder had been bled down.',near:'with a hand on your air cylinder'},
- ammo:{for:['r50','r300','bia'],fx:{spread:1.7},t:'Your match ammunition had been swapped for a bad lot.',near:'going through your ammunition box'},
- trigger:{for:['ar10','r50','r300','p3','bia','ft','rt'],fx:{squeeze:1.7,flinch:1.25},t:'Your trigger had been wound heavy.',near:'fiddling with your trigger'},
- sling:{for:['ar10','r50','r300','p3','bia','ft','rt'],fx:{sway:1.22,drain:1.3},t:'A stitch had been cut in your sling.',near:'handling your sling'},
+ sights:{for:['ar10','p3','rapid','pr50','r50','r300','ft','hft','lr','rt'],t:'Your sights had been knocked out of true.',near:'bent over your rear sight'},
+ air:{for:['ar10','p3','rapid','ft','hft','rt'],fx:{spread:1.7,flinch:1.6},t:'Your air cylinder had been bled down.',near:'with a hand on your air cylinder'},
+ ammo:{for:['pr50','r50','r300','lr','sb','bia'],fx:{spread:1.7},t:'Your match ammunition had been swapped for a bad lot.',near:'going through your ammunition box'},
+ trigger:{for:Object.keys(CLASSES),fx:{squeeze:1.7,flinch:1.25},t:'Your trigger had been wound heavy.',near:'fiddling with your trigger'},
+ sling:{for:Object.keys(CLASSES),fx:{sway:1.22,drain:1.3},t:'A stitch had been cut in your sling.',near:'handling your sling'},
  wax:{for:['bia'],t:'Someone had got at the wax on your skis.',near:'in your wax box'}};
 const sabNow=()=>M?.sab?.kind||null;
 const sabFeel=f=>{const k=sabNow(),m=k&&SAB[k].fx;return m?applyFx(f,m):f};
@@ -193,7 +230,7 @@ function rollSabotage(){ // one roll a week, so backing out and coming in again 
  C.sabWeek=out;saveC();return out}
 function caughtDlg(sab,then){
  const n=NAMES[sab.by],r=allRivals().find(r=>r.i===sab.by),done=(title,was)=>{sab.kind=null;sab.caught=0;reportDlg(title,'',was,then)};
- openDlg(`<h2 id="dt">You catch ${n}</h2><p>You find ${n} ${SAB[sab.kind].near}. You got there in time, so your kit is fine.</p><div class="acts"><button class="go" id="go">Let it slide</button><button class="alt" id="alt1">Tell the officials</button></div><p class="hint">Letting it go wins them over a little. Reporting them puts them out of this match, and they won’t forgive it.</p>`,'go');
+ openDlg(`<h2 id="dt">You catch ${n}</h2><p>You find ${n} ${SAB[sab.kind].near}. You got there in time, so your kit is fine.</p><div class="acts"><button class="go" id="go">Let it slide</button><button class="alt" id="alt1">Tell the officials</button></div><p class="hint">Let it go to win them over, or report them out of this match.</p>`,'go');
  on('go',()=>{const was=snap();if(r)feelUp(r,24);gainSoc('charm',2);done('You let it slide',was)});on('alt1',()=>{const was=snap();if(r)feelUp(r,-20);sab.out=sab.by;gainSoc('intel',1);done('You told the officials',was)})}
 
 /* ---------- 1v1 ---------- */
@@ -207,14 +244,14 @@ function rivalsDlg(tab=rivTab){
  let body='';
  if(!tab){const ids=[...new Set([C.cls,...list])];
   body=ids.map(id=>`<h3>${CLASSES[id].name}</h3><div class="cards">${classRivals(id).map(r=>`<article class="card${nemesis(id)===r?' nemesis':''}">${shooterFace(r.i)}<div class="who"><h3>${NAMES[r.i]}</h3><span class="mood m-${r.f<=-35?'bad':r.f>=35?'good':'mid'}">${moodOf(r)}</span></div><div class="tracks"><div><b>Heat</b>${dots(Math.round(r.heat/20),5)}<span>${nemesis(id)===r?'Your nemesis':r.f>=45?'Training partner':r.heat>=50?'Fierce':r.heat>=20?'Simmering':'Quiet'}</span></div><div><b>Form</b>${dots(r.lv,8)}<span>${r.lv?`Improved ${plural(r.lv,'step')}`:'As you met them'}</span></div></div><p class="nums">This season: you ${r.sw}, them ${r.sl}${r.form.length?`. Last ${r.form.length}: ${r.form.map(v=>v?'W':'L').join(' ')}`:''}. All time ${r.up+r.w} to ${r.down+r.l}.</p>${btn(`data-ri="${id}:${r.i}"`,NAMES[r.i],r.asked===weekKey())}</article>`).join('')}</div>`).join('');
-  body=`<p>Rivals shoot your class and turn up to most of your matches. Close finishes raise the heat, and the hottest becomes your nemesis: more pressure, and a bonus when you beat them. Win a season series, three meetings or more, for a payout. A rival who respects you will train with you. Higher Charm earns that respect. At low Charm more of them turn hostile and may tamper with your kit, and Intel makes that harder. You have won ${C.series} season series.</p>${body}`}
- else body=!onTeam()?'<p>Join a team to challenge a teammate.</p>':`<p>A friendly 1v1 within the squad. At Charm 50 or more it brings you closer whoever wins. Below that, beating a teammate can sting.</p><div class="cards">${C.squad.map((m,i)=>`<article class="card">${portrait([(i*2+1)%5,(i+m.n.length)%5,i%6,i%4])}<div class="who"><h3>${esc(m.n)}</h3><span>Level ${Math.round(m.k)}${m.out?`, ${m.inj?'injured':'ill'}`:''}</span></div>${m.out?`<footer><span>Not fit for a 1v1</span></footer>`:btn(`data-ma="${i}"`,esc(m.n))}</article>`).join('')}</div>`;
+  body=`<p>Beat them often for payouts. Higher Charm makes them friendlier.${C.series?` Season series won: ${C.series}.`:''}</p>${body}`}
+ else body=!onTeam()?'<p>Join a team to challenge a teammate.</p>':`<p>A friendly 1v1. With low Charm, winning can sting.</p><div class="cards">${C.squad.map((m,i)=>`<article class="card">${portrait([(i*2+1)%5,(i+m.n.length)%5,i%6,i%4])}<div class="who"><h3>${esc(m.n)}</h3><span>Level ${Math.round(mateK(m))}${m.out?`, ${m.inj?'injured':'ill'}`:''}</span></div>${m.out?`<footer><span>Not fit for a 1v1</span></footer>`:btn(`data-ma="${i}"`,esc(m.n))}</article>`).join('')}</div>`;
  openDlg(`<h2 id="dt">Rivals and 1v1s</h2><p class="purse">Charm <b>${charm}</b>. Your 1v1 record is ${C.duels.w} won, ${C.duels.l} lost.</p>${tabsHTML(['Rivals','Teammates'],tab)}${body}${acts([['no','Back to the season']])}`,'no',true);$('no').dataset.esc=1;secBar('rivals');on('no',hub);bindTabs(rivalsDlg);saveC();
  $('dlg').querySelectorAll('[data-ri]').forEach(b=>b.onclick=()=>{audio();const [id,i]=b.dataset.ri.split(':'),r=rivalsFor(id).find(r=>r.i===+i);challengeDlg({name:NAMES[r.i],r,cls:list.includes(id)?id:list[0]})});
  $('dlg').querySelectorAll('[data-ma]').forEach(b=>b.onclick=()=>{audio();const m=C.squad[+b.dataset.ma];challengeDlg({name:m.n,mate:m,cls:list.includes(C.cls)?C.cls:list[0]})})}
 function challengeDlg(d,stakeAt=1){
  const S=STAKES(),at=C.money>=S[stakeAt]?stakeAt:0,sel=(attr,v,on,label,off)=>`<button type="button" class="word" ${attr}="${v}" aria-pressed="${on}"${off?' disabled':''}>${label}</button>`;
- openDlg(`<h2 id="dt">Challenge ${esc(d.name)}</h2><p>${d.cls==='bia'?'One ski loop, then five targets prone. Fastest time wins.':`${d.cls==='p3'?'Six shots, two in each position':'Five shots'}, shot for shot. Highest total wins.`} It takes a day and a little freshness.</p><fieldset><legend>Class</legend>${competed().map(id=>sel('data-cl',id,id===d.cls,CLASSES[id].short)).join('')}</fieldset><fieldset><legend>Stake</legend>${S.map((v,i)=>sel('data-st',i,i===at,v?cash(v):'Friendly',C.money<v)).join('')}</fieldset>${acts([['go','Send the challenge'],['no','Back']])}`,'go');$('no').dataset.esc=1;
+ openDlg(`<h2 id="dt">Challenge ${esc(d.name)}</h2><p>${isRace(d.cls)?`One ${CLASSES[d.cls].foot?'running':'ski'} loop, then five targets prone. Fastest time wins.`:`${d.cls==='p3'?'Six shots, two in each position':'Five shots'}, shot for shot. Highest total wins.`} Takes a day.</p><fieldset><legend>Class</legend>${competed().map(id=>sel('data-cl',id,id===d.cls,CLASSES[id].short)).join('')}</fieldset><fieldset><legend>Stake</legend>${S.map((v,i)=>sel('data-st',i,i===at,v?cash(v):'Friendly',C.money<v)).join('')}</fieldset>${acts([['go','Send the challenge'],['no','Back']])}`,'go');$('no').dataset.esc=1;
  on('no',rivalsDlg);$('dlg').querySelectorAll('[data-cl]').forEach(b=>b.onclick=()=>{audio();challengeDlg({...d,cls:b.dataset.cl},at)});$('dlg').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{audio();challengeDlg(d,+b.dataset.st)});
  on('go',()=>{const stake=S[at];
   if(d.r){const worth=.45+[-.15,0,.2][at]+(C.medals[0]?.15:0)+(d.r.f<=-35?.25:d.r.f>=35?.15:0)+C.tier*.05;d.r.asked=weekKey();
@@ -228,34 +265,41 @@ function rivalCalls(then){ // now and then a rival decides you're worth their ti
  on('go',()=>startDuel({name:n,r,cls:id,stake,back:()=>{if(freeDays()){C.day++;saveC()}then()}}));on('alt1',()=>{const was=snap();feelUp(r,soc('charm')>=55?-2:-10);C.dueled=weekKey();reportDlg('You declined','',was,then)});return true}
 function startDuel(d){
  if(C.money<d.stake)return;
- const was={cls:C.cls,hard:C.hard,extreme:C.extreme};C.cls=d.cls;C.hard=C.extreme=false;skiFloor(); // nothing is saved until the class is put back
+ const was={cls:C.cls,hard:C.hard,extreme:C.extreme};C.cls=d.cls;C.hard=C.extreme=false; // nothing is saved until the class is put back
  const ev={kind:'duel',name:`1v1 with ${esc(d.name)}`,n:5,bouts:1,avg:tier().ev[6].avg+shift(homeSub())+sceneEdge(),press:.45+.08*C.tier,venue:venueFor()};
- M={ev,field:[],mates:[],clubs:[],hits:0,off:{x:0,y:0}};
- M.duel={...d,was,o:simulate(d.mate?tmAvg(d.mate.k):ev.avg+skill(d.r.i)+.1+.025*d.r.lv,ev,d.mate?1:0)};
+ M={ev,field:[],mates:[],clubs:[],hits:0,off:isBia()||rigOn()?{x:0,y:0}:dayZero()};
+ M.duel={...d,was,o:simulate(d.mate?tmAvg(mateK(d.mate)):ev.avg+skill(d.r.i)+.1+.025*d.r.lv,ev,d.mate?1:0)};
  if(isBia())return duelBia();
  openDlg(`<h2 id="dt">${esc(CLASSES[d.cls].name)} 1v1</h2>${versus(C.name,d.name)}<p>${d.cls==='p3'?'Six shots, two in each position':'Five shots'}, shot for shot. ${d.stake?`${cash(d.stake)} rides on it.`:'Nothing but pride on it.'}</p>${acts([['go','Walk out'],['no','Concede']])}`,'go');
  on('go',duelLine);on('no',()=>endDuel(null))}
 function duelLine(){
- const ev=M.ev,n=shotsFor(ev),sg=sighters(2);
+ const ev=M.ev,n=shotsFor(ev),sg=M.sg=sighters(2);
+ if(tuneFirst(duelLine))return;
  const time=(n+sg)*(isOut()?30:24);timeField([M.duel.o,M.duel.ally].filter(Boolean),n,time);
- const st=lineStage({name:M.duel.title||`1v1 with ${M.duel.name}`,n,sight:sg,time,board:duelBoard,onLand:duelBoard,tick:duelBoard,quit:()=>{shut();endDuel(null)},quitText:'Concede',done:()=>{M.zeroed=handSighted(me());endDuel(r1(total()))}});
- st.opt=sighted(st,{F:classFeel(),pressure:ev.press,arms:startArms(),off:M.off});begin(st,st.opt);shut()}
-function duelBoard(){const k=me().length,D=M.duel,them=sofar(D.o,run.t),L=order([{...them,n:D.name},{n:D.side||C.name,v:total()+(D.ally?sofar(D.ally,run.t).v:0),k,me:1}]);
+ const st=lineStage({name:M.duel.title||`1v1 with ${M.duel.name}`,line:duelFiring(),n,sight:sg,time,board:duelBoard,onLand:duelBoard,tick:duelBoard,quit:()=>{shut();endDuel(null)},quitText:'Concede',done:()=>{M.zeroed=handSighted(me());endDuel(r3(total()),r3(exactTotal()),myIns())}});
+ st.opt=sighted(st,{F:matchFeel(),pressure:ev.press,arms:startArms(),off:M.off});begin(st,st.opt);shut()}
+// the one you're shooting against stands beside you. In a team defence, a clubmate on the other side
+function duelFiring(){
+ const D=M.duel,r=seeded(worldSeed(),'duel-line',C.season,C.day,D.name),who=[];
+ if(D.ally){const m=teamLineup()[0];who.push({name:m.n,mate:1,state:firing(D.ally,null)})}
+ who.push({name:D.name,...(D.belt&&BELTS[D.belt.id].team&&{bib:D.name.split(/[ ,]/)[0],club:1}),state:firing(D.o,D.belt&&BELTS[D.belt.id].team?null:scoreDp())});
+ return spotted(who,who.length+1,r,onTeam()&&clubOf(C.team).col[0])}
+function duelBoard(){const k=me().length,D=M.duel,them=sofar(D.o,run.t),A=D.ally&&sofar(D.ally,run.t),L=order([{...them,n:D.name},{n:D.side||C.name,v:r3(total()+(A?A.v:0)),x:r3(exactTotal()+(A?A.x||0:0)),ins:myIns()+(A?A.ins||0:0),k,me:1}]);
  paintBoard(k||them.k?`<ol>${around(L)}</ol>`:`<p>${D.belt?'Title defence':'1v1'} against ${esc(D.name)}. Scores fill in as you both fire.</p>`)}
 function duelBia(){
- const D=M.duel,base=loopTime(effStat('ski'))*(C.fresh<50?1.05:1);D.theirs=r1(D.o.q[0]+D.o.q[1]);
+ const D=M.duel,base=loopTime(effStat('move'))*(C.fresh<50?1.05:1);D.theirs=r1(D.o.q[0]+D.o.q[1]);
  openDlg(`<h2 id="dt">${esc(D.title||`1v1 with ${D.name}`)}</h2>${versus(D.side||C.name,D.name,!!D.ally)}<p>One ski loop, then five targets prone. Every miss adds ${pen()} seconds. About ${raceTime(base)} for the loop.</p>${acts([['go','Ski in and shoot'],['no','Concede']])}`,'go');
  on('no',()=>endDuel(null));on('go',()=>{const t=base*(1+gauss()*.008);
-  const st={...A10,venue:'snow',pal:'winter',air:0,field:7,name:D.title||`1v1 with ${D.name}`,tins:'disc',unit:'round',n:5,time:60,at:BIA_AT,span:[6,4],ring:ringNow(),career:1,sway:()=>.45,quit:()=>{shut();endDuel(null)},quitText:'Concede',
+  const st={...A10,crowd:1,venue:CLASSES[D.cls]?.foot?'meadow':'snow',pal:CLASSES[D.cls]?.foot?'noon':'winter',air:0,field:7,name:D.title||`1v1 with ${D.name}`,tins:'disc',unit:'round',n:5,time:60,at:BIA_AT,span:[6,4],ring:ringNow(),career:1,sway:()=>.45,quit:()=>{shut();endDuel(null)},quitText:'Concede',
    done:r=>endDuel(r1(t+60-r.clock+(5-r.plates.filter(q=>q.down).length)*pen()))};
   st.opt={F:classFeel(),pressure:M.ev.press,arms:startArms(),puff:.4};begin(st,st.opt);shut()})}
-function endDuel(mine){
- if(M.duel.belt){endDefence(mine==null?null:r1(mine+(M.duel.ally?(isBia()?M.duel.ally.q[0]+M.duel.ally.q[1]:M.duel.ally.v):0)));return}
- const pre=snap(),D=M.duel,bia=isBia(),theirs=bia?D.theirs:r1(D.o.v),res=mine==null?-1:mine===theirs?0:(bia?mine<theirs:mine>theirs)?1:-1;
- const show=v=>v==null?'conceded':bia?raceTime(v):v.toFixed(1),shot=CLASSES[D.cls].name;
- C.cls=D.was.cls;C.hard=D.was.hard;C.extreme=D.was.extreme;C.dueled=weekKey();if(res)C.conf=clamp(confOf()+(res>0?4:-3),0,100);C.money=Math.max(0,C.money+res*D.stake);C.fresh=clamp(C.fresh-tire(8),0,100);
+function endDuel(mine,exact,ins){
+ if(M.duel.belt){endDefence(mine==null?null:r3(mine+(M.duel.ally?(isBia()?M.duel.ally.q[0]+M.duel.ally.q[1]:M.duel.ally.v):0)),exact!=null?r3(exact+(M.duel.ally?.x||0)):null,ins!=null?ins+(M.duel.ally?.ins||0):null);return}
+ const pre=snap(),D=M.duel,bia=isBia(),theirs=bia?D.theirs:D.o.v,whole=wholeCard(),back=!bia&&exact!=null?Math.sign((whole?ins-D.o.ins:0)||exact-D.o.x):0,res=mine==null?-1:mine===theirs?back:(bia?mine<theirs:mine>theirs)?1:-1;
+ const dp=scoreDp(),show=(v,t)=>v==null?'conceded':bia?raceTime(v):v.toFixed(dp)+(whole&&t!=null?`-${t}`:''),shot=CLASSES[D.cls].name;
+ C.cls=D.was.cls;C.hard=D.was.hard;C.extreme=D.was.extreme;C.dueled=weekKey();if(res)C.conf=clamp(confOf()+(res>0?4:-3),floorOf(),100);C.money=Math.max(0,C.money+res*D.stake);C.fresh=clamp(C.fresh-tire(8),0,100);
  if(res>0){C.duels.w++;C.life.prize+=D.stake}else if(res<0){C.duels.l++;C.life.fees+=D.stake}
- const before={...C.soc};if(mine!=null){gainSoc('charm',res>0?2:.8);gainSoc('intel',.8)}
+ if(mine!=null){gainSoc('charm',res>0?2:.8);gainSoc('intel',.8)}
  const zeroed=M.zeroed&&mine!=null;if(zeroed)gainSoc('intel',1.2);
  let after='';
  if(D.mate){const was=C.chem;bond(soc('charm')>=50?3:res>0?-2:1);after=`Team chemistry ${was===C.chem?'stays at':C.chem>was?'rose to':'fell to'} ${C.chem}.`}
@@ -263,7 +307,7 @@ function endDuel(mine){
   if(res>0){r.w++;feelUp(r,warm?9:-11);after=warm?`${D.name} shook your hand and meant it.`:`${D.name} didn’t take that well.`}
   else if(res<0){r.l++;feelUp(r,4);after=`${D.name} enjoyed that.`}else{feelUp(r,4);after='A tie. You both want another go.'}}
  saveC();M=null;
- openDlg(`<h2 id="dt">${res>0?'You won the 1v1':res<0?'You lost the 1v1':'Dead heat'}</h2><div class="res"><div><div class="big">${show(mine)}</div><div>you, in ${shot}</div></div><div><div class="big">${show(theirs)}</div><div>${esc(D.name)}</div></div></div>${D.stake&&res?`<p>${res>0?'You collect':'You pay'} ${cash(D.stake)}.</p>`:''}<p>${after}</p>${zeroed?'<p>You sighted in by hand and got it right, which added to your Intel.</p>':''}${changesHTML(changes(pre,{soc:1}))}${socBars({intel:C.soc.intel-before.intel,charm:C.soc.charm-before.charm})}${acts([['go','Done']])}`,'go');
+ openDlg(`<h2 id="dt">${res>0?'You won the 1v1':res<0?'You lost the 1v1':'Dead heat'}</h2><div class="res"><div><div class="big">${show(mine,ins)}</div><div>you, in ${shot}</div></div><div><div class="big">${show(theirs,D.o.ins)}</div><div>${esc(D.name)}</div></div></div>${D.stake&&res?`<p>${res>0?'You collect':'You pay'} ${cash(D.stake)}.</p>`:''}<p>${after}</p>${zeroed?'<p>You sighted in by hand and got it right, which added to your Intel.</p>':''}${changesHTML(changes(pre))}${acts([['go','Done']])}`,'go');
  on('go',D.back)}
 
 /* ---------- Days spent on Intel or Charm. Each calls done with how it went, 0 to 1 ---------- */
@@ -306,10 +350,9 @@ EVENTS.push(
  {id:'manual',w:4,make(){return ['A paper on sight geometry','It turns up in the club library and it is very long.',[['Read all of it',()=>{gainSoc('intel',3.5);tired(6);return 'You understand your sights better.'}],['Put it back',()=>'']]]}});
 
 /* ---------- Saves ---------- */
-function peopleOf(o){ // careers already underway start with a little of both
- const int=(v,a,b,d=a)=>Math.round(num(v,a,b,d)),seen=o.kid==null?int(o.season,1,99)-1:0,s=o.soc||{},w=o.sabWeek;
- return {soc:{intel:num(s.intel,0,100,Math.min(45,20+3*seen)),charm:num(s.charm,0,100,Math.min(45,25+3*seen))},
-  tune:Object.fromEntries(TUNE.map(t=>[t.id,int(o.tune?.[t.id],-1,1,0)])),optic:o.optic==null?null:int(o.optic,0,9),auto:o.auto!==false,
+function peopleOf(o){
+ const int=(v,a,b,d=a)=>Math.round(num(v,a,b,d)),w=o.sabWeek;
+ return {tune:Object.fromEntries(TUNE.map(t=>[t.id,int(o.tune?.[t.id],-1,1,0)])),optic:o.optic==null?null:int(o.optic,0,9),auto:o.auto!==false,
   rivals:Object.fromEntries(Object.keys(CLASSES).filter(id=>Array.isArray(o.rivals?.[id])).map(id=>[id,o.rivals[id].slice(0,3).map(r=>({i:int(r?.i,0,NAMES.length-1),kind:['even','sport','schemer'].includes(r?.kind)?r.kind:'even',f:num(r?.f,-100,100,0),heat:int(r?.heat,0,100),lv:int(r?.lv,0,8),sw:int(r?.sw,0,999),sl:int(r?.sl,0,999),form:(Array.isArray(r?.form)?r.form:[]).slice(-5).map(v=>v?1:0),w:int(r?.w,0,9999),l:int(r?.l,0,9999),up:int(r?.up,0,9999),down:int(r?.down,0,9999),asked:int(r?.asked,0,1e6)}))])),
   duels:{w:int(o.duels?.w,0,9999),l:int(o.duels?.l,0,9999)},dueled:int(o.dueled,0,1e6),
   sabWeek:w?{k:int(w.k,0,1e6),kind:Object.hasOwn(SAB,w.kind)?w.kind:null,by:int(w.by,0,NAMES.length-1),caught:w.caught?1:0,out:int(w.out,-1,NAMES.length-1,-1)}:null}}

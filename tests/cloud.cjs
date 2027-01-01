@@ -1,68 +1,9 @@
 // Two devices, one account, against the real cloud-saves.sql. Only Supabase's sign-in and network are stood in for.
 // Run through tests/run.sh, which provides the Postgres.
-const {execFileSync}=require('child_process'),{randomUUID}=require('crypto');
 const {chromium,fixtures,device,check,finish}=require('./lib.cjs');
-const users=new Map(); // email -> {id,password}
-function psql(sql,vars={}){
- return execFileSync('psql',['-X','-q','-t','-A','-v','ON_ERROR_STOP=1',...Object.entries(vars).flatMap(([k,v])=>['-v',`${k}=${v}`])],{input:sql,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim()}
-const claims=who=>JSON.stringify(who?{sub:who.id,is_anonymous:!!who.anon}:{}),asRole=who=>`set role ${who?'authenticated':'anon'};\nselect set_config('request.jwt.claims', :'claims', false) as c \\gset\n`;
-function rpc(who,fn,args){
- const names=Object.keys(args||{}),vars={claims:claims(who)};
- for(const n of names)if(args[n]!=null)vars[n]=args[n];
- try{const out=psql(`${asRole(who)}select to_jsonb(public.${fn}(${names.map(n=>`${n} := ${args[n]==null?'null':`:'${n}'`}`).join(', ')}));\n`,vars);
-  return {data:out?JSON.parse(out):null,error:null}}
- catch(e){return {data:null,error:{message:/ERROR:\s+(.*)/.exec(e.stderr)?.[1]||String(e.stderr)}}}}
-// the leaderboard's tables, through the real policies
-function table(who,q){
- const vars={claims:claims(who)},where=q.filters.map(([col,v],i)=>{const L=[].concat(v).map((x,j)=>{vars[`f${i}_${j}`]=x;return `:'f${i}_${j}'`});return `${col}::text in (${L.join(',')||'null'})`}).join(' and ');
- const cols=Object.keys(q.row||{});for(const c of cols)vars['r_'+c]=typeof q.row[c]==='object'?JSON.stringify(q.row[c]):q.row[c];
- const vals=cols.map(c=>`:'r_${c}'`).join(','),w=where?` where ${where}`:'';
- const sql=q.op==='select'?`select coalesce(jsonb_agg(t),'[]') from (select * from public.${q.table}${w}) t;`
-  :q.op==='delete'?`delete from public.${q.table}${w};`:`insert into public.${q.table} (${cols}) values (${vals})${q.op==='upsert'?' on conflict (id) do update set card = excluded.card':''};`;
- try{const out=psql(asRole(who)+sql+'\n',vars);return {data:out?JSON.parse(out):null,error:null}}
- catch(e){return {data:null,error:{message:/ERROR:\s+(.*)/.exec(e.stderr)?.[1]||String(e.stderr)}}}}
-const FAKE=`window.supabase={createClient:(u,k,o)=>{const K=o?.auth?.storageKey||'sb-board',get=()=>JSON.parse(localStorage.getItem(K)||'null');
- const sign=async(how,w={})=>{const r=await __auth(how,w.email,w.password);if(r.data?.session)localStorage.setItem(K,JSON.stringify(r.data.session));return r};
- const who=()=>{const u=get()?.user;return u?{id:u.id,anon:!!u.is_anonymous}:null};
- const from=t=>{const q={table:t,op:'select',filters:[],row:null},b={select:()=>b,order:()=>b,limit:()=>b,eq:(c,v)=>(q.filters.push([c,v]),b),in:(c,v)=>(q.filters.push([c,v]),b),
-  upsert:row=>(q.op='upsert',q.row=row,b),insert:row=>(q.op='insert',q.row=row,b),delete:()=>(q.op='delete',b),then:(ok,no)=>__db(who(),q).then(ok,no)};return b};
- return {auth:{getSession:async()=>({data:{session:get()}}),getUser:async()=>__user(get()?.user?.id||null),updateUser:async x=>__update(get()?.user?.id||null,x.data),
-   signUp:w=>sign('up',w),signInWithPassword:w=>sign('in',w),signInAnonymously:async()=>{const r=await sign('anon');return {data:{user:r.data.session.user},error:null}},signOut:async()=>{localStorage.removeItem(K);return {error:null}}},
-  from,channel:()=>{const c={on:()=>c,subscribe:f=>{setTimeout(()=>f('SUBSCRIBED'));return c},track:async()=>{},untrack:async()=>{},presenceState:()=>({})};return c},removeChannel:async()=>{},
-  rpc:(fn,args)=>__rpc(who(),fn,args||{})}}}`;
-const byId=id=>[...users.values()].find(u=>u.id===id);
-function auth(how,email,password){
- if(how==='anon'){const id=randomUUID();psql(`insert into auth.users values (:'id', null);\n`,{id});return {data:{session:{user:{id,is_anonymous:true}}},error:null}}
- const had=users.get(email);
- if(how==='up'){if(had)return {data:{},error:{code:'user_already_exists',message:'User already registered'}};
-  const id=randomUUID();users.set(email,{id,password});psql(`insert into auth.users values (:'id', :'email');\n`,{id,email});}
- else if(!had||had.password!==password)return {data:{},error:{code:'invalid_credentials',message:'Invalid login credentials'}};
- return {data:{session:{user:{id:users.get(email).id,email}}},error:null}}
-async function player(browser,opts={}){
- const net={down:false,unset:false,confirm:false};
- const d=await device(browser,{...opts,setup:async page=>{
-  await page.exposeFunction('__auth',auth);
-  const offline={error:{message:'TypeError: Failed to fetch'}};
-  await page.exposeFunction('__rpc',(who,fn,args)=>net.down?offline:net.unset?{error:{code:'PGRST202',message:'Could not find the function'}}:rpc(who,fn,args));
-  await page.exposeFunction('__db',(who,q)=>net.down?offline:table(who,q));
-  await page.exposeFunction('__user',id=>net.down?{data:{},...offline}:{data:{user:byId(id)?{id,user_metadata:byId(id).meta||{}}:null},error:null});
-  await page.exposeFunction('__update',(id,data)=>{if(net.down||!byId(id))return offline;const u=byId(id);u.meta={...u.meta,...data};return {data:{},error:null}});
-  await page.route('**/@supabase/supabase-js@2',r=>r.fulfill({contentType:'text/javascript',body:FAKE}));
-  await page.route('**/auth/v1/settings',r=>r.fulfill({headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},contentType:'application/json',body:JSON.stringify({external:{email:true},disable_signup:false,mailer_autoconfirm:!net.confirm})}))}});
- const p=d.page;
- return {...d,net,
-  run:(f,a)=>p.evaluate(f,a),
-  wait:(ms=600)=>p.waitForTimeout(ms),
-  text:()=>p.evaluate(()=>$('veil').hidden?'':$('dlg').textContent),
-  async sign(user,pass,create){await p.evaluate(()=>{shut();title()});await p.click('#tband [data-a=acct]');if(create)await p.click('#cswap');
-   await p.fill('#cuser',user);await p.fill('#cpass',pass);if(create)await p.fill('#cpass2',pass);await p.click('#cgo');await p.waitForTimeout(900)},
-  home:()=>p.evaluate(async()=>{shut();title();await cloudPush()}),
-  change:n=>p.evaluate(async n=>{C.money=n;saveC();await cloudPush()},n),
-  money:()=>p.evaluate(()=>C.money),
-  check:()=>p.evaluate(async()=>{shut();title();await cloudCheck()})}}
+const {users,psql,player,PASS,randomUUID}=require('./fake.cjs');
 const count=(who='robin_1')=>+psql(`select count(*) from public.save_versions v join auth.users u on u.id = v.user_id where u.email like 'player.${who}@%';\n`);
 const latest=(cid,who='robin_1')=>JSON.parse(psql(`select data from public.save_versions v join auth.users u on u.id = v.user_id where u.email like 'player.${who}@%' and v.career = :'cid' order by v.rev desc limit 1;\n`,{cid})||'null');
-const PASS='test-password-1';
 
 (async()=>{
  const browser=await chromium.launch({args:['--no-sandbox']}),saves=Object.fromEntries(fixtures());
@@ -209,6 +150,26 @@ const PASS='test-password-1';
  await v.page.reload();await settle(v);check(mine('mover_1').length===1&&!rows('u.email is null').length,'nothing doubles after a reload',JSON.stringify(rows()));
 
  for(const [i,d] of [a,b,c,d1,d2,v].entries())check(!d.errors.length,`device ${i+1} has no errors`,d.errors.slice(0,3).join(' | '));
+ /* 2.0: a career from before it retires to Legacy, wherever its account is used */
+ {psql('delete from public.board; delete from public.board_legacy;\n');
+  // two other Legends in the kept standings, one ahead and one behind
+  for(const [name,ovr] of [['Ahead',990],['Behind',1]]){const id=randomUUID();psql(`insert into auth.users values (:'id', null);\ninsert into public.board_legacy (id, card) values (:'id', :'card');\n`,{id,card:JSON.stringify({name,lg:1,ovr,g:0,s:0,b:0,worlds:0})})}
+  const old=await player(browser,{save:saves['late-game'],asIs:true}),who=await old.run(()=>legacyAll()[0]&&peek(legacyAll()[0].raw).name);
+  check(who&&await old.run(()=>C===null&&!localStorage.getItem('innerten.career')),'a device’s old career is filed and its slot freed');
+  check(/retires a Legend/.test(await old.text()),'and the player is told',await old.text());
+  await old.page.click('#no');await old.wait(300);
+  await old.sign('legend_1',PASS,true);await old.wait(900);
+  check(count('legend_1')===1,'making an account takes the retired career with it',count('legend_1'));
+  const other=await player(browser,{width:390,height:760});await other.sign('legend_1',PASS);await other.wait(900);
+  check(await other.run(()=>C===null&&legacyMine().length===1),'another device gets it as Legacy, not as a career to play');
+  check(/Retired to your Legacy/.test(await other.text())&&!/Play on this device/.test(await other.text()),'the account lists it as retired',await other.text());
+  await other.page.click('[data-legacy]');await other.wait(1500);
+  check(/of the game completed/.test(await other.text()),'and its page opens',await other.text());
+  check(/1st of 3|2nd of 3/.test(await other.run(()=>$('lgrank').textContent))&&!/today’s leaderboard/.test(await other.run(()=>$('lgrank').textContent)),'with its place in the kept standings',await other.run(()=>$('lgrank').textContent));
+  const n=count('legend_1');await other.run(async()=>{await cloudCheck();await cloudLegacy()});
+  check(count('legend_1')===n,'looking adds no versions');
+  for(const d of [old,other])check(!d.errors.length,'no errors on the Legacy path',d.errors.slice(0,3).join(' | '))}
+
  /* Start Chasing: account first, then the game */
  {const d=await player(browser);await d.page.click('#tband [data-a=cont]');await d.wait(900);
   check(await d.page.isVisible('#auser')&&!(await d.page.isVisible('#askip')),'a new player is asked for an account first');
@@ -241,4 +202,30 @@ const PASS='test-password-1';
   await d.page.fill('#auser','owner_1');await d.page.fill('#apass',PASS);await d.page.click('#ago');await d.wait(1800);
   check(await d.run(()=>!!C&&CLOUD.on&&scr==='hub'),'signing in on a new device goes straight into the career',await d.text());
   check(!d.errors.length,'no errors on the new device',d.errors.join(' | '))}
+ /* an optional email, and a new password */
+ {const d=await player(browser,{width:390,height:760}),o=await player(browser),mail=()=>[...users.entries()].find(([k])=>k.startsWith('player.keeper_1@'))[1].meta.contact_email;
+  await d.page.click('#tband [data-a=acct]');await d.page.click('#cswap');
+  await d.page.fill('#cuser','keeper_1');await d.page.fill('#cpass',PASS);await d.page.fill('#cpass2',PASS);await d.page.fill('#cmail','not-an-address');await d.page.click('#cgo');await d.wait(400);
+  check(/doesn’t look like an email/.test(await d.text()),'a mistyped email is turned down',await d.text());
+  await d.page.fill('#cmail','keeper@example.com');await d.page.click('#cgo');await d.wait(1200);
+  check(/Signed in as keeper_1/.test(await d.text())&&mail()==='keeper@example.com','the email is kept with the new account',String(mail()));
+  await d.page.click('#cem');await d.wait(500);
+  check(await d.page.inputValue('#email')==='keeper@example.com','and shown to its owner');
+  await d.page.click('#erm');await d.wait(500);
+  check(/Email removed/.test(await d.text())&&mail()===undefined,'it can be taken off',await d.text());
+  await d.page.click('#cem');await d.wait(500);await d.page.fill('#email','new@example.com');await d.page.click('#ego');await d.wait(500);
+  check(/Email saved/.test(await d.text())&&mail()==='new@example.com','and put back',await d.text());
+  await d.page.click('#cpw');const next='another-password-2';
+  await d.page.fill('#pold','wrong-password');await d.page.fill('#pnew',next);await d.page.fill('#pnew2',next);await d.page.click('#pgo');await d.wait(500);
+  check(/isn’t your current password/.test(await d.text()),'the current password has to be right',await d.text());
+  await d.page.fill('#pold',PASS);await d.page.fill('#pnew2',next+'x');await d.page.click('#pgo');await d.wait(400);
+  check(/don’t match/.test(await d.text()),'the new one has to be typed the same twice');
+  await d.page.fill('#pnew',PASS);await d.page.fill('#pnew2',PASS);await d.page.click('#pgo');await d.wait(600);
+  check(/already have/.test(await d.text()),'and has to be new',await d.text());
+  await d.page.fill('#pnew',next);await d.page.fill('#pnew2',next);await d.page.click('#pgo');await d.wait(900);
+  check(/Password changed/.test(await d.text()),'the password changes',await d.text());
+  check(await d.run(()=>CLOUD.on),'and this device stays signed in');
+  await o.sign('keeper_1',PASS);check(/Wrong username or password/.test(await o.text()),'the old password no longer signs in',await o.text());
+  await o.sign('keeper_1',next);check(/Signed in as keeper_1/.test(await o.text()),'the new one does',await o.text());
+  check(!d.errors.length&&!o.errors.length,'no errors on the account screens',d.errors.concat(o.errors).join(' | '))}
  await browser.close();finish('cloud saves')})().catch(e=>{console.log(e);process.exit(1)});
