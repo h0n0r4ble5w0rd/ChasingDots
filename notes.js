@@ -1,6 +1,8 @@
 // Patch notes, newest first. The newest v here must match version.json: tests/load.cjs checks it.
 // ver is the number players see. CLAUDE.md says which of its four numbers a release raises
 const PATCHES=[
+ {ver:'2.0.0.8',v:'2027-01-02.1',date:'January 2, 2027',title:'Team upgrades open again',notes:[
+  ['Fixed',['The Upgrades tab under Team opens again, and the Team button no longer stops working after pressing it','The Double Duty summary says Total winnings for the money you won out there']]]},
  {ver:'2.0.0.7',v:'2027-01-01.9',date:'January 1, 2027',title:'We’re moving next week',notes:[
   ['A new address',['Chasing Dots is moving to chasingthedots.xyz next week','Make an account if you haven’t, and check you know your username and password, or you could lose your career','The main menu now says so. Tap the notice there to see your account']]]},
  {ver:'2.0.0.6',v:'2027-01-01.8',date:'January 1, 2027',title:'January’s events start sooner',notes:[

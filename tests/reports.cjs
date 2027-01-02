@@ -81,4 +81,11 @@ const BOT=()=>{window.shootCard=(shots,hand=.01)=>{let g=0,nx=0,ny=0;
   check(/^Buy \d+ upgrades? for \$/.test(shop.first||'')&&shop.spent>0&&shop.owned>0,'bulk buying is in the shop from the first season',JSON.stringify(shop));
   check(shop.off===true&&/Nothing fits yet/.test(shop.none),'and says why when there is nothing to buy',JSON.stringify(shop));
   check(!errors.length,'bulk buying: no errors',errors.slice(0,3).join(' | '));await context.close()}
+ // Team > Upgrades did nothing, and the Team button then stuck: the hint for the next upgrade broke when only a last one was left
+ {const [,save]=fixtures().find(([n])=>n==='late-game'),{context,page,errors}=await device(browser,{save,setup:signedIn});
+  await page.click('#tband [data-a=cont]').catch(()=>{});await page.waitForTimeout(400);
+  const up=await page.evaluate(()=>{if(guided)tourDrop();shut();[C.tier,C.step]=STAGEAT[5];joinTeam(clubOf(`${homeLand()}:1`));C.scene=3;C.teamTitles={...C.teamTitles,national:1,continental:1};C.intro=Object.fromEntries([...Object.keys(LOCKS),...pieces().map(p=>p.id),'_p'].map(k=>[k,1]));
+   const t=C.tup[C.team]={};for(const u of TUP)if(!u.final)t[u.id]=1;C.chem=100;go('hub');try{teamsDlg(2)}catch(e){return {bad:e.message}}const said=$('dlg').textContent;shut();hub();try{teamsDlg()}catch(e){return {bad:e.message}}shut();return {said}});
+  check(!up.bad&&!/undefined/.test(up.said),'the upgrades tab opens with only the last upgrades still out of sight',JSON.stringify(up).slice(0,300));
+  check(!errors.length,'team upgrades: no errors',errors.slice(0,3).join(' | '));await context.close()}
  await browser.close();finish('player reports')})();

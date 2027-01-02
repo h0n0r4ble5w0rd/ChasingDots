@@ -108,7 +108,7 @@ function ddEnd(){
  C.news=`Home from ${out}. ${up?`You’re now a ${tier().name.toLowerCase()}. `:''}This season will be harder for it.`;
  ensureClub();saveC();go('hub');
  const medals=won.map((n,i)=>n>0?`${plural(n,['gold','silver','bronze'][i])}`:'').filter(Boolean).join(', ');
- openDlg(`<h2 id="dt">${D.early?'Home early':'Double Duty done'}</h2><ul class="log"><li><b>Where</b><span>${out}</span></li><li><b>Shot</b><span>${shot}</span></li><li><b>Prize money</b><span>${cash(prize)}</span></li>${medals?`<li><b>Medals</b><span>${medals}</span></li>`:''}</ul>${wrap}
+ openDlg(`<h2 id="dt">${D.early?'Home early':'Double Duty done'}</h2><ul class="log"><li><b>Where</b><span>${out}</span></li><li><b>Shot</b><span>${shot}</span></li><li><b>Total winnings</b><span>${cash(prize)}</span></li>${medals?`<li><b>Medals</b><span>${medals}</span></li>`:''}</ul>${wrap}
  ${onTeam()&&C.chem<chem?`<p>Your squad trained without you. Chemistry is down to ${C.chem}.</p>`:''}
  ${D.early?'':`<p>Living out of a bag has its uses: Adaptability +${DD_ADP}.</p>`}
  <p>${up?`<b>Step up.</b> You’re now a ${tier().name.toLowerCase()}. ${tier().what}`:C.up&&!already?goalText():''}</p>
