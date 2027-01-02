@@ -8,7 +8,7 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
  const want=()=>page.evaluate(()=>{sndMix();return {music:SND.node.music?.want||0,crowd:SND.node.crowd?.want||0}});
  const made=k=>page.waitForFunction(k=>!!SND.buf[k],k,{timeout:120000}).then(()=>true,()=>false); // a busy machine is slow to make them
 
- await page.click('#tband [data-a=snd]');
+ await page.click('#tband [data-a=set]');await page.click('#dlg #ssnd');
  check(await page.evaluate(()=>$('dt').textContent==='Sound'&&$('dlg').querySelectorAll('[data-snd]').length===8&&$('dlg').querySelectorAll('[data-vol]').length===4),'the start screen has the switches and levels');
  check(await made('music'),'the menu song is made');
  check((await want()).music===1,'and plays in the menus');
@@ -28,11 +28,13 @@ const {chromium,fixtures,device,signedIn,check,finish}=require('./lib.cjs');
  await page.click('#dlg [data-snd=fx][data-v="0"]');
  check(await page.evaluate(()=>fxOut.gain.value===0&&SND.node.music.want===1),'shots and buttons switch off on their own');
  await page.click('#dlg [data-snd=fx][data-v="1"]');
- await page.reload();await wait(500);await page.click('#tband [data-a=snd]');
+ await page.reload();await wait(500);await page.click('#tband [data-a=set]');await page.click('#dlg #ssnd');
  check(await page.evaluate(()=>SND.vol.all===50&&SND.vol.fx===80&&$('dlg').querySelector('[data-vol=music]').value==='50'&&Math.abs(fxVol-.16)<1e-6),'and they are still set after a reload');
  await slide('all',100);await slide('fx',100);await slide('music',100);
  await page.click('#no');
- check(await page.evaluate(()=>$('veil').hidden),'Done closes it');
+ check(await page.evaluate(()=>$('dt').textContent==='Settings'),'Done goes back to Settings');
+ await page.click('#dlg #no');
+ check(await page.evaluate(()=>$('veil').hidden),'and Done there closes it');
  await made('music'); // the reload threw the loop away
 
  // both loops: something to hear, nothing clipped, and no jump where they come round

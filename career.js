@@ -271,14 +271,14 @@ function title(){
  $('tband').innerHTML=(liveSet()?`<button id="moving" data-a="moving"><b>Chasing Dots is moving to chasingthedots.xyz next week</b><span>Make an account if you haven’t, and check you know your username and password, or you could lose your career.</span></button>`:'')
   +`<button class="lead" data-a="cont"><b>Start Chasing</b><span>${away?(cloudKeep.user?`Continue as ${esc(cloudKeep.user)}`:'Sign in to keep playing'):C?`${esc(C.name)}${legendTag()}, ${where}. ${playTime(Math.floor((C.secs||0)/60))} played`:'Create your shooter and begin'}</span></button>`
   +`<button data-a="cold"><b>Test it out</b><span>Try the shooting on a mountain range${med?`, ${plural(med,'medal')} so far`:''}</span></button>`
-  +`<div class="tmore">${legacyMine().length?'<button data-a="legacy">Legacy</button>':''}<button data-a="how">How to play</button><button data-a="set">Settings</button>${C&&!away&&(cloudKeep.user||!liveSet())?'<button data-a="new">New career</button>':''}</div>`
+  +`<div class="tmore">${legacyMine().length?'<button data-a="legacy">Legacy</button>':''}<button data-a="how">How to play</button><button data-a="set">Settings</button>${liveSet()?'<button data-a="acct">Account</button>':''}${C&&!away&&(cloudKeep.user||!liveSet())?'<button data-a="new">New career</button>':''}</div>`
   +(liveSet()?`<p id="acctline">${!C&&stored(SAVE)?'Your saved career couldn’t be read. It’s kept under Account':esc(cloudLine())}</p>`:'');
  patchLabel();chase();layout();retiredNews();
 }
 // straight into the game: your career if there is one, a new shooter if not
 function enterGame(){if(!C)make();else if(C.kid==null)hub();else kidHub()}
 $('tver').onclick=()=>{audio();notesDlg();patchLabel()};
-$('tband').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;audio();if(a==='cont')startChasing();if(a==='cold'){cbCareer=false;menu()}if(a==='how')howToPlay();if(a==='moving')cloudDlg(!cloudKeep.user&&!cloudKeep.had);if(a==='set')settingsDlg();if(a==='legacy')legacyDlg();
+$('tband').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;audio();if(a==='cont')startChasing();if(a==='cold'){cbCareer=false;menu()}if(a==='how')howToPlay();if(a==='moving')cloudDlg(!cloudKeep.user&&!cloudKeep.had);if(a==='set')settingsDlg();if(a==='legacy')legacyDlg();if(a==='acct')cloudDlg();
  if(a==='new'){if(C||stored(SAVE)){openDlg(`<h2 id="dt">Start over?</h2><p>This replaces ${C?esc(C.name)+'’s':'your saved'} career. A copy stays under Account.</p>${acts([['yes','Start a new career'],['no','Keep this one']])}`,'no');on('yes',make);on('no',title)}else make()}};
 // careers this device has kept: ones that were replaced, and one that couldn't be read
 function onDevice(){
