@@ -369,8 +369,8 @@ const acts=L=>`<div class="acts">${L.filter(Boolean).map((q,i)=>`<button class="
 function pause(){if(scr!=='play'||paused||run.over)return;pauseDlg()}
 function pauseDlg(){
  openDlg(`<h2 id="dt">Paused</h2>${keysHelp({zoom:!stage.venue,rest:F.drain,nofire:stage.track,dial:stage.venue?stage.air&&'Sights':'Turrets'})}${cornerPick()}${isTouch()||!timed()?'':`<button type="button" class="word" id="klist" aria-pressed="${keyList}">Key list beside the sights</button>`}${acts([['go','Keep shooting'],!stage.quit&&['again','Restart stage'],!isTouch()&&['ckeys','Change keys'],['csound','Sound'],['back',stage.quit?stage.quitText||'Leave':'Back to stages']])}`,'go');wireCorners();if($('klist'))$('klist').onclick=()=>{audio();setKeyList(!keyList);$('klist').setAttribute('aria-pressed',keyList)};
- on('go',()=>{drawKeyList();shut()});on('again',()=>{begin(stage,stage.opt);shut()});on('ckeys',keysDlg);on('csound',()=>soundDlg(pauseDlg));on('back',()=>stage.quit?stage.quit():menu())}
-function keysDlg(){openDlg(`<h2 id="dt">Controls</h2>${bindsHTML()}<div class="acts"><button class="go" id="no" data-esc="1">Done</button></div>`,'no');on('no',pauseDlg);wireBinds(()=>keepScroll(keysDlg))}
+ on('go',()=>{drawKeyList();shut()});on('again',()=>{begin(stage,stage.opt);shut()});on('ckeys',()=>keysDlg());on('csound',()=>soundDlg(pauseDlg));on('back',()=>stage.quit?stage.quit():menu())}
+function keysDlg(back=pauseDlg){openDlg(`<h2 id="dt">Controls</h2>${bindsHTML()}<div class="acts"><button class="go" id="no" data-esc="1">Done</button></div>`,'no');on('no',back);wireBinds(()=>keepScroll(()=>keysDlg(back)))}
 const ringScore=(x,y)=>ringValue(Math.hypot(x,y)*10,3);
 const groupOf=S=>{const on=S.filter(s=>s.score>0),A=on.length?on:S,g={x:A.reduce((a,s)=>a+s.x,0)/A.length,y:A.reduce((a,s)=>a+s.y,0)/A.length};g.r=A.reduce((a,s)=>Math.max(a,Math.hypot(s.x-g.x,s.y-g.y)),0)+.05;return on.length>1?g:null};
 function coach(S,g){ // reads the group the way a coach would: where it sits, then how tight it is

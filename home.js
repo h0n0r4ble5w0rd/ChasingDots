@@ -176,10 +176,10 @@ function hub(){
  if(C.off&&C.day>SEASON){offEnd(true);return}
  if(!C.learned.length){const L=newTechs();if(L.length){note(L.length>2?`You’ve learned ${L.length} techniques. See them under Shooter, then Techniques.`:L.join(' '),0,'Skills');saveC()}}
  const net=C.off?offIncome(C.off.fee):weekMoney(),hs=homeSub(),score=Math.floor(rating()),ev=nextEv();
- $('hbar').innerHTML=`${MARK}${crest(onTeam()?teamOf().col:[TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}${legendTag()}</b><span>${C.title?`<i class="ext">${titleName(C.title)}. </i>`:''}Age ${C.age}<i class="ext">, ${tier().name.toLowerCase()}</i></span></div><div class="purse"><b>${cash(C.money)}</b><span>${net?`${money(net)} a week`:C.off?'No income':'No sponsor'}</span></div>${hs?`<div class="where"><b>${hs.name}</b><span>${C.scene?CIRCUIT[C.scene].name:REGIONS[C.reg].name}</span></div>`:''}<div class="hbtns">${recordsButton()}${inboxButton()}${menuButton()}</div>`;
+ $('hbar').innerHTML=`${MARK}${crest(onTeam()?teamOf().col:[TOP[C.look.top][0],TOP[C.look.top][1]])}<div><b>${esc(C.name)}${legendTag()}</b><span>${C.title?`<i class="ext">${titleName(C.title)}. </i>`:''}Age ${C.age}<i class="ext">, ${tier().name.toLowerCase()}</i></span></div><button type="button" class="purse" id="hwallet" aria-label="Wallet"><b>${cash(C.money)}</b><span>${net?`${money(net)} a week`:C.off?'No income':'No sponsor'}</span></button>${hs?`<div class="where"><b>${hs.name}</b><span>${C.scene?CIRCUIT[C.scene].name:REGIONS[C.reg].name}</span></div>`:''}<div class="hbtns">${recordsButton()}${inboxButton()}${menuButton()}</div>`;
  const badge=id=>!C.off&&(id==='world'&&C.challenge||id==='team'&&C.offer||id==='people'&&dealsHTML())?'<em aria-label="Something new">1</em>':'';
  const tabs=Object.entries(GROUPS).filter(([id,g])=>!g.view&&pagesOf(id).length),next=C.off?'':nextUnlockText();
- $('hnav').innerHTML=`<div class="navdo" data-n="${tabs.length}">${tabs.map(([id,g])=>`<button data-g="${id}">${ic(g.icon)}<span>${g.name}</span>${badge(id)}</button>`).join('')}</div>${next?`<p class="nextlock">${next}</p>`:''}`;
+ $('hnav').innerHTML=`<div class="navdo" data-n="${tabs.length}">${tabs.map(([id,g])=>`<button data-g="${id}">${ic(g.icon)}<span>${g.name}</span>${badge(id)}</button>`).join('')}</div>${next?`<p class="nextlock">${next}</p>`:''}<button type="button" class="word" id="hset">Settings</button>`;
  const tt=tourTable(),ct=clubTable();
  $('hday').innerHTML=`<div class="daynum"><h2>Day <b>${Math.min(C.day,SEASON)}</b></h2><p>of ${SEASON}, ${C.dd?`Double Duty after season ${C.season-1}`:`season ${C.season}${C.off?', year off':''}`}</p></div>${C.off?'':weekHTML()}<p class="goal">${C.off?'A year off. Titles and standings start again when you come back.':[C.dd&&C.upAt===C.season?'Your step up for this year is already made.':goalText(),posOf(tt)?`Season tour: ${ordinal(posOf(tt))}.`:'',onTeam()&&posOf(ct)?`Club league: ${ordinal(posOf(ct))}.`:''].filter(Boolean).join(' ')}</p><button type="button" class="pathbtn" id="hpath" aria-label="Career map, stage ${stageOf()+1} of ${LADDER.length}">${LADDER.map((q,i)=>`<i class="${i<stageOf()?'did':i===stageOf()?'now':''}"></i>`).join('')}<b>Stage ${stageOf()+1} of ${LADDER.length}: ${tier().name}<em>Career map</em></b></button>`;
  if(C.dd){$('hday').insertAdjacentHTML('beforeend',ddBannerHTML());on('ddhome',()=>{audio();playSound('click');ddLeaveDlg()})}
@@ -193,7 +193,7 @@ function hub(){
  ${moodBar()}<div class="wheels"><section><h3>Proficiencies</h3>${radar()}</section><section><h3>Skills</h3>${skillWheel()}</section></div>${traitOf(C)?`<p class="who-you"><b>${traitOf(C).name}.</b> ${traitText(traitOf(C))} ${storyOf()?.name||''}.</p>`:''}<button class="alt" id="hwhat">What these do</button>`;
  $('hswitch').querySelectorAll('button').forEach(b=>b.onclick=()=>{audio();playSound('click');showView(b.dataset.v)});showView(hubView);
  on('hwhat',()=>statsDlg(2));
- on('hmenu',title);on('hrec',()=>openGroup('records'));on('hcal',calendarDlg);on('hpath',pathDlg);if(tip)on('htip',tip.run);$('hnav').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{audio();openGroup(b.dataset.g)});liveBadge();
+ on('hset',()=>{audio();playSound('click');settingsDlg()});on('hwallet',()=>{audio();playSound('click');walletDlg()});on('hmenu',title);on('hrec',()=>openGroup('records'));on('hcal',calendarDlg);on('hpath',pathDlg);if(tip)on('htip',tip.run);$('hnav').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{audio();openGroup(b.dataset.g)});liveBadge();
  bindTime();on('hinbox',()=>{audio();playSound('click');inboxDlg()});
  if(evNow()){if(ev.kind==='fix'){$('hnext').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{audio();takeFix(ev,+b.dataset.fx)});on('hskip',()=>skipFix(ev))}
   else{on('henter',()=>enter(ev));on('hrig',()=>rigMatch(ev));on('hauto',()=>autoRound(ev));on('hskip',()=>ev.kind==='open'?skipFix(ev):sitOut(ev))}}
@@ -205,3 +205,15 @@ function hub(){
  else{if(C.picked!==C.season){if(choices()>1){classDlg(true);return}C.picked=C.season;saveC()}
   if(C.tut.on&&!C.tut.hub)hubTour();else if(!welcomeBack())introCheck()}
 }
+
+/* ---------- Settings: sound, controls and account in one place ---------- */
+function settingsDlg(){
+ openDlg(`<h2 id="dt">Settings</h2>${isTouch()?cornerPick():''}${acts([['no','Done'],['ssnd','Sound'],!isTouch()&&['skeys','Keyboard keys'],liveSet()&&['sacct','Account']])}`,'no');
+ $('no').dataset.esc=1;on('no',shut);wireCorners();on('ssnd',()=>soundDlg(settingsDlg));on('skeys',()=>keysDlg(settingsDlg));on('sacct',()=>cloudDlg())}
+/* ---------- Wallet: what comes in and goes out each week ---------- */
+function walletDlg(){
+ const rows=L=>{const on=L.filter(q=>q[1]);return on.length?`<ul class="wallet">${on.map(([n,v])=>`<li><b>${n}</b><span>${cash(v)}</span></li>`).join('')}</ul>`:'<p class="hint">Nothing at the moment.</p>'};
+ const inc=[['Pay',tier().pay],['Club grant',grant()],['Shop income',PSHOP[tu('pshop')]],['Sponsors',sponsorPay()]],out=[['Coaches',coachPay()],['Club dues',onTeam()&&!C.dd?duesOf(teamOf()):0],['Double Duty rent',C.dd?ddRent():0]];
+ const net=C.off?offIncome(C.off.fee):weekMoney();
+ openDlg(`<h2 id="dt">Wallet</h2><p>You have <b>${cash(C.money)}</b>.</p>${C.off?'<p>You’re taking a year off.</p>':`<h3>Coming in each week</h3>${rows(inc)}<h3>Going out each week</h3>${rows(out)}`}<p><b>${net<0?'Down':'Up'} ${cash(Math.abs(net))} a week.</b></p>${acts([['no','Done']])}`,'no');
+ $('no').dataset.esc=1;on('no',shut)}

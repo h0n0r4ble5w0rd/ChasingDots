@@ -1,6 +1,8 @@
 // Patch notes, newest first. The newest v here must match version.json: tests/load.cjs checks it.
 // ver is the number players see. CLAUDE.md says which of its four numbers a release raises
 const PATCHES=[
+ {ver:'2.0.1.0',v:'2027-01-02.1',date:'January 2, 2027',title:'Preview: menus',notes:[
+  ['New',['Settings puts sound, controls and account in one place','Tap your money at the top to open your Wallet','On a phone held sideways, Start Chasing no longer covers the month card']]]},
  {ver:'2.0.0.8',v:'2027-01-02.1',date:'January 2, 2027',title:'Team upgrades open again',notes:[
   ['Fixed',['The Upgrades tab under Team opens again, and the Team button no longer stops working after pressing it','The Double Duty summary says Total winnings for the money you won out there']]]},
  {ver:'2.0.0.7',v:'2027-01-01.9',date:'January 1, 2027',title:'We’re moving next week',notes:[
